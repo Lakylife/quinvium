@@ -1220,12 +1220,11 @@
     const miner = q.get('miner')?.trim();
     const bad = miner && !ethers.isAddress(miner);
     const content = q.get('txs') ?? '';
-    const res = bad ? { total: 0, items: [] } : await rpc('aether_blocks', [{
+    // The blocks, the summary above them and the pool names are asked for together: one after another they cost three waits.
+    const [res, a] = await Promise.all([bad ? { total: 0, items: [] } : rpc('aether_blocks', [{
       limit: PAGE, offset: (pageOf(q) - 1) * PAGE, miner: miner || undefined, minTxs: content === 'with' ? 1 : undefined, onlyEmpty: content === 'empty' || undefined,
       fromBlock: q.get('fromBlock') || undefined, toBlock: q.get('toBlock') || undefined, order: q.get('order') || undefined, ...timeFilter(q),
-    }]);
-    const a = await rpc('aether_activity').catch(() => null);
-    await typeContext();
+    }]), rpc('aether_activity').catch(() => null), typeContext()]);
     app.innerHTML = `${head(t('nav.blocks'))}${blockSummary(a)}
       ${filterForm(`<label>${t('f.miner')}<input class="wide" name="miner" value="${esc(miner ?? '')}" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
         <label>${t('f.fromBlock')}<input class="narrow" name="fromBlock" inputmode="numeric" value="${esc(q.get('fromBlock') ?? '')}" autocomplete="off"></label>
@@ -5307,7 +5306,9 @@
     await refreshStats();
     deployment().then(placeNav).catch(() => { /* without a deployment the contract labels are not shown */ });
     walletReady = syncWallet();
-    await savedNodes();
+    // nodes.json (community nodes) is only needed when the network's own node does not answer: the first page does not wait for it then.
+    const nodesRead = savedNodes();
+    if (!stats) await nodesRead;
     if (!stats && NODES.length && await pickNode()) await refreshStats();
     if (!stats && !NODES.length && rpcBase !== location.origin) { rpcBase = location.origin; store.set('aether.rpc', rpcBase); await refreshStats(); }
     live();
@@ -5316,6 +5317,7 @@
     setInterval(() => { if (!hiddenTab()) (ws?.readyState === 1 ? refreshStats() : liveTick()); }, 15000);
     // A node that answers but lags would not raise an error by itself. Once a minute it is compared with the others.
     // With community nodes known, a single configured node is compared too: the page can leave it when it is down and return later.
+    await nodesRead;
     if (candidates().length > 1 || LOCAL.length) {
       // Right away too: a node on another branch than the majority must not stay selected for the first minute.
       if (stats) pickNode().then((moved) => { if (moved) refreshStats(); });

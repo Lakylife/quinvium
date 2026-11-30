@@ -3,6 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self'; connect-src * ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https://verify.walletconnect.org https://verify.walletconnect.com">
+<!-- With the CSP above, Chromium's preload scanner does not fetch the scripts at the end of the page ahead: each one
+     would start only after the previous one ran (8 round trips in a row). These links ask for all of them at once. -->
+<link rel="preload" href="/ethers.umd.min.js" as="script">
+<link rel="preload" href="/config.js" as="script">
+<link rel="preload" href="/qrcode.js" as="script">
+<link rel="preload" href="/i18n.js" as="script">
+<link rel="preload" href="/i18n-more.js" as="script">
+<link rel="preload" href="/docs.js" as="script">
+<link rel="preload" href="/profiles.js" as="script">
+<link rel="preload" href="/app.js" as="script">
+<link rel="preload" href="/contracts.json" as="fetch" crossorigin>
+<link rel="preload" href="/deployments.json" as="fetch" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Quinvium Explorer</title>
 <meta name="description" content="Explorer for the Quinvium proof-of-work blockchain: blocks, transactions, addresses, miners, pools, tokens and network status, straight from a full node.">
