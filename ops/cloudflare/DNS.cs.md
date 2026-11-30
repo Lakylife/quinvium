@@ -21,3 +21,11 @@ Platí stav k 15. 11. 2026: nameservery `marjory.ns.cloudflare.com` a `nolan.ns.
 4. Volitelně Settings → Variables: `PRIMARY` = `https://rpc.quinvium.com/` (bez ní platí totéž).
 5. DNS: záznamy `rpc` (A i AAAA) nechat „Proxied“, nic dalšího neměnit.
 6. Ověření: `curl -s -X POST https://rpc-backup.quinvium.com -H 'content-type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'` vrátí číslo bloku a hlavičku `x-quinvium-node: rpc.quinvium.com`.
+
+## Bez vlastního serveru: RPC z uzlů komunity
+
+Až VPS skončí, ponesou RPC uzly komunity. Zapojit se může kdokoli bez tokenu a bez schválení: v aplikaci zapne „Sdílet uzel veřejně“, uzel ohlásí svou https adresu (quick tunel) a ostatní uzly ji ověří.
+
+- **Seznam zdravých uzlů** staví `ops/pages/nodes.mjs` do `nodes.json` (Explorer každých 15 minut, web při každém nasazení). Bere jen uzly se správným chain ID a genesis, nejvýš 20 bloků za nejlepší hlavou a se stejným usazeným blokem jako většina. Explorer, web a rozšíření z něj vybírají samy, bez Workeru v cestě, takže žádný denní limit.
+- **Worker `rpc-failover` zůstává jen na `rpc-backup.quinvium.com`**, nikdy na `rpc.quinvium.com`: 19. 11. 2026 trasa na `rpc.quinvium.com/*` vyčerpala limit 100 000 požadavků denně. Po vypnutí VPS v něm nastavit Settings → Variables `PRIMARY` = `none`, pak bere jen uzly komunity se stejnými kontrolami.
+- **Pevná adresa `rpc.quinvium.com`** pro peněženky zdarma bez Workeru v cestě jde jen přes pojmenovaný Cloudflare Tunnel, jehož token mají jen důvěryhodní provozovatelé (token nesmí být veřejný). Bez nich ji smazat a peněženky nechat na `rpc-backup.quinvium.com`.

@@ -1,28 +1,76 @@
 import assert from 'node:assert/strict';
 const G = '0x49c889ad9d4f44869cf7f97a6e079a50dbf13974263b1afedec3b774ebeeac39';
-let originUp = true; const calls = [];
+let originUp = true; let calls = [];
+// Community nodes: chain ID, head and the hash they report for any block above genesis.
+const nodes = {
+  'good.example.org': { id: '0xccb1', head: 1000, hash: '0xaa' },
+  'good2.example.org': { id: '0xccb1', head: 998, hash: '0xaa' },
+  'fork.example.org': { id: '0xccb1', head: 1001, hash: '0xbb' },
+  'slow.example.org': { id: '0xccb1', head: 900, hash: '0xaa' },
+  'wrong.example.org': { id: '0x1', head: 1000, hash: '0xaa' },
+};
+let listed = ['https://wrong.example.org', 'https://good.example.org'];
+let gossip = ['https://good.example.org'];
 globalThis.fetch = async (input, init = {}) => {
   const url = typeof input === 'string' ? input : input.url;
   calls.push(url);
   const body = init.body ? JSON.parse(init.body) : null;
   const ok = (result) => new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result }), { headers: { 'content-type': 'application/json' } });
-  if (new URL(url).hostname === 'rpc.quinvium.com') { if (!originUp) throw new Error('down'); return body?.method === 'quinvium_publicNodes' ? ok([{ url: 'https://good.example.org' }]) : ok('0x100'); }
-  if (url === 'https://quinvium.com/nodes.json') return new Response(JSON.stringify({ 52401: ['https://wrong.example.org', 'https://good.example.org'] }));
-  if (new URL(url).hostname === 'wrong.example.org') return body.method === 'eth_chainId' ? ok('0x1') : ok({ hash: '0x11' });
-  if (new URL(url).hostname === 'good.example.org') return body.method === 'eth_chainId' ? ok('0xccb1') : body.method === 'eth_getBlockByNumber' ? ok({ hash: G }) : ok('0x200');
-  throw new Error('unexpected ' + url);
+  const host = new URL(url).hostname;
+  if (host === 'rpc.quinvium.com') {
+    if (!originUp) throw new Error('down');
+    if (!body) return new Response('ok');
+    return body.method === 'quinvium_publicNodes' ? ok(gossip.map((u) => ({ url: u }))) : ok('0x100');
+  }
+  if (url === 'https://explorer.quinvium.com/nodes.json') return new Response('not found', { status: 404 });
+  if (url === 'https://quinvium.com/nodes.json') return new Response(JSON.stringify({ 52401: listed }));
+  const n = nodes[host];
+  if (!n) throw new Error('unexpected ' + url);
+  if (body.method === 'eth_chainId') return ok(n.id);
+  if (body.method === 'eth_blockNumber') return ok(`0x${n.head.toString(16)}`);
+  if (body.method === 'quinvium_publicNodes') return ok(gossip.map((u) => ({ url: u })));
+  if (body.method === 'eth_getBlockByNumber') return ok({ hash: body.params[0] === '0x0' ? G : n.hash });
+  return ok(`answer from ${host}`);
 };
-// The failover Worker: the server while it answers, verified community nodes (mainnet chain ID and genesis) when it does not.
-const { default: w } = await import('./rpc-failover-worker.js');
-const req = () => new Request('https://rpc-backup.quinvium.com/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }) });
+const { default: w, reset } = await import('./rpc-failover-worker.js');
+const req = (host = 'rpc-backup.quinvium.com') => new Request(`https://${host}/`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_gasPrice', params: [] }) });
+
+// While the server answers, it serves; when it does not, a verified community node does (wrong chain ID is skipped).
 let r = await w.fetch(req()); assert.equal((await r.json()).result, '0x100');
 originUp = false;
-r = await w.fetch(req()); const j = await r.json(); assert.equal(j.result, '0x200'); assert.equal(r.headers.get('x-quinvium-node'), 'good.example.org');
-// The Worker never calls itself: requests go to the primary server and the verified community node only.
-assert.ok(!calls.some((u) => new URL(u).hostname === 'rpc-backup.quinvium.com'));
-const nodesUsed = calls.filter((u) => new URL(u).hostname === 'good.example.org').length; assert.ok(nodesUsed >= 1);
-r = await w.fetch(new Request('https://rpc-backup.quinvium.com/health')); assert.equal(r.status, 503);
-originUp = true; r = await w.fetch(new Request('https://rpc-backup.quinvium.com/health')); assert.equal(r.status, 200);
-// A custom PRIMARY from the Worker's variables is used.
-r = await w.fetch(req(), { PRIMARY: 'https://rpc.quinvium.com/' }); assert.equal((await r.json()).result, '0x100'); assert.equal(r.headers.get('x-quinvium-node'), 'rpc.quinvium.com');
+r = await w.fetch(req()); assert.equal((await r.json()).result, 'answer from good.example.org'); assert.equal(r.headers.get('x-quinvium-node'), 'good.example.org');
+assert.ok(!calls.some((u) => new URL(u).hostname === 'rpc-backup.quinvium.com'), 'the Worker never calls itself');
+r = await w.fetch(new Request('https://rpc-backup.quinvium.com/health'));
+assert.equal(r.status, 200); assert.deepEqual((await r.json()).nodes, ['good.example.org']);
+originUp = true; reset();
+r = await w.fetch(new Request('https://rpc-backup.quinvium.com/health')); assert.equal(r.status, 200); assert.equal(await r.text(), 'ok');
+
+// Without a server of our own (PRIMARY=none), served as rpc.quinvium.com: never a request to rpc.quinvium.com itself.
+// Anyone's node counts once it is on mainnet, near the best head and on the majority's branch: a lagging node and a node
+// on another branch drop out.
+reset(); calls = [];
+listed = ['https://good.example.org', 'https://fork.example.org', 'https://slow.example.org', 'https://wrong.example.org'];
+gossip = ['https://good2.example.org'];
+const seen = new Set();
+for (let i = 0; i < 40; i++) {
+  r = await w.fetch(req('rpc.quinvium.com'), { PRIMARY: 'none' });
+  assert.equal(r.status, 200);
+  seen.add(r.headers.get('x-quinvium-node'));
+}
+assert.deepEqual([...seen].sort(), ['good.example.org', 'good2.example.org'], 'requests are spread over the healthy nodes only');
+assert.ok(!calls.some((u) => new URL(u).hostname === 'rpc.quinvium.com'));
+r = await w.fetch(new Request('https://rpc.quinvium.com/health'), { PRIMARY: 'none' });
+const h = await r.json(); assert.equal(r.status, 200); assert.equal(h.head, 1001); assert.deepEqual(h.nodes.sort(), ['good.example.org', 'good2.example.org']);
+r = await w.fetch(new Request('https://rpc.quinvium.com/anything'), { PRIMARY: 'none' }); assert.equal(r.status, 404);
+
+// A PRIMARY equal to the Worker's own host name is ignored, so a forgotten variable cannot make a loop.
+reset(); calls = [];
+r = await w.fetch(req('rpc.quinvium.com'), { PRIMARY: 'https://rpc.quinvium.com/' });
+assert.equal(r.status, 200); assert.ok(!calls.some((u) => new URL(u).hostname === 'rpc.quinvium.com'));
+
+// No healthy node at all: a JSON-RPC error and an unhealthy /health.
+reset(); listed = ['https://wrong.example.org']; gossip = [];
+r = await w.fetch(req('rpc.quinvium.com'), { PRIMARY: 'none' }); assert.equal(r.status, 502); assert.ok((await r.json()).error);
+reset();
+r = await w.fetch(new Request('https://rpc.quinvium.com/health'), { PRIMARY: 'none' }); assert.equal(r.status, 503);
 console.log('worker ok');
