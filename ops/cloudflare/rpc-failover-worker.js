@@ -1,5 +1,7 @@
-// Cloudflare Worker that serves the network's RPC from community nodes. It runs as rpc-backup.quinvium.com and, once the
-// network has no server of its own, as rpc.quinvium.com too (Custom Domains of the Worker; free plan: 100,000 requests a day).
+// Cloudflare Worker that serves the network's RPC from community nodes, only on its own host name rpc-backup.quinvium.com
+// (a Custom Domain of the Worker). Never put it on rpc.quinvium.com or another address with everyday traffic: the free plan
+// has 100,000 Worker requests a day, and a route on rpc.quinvium.com used them all up on 19 November 2026. Clients reach it
+// only as their second RPC address; the Explorer, the website and the extension pick community nodes from nodes.json.
 // Anyone can carry the traffic: a node shared with the app's "Share node publicly" announces its https address, the
 // network's nodes check it and list it (quinvium_publicNodes), and the Explorer and the website save the list (nodes.json).
 // No token, registry or approval. This Worker trusts none of them on their word and checks every node itself:
@@ -7,8 +9,8 @@
 //   - a head at most MAX_LAG blocks behind the best head it sees,
 //   - the same block at a settled height as the majority of the nodes (a node on a fork or lying about the chain drops out).
 // A node that fails a check or a request is skipped until the next check. Requests are spread at random over the healthy nodes.
-// PRIMARY (a Worker variable, default https://rpc.quinvium.com/) is asked first while it exists; set it to "none" once the
-// Worker itself serves rpc.quinvium.com. The Worker never sends a request to its own host name. No keys and no state except
+// PRIMARY (a Worker variable, default https://rpc.quinvium.com/) is asked first while it exists; set it to "none" when our
+// server is gone. The Worker never sends a request to its own host name. No keys and no state except
 // a short in-memory cache.
 
 const CHAIN_ID = 52401n;
