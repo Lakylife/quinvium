@@ -34,6 +34,10 @@ test('triggers: a mention or a reply to the bot in the group, a private message;
   assert.equal(trigger(mention(undefined, { chat: { id: -100123, type: 'supergroup' } }), ctx), null, 'another group');
   assert.equal(trigger({ chat: { id: 5, type: 'private' }, from: { id: 5 }, text: 'how do I mine?' }, ctx).where, 'private');
   assert.equal(trigger(mention('@quinviumbot'), ctx), null, 'a bare mention has no question');
+  assert.deepEqual(trigger(mention('@quinviumbot', { reply_to_message: { from: { id: 77 }, text: 'how do I start mining on my node?' } }), ctx),
+    { question: 'how do I start mining on my node?', repliedTo: null, where: 'group' }, 'a bare mention under a member\'s message answers that message');
+  assert.equal(trigger(mention('@quinviumbot', { reply_to_message: { from: { id: ME.id }, text: 'Chain ID 52401.' } }), ctx), null, 'a bare mention under the bot\'s own message');
+  assert.equal(trigger(mention('@quinviumbot', { reply_to_message: { from: { id: 77 }, forum_topic_created: {}, text: '' } }), ctx), null, 'a bare mention in a topic');
   const long = trigger(mention(`@quinviumbot ${'x'.repeat(5000)}`), ctx);
   assert.equal(long.question.length, MAX_INPUT + 2, 'long questions are cut');
 });
