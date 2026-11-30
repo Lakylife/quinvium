@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DAILY_LIMIT, ERROR_TEXT, LIMIT_TEXT, MAX_INPUT, MODEL, PER_USER_HOUR, REFUSAL_TEXT, assistant, cost, networkFacts, systemPrompt, trigger } from '../src/assistant.js';
+import { REPLY_FORMAT, HELP_ERROR_TEXT, HELP_LIMIT_TEXT, HELP_REFUSAL_TEXT, parseReply, DAILY_LIMIT, ERROR_TEXT, LIMIT_TEXT, MAX_INPUT, MODEL, PER_USER_HOUR, REFUSAL_TEXT, assistant, cost, networkFacts, systemPrompt, trigger } from '../src/assistant.js';
 import { gatekeeper } from '../src/gatekeeper.js';
 
 const CHAT = '-1005888614238';
@@ -13,7 +13,9 @@ const quiet = () => {};
 const dir = mkdtempSync(join(tmpdir(), 'assistant-'));
 const usage = { input_tokens: 180, cache_read_input_tokens: 3500, cache_creation_input_tokens: 0, output_tokens: 250 };
 
-function fakeClient(reply = () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Chain ID 52401.' }], usage })) {
+/** The model's structured reply; 'SKIP' stands for {skip: true}. */
+const J = (t) => JSON.stringify(t === 'SKIP' ? { skip: true, reply: '' } : { skip: false, reply: t });
+function fakeClient(reply = () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: J('Chain ID 52401.') }], usage })) {
   const calls = [];
   return { calls, messages: { create: async (params) => { calls.push(params); return reply(params); } } };
 }
@@ -49,7 +51,7 @@ test('the request: Haiku, low effort, a cached frozen system prompt, live number
   const [p] = client.calls;
   assert.equal(p.model, MODEL);
   assert.equal(p.model, 'claude-haiku-5-5');
-  assert.deepEqual(p.output_config, { effort: 'low' });
+  assert.deepEqual(p.output_config, { effort: 'low', format: REPLY_FORMAT }, 'structured output: only "reply" can reach the group');
   assert.ok(p.max_tokens <= 1000);
   assert.deepEqual(p.system[0].cache_control, { type: 'ephemeral' });
   assert.equal(p.system[0].text, systemPrompt(), 'the same bytes every time');
@@ -160,12 +162,12 @@ test('auto-answers: questions about QU or Quinvium nobody addressed to the bot',
 test('auto-answers: SKIP stays silent, one per topic a minute, off with ASSISTANT_AUTO=off, no notices', async () => {
   let t = Date.UTC(2026, 10, 28, 12);
   let reply = 'QU has no official price.';
-  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: reply }], usage }));
+  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: J(reply) }], usage }));
   const a = assistant({ client, log: quiet, now: () => t });
   const q = (topic = 50) => ({ question: 'Is there a reference price for QU coins now?', repliedTo: null, where: 'auto', topic });
   assert.equal(await a.answer(5, q()), 'QU has no official price.');
   assert.match(client.calls[0].messages[0].content, /^Mode: auto\n/);
-  assert.match(client.calls[0].system[0].text, /reply with exactly SKIP/);
+  assert.match(client.calls[0].system[0].text, /set "skip" to true/);
   assert.equal(client.calls[0].system[0].text, systemPrompt(), 'the same cached system prompt as normal answers');
   assert.equal(await a.answer(6, q()), null, 'cooldown in the same topic');
   assert.equal(client.calls.length, 1);
@@ -176,7 +178,7 @@ test('auto-answers: SKIP stays silent, one per topic a minute, off with ASSISTAN
   assert.equal(a.state.users[7].at.length, 0, 'a skip does not use the user\'s hourly answers');
   assert.equal(a.state.answers, 3, 'but it counts against the daily cap');
   const normal = await a.answer(8, { question: 'q', repliedTo: null, where: 'group' });
-  assert.equal(normal, 'SKIP', 'SKIP is only special for auto-answers');
+  assert.equal(normal, ERROR_TEXT, 'skip is only honoured for auto-answers and recent reads; an empty reply is an error notice');
   const off = assistant({ client, log: quiet, now: () => t, auto: false });
   assert.equal(await off.answer(5, q(60)), null);
   assert.equal(off.auto, false);
@@ -191,7 +193,7 @@ test('auto-answers: SKIP stays silent, one per topic a minute, off with ASSISTAN
 test('the gatekeeper auto-answers members but never admins, and never twice', async () => {
   const calls = [];
   const call = async (method, params) => { calls.push({ method, params }); return method === 'getChatMember' ? { status: params.user_id === 1 ? 'administrator' : 'member' } : true; };
-  const helper = assistant({ client: fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Mine with the app.' }], usage })), log: quiet });
+  const helper = assistant({ client: fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: J('Mine with the app.') }], usage })), log: quiet });
   const g = gatekeeper({ call, chatId: CHAT, log: quiet, assistant: helper, me: ME });
   await g.handle({ update_id: 1, message: group({ text: 'how do I mine QU?' }) });
   const sent = calls.filter((c) => c.method === 'sendMessage');
@@ -222,15 +224,21 @@ test('help topic: every member message is answered, whatever its wording; never 
   assert.deepEqual(autoTrigger(inHelp('same here', { reply_to_message: { from: { id: 77 }, text: 'sync stuck' } }), ctx).repliedTo, 'sync stuck');
 
   let t = Date.UTC(2026, 10, 30, 12);
-  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'SKIP' }], usage }));
+  let helpReply = 'Hi!';
+  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: J(helpReply) }], usage }));
   const a = assistant({ client, log: quiet, now: () => t, auto: false });
   const q = { question: 'hello', repliedTo: null, where: 'help', topic: 60 };
-  assert.equal(await a.answer(5, q), 'SKIP', 'help is not an auto-answer: no SKIP, no cooldown, on with ASSISTANT_AUTO=off');
-  assert.equal(await a.answer(6, q), 'SKIP', 'a second member in the same minute is answered too');
+  assert.equal(await a.answer(5, q), 'Hi!', 'help is not an auto-answer: no cooldown, on with ASSISTANT_AUTO=off');
+  assert.equal(await a.answer(6, q), 'Hi!', 'a second member in the same minute is answered too');
+  helpReply = 'SKIP';
+  assert.equal(await a.answer(7, q), HELP_ERROR_TEXT, 'help never stays silent on skip');
+  helpReply = 'Hi!';
   assert.match(client.calls[0].messages[0].content, /^Mode: help\n/);
   assert.match(client.calls[0].system[0].text, /Mode: help/);
   for (let i = 0; i < PER_USER_HOUR - 1; i++) await a.answer(5, q);
-  assert.equal(await a.answer(5, q), LIMIT_TEXT, 'the hourly limit is told');
+  assert.equal(await a.answer(5, q), HELP_LIMIT_TEXT, 'the hourly limit is told, without sending them to the topic they are in');
+  for (const text of [HELP_LIMIT_TEXT, HELP_ERROR_TEXT, HELP_REFUSAL_TEXT]) assert.doesNotMatch(text, /HELP & SUPPORT/);
+  assert.match(systemPrompt(), /never tell them to write or ask there/);
 
   const calls = [];
   const call = async (method, params) => { calls.push({ method, params }); return method === 'getChatMember' ? { status: params.user_id === 1 ? 'administrator' : 'member' } : true; };
@@ -251,7 +259,7 @@ test('a bare mention reads the topic\'s recent messages and answers what is open
   const { EMPTY_TEXT, NOTHING_TEXT, RECENT_MAX, RECENT_MS, formatRecent } = await import('../src/assistant.js');
   let t = Date.UTC(2026, 10, 30, 11);
   let reply = 'Nikolai: start the miner in the app.';
-  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: reply }], usage }));
+  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: J(reply) }], usage }));
   const calls = [];
   let sentId = 500;
   const call = async (method, params) => { calls.push({ method, params }); return method === 'getChatMember' ? { status: params.user_id === 1 ? 'administrator' : 'member' } : { message_id: sentId++ }; };
@@ -289,4 +297,20 @@ test('a bare mention reads the topic\'s recent messages and answers what is open
   const many = Array.from({ length: RECENT_MAX + 5 }, (_, i) => ({ name: 'A', text: `m${i}`, at: t }));
   assert.equal(formatRecent(many.slice(-RECENT_MAX)).split('\n').length, RECENT_MAX);
   assert.match(formatRecent([{ name: 'A', text: 'x'.repeat(900), at: t }]), /x{500} …$/, 'long messages are cut');
+});
+
+test('only the "reply" field is posted: reasoning or a broken reply never reaches the group', async () => {
+  assert.deepEqual(parseReply('{"skip":false,"reply":" Понял, спасибо! "}'), { skip: false, reply: 'Понял, спасибо!' });
+  assert.equal(parseReply('Mode: help, and the message says only ... I should reply in Russian.\n\nПонял, спасибо!'), null);
+  assert.equal(parseReply('{"answer":"x"}'), null);
+  assert.equal(parseReply(''), null);
+  const leak = 'Mode: help, and the message is not a question, so I should reply with one short line.\n\nПонял!';
+  const logs = [];
+  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: leak }], usage }));
+  const a = assistant({ client, log: (l) => logs.push(l) });
+  assert.equal(await a.answer(5, { question: 'проверю и отпишусь', repliedTo: null, where: 'help', topic: 60 }), HELP_ERROR_TEXT);
+  assert.equal(await a.answer(6, { question: 'how do I mine QU?', repliedTo: null, where: 'auto', topic: 61 }), null, 'auto: silence');
+  assert.equal(await a.answer(7, { question: 'q', repliedTo: null, where: 'group' }), ERROR_TEXT);
+  assert.ok(logs.some((l) => /unreadable reply for user 5/.test(l)));
+  assert.ok(!logs.some((l) => /Понял|Mode: help/.test(l)), 'the text is never logged');
 });
