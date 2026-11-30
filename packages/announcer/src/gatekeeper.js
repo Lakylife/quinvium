@@ -6,8 +6,8 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { TOPIC_KEYS } from './events.js';
 import { autoTrigger, trigger as assistantTrigger } from './assistant.js';
 
-/** Topic keys an admin can link: the posting topics plus rules, where the assistant stays quiet. */
-export const LINK_KEYS = [...TOPIC_KEYS, 'welcome', 'rules'];
+/** Topic keys an admin can link: the posting topics, rules (the assistant stays quiet) and help (it answers every message). */
+export const LINK_KEYS = [...TOPIC_KEYS, 'welcome', 'rules', 'help'];
 
 /** The rules shown before joining. Plain text (no parse_mode), so no character needs escaping. */
 export const COMMUNITY_RULES = `👋 Welcome to the Quinvium Community
@@ -165,7 +165,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
       log(`gatekeeper: topic ${key} linked to ${here ?? 'General chat'} by user ${msg.from?.id ?? 'anonymous admin'}`);
       text = `✅ This topic now gets the bot's ${key} posts.`;
     } else {
-      const links = LINK_KEYS.map((k) => `${k}: ${topics[k] ? `topic ${topics[k]}` : k === 'rules' ? 'not linked' : 'General chat'}`).join('\n');
+      const links = LINK_KEYS.map((k) => `${k}: ${topics[k] ? `topic ${topics[k]}` : k === 'rules' || k === 'help' ? 'not linked' : 'General chat'}`).join('\n');
       text = `Use /topic <key> inside a topic. Keys: ${LINK_KEYS.join(', ')}.\n\n${links}`;
     }
     await call('sendMessage', { chat_id: chatId, ...(here ? { message_thread_id: here } : {}), text, reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true } })
@@ -243,10 +243,14 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
   async function askAssistant(msg) {
     if (!assistant || !me) return;
     let q = assistantTrigger(msg, { me, community, topics });
-    if (!q && assistant.auto) {
-      // Not addressed to the bot, but maybe a question about QU: answered unless an admin wrote it.
+    if (!q) {
+      // Not addressed to the bot, but a message in 🆘 HELP & SUPPORT or maybe a question about QU: answered unless an admin wrote it.
       q = autoTrigger(msg, { me, community, topics });
-      if (q && (await isAdmin(msg))) return;
+      if (q?.where === 'auto' && !assistant.auto) q = null;
+      if (q && (await isAdmin(msg))) {
+        if (q.where === 'help') log(`assistant: message from admin ${msg.from?.id ?? 'anonymous'} in the help topic, not answered`);
+        return;
+      }
     }
     if (!q) return;
     const user = msg.from?.id;
