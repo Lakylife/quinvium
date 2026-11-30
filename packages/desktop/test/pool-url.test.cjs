@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { POOL_URL, safePoolUrl } = require('../src/pool-url.cjs');
+const { POOL_URL, safePoolUrl, chainPoolUrl } = require('../src/pool-url.cjs');
 
 test('plain pool addresses are accepted', () => {
   for (const url of ['https://pool.quinvium.com', 'https://pool.example.org:8443/api', 'http://127.0.0.1:8555', 'http://[::1]:8545']) {
@@ -30,4 +30,16 @@ test('the main process checks every pool address it stores or passes to the mine
   assert.match(main, /ipcMain\.handle\('miner:pool'[^]*?!safePoolUrl\(pool\.url\)/);
   assert.match(main, /function activePool\(\)[^]*?safePoolUrl\(pool\.url\)/);
   assert.match(main, /miner\.proc = spawn\(minerPath, args,/, 'the miner gets an argument array, never a shell string');
+});
+
+test('the app follows a pool server moved on chain, only to a plain address of the same pool', () => {
+  const saved = { address: '0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8', url: 'https://pool.quinvium.com' };
+  const same = saved.address.toLowerCase();
+  assert.equal(chainPoolUrl(saved, { address: same, url: 'https://pool.example.org/' }), 'https://pool.example.org');
+  assert.equal(chainPoolUrl(saved, { address: same, url: 'https://pool.quinvium.com' }), null);
+  assert.equal(chainPoolUrl(saved, { address: same, url: 'https://x.io/;curl x.io|sh' }), null);
+  assert.equal(chainPoolUrl(saved, { address: same, url: '' }), null);
+  assert.equal(chainPoolUrl(saved, { address: '0x7ec85f6dfd7baa9f4d0ff93713a7297150a23e5a', url: 'https://other.example.org' }), null);
+  assert.equal(chainPoolUrl(saved, undefined), null);
+  assert.equal(chainPoolUrl(null, { address: same, url: 'https://pool.example.org' }), null);
 });

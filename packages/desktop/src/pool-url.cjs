@@ -13,4 +13,18 @@ function safePoolUrl(url) {
   return url;
 }
 
-module.exports = { POOL_URL, safePoolUrl };
+/**
+ * The pool's server address as the operator keeps it on chain (setUrl). When the operator moves the server, the app
+ * follows without a new release. The miner still checks every job: the work must pay into the pool and carry the
+ * miner's own address, so a moved server cannot take the work.
+ * @param {{ address: string, url: string } | null} saved the pool in the settings
+ * @param {{ address?: string, url?: string } | undefined} found the pool as the chain shows it (aether_pools)
+ * @returns {string | null} the new address, or null when nothing should change
+ */
+function chainPoolUrl(saved, found) {
+  if (!saved || !found || String(found.address ?? '').toLowerCase() !== String(saved.address ?? '').toLowerCase()) return null;
+  const url = safePoolUrl(String(found.url ?? '').replace(/\/$/, ''));
+  return url && url !== saved.url ? url : null;
+}
+
+module.exports = { POOL_URL, safePoolUrl, chainPoolUrl };

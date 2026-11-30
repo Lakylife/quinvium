@@ -8,7 +8,7 @@ const updater = require('./updater.cjs');
 const versions = require('./versions.cjs');
 const { WalletLink } = require('./wallet-link.cjs');
 const { followHost } = require('./home-network.cjs');
-const { safePoolUrl } = require('./pool-url.cjs');
+const { safePoolUrl, chainPoolUrl } = require('./pool-url.cjs');
 const cliLauncher = require('./cli-launcher.cjs');
 const { poolOfferDue } = require('./pool-offer.cjs');
 const releases = require('./release-check.cjs');
@@ -324,6 +324,7 @@ function startMiner({ address, device }) {
       miner.history.push(counters.rate);
       if (miner.history.length > HISTORY_POINTS) miner.history.shift();
       offerPool().catch(() => { /* without the network figures there is simply no offer */ });
+      followPoolUrl().catch(() => { /* the node does not answer now; checked again later */ });
     }
     send({ type: 'miner-log', line: l, rate: miner.rate, blocks: miner.blocks, shares: miner.shares, progress: miner.progress, stage: miner.stage });
   });
@@ -353,7 +354,30 @@ async function offerPool() {
   // Only a pool the network's factory knows is offered; its fee comes from the chain, not from this file.
   const found = (await rpc('aether_pools', [{ query: due.pool.address.toLowerCase(), limit: 1 }]))?.items?.[0];
   if (!found || found.address.toLowerCase() !== due.pool.address.toLowerCase()) return;
-  send({ type: 'pool-offer', pool: { ...due.pool, name: found.name || due.pool.name, fee: found.feeBps / 100 }, share: due.share, rate: due.rate });
+  // The server address the operator keeps on chain wins over the one in this file: the pool may have moved.
+  const url = chainPoolUrl(due.pool, found) ?? due.pool.url;
+  send({ type: 'pool-offer', pool: { ...due.pool, url, name: found.name || due.pool.name, fee: found.feeBps / 100 }, share: due.share, rate: due.rate });
+}
+
+/**
+ * When a pool's operator moves its server (setUrl on chain), the app follows: the new address is saved and a running miner
+ * restarts with it. Checked at most every ten minutes while mining into a pool.
+ */
+let poolUrlAt = 0;
+async function followPoolUrl() {
+  const pool = activePool();
+  if (!pool || Date.now() - poolUrlAt < 600_000) return;
+  poolUrlAt = Date.now();
+  const found = (await rpc('aether_pools', [{ query: pool.address.toLowerCase(), limit: 1 }]))?.items?.[0];
+  const url = chainPoolUrl(pool, found);
+  if (!url || activePool()?.address !== pool.address) return;
+  saveSettings({ pool: { ...pool, url } });
+  push(miner.log, `The pool moved its server to ${url}`);
+  if (miner.proc && miner.pool === pool.address) {
+    const { address, device } = miner;
+    await stop(miner.proc);
+    startMiner({ address, device });
+  }
 }
 
 let knownDevices = null;   // the last successful list of cards with their memory, for the check before mining
