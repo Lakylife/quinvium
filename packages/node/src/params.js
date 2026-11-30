@@ -78,7 +78,7 @@ export const NETWORKS = Object.freeze({
     seeds: [
       '2df5ea8b9b4e18c552a001434e6b7ed0fc99348a03478fd809de1f92fde2f78d@seed.quinvium.com:30525',   // public server (docs/RUNNING-A-PUBLIC-NODE.md), identity key pinned
       '2df5ea8b9b4e18c552a001434e6b7ed0fc99348a03478fd809de1f92fde2f78d@72.61.21.209:30525',   // the same server by IP, without DNS
-      'seeds.quinvium.com:30525',   // community nodes with a public address, see mainnet
+      'testnet-seeds.quinvium.com:30525',   // community nodes with a public address, see mainnet
     ],
     forks: [{ ...POOLS, block: 1n }],
   },
