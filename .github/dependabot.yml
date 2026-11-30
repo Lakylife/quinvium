@@ -9,6 +9,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      codeql:   # init and analyze must run the same version, or CodeQL fails ("Loaded a configuration file for version ...")
+        patterns: ['github/codeql-action*']
   - package-ecosystem: npm
     directories: ['/', '/packages/node', '/packages/contracts', '/packages/desktop', '/packages/cli', '/packages/bridge', '/packages/extension']
     schedule:
