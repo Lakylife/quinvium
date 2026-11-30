@@ -346,7 +346,13 @@ export class Network extends EventEmitter {
     this.dialing.add(key);
     const socket = net.connect({ host, port });
     socket.setTimeout(HANDSHAKE_TIMEOUT, () => socket.destroy());
+    // Every attempt must leave `dialing`, also one that times out: destroy() without an error emits only 'close'.
+    // A forgotten attempt kept an outbound slot for good; after a few unanswered addresses (a laptop waking up,
+    // a changed network, a firewall that drops packets) the node never dialled again and stayed without peers.
+    let settled = false;
     const done = (ok) => {
+      if (settled) return;
+      settled = true;
       this.dialing.delete(key);
       if (!ok) this.chain.store.peerFailed(key);
     };
@@ -356,6 +362,7 @@ export class Network extends EventEmitter {
       this._setup(socket, host, false, port);
     });
     socket.once('error', () => done(false));
+    socket.once('close', () => done(false));
   }
 
   _setup(socket, ip, inbound, dialPort = 0) {

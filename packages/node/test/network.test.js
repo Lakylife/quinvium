@@ -434,3 +434,26 @@ test('a pinned seed is only paused, not banned for an hour; other peers are bann
   assert.ok(otherFor > 3_500_000, 'other peers are banned for an hour');
   await stopAll(a);
 });
+
+test('a dial that times out frees its outbound slot, so a node never stays without peers', async () => {
+  const a = await node();
+  const original = net.connect;
+  const sockets = [];
+  // Addresses that never answer: the socket only times out and is destroyed, which emits 'close' and no 'error'.
+  net.connect = () => {
+    const s = new net.Socket();
+    s.setTimeout = (ms, cb) => { setImmediate(cb); return s; };
+    s.destroy = () => { setImmediate(() => s.emit('close', false)); return s; };
+    sockets.push(s);
+    return s;
+  };
+  try {
+    for (let i = 0; i < 12; i++) a.net.connect('203.0.113.1', 30000 + i);
+    assert.equal(a.net.dialing.size, 12);
+    assert.ok(await until(() => a.net.dialing.size === 0, 2000), `still dialling: ${[...a.net.dialing].join(', ')}`);
+  } finally {
+    net.connect = original;
+    await stopAll(a);
+  }
+  assert.equal(sockets.length, 12);
+});
