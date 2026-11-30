@@ -199,3 +199,46 @@ test('the gatekeeper auto-answers members but never admins, and never twice', as
   await g.handle({ update_id: 3, message: mention('@quinviumbot how do I mine QU?', { message_thread_id: 53 }) });
   assert.equal(calls.filter((c) => c.method === 'sendMessage').length, 2, 'a mention: exactly one answer');
 });
+
+test('help topic: every member message is answered, whatever its wording; never to admins', async () => {
+  const { autoTrigger, HELP_TOPIC } = await import('../src/assistant.js');
+  const { LINK_KEYS } = await import('../src/gatekeeper.js');
+  assert.ok(LINK_KEYS.includes(HELP_TOPIC), 'an admin links it with /topic help');
+  const ctx = { me: ME, community: CHAT, topics: { announcements: 11, mining: 33, rules: 2, help: 60 } };
+  const inHelp = (text, o = {}) => group({ text, message_thread_id: 60, ...o });
+  for (const text of ['my wallet shows 0 after sync', 'hello everyone', 'nefunguje mi to', 'thanks!', 'how do I mine?']) {
+    const q = autoTrigger(inHelp(text), ctx);
+    assert.equal(q?.where, 'help', text);
+    assert.equal(q.topic, 60);
+  }
+  assert.equal(autoTrigger(group({ text: 'my wallet shows 0 after sync' }), ctx), null, 'other topics keep the QU question rule');
+  assert.equal(autoTrigger(inHelp('/start'), ctx), null, 'commands');
+  assert.equal(autoTrigger(inHelp('hi', { from: { id: 6, is_bot: true } }), ctx), null, 'bots');
+  assert.equal(autoTrigger(inHelp('@quinviumbot hi', { entities: [{ type: 'mention', offset: 0, length: 12 }] }), ctx), null, 'a mention takes the normal path');
+  assert.deepEqual(autoTrigger(inHelp('same here', { reply_to_message: { from: { id: 77 }, text: 'sync stuck' } }), ctx).repliedTo, 'sync stuck');
+
+  let t = Date.UTC(2026, 10, 30, 12);
+  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'SKIP' }], usage }));
+  const a = assistant({ client, log: quiet, now: () => t, auto: false });
+  const q = { question: 'hello', repliedTo: null, where: 'help', topic: 60 };
+  assert.equal(await a.answer(5, q), 'SKIP', 'help is not an auto-answer: no SKIP, no cooldown, on with ASSISTANT_AUTO=off');
+  assert.equal(await a.answer(6, q), 'SKIP', 'a second member in the same minute is answered too');
+  assert.match(client.calls[0].messages[0].content, /^Mode: help\n/);
+  assert.match(client.calls[0].system[0].text, /Mode: help/);
+  for (let i = 0; i < PER_USER_HOUR - 1; i++) await a.answer(5, q);
+  assert.equal(await a.answer(5, q), LIMIT_TEXT, 'the hourly limit is told');
+
+  const calls = [];
+  const call = async (method, params) => { calls.push({ method, params }); return method === 'getChatMember' ? { status: params.user_id === 1 ? 'administrator' : 'member' } : true; };
+  const helper = assistant({ client: fakeClient(), log: quiet, auto: false });
+  const g = gatekeeper({ call, chatId: CHAT, log: quiet, assistant: helper, me: ME });
+  await g.handle({ update_id: 1, message: { ...group({ text: '/topic help', message_thread_id: 60, from: { id: 1 } }) } });
+  const before = calls.filter((c) => c.method === 'sendMessage').length;
+  await g.handle({ update_id: 2, message: inHelp('my wallet shows 0 after sync', { message_id: 9 }) });
+  const sent = calls.filter((c) => c.method === 'sendMessage');
+  assert.equal(sent.length, before + 1, 'a member in the help topic is answered even with ASSISTANT_AUTO=off');
+  assert.equal(sent.at(-1).params.message_thread_id, 60);
+  assert.equal(sent.at(-1).params.reply_parameters.message_id, 9);
+  await g.handle({ update_id: 3, message: inHelp('I will look at it', { message_id: 10, from: { id: 1 } }) });
+  assert.equal(calls.filter((c) => c.method === 'sendMessage').length, before + 1, 'admins are not answered');
+});
