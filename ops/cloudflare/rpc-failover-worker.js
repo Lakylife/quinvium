@@ -1,7 +1,7 @@
 // Cloudflare Worker that serves the network's RPC from community nodes. It runs as rpc-backup.quinvium.com and, once the
 // network has no server of its own, as rpc.quinvium.com too (Custom Domains of the Worker; free plan: 100,000 requests a day).
 // Anyone can carry the traffic: a node shared with the app's "Share node publicly" announces its https address, the
-// network's nodes check it and list it (quinvium_publicNodes), and the website saves the list (https://quinvium.com/nodes.json).
+// network's nodes check it and list it (quinvium_publicNodes), and the Explorer and the website save the list (nodes.json).
 // No token, registry or approval. This Worker trusts none of them on their word and checks every node itself:
 //   - the mainnet chain ID and genesis block,
 //   - a head at most MAX_LAG blocks behind the best head it sees,
@@ -13,7 +13,8 @@
 
 const CHAIN_ID = 52401n;
 const GENESIS = '0x49c889ad9d4f44869cf7f97a6e079a50dbf13974263b1afedec3b774ebeeac39';
-const NODES_JSON = 'https://quinvium.com/nodes.json';
+// The Explorer's copy is rebuilt every 15 minutes, the website's on every deploy.
+const NODES_JSON = ['https://explorer.quinvium.com/nodes.json', 'https://quinvium.com/nodes.json'];
 const ORIGIN_TIMEOUT_MS = 6_000;
 const NODE_TIMEOUT_MS = 8_000;
 const LIST_TTL_MS = 5 * 60_000;      // how long the list of community nodes is kept
@@ -71,8 +72,8 @@ async function communityNodes(primary, skip) {
   const found = new Set(list.nodes);
   const gossip = (src) => call(src, 'quinvium_publicNodes').then((r) => clean(r, skip).forEach((u) => found.add(u))).catch(() => {});
   await Promise.all([
-    fetch(NODES_JSON, { signal: AbortSignal.timeout(NODE_TIMEOUT_MS), cf: { cacheTtl: 300 } })
-      .then((r) => r.json()).then((d) => clean(d?.[String(CHAIN_ID)], skip).forEach((u) => found.add(u))).catch(() => {}),
+    ...NODES_JSON.map((src) => fetch(src, { signal: AbortSignal.timeout(NODE_TIMEOUT_MS), cf: { cacheTtl: 300 } })
+      .then((r) => r.json()).then((d) => clean(d?.[String(CHAIN_ID)], skip).forEach((u) => found.add(u))).catch(() => {})),
     primary ? gossip(primary) : null,
   ]);
   // Every node shares the nodes it verified itself, so the list keeps growing without any server of ours.

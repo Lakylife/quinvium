@@ -22,6 +22,7 @@ globalThis.fetch = async (input, init = {}) => {
     if (!body) return new Response('ok');
     return body.method === 'quinvium_publicNodes' ? ok(gossip.map((u) => ({ url: u }))) : ok('0x100');
   }
+  if (url === 'https://explorer.quinvium.com/nodes.json') return new Response('not found', { status: 404 });
   if (url === 'https://quinvium.com/nodes.json') return new Response(JSON.stringify({ 52401: listed }));
   const n = nodes[host];
   if (!n) throw new Error('unexpected ' + url);
