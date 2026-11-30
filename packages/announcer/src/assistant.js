@@ -41,7 +41,8 @@ export const REPLY_FORMAT = {
   },
 };
 
-const here = dirname(fileURLToPath(import.meta.url));
+// In the Cloudflare Worker the module has no file path; the FAQ then comes from the bundle (src/worker.js).
+const here = (() => { try { return dirname(fileURLToPath(import.meta.url)); } catch { return 'src'; } })();
 export const FAQ_FILE = join(here, '..', 'assistant', 'FAQ.md');
 
 export const RULES = `You are the Quinvium community assistant, a bot in the Telegram group "Quinvium Community". You answer questions about the Quinvium blockchain using only the facts below and the live network numbers given with each question.

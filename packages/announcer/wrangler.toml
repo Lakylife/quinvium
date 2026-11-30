@@ -1,0 +1,30 @@
+# The announcer as a Cloudflare Worker (free plan). Deploy from this folder: `npx wrangler deploy`.
+# Secrets (never in this file): `npx wrangler secret put NAME` for TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, ADMIN_TOKEN,
+# and optionally ANTHROPIC_API_KEY and the four X keys. See README.md, "Running as a Cloudflare Worker".
+name = "quinvium-announcer"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+# The state files of the server version live in the Durable Object's storage (src/fs-shim.js).
+alias = { "node:fs" = "./src/fs-shim.js" }
+
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[durable_objects.bindings]]
+name = "ANNOUNCER"
+class_name = "Announcer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Announcer"]
+
+[vars]
+COMMUNITY_CHAT_ID = "-1005888614238"
+# QUINVIUM_RPC: leave unset to read from a healthy community node in nodes.json.

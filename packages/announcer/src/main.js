@@ -12,7 +12,9 @@ import { DAILY_LIMIT, assistant as makeAssistant } from './assistant.js';
 
 const env = process.env;
 const args = new Set(process.argv.slice(2));
-const RPC = env.QUINVIUM_RPC || 'https://rpc.quinvium.com';
+let RPC = env.QUINVIUM_RPC || 'https://rpc.quinvium.com';
+/** The node the snapshot is read from; the Cloudflare Worker (src/worker.js) picks a healthy community node with it. */
+export function useRpc(url) { RPC = url; }
 const STATE = env.ANNOUNCER_STATE || 'announcer-state.json';
 const INTERVAL = Math.max(30, Number(env.ANNOUNCER_INTERVAL || 60)) * 1000;
 const REPO = env.ANNOUNCER_GITHUB_REPO || 'Lakylife/quinvium';
@@ -102,7 +104,7 @@ const channels = DRY ? [telegram({}), x({})] : [
 let lastSnap = null;
 
 /** The community assistant (src/assistant.js) runs only with ANTHROPIC_API_KEY; the SDK is loaded only then. */
-async function assistantFromEnv() {
+export async function assistantFromEnv() {
   if (!env.ANTHROPIC_API_KEY || DRY) return null;
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   return makeAssistant({

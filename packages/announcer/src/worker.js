@@ -1,0 +1,166 @@
+// The announcer, the community gatekeeper and the assistant as a Cloudflare Worker (free plan), with no server.
+//   - Every minute a Cron Trigger runs one announcer round (the same tick() as on a server) and sends a waiting welcome.
+//   - Telegram delivers the bot's updates to POST /telegram (a webhook with a secret token) instead of long polling.
+//   - Everything runs in one Durable Object, one request at a time, so the state is never written by two rounds at once.
+//     The state files of the server version (state.json, gatekeeper.json, assistant.json) live in its storage
+//     (src/fs-shim.js); the in-memory caches (recent messages for the assistant, members) stay while the object is warm.
+//   - The snapshot is read from QUINVIUM_RPC when it is set, otherwise from a healthy community node listed in nodes.json,
+//     so the bot does not need any server of ours either.
+// Setup and moving the state from a server: packages/announcer/README.md, "Running as a Cloudflare Worker".
+import process from 'node:process';
+import { DurableObject } from 'cloudflare:workers';
+import faq from '../assistant/FAQ.md';
+import { mount, preload } from './fs-shim.js';
+
+const NODE_LISTS = ['https://explorer.quinvium.com/nodes.json', 'https://quinvium.com/nodes.json'];
+const CHAIN_ID = 52401;
+const STATE_DIR = '/state';
+const FILES = ['state/state.json', 'state/gatekeeper.json', 'state/assistant.json'];
+
+const log = (...a) => console.log(...a);
+
+/** Constant-time comparison of two short secrets. */
+function same(a, b) {
+  const x = new TextEncoder().encode(String(a ?? ''));
+  const y = new TextEncoder().encode(String(b ?? ''));
+  if (!x.length || x.length !== y.length) return false;
+  let d = 0;
+  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
+  return d === 0;
+}
+
+async function rpc(url, method, params = []) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(8000) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message);
+  return j.result;
+}
+
+/** Community nodes from the published lists, in their order (nodes.mjs puts the highest head first). */
+async function listedNodes() {
+  const found = [];
+  for (const src of NODE_LISTS) {
+    try {
+      const d = await (await fetch(src, { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 300 } })).json();
+      for (const u of d?.[String(CHAIN_ID)] ?? []) if (/^https:\/\/[a-z0-9.-]+$/.test(u) && !found.includes(u)) found.push(u);
+    } catch { /* the other list */ }
+  }
+  return found;
+}
+
+export class Announcer extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.ready = ctx.blockConcurrencyWhile(async () => {
+      const stored = await ctx.storage.get(FILES);
+      mount([...stored].filter(([, v]) => typeof v === 'string'), (name, data) => { if (FILES.includes(name)) ctx.storage.put(name, data); });
+      preload('assistant/FAQ.md', faq);
+      // The modules read process.env when they are first imported, so the Worker's variables and secrets go there first.
+      for (const [k, v] of Object.entries(env)) if (typeof v === 'string') process.env[k] = v;
+      process.env.ANNOUNCER_STATE = `${STATE_DIR}/state.json`;
+      this.main = await import('./main.js');
+      this.gate = await import('./gatekeeper.js');
+    });
+    this.node = null;        // the community node the snapshot was last read from
+    this.list = null;        // community nodes from nodes.json, read again every 5 minutes
+    this.keeper = undefined;  // the gatekeeper, built on first use
+  }
+
+  /**
+   * The node to read the snapshot from: the configured one, or the community node with the highest block on mainnet.
+   * A node that is behind would make the bot announce a stall that is not there, so every round compares them again.
+   */
+  async pickNode() {
+    if (this.env.QUINVIUM_RPC) return this.env.QUINVIUM_RPC;
+    if (!this.list || Date.now() - this.list.at > 5 * 60_000) this.list = { at: Date.now(), nodes: await listedNodes() };
+    const heads = await Promise.all(this.list.nodes.slice(0, 8).map(async (url) => {
+      try {
+        const [id, head] = await Promise.all([rpc(url, 'eth_chainId'), rpc(url, 'eth_blockNumber')]);
+        return Number(id) === CHAIN_ID ? { url, head: Number(head) } : null;
+      } catch { return null; }
+    }));
+    const best = heads.filter(Boolean).sort((a, b) => b.head - a.head)[0];
+    this.node = best?.url ?? null;
+    return this.node;
+  }
+
+  async keeperFor() {
+    if (this.keeper !== undefined) return this.keeper;
+    const env = process.env;
+    if (!env.COMMUNITY_CHAT_ID?.trim() || !env.TELEGRAM_BOT_TOKEN) { this.keeper = null; return null; }
+    const call = this.gate.botApi({ token: env.TELEGRAM_BOT_TOKEN });
+    const assistant = await this.main.assistantFromEnv().catch((e) => { log('assistant: could not start:', e.message); return null; });
+    const me = assistant ? await call('getMe').catch(() => null) : null;
+    this.keeper = this.gate.gatekeeper({ call, chatId: env.COMMUNITY_CHAT_ID.trim(), stateFile: `${STATE_DIR}/gatekeeper.json`, log, assistant, me });
+    return this.keeper;
+  }
+
+  /** One announcer round, then a waiting welcome. */
+  async tick() {
+    await this.ready;
+    const node = await this.pickNode();
+    if (!node) { log('no node answers, staying silent'); return; }
+    this.main.useRpc(node);
+    await this.main.tick();
+    await (await this.keeperFor())?.flushWelcome().catch((e) => log('welcome failed:', e.message));
+  }
+
+  async update(u) {
+    await this.ready;
+    const keeper = await this.keeperFor();
+    if (!keeper) return;
+    try { await keeper.handle(u); } catch (e) { log(`gatekeeper: update ${u?.update_id} failed: ${e.message}`); }
+    await keeper.flushWelcome().catch(() => {});
+  }
+
+  /** State moved from a server: { "state.json": "...", "gatekeeper.json": "...", "assistant.json": "..." }. */
+  async import(files) {
+    await this.ready;
+    const done = [];
+    for (const [name, text] of Object.entries(files ?? {})) {
+      const k = `state/${name}`;
+      if (!FILES.includes(k) || typeof text !== 'string') continue;
+      JSON.parse(text);   // only valid JSON
+      await this.ctx.storage.put(k, text);
+      done.push(name);
+    }
+    // The gatekeeper and the assistant read their files when they are built: they are built again with the imported ones.
+    const stored = await this.ctx.storage.get(FILES);
+    mount([...stored].filter(([, v]) => typeof v === 'string'), (name, data) => { if (FILES.includes(name)) this.ctx.storage.put(name, data); });
+    preload('assistant/FAQ.md', faq);
+    this.keeper = undefined;
+    return done;
+  }
+
+  async status() {
+    await this.ready;
+    const stored = await this.ctx.storage.get(FILES);
+    return { node: this.node, files: Object.fromEntries([...stored].map(([k, v]) => [k, String(v).length])) };
+  }
+}
+
+const one = (env) => env.ANNOUNCER.get(env.ANNOUNCER.idFromName('announcer'));
+
+export default {
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(one(env).tick());
+  },
+
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === 'POST' && url.pathname === '/telegram') {
+      // Only Telegram knows the secret (setWebhook with secret_token); anything else is refused.
+      if (!same(request.headers.get('x-telegram-bot-api-secret-token'), env.TELEGRAM_WEBHOOK_SECRET)) return new Response('forbidden', { status: 403 });
+      const update = await request.json().catch(() => null);
+      if (update) await one(env).update(update);
+      return new Response('ok');   // always 200, so Telegram does not resend an update that failed here
+    }
+    if (url.pathname === '/admin/import' || url.pathname === '/admin/status') {
+      if (!same((request.headers.get('authorization') ?? '').replace(/^Bearer /, ''), env.ADMIN_TOKEN)) return new Response('forbidden', { status: 403 });
+      if (url.pathname === '/admin/status') return Response.json(await one(env).status());
+      if (request.method !== 'POST') return new Response('POST the state files as JSON', { status: 405 });
+      return Response.json({ imported: await one(env).import(await request.json()) });
+    }
+    return new Response('Quinvium announcer', { status: url.pathname === '/' ? 200 : 404 });
+  },
+};
