@@ -82,6 +82,16 @@ Testnet: `-p 30525:30525 -p 127.0.0.1:8546:8546 -e RPC_PORT=8546 -v quinvium-tes
 
 A seed is the first contact for new nodes; after that, nodes exchange addresses among themselves.
 
+**Automatic, nothing to ask for:** run a node with an open P2P port (30524 for mainnet, 30525 for testnet; the app opens
+it through UPnP when the router allows it). Every 30 minutes a GitHub Action (`.github/workflows/seeds.yml`) joins the
+network, asks the nodes for the addresses they know and dials them. Every node it reaches from outside with a valid handshake
+becomes an A record of `seeds.quinvium.com` (testnet: `testnet-seeds.quinvium.com`); a node unreachable in two runs in a row
+is removed again. Every node looks up all addresses behind that name, so new nodes find yours without a new release. These
+seeds are not pinned to a key, so they are only one of several first contacts. Your address is public anyway once the port
+is open (any node learns it through peer exchange); the Action's log shows only counts.
+
+**A pinned seed**, which new nodes trust even with forged DNS:
+
 1. Run a public node as above with an open P2P port.
 2. Get its public key from `aether_nodeInfo`.
 3. Propose the entry `publickey@your.host:30524` for `seeds` in `packages/node/src/params.js` in a pull request. New nodes accept a seed with a pinned key only if it proves that key, so not even forged DNS can lead them elsewhere.
