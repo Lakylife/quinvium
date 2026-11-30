@@ -3554,44 +3554,51 @@
     }
     if (q.get('view') === 'charts') return pagePoolCharts(address, q);
     const c = poolContract(address);
-    await walletKnown();
+    // The connected wallet decides only whether the operator's tools show; it is waited for together with the data.
+    const wallet = walletKnown();
     const page = pageOf(q);
     const devicePage = Math.max(1, Number(q.get('dpage')) || 1);
     const search = String(q.get('miner') ?? '').trim();
     const sought = ethers.isAddress(search) ? search : null;
-    const [p, operator, url, unsettled, reserved, opFee, count, settled, info, live, fees, ranking] = await Promise.all([
-      poolSummary(address), c.operator(), c.url(), c.unsettled(), c.reserved(), c.operatorOwed(), c.stepCount(), c.settledSteps(),
+    // Everything the page shows is asked for at once. Only what depends on an earlier answer waits for it (the miners for the
+    // pool's window, the rounds for the step count). Two slow parts do not hold the page: the check of the pool's own server
+    // (another machine, up to 4 s when it is down) and each listed miner's work and payouts (three contract calls per miner,
+    // on a busy node seconds for a full page). The page shows without them and fills them in when they come.
+    const summary = poolSummary(address);
+    const stepCount = c.stepCount();
+    const urlRead = c.url();
+    const serverCheck = urlRead.then((u) => poolServerCheck(u, address), () => ({}));
+    const [p, operator, url, unsettled, reserved, opFee, , settled, info, live, fees, ranking, [relayer, gasRefunded], urlLog, display, nameRegistry, minerList, rounds] = await Promise.all([
+      summary, c.operator(), urlRead, c.unsettled(), c.reserved(), c.operatorOwed(), stepCount, c.settledSteps(),
       rpc('aether_addressInfo', [address]).catch(() => null),
       rpc('aether_poolInfo', [{ limit: DEVICE_PAGE, offset: (devicePage - 1) * DEVICE_PAGE, miner: sought ?? undefined }]).catch(() => null),
       rpc('aether_contractLogs', [address, FEE_PAID_TOPIC, 200, 0]).catch(() => ({ items: [] })),
       rpc('aether_pools', [{ query: address.toLowerCase(), limit: 1 }]).catch(() => null),
-    ]);
-    const [relayer, gasRefunded] = version >= 2 ? await Promise.all([c.relayer(), c.gasRefunded()]) : [null, 0n];
-    const [serverCheck, urlLog] = await Promise.all([
-      poolServerCheck(url, address),
+      version >= 2 ? Promise.all([c.relayer(), c.gasRefunded()]) : [null, 0n],
       rpc('aether_contractLogs', [address, URL_CHANGED_TOPIC, 50, 0]).catch(() => ({ items: [] })),
+      displayNameOf(address, version), poolNamesRegistry(),
+      // Miners in the pool window by page: share counts from the chain, work and payouts directly from the contract only for the displayed ones.
+      summary.then(async (s) => {
+        const height = stats?.height ?? Number(await rpc('eth_blockNumber'));
+        const windowBlocks = Number(s.roundBlocks) * Number(s.windowRounds);
+        return rpc('aether_poolMiners', [address, Math.max(0, height - windowBlocks), { limit: MINER_PAGE, offset: (page - 1) * MINER_PAGE, miner: sought ?? undefined }]);
+      }).catch(() => ({ items: [], total: 0, match: null })),
+      stepCount.then((n) => {
+        const steps = [];
+        for (let i = Number(n) - 1; i >= 0 && i >= Number(n) - 8; i--) steps.push(c.steps(i).then((x) => ({ i, ...x.toObject() })));
+        return Promise.all(steps);
+      }),
     ]);
+    await wallet;
     const urlChangedAt = urlLog.items.reduce((m, l) => Math.max(m, Number(l.timestamp) || 0), 0) || null;
-    const [display, nameRegistry] = await Promise.all([displayNameOf(address, version), poolNamesRegistry()]);
-    // Miners in the pool window by page: share counts from the chain, work and payouts directly from the contract only for the displayed ones.
-    const height = stats?.height ?? Number(await rpc('eth_blockNumber'));
-    const windowBlocks = Number(p.roundBlocks) * Number(p.windowRounds);
-    const minerList = await rpc('aether_poolMiners', [address, Math.max(0, height - windowBlocks), { limit: MINER_PAGE, offset: (page - 1) * MINER_PAGE, miner: sought ?? undefined }])
-      .catch(() => ({ items: [], total: 0, match: null }));
     const listed = sought ? (minerList.match ? [minerList.match] : []) : minerList.items;
-    const miners = await Promise.all(listed.map(async (m, i) => {
-      const [[total, own], pending, paid] = await Promise.all([c.windowWork(m.miner), c.pendingOf(m.miner), c.paidTo(m.miner)]);
-      return { ...m, rank: m.rank ?? (page - 1) * MINER_PAGE + i + 1, share: total > 0n ? Number((own * 10000n) / total) : 0, pending, paid };
-    }));
+    const miners = listed.map((m, i) => ({ ...m, rank: m.rank ?? (page - 1) * MINER_PAGE + i + 1 }));
     const withdrawn = fees.items.reduce((sum, l) => sum + BigInt(l.data), 0n);
     const minersOwed = reserved > opFee ? reserved - opFee : 0n;
     // Only the node running this pool's server knows the connected devices.
     const local = live && live.address?.toLowerCase() === address.toLowerCase() ? live : null;
     const day = ranking?.items?.[0]?.address?.toLowerCase() === address.toLowerCase() ? ranking.items[0] : null;
     const unit = esc(coin());
-    const steps = [];
-    for (let i = Number(count) - 1; i >= 0 && i >= Number(count) - 8; i--) steps.push(c.steps(i).then((s) => ({ i, ...s.toObject() })));
-    const rounds = await Promise.all(steps);
     const isOperator = account && account.toLowerCase() === operator.toLowerCase();
     const created = q.get('created') === '1' && isOperator;
     // The operator sets the display name in the registry, for its fee and at most once every COOLDOWN seconds.
@@ -3616,12 +3623,12 @@
       ${day && day.share > 0.5 ? `<div class="notice">${esc(fill('pool.majority', { share: `${(day.share * 100).toLocaleString(locale(), { maximumFractionDigits: 1 })} %` }))}</div>` : ''}
       <div class="pool-columns">
         <div class="pool-main">
-          ${connectCard(address, url, p, serverCheck, urlChangedAt)}
+          ${connectCard(address, url, p, {}, urlChangedAt)}
           <div class="card" id="pool-miners"><div class="card-header"><h2>${t('pool.miners')}</h2>
               <form class="table-tools" id="miner-find" role="search"><input class="table-search" name="miner" value="${esc(search)}" placeholder="${t('pool.findMiner')}" aria-label="${t('pool.findMiner')}" spellcheck="false" autocomplete="off"></form></div>
             <p class="muted card-note">${esc(fill('pool.minersSub', { n: num(windowMinutes(p.roundBlocks, p.windowRounds)) }))}${minerList.total ? ` · ${esc(fill('pool.minersTotal', { n: num(minerList.total) }))}` : ''}</p>
             ${miners.length ? `<div class="table-wrap"><table><thead><tr><th class="num">#</th><th>${t('pool.miner')}</th><th class="num">${t('pool.share')}</th><th class="num">${t('pool.sharesCol')}</th><th class="num">${t('pool.pendingAmount')}</th><th class="num">${t('pool.paidTo')}</th><th>${t('pool.lastShare')}</th></tr></thead><tbody>
-              ${miners.map((m) => `<tr><td class="num muted">${num(m.rank)}</td><td>${addrLink(m.miner)}</td><td class="num">${percent(m.share)}</td><td class="num">${num(m.shares)}</td><td class="num">${aet(m.pending, 4)} ${unit}</td><td class="num">${aet(m.paid, 4)} ${unit}</td><td>${blockLink(m.last)}</td></tr>`).join('')}</tbody></table></div>${minerPager}`
+              ${miners.map((m) => `<tr data-pool-miner="${esc(m.miner)}"><td class="num muted">${num(m.rank)}</td><td>${addrLink(m.miner)}</td><td class="num" data-cell="share">…</td><td class="num">${num(m.shares)}</td><td class="num" data-cell="pending">…</td><td class="num" data-cell="paid">…</td><td>${blockLink(m.last)}</td></tr>`).join('')}</tbody></table></div>${minerPager}`
     : `<div class="empty">${sought ? t('pool.minerNotFound') : t('pool.noMiners')}</div>`}
             ${sought ? `<div class="pager"><a class="ghost-btn" href="/pool/${esc(address)}">${t('pool.allMiners')}</a></div>` : ''}</div>
           ${local ? `<div class="card"><div class="card-header"><h2>${t('pool.devices')}</h2><span class="muted">${esc(fill('pool.devicesSub', { n: num(local.deviceCount ?? devices.length) }))}</span></div>
@@ -3668,10 +3675,33 @@
           </form><div class="tool-output hidden" id="name-out"></div></div>` : ''}
         </div>
       </div>`;
-    app.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => {
-      app.querySelectorAll('[data-tool]').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', String(x === b)); });
-      app.querySelectorAll('[data-tool-body]').forEach((x) => x.classList.toggle('hidden', x.dataset.toolBody !== b.dataset.tool));
+    const bindTools = (root) => root?.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => {
+      root.querySelectorAll('[data-tool]').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', String(x === b)); });
+      root.querySelectorAll('[data-tool-body]').forEach((x) => x.classList.toggle('hidden', x.dataset.toolBody !== b.dataset.tool));
     }));
+    bindTools($('connect'));
+    // The pool's server answered (or did not): the card gets its port and its verdict, the chosen program stays chosen.
+    // Only this page's own card and rows: after a move to another pool they are gone, and nothing of this pool is written there.
+    const card = $('connect');
+    const minerRows = $('pool-miners');
+    serverCheck.then((check) => {
+      if (!card?.isConnected || !Object.values(check).some((v) => v !== null)) return;
+      const chosen = card.querySelector('[data-tool].active')?.dataset.tool;
+      card.outerHTML = connectCard(address, url, p, check, urlChangedAt);
+      const fresh = $('connect');
+      bindTools(fresh);
+      if (chosen) fresh?.querySelector(`[data-tool="${chosen}"]`)?.click();
+    });
+    // Each listed miner's share of the window's work, what waits for it and what it was paid: filled in row by row.
+    for (const m of miners) {
+      Promise.all([c.windowWork(m.miner), c.pendingOf(m.miner), c.paidTo(m.miner)]).then(([[total, own], pending, paid]) => {
+        const row = minerRows?.isConnected ? minerRows.querySelector(`tr[data-pool-miner="${m.miner}"]`) : null;
+        if (!row) return;
+        row.querySelector('[data-cell="share"]').textContent = percent(total > 0n ? Number((own * 10000n) / total) : 0);
+        row.querySelector('[data-cell="pending"]').textContent = `${aet(pending, 4)} ${coin()}`;
+        row.querySelector('[data-cell="paid"]').textContent = `${aet(paid, 4)} ${coin()}`;
+      }, () => { /* the page has left, or the node did not answer: the row keeps its dots */ });
+    }
     $('miner-find').addEventListener('submit', (e) => {
       e.preventDefault();
       const text = e.target.elements.miner.value.trim();
