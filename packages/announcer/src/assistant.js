@@ -93,8 +93,10 @@ export function trigger(msg, { me, community, topics = {} }) {
   const toBot = reply?.from?.id === me.id;
   if (!mentioned && !toBot) return null;
   const question = me.username ? text.replace(new RegExp(`@${me.username}\\b`, 'gi'), '').trim() : text.trim();
-  if (!question) return null;
-  return { question: cut(question), repliedTo: reply ? cut(reply.text ?? reply.caption ?? '') || null : null, where: 'group' };
+  const quoted = reply ? cut(reply.text ?? reply.caption ?? '') || null : null;
+  // A bare mention as a reply to someone else's message ("@quinviumbot" under a member's question): answer that message.
+  if (!question) return quoted && !toBot ? { question: quoted, repliedTo: null, where: 'group' } : null;
+  return { question: cut(question), repliedTo: quoted, where: 'group' };
 }
 
 const QUESTION = /\?|^\s*(what|how|is|are|can|could|where|when|why|does|do|did|will|would|should|any|anyone|which|who)\b/i;
