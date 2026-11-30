@@ -33,11 +33,11 @@ test('triggers: a mention or a reply to the bot in the group, a private message;
   assert.equal(trigger(mention('/topic mining @quinviumbot'), ctx), null, 'commands');
   assert.equal(trigger(mention(undefined, { chat: { id: -100123, type: 'supergroup' } }), ctx), null, 'another group');
   assert.equal(trigger({ chat: { id: 5, type: 'private' }, from: { id: 5 }, text: 'how do I mine?' }, ctx).where, 'private');
-  assert.equal(trigger(mention('@quinviumbot'), ctx), null, 'a bare mention has no question');
+  assert.deepEqual(trigger(mention('@quinviumbot'), ctx), { question: null, repliedTo: null, where: 'recent' }, 'a bare mention reads the recent messages');
   assert.deepEqual(trigger(mention('@quinviumbot', { reply_to_message: { from: { id: 77 }, text: 'how do I start mining on my node?' } }), ctx),
     { question: 'how do I start mining on my node?', repliedTo: null, where: 'group' }, 'a bare mention under a member\'s message answers that message');
   assert.equal(trigger(mention('@quinviumbot', { reply_to_message: { from: { id: ME.id }, text: 'Chain ID 52401.' } }), ctx), null, 'a bare mention under the bot\'s own message');
-  assert.equal(trigger(mention('@quinviumbot', { reply_to_message: { from: { id: 77 }, forum_topic_created: {}, text: '' } }), ctx), null, 'a bare mention in a topic');
+  assert.equal(trigger(mention('@quinviumbot', { reply_to_message: { from: { id: 77 }, forum_topic_created: {}, text: '' } }), ctx).where, 'recent', 'a bare mention in a topic');
   const long = trigger(mention(`@quinviumbot ${'x'.repeat(5000)}`), ctx);
   assert.equal(long.question.length, MAX_INPUT + 2, 'long questions are cut');
 });
@@ -245,4 +245,48 @@ test('help topic: every member message is answered, whatever its wording; never 
   assert.equal(sent.at(-1).params.reply_parameters.message_id, 9);
   await g.handle({ update_id: 3, message: inHelp('I will look at it', { message_id: 10, from: { id: 1 } }) });
   assert.equal(calls.filter((c) => c.method === 'sendMessage').length, before + 1, 'admins are not answered');
+});
+
+test('a bare mention reads the topic\'s recent messages and answers what is open', async () => {
+  const { EMPTY_TEXT, NOTHING_TEXT, RECENT_MAX, RECENT_MS, formatRecent } = await import('../src/assistant.js');
+  let t = Date.UTC(2026, 10, 30, 11);
+  let reply = 'Nikolai: start the miner in the app.';
+  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: reply }], usage }));
+  const calls = [];
+  let sentId = 500;
+  const call = async (method, params) => { calls.push({ method, params }); return method === 'getChatMember' ? { status: params.user_id === 1 ? 'administrator' : 'member' } : { message_id: sentId++ }; };
+  const helper = assistant({ client, log: quiet, now: () => t, auto: false });
+  const g = gatekeeper({ call, chatId: CHAT, log: quiet, assistant: helper, me: ME, now: () => t });
+  const sends = () => calls.filter((c) => c.method === 'sendMessage');
+  const bare = (o = {}) => mention('@quinviumbot', { from: { id: 1, first_name: 'Admin' }, ...o });
+
+  await g.handle({ update_id: 1, message: bare({ message_id: 20 }) });
+  assert.equal(sends().at(-1).params.text, EMPTY_TEXT, 'nothing seen in this topic yet');
+  assert.equal(client.calls.length, 0, 'and no request');
+
+  await g.handle({ update_id: 2, message: group({ message_id: 21, from: { id: 5, first_name: 'Nikolai' }, text: 'Как начать майнить на своей ноде?' }) });
+  await g.handle({ update_id: 3, message: group({ message_id: 22, from: { id: 6, first_name: 'Eva', username: 'eva' }, text: 'same question', reply_to_message: { message_id: 21, from: { id: 5, first_name: 'Nikolai' }, text: 'x' } }) });
+  await g.handle({ update_id: 4, message: group({ message_id: 23, message_thread_id: 51, from: { id: 7, first_name: 'Other' }, text: 'another topic' }) });
+  t += 60_000;
+  await g.handle({ update_id: 5, message: bare({ message_id: 24 }) });
+  const content = client.calls[0].messages[0].content;
+  assert.match(content, /^Mode: recent\n/);
+  assert.match(content, /<recent_messages>\n\[11:00\] Nikolai: Как начать майнить на своей ноде\?\n\[11:00\] Eva \(reply to Nikolai\): same question\n<\/recent_messages>/);
+  assert.doesNotMatch(content, /another topic|@quinviumbot/, 'only this topic, without the mention itself');
+  assert.match(client.calls[0].system[0].text, /Mode: recent/);
+  assert.equal(sends().at(-1).params.text, 'Nikolai: start the miner in the app.');
+  assert.equal(sends().at(-1).params.reply_parameters.message_id, 24);
+
+  reply = 'SKIP';
+  await g.handle({ update_id: 6, message: bare({ message_id: 25 }) });
+  assert.match(client.calls[1].messages[0].content, /\[11:01\] you \(reply to Admin\): Nikolai: start the miner/, 'its own answer is in the list');
+  assert.equal(sends().at(-1).params.text, NOTHING_TEXT, 'SKIP: a short note, the admin asked');
+
+  t += RECENT_MS;
+  await g.handle({ update_id: 7, message: bare({ message_id: 26 }) });
+  assert.equal(sends().at(-1).params.text, EMPTY_TEXT, 'old messages are forgotten');
+
+  const many = Array.from({ length: RECENT_MAX + 5 }, (_, i) => ({ name: 'A', text: `m${i}`, at: t }));
+  assert.equal(formatRecent(many.slice(-RECENT_MAX)).split('\n').length, RECENT_MAX);
+  assert.match(formatRecent([{ name: 'A', text: 'x'.repeat(900), at: t }]), /x{500} …$/, 'long messages are cut');
 });

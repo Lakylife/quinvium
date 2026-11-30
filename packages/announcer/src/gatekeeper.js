@@ -4,7 +4,7 @@
 // Logs carry the user ID and Telegram's error description, never message texts or the token.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { TOPIC_KEYS } from './events.js';
-import { autoTrigger, trigger as assistantTrigger } from './assistant.js';
+import { EMPTY_TEXT, RECENT_MAX, RECENT_MS, autoTrigger, formatRecent, trigger as assistantTrigger } from './assistant.js';
 
 /** Topic keys an admin can link: the posting topics, rules (the assistant stays quiet) and help (it answers every message). */
 export const LINK_KEYS = [...TOPIC_KEYS, 'welcome', 'rules', 'help'];
@@ -97,6 +97,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
   const community = String(chatId);
   const lastSeen = new Map();   // user ID -> last handled callback or /start (ms)
   const pending = new Set();    // users we sent the rules to since this process started
+  const recent = new Map();     // topic (thread ID or 'general') -> its last messages, in memory only, for a bare mention
   let offset = 0;
   let topics = {};                      // topic key -> message_thread_id (null: General chat)
   let welcome = { since: null, users: [] };
@@ -154,6 +155,15 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
       return;
     }
     const m = typeof msg.text === 'string' ? /^\/topic(?:@\w+)?(?:\s+(\w+))?\s*$/i.exec(msg.text) : null;
+    const said = typeof msg.text === 'string' ? msg.text : typeof msg.caption === 'string' ? msg.caption : '';
+    const bare = me?.username && !said.replace(new RegExp(`@${me.username}\\b`, 'gi'), '').trim();   // "@quinviumbot" alone: a request, not a message
+    if (!m && !bare && said.trim() && !said.trimStart().startsWith('/')) {
+      const reply = msg.reply_to_message && !msg.reply_to_message.forum_topic_created ? msg.reply_to_message : null;
+      remember(msg.is_topic_message ? msg.message_thread_id : 'general', {
+        id: msg.message_id, name: msg.from?.id === me?.id ? 'you' : senderName(msg.from), text: said,
+        replyTo: reply ? (reply.from?.id === me?.id ? 'you' : senderName(reply.from)) : null,
+      });
+    }
     if (!m) return askAssistant(msg);
     if (!(await isAdmin(msg))) return;
     const here = msg.is_topic_message ? msg.message_thread_id : null;
@@ -170,6 +180,17 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     }
     await call('sendMessage', { chat_id: chatId, ...(here ? { message_thread_id: here } : {}), text, reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true } })
       .catch((e) => log(`gatekeeper: could not answer /topic: ${e.description || e.message}`));
+  }
+
+  const senderName = (from) => [from?.first_name, from?.last_name].filter(Boolean).join(' ') || (from?.username ? `@${from.username}` : 'member');
+
+  /** Remembers a group message for a later bare mention (memory only, never logged or saved). */
+  function remember(topic, entry) {
+    const t = now();
+    const list = (recent.get(topic) ?? []).filter((m) => t - m.at < RECENT_MS);
+    list.push({ ...entry, at: t });
+    recent.set(topic, list.slice(-RECENT_MAX - 1));
+    if (recent.size > 100) recent.delete(recent.keys().next().value);
   }
 
   /** True when this user was handled a moment ago; the map is pruned so it cannot grow without bound. */
@@ -255,16 +276,30 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     if (!q) return;
     const user = msg.from?.id;
     if (!user) return;
+    const topic = msg.is_topic_message ? msg.message_thread_id : 'general';
+    const reply = (text) => call('sendMessage', {
+      chat_id: msg.chat.id, ...(msg.is_topic_message && msg.message_thread_id ? { message_thread_id: msg.message_thread_id } : {}),
+      text, link_preview_options: { is_disabled: true }, reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true },
+    });
+    if (q.where === 'recent') {
+      const t = now();
+      const list = (recent.get(topic) ?? []).filter((x) => x.id !== msg.message_id && t - x.at < RECENT_MS).slice(-RECENT_MAX);
+      if (!list.some((x) => x.name !== 'you')) {
+        await reply(EMPTY_TEXT).catch((e) => log(`assistant: could not answer user ${user}: ${e.description || e.message}`));
+        return;
+      }
+      q = { ...q, question: formatRecent(list) };
+    }
     if (q.where === 'private' && !(await isMember(user))) {
       if (!repeated(user)) await call('sendMessage', { chat_id: msg.chat.id, text: INTRO, link_preview_options: { is_disabled: true } }).catch(() => {});
       return;
     }
     const text = await assistant.answer(user, q);
     if (!text) return;
-    await call('sendMessage', {
-      chat_id: msg.chat.id, ...(msg.is_topic_message && msg.message_thread_id ? { message_thread_id: msg.message_thread_id } : {}),
-      text, link_preview_options: { is_disabled: true }, reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true },
-    }).catch((e) => log(`assistant: could not send the answer to user ${user}: ${e.description || e.message}`));
+    try {
+      const sent = await reply(text);
+      if (q.where !== 'private') remember(topic, { id: sent?.message_id ?? null, name: 'you', text, replyTo: senderName(msg.from) });
+    } catch (e) { log(`assistant: could not send the answer to user ${user}: ${e.description || e.message}`); }
   }
 
   async function onMessage(msg) {
