@@ -78,3 +78,28 @@ node packages/announcer/src/main.js                     # run every 60 s
 Settings come from environment variables: `QUINVIUM_RPC` (default `https://rpc.quinvium.com`), `ANNOUNCER_STATE` (state file), `ANNOUNCER_INTERVAL` (seconds) and the keys in [`announcer.env.example`](announcer.env.example). On a server use [`ops/systemd/quinvium-announcer.service`](../../ops/systemd/quinvium-announcer.service).
 
 The keys belong only in `/etc/quinvium/announcer.env` on the server, readable by root only. They are never logged.
+
+## Running as a Cloudflare Worker (no server)
+
+The same code runs as a Cloudflare Worker on the free plan (`src/worker.js`, `wrangler.toml`):
+
+- A Cron Trigger runs one announcer round every minute and sends a waiting welcome.
+- Telegram delivers the bot's updates to `POST /telegram` (a webhook with a secret token) instead of long polling, so join requests, `/topic` and the assistant work as on a server.
+- Everything runs in one Durable Object, one request at a time. The state files (`state.json`, `gatekeeper.json`, `assistant.json`) live in its storage.
+- The snapshot is read from `QUINVIUM_RPC` when it is set, otherwise from the community node with the highest block in `nodes.json`.
+
+Never run the server version and the Worker at the same time: both would post every event.
+
+1. Install and log in (from `packages/announcer`): `npm ci && npx wrangler login`.
+2. Secrets: `npx wrangler secret put TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (any long random string, letters and digits), `ADMIN_TOKEN` (another one), and optionally `ANTHROPIC_API_KEY`, `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET`. Other settings from `announcer.env` go to `[vars]` in `wrangler.toml`. While our server is up, set `QUINVIUM_RPC = "https://rpc.quinvium.com"` there; remove it once it is gone.
+3. Stop the server version: `systemctl disable --now quinvium-announcer`.
+4. `npx wrangler deploy`. It prints the Worker's address, for example `https://quinvium-announcer.NAME.workers.dev`.
+5. Move the state, so nothing is announced twice and the topic links stay (the Worker URL and `ADMIN_TOKEN` as above):
+   ```bash
+   ssh root@72.61.21.209 'cd /var/lib/quinvium-announcer && node -e "const f=require(\"fs\");const o={};for(const n of [\"state.json\",\"gatekeeper.json\",\"assistant.json\"])try{o[n]=f.readFileSync(n,\"utf8\")}catch{};console.log(JSON.stringify(o))"' \
+     | curl -s -X POST "$WORKER/admin/import" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' --data-binary @-
+   ```
+6. Point Telegram at the Worker: `curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" -d url="$WORKER/telegram" -d secret_token="$TELEGRAM_WEBHOOK_SECRET" -d 'allowed_updates=["message","callback_query","chat_join_request"]'`.
+7. Check: `curl -s "$WORKER/admin/status" -H "Authorization: Bearer $ADMIN_TOKEN"` shows the node in use and the stored files; `npx wrangler tail` shows the log.
+
+Back to the server version: `deleteWebhook` in Telegram, then start the service again.
