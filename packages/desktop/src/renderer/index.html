@@ -10,6 +10,8 @@
 <body>
 <div class="app-lock" id="app-lock" hidden>
   <svg class="lock-art" viewBox="0 0 800 800" aria-hidden="true"><polygon class="la1" points="400,40 712,220 712,580 400,760 88,580 88,220"/><polygon class="la2" points="400,140 625,270 625,530 400,660 175,530 175,270"/><polygon class="la3" points="400,240 538,320 538,480 400,560 262,480 262,320"/></svg>
+  <div class="lock-brand"><canvas id="lock-comb" aria-hidden="true"></canvas><div class="tape-mark"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="0" y="0" width="64" height="64" rx="14.4" fill="#0B1622"/><path transform="translate(7.13 7.13) scale(0.78)" d="M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z" fill="#FFCD02"/></svg></div><div class="side-name"><strong>Quinvium</strong></div></div><p class="lock-claim"><span data-t>Mined by people.</span> <span data-t>Run by people.</span></p><p class="lock-facts" data-t>No premine · Chain ID 52401 · Open source</p></div>
+  <div class="lock-side">
   <form class="lock-card lock-main" id="lock-form" autocomplete="off">
     <div class="logo logo-big"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="0" y="0" width="64" height="64" rx="14.4" fill="#0B1622"/><path transform="translate(7.13 7.13) scale(0.78)" d="M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z" fill="#FFCD02"/></svg></div>
     <h1 data-t>Quinvium is locked</h1>
@@ -21,6 +23,7 @@
     <button class="link-button" type="button" id="lock-forgot"><span data-t>Forgot password?</span></button>
     <p class="lock-status" id="lock-status"></p>
   </form>
+  </div>
 </div>
 <div class="app-lock" id="pw-box" hidden>
   <form class="lock-card" id="pw-form">
@@ -55,54 +58,29 @@
   </div>
 </div>
 <div class="shell">
-  <aside class="side">
-    <div class="side-brand"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="0" y="0" width="64" height="64" rx="14.4" fill="#0B1622"/><path transform="translate(7.13 7.13) scale(0.78)" d="M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z" fill="#FFCD02"/></svg></div><div class="side-name"><strong>Quinvium</strong><small id="net-name">mainnet</small></div></div>
-    <nav>
-      <button data-tab="wallet" class="active"><svg viewBox="0 0 24 24"><path d="M3 11.500 12 4l9 7.500M5.500 9.500V20h13V9.500"/></svg><span data-t>Overview</span></button>
-      <button data-tab="mining"><svg viewBox="0 0 24 24"><path d="M4 20 14 10m-3-5 8 8M7 3c6 0 11 4 14 10-6-3-9-6-14-10Z"/></svg><span data-t>Mining</span></button>
-      <button data-tab="swap"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-t>Swap</span></button>
-      <button data-tab="bridge"><svg viewBox="0 0 24 24"><path d="M3 17h18M5 17V9M19 17V9M5 11c3 0 5-3 7-3s4 3 7 3M12 8v9"/></svg><span data-t>Bridge</span></button>
-      <button data-tab="explorer"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span data-t>Explorer</span></button>
-    </nav>
-    <nav class="side-end">
-      <button data-tab="node"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M11 7 6 17m7-10 5 10M7.5 19h9"/></svg><span data-t>Network</span></button>
-      <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span data-t>Settings</span></button>
-    </nav>
-    <div class="side-foot">
+  <header class="tape">
+    <div class="tape-mark"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="0" y="0" width="64" height="64" rx="14.4" fill="#0B1622"/><path transform="translate(7.13 7.13) scale(0.78)" d="M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z" fill="#FFCD02"/></svg></div><div class="side-name"><strong>Quinvium</strong><small id="net-name">mainnet</small></div></div>
+    <div class="blocks" id="tape" role="list"></div>
+    <div class="tape-end">
       <div class="status"><span id="dot"></span><span id="status">Node is not running</span></div>
-      <button class="side-lock" id="side-lock" title="Lock app" aria-label="Lock app"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
       <small id="version"></small>
+      <button class="side-lock" id="side-lock" title="Lock app" aria-label="Lock app"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
     </div>
-    <button class="side-collapse" id="side-toggle" aria-expanded="true">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 6-6 6 6 6M19 6l-6 6 6 6"/></svg>
-      <span id="side-toggle-text" data-t>Collapse sidebar</span><kbd id="side-key">Ctrl B</kbd>
-    </button>
-  </aside>
+  </header>
+
+  <div class="split">
+    <section id="tab-wallet" class="wallet-pane">
+      <nav class="pane-nav"><button data-tab="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500M5.500 9.500V20h13V9.500"/></svg><span data-t>Wallet</span></button></nav>
+      <main id="app"></main>
+    </section>
 
   <div class="content">
-    <section id="tab-wallet">
-      <div class="home">
-        <main id="app"></main>
-        <aside class="home-side">
-          <div class="side-card" id="h-mining">
-            <div class="panel-row"><b data-t>Mining</b><span class="state" id="h-state"><i></i><span>Mining is off</span></span></div>
-            <strong class="big" id="h-rate" hidden></strong>
-            <span class="dim" id="h-where"></span>
-            <dl class="mini"><dt data-t>Blocks found</dt><dd id="h-blocks">0</dd><dt data-t>Block reward</dt><dd id="h-reward">—</dd></dl>
-            <div class="side-actions">
-              <button class="primary" id="h-start"><span data-t>Start mining</span></button>
-              <button id="h-stop" hidden><span data-t>Stop mining</span></button>
-              <button id="h-mining-open"><span data-t>Details</span></button>
-            </div>
-          </div>
-          <div class="side-card" id="h-network">
-            <div class="panel-row"><b data-t>Network</b><span class="state" id="h-node"><i></i><span>Node is not running</span></span></div>
-            <dl class="mini"><dt data-t>Latest block</dt><dd id="h-height">—</dd><dt data-t>Connected nodes</dt><dd id="h-peers">—</dd><dt data-t>Network hash rate</dt><dd id="h-hash">—</dd></dl>
-            <div class="side-actions"><button id="h-node-open"><span data-t>Details</span></button></div>
-          </div>
-        </aside>
-      </div>
-    </section>
+    <nav class="page-tabs">
+      <button data-tab="mining"><span data-t>Mining</span><i class="tab-live" id="tab-live" hidden></i></button>
+      <button data-tab="node"><span data-t>Network</span></button>
+      <button data-tab="explorer"><span data-t>Explorer</span></button>
+      <button data-tab="settings"><span data-t>Settings</span></button>
+    </nav>
 
     <section id="tab-mining" hidden>
       <div class="page">
@@ -111,12 +89,13 @@
           <span class="dim" data-t>Mining rewards go to your wallet, so you need one before you start.</span>
           <button class="primary cta" id="m-wallet"><span data-t>Open wallet</span></button>
         </div>
-        <h1 data-t>Mining</h1>
-        <div class="hero" id="m-hero">
+        <div class="hero rig" id="m-hero">
+          <svg class="comb" id="m-comb" viewBox="0 0 520 300" aria-hidden="true"></svg>
           <div class="hero-main">
             <span class="state" id="m-state"><i></i><span>Mining is off</span></span>
             <strong class="big" id="m-rate" hidden></strong>
             <span class="dim" id="m-card"></span>
+            <p class="dim comb-note" data-t>Each yellow cell is a share your card found for the pool. A black cell is a block.</p>
           </div>
           <div class="hero-actions">
             <button class="primary cta" id="m-start"><span data-t>Start mining</span></button>
@@ -189,13 +168,13 @@
 
     <section id="tab-node" hidden>
       <div class="page">
-        <h1 data-t>Network</h1>
-        <div class="hero">
+        <div class="hero net-hero">
           <div class="hero-main">
             <span class="state" id="n-state"><i></i><span>Node is not running</span></span>
-            <strong class="big" id="n-height">—</strong>
+            <strong class="big height" id="n-height">—</strong>
             <span class="dim" data-t>current block</span>
           </div>
+          <p class="creed"><span data-t>No company runs Quinvium.</span> <span class="em" data-t>Your node is part of the network and checks every block itself.</span></p>
         </div>
         <div class="stats">
           <div><span data-t>Connected nodes</span><strong id="n-peers">—</strong></div>
@@ -242,7 +221,6 @@
 
     <section id="tab-settings" hidden>
       <div class="page">
-        <h1 data-t>Settings</h1>
         <div class="panel">
           <div class="panel-row"><b data-t>Language</b><select id="s-lang"></select></div>
           <div class="panel-row"><b data-t>Lock after inactivity</b><select id="s-lock"></select></div>
@@ -301,6 +279,7 @@
         <div class="row"><button id="a-explorer"><span data-t>Explorer</span></button><button id="a-docs"><span data-t>Developer documentation</span></button><button id="a-update"><span data-t>App updates</span></button></div>
       </div>
     </section>
+  </div>
   </div>
 </div>
 
