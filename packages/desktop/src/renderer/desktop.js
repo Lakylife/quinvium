@@ -46,9 +46,10 @@
   window.showTab = (name, { path } = {}) => {
     // The wallet pane never hides. Asking for it brings the wallet back to its overview and leaves the page on the right as it is.
     if (name === 'wallet') {
-      el('tab-wallet').classList.remove('flash');
-      void el('tab-wallet').offsetWidth;
-      el('tab-wallet').classList.add('flash');
+      const pane = el('tab-wallet');
+      if (pane.classList.contains('flash')) return;     // already flashing: repeated requests do not keep the frame on
+      pane.classList.add('flash');
+      pane.addEventListener('animationend', () => pane.classList.remove('flash'), { once: true });
       return;
     }
     current = name;
@@ -137,7 +138,15 @@
   el('lock-password').addEventListener('keydown', capsCheck);
   el('lock-password').addEventListener('keyup', capsCheck);
   window.onWalletLocked = showLock;
-  window.appLocked = () => !el('app-lock').hidden;
+  // Until the startup check knows whether the wallet is locked, requests from the Explorer wait like behind the lock.
+  let lockKnown = false;
+  window.appLocked = () => !lockKnown || !el('app-lock').hidden;
+  // One password for the whole app: the wallet pane is always on screen, so its own unlock form would ask a second time.
+  // The app's lock screen takes its place; what the wallet wanted to do after unlocking runs once the app is unlocked.
+  let afterUnlock = null;
+  window.unlockScreen = (after) => { afterUnlock = after; showLock(); };
+  // The wallet may have drawn its own form before this script ran: the lock screen covers it at once.
+  if (document.querySelector('#app input[name=password]')) showLock();
 
   el('lock-form').onsubmit = async (e) => {
     e.preventDefault();
@@ -156,12 +165,16 @@
     }
     el('app-lock').hidden = true;
     await window.onWalletChanged?.();
-    if (window.approvalActive()) window.resumeApproval();
+    const after = afterUnlock;
+    afterUnlock = null;
+    if (after) await after();
+    else if (window.approvalActive()) window.resumeApproval();
     else start();
     fillAddress();
     followWallet();
   };
   el('lock-forgot').onclick = () => {
+    afterUnlock = null;
     el('app-lock').hidden = true;
     window.showTab('wallet');
     logoutScreen(showLock);
@@ -620,6 +633,8 @@
     setState('n-state', s.node.running, tr(s.node.running ? 'Node is running' : 'Node is not running'));
     el('dot').classList.toggle('on', s.node.running);
     if (!s.node.running) el('status').textContent = tr('Node is not running');
+    // Running but not answering yet (start-up, a busy sync): the top bar must not keep saying it is not running.
+    else if (el('status').textContent === tr('Node is not running')) el('status').textContent = tr('Starting the node…');
     showLoading(s.miner);
     showMined();
     el('m-shares').textContent = number(s.miner.shares);
@@ -987,7 +1002,9 @@
     lockOptions(minutes);
     el('s-lock').onchange = () => call('setAutoLock', { minutes: Number(el('s-lock').value) });
     const lockState = await walletStatus();
+    lockKnown = true;
     if (lockState.initialized && !lockState.unlocked) showLock();
+    else window.resumeApproval();
     setInterval(followWallet, CHART_MS);
     const devices = await d.listDevices();
     el('m-device').innerHTML = `<option value="all">${tr('All cards')}</option>${devices.map((x) => `<option value="${x.id}">${x.name.replace(/[<>&]/g, '')}</option>`).join('')}`;

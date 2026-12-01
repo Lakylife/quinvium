@@ -266,6 +266,9 @@ try {
     await win.click('#lock');
     await until(async () => !(await inExplorer("document.getElementById('login-btn').classList.contains('connected')")), 10000);
     await win.waitForSelector('#app-lock', { state: 'visible' });
+    // One password for the whole app: the wallet pane next to the lock screen never asks for it a second time.
+    await until(async () => (await win.locator('#app input[name=password]').count()) === 0, 3000).catch(() => {});
+    assert.equal(await win.locator('#app input[name=password]').count(), 0, 'peněženka vedle zámku chce heslo podruhé');
     await win.fill('#lock-password', 'spatne-heslo');
     await win.click('#lock-form button[type=submit]');
     await win.waitForFunction(() => /Wrong password/.test(document.getElementById('lock-error').textContent));
@@ -359,6 +362,13 @@ try {
     assert.match(await win.textContent('#version'), /Verze \d+\.\d+\.\d+/);
     await win.selectOption('#s-lang', 'en');
     await win.waitForFunction(() => /Wallet/.test(document.querySelector('nav button[data-tab=wallet]').textContent));
+    // The page on the right scrolls inside the window: nothing below the fold is out of reach (2.17.0 grew past the window).
+    const page = await win.evaluate(() => { const s = document.getElementById('tab-settings'); return { bottom: s.getBoundingClientRect().bottom, inner: innerHeight, scroll: s.scrollHeight, client: s.clientHeight }; });
+    assert.ok(page.bottom <= page.inner + 1, `Settings končí pod oknem: ${JSON.stringify(page)}`);
+    if (page.scroll > page.client) {
+      await win.evaluate(() => { const s = document.getElementById('tab-settings'); s.scrollTop = s.scrollHeight; });
+      assert.ok(await win.evaluate(() => document.getElementById('tab-settings').scrollTop > 0), 'Settings nejdou posunout');
+    }
     await win.click('#s-check');
     // The check asks GitHub: the answer is the latest version, a newer one, or why the check failed (offline CI).
     await win.waitForFunction(() => /latest version|is available|Update failed/.test(`${document.getElementById('s-update').textContent} ${document.getElementById('s-release-title')?.textContent ?? ''}`), null, { timeout: 45000 });
