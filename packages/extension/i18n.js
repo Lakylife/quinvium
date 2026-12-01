@@ -111,6 +111,7 @@
     "Mined by people.": ["Těží ji lidé.","Von Menschen gemined.","Minado por personas.","Minée par des gens.","人々が採掘し、","由人们挖矿。","يعدّنها الناس."],
     "Run by people.": ["Řídí ji lidé.","Von Menschen betrieben.","Gestionado por personas.","Gérée par des gens.","人々が運営する。","由人们运行。","ويديرها الناس."],
     "No premine · Chain ID 52401 · Open source": ["Bez premine · Chain ID 52401 · Otevřený kód","Kein Premine · Chain ID 52401 · Open Source","Sin premine · Chain ID 52401 · Código abierto","Pas de premine · Chain ID 52401 · Code ouvert","プレマインなし · Chain ID 52401 · オープンソース","无预挖 · Chain ID 52401 · 开源","بلا تعدين مسبق · Chain ID 52401 · مفتوح المصدر"],
+    "No premine · Chain ID {id} · Open source": ["Bez premine · Chain ID {id} · Otevřený kód","Kein Premine · Chain ID {id} · Open Source","Sin premine · Chain ID {id} · Código abierto","Pas de premine · Chain ID {id} · Code ouvert","プレマインなし · Chain ID {id} · オープンソース","无预挖 · Chain ID {id} · 开源","بلا تعدين مسبق · Chain ID {id} · مفتوح المصدر"],
     "base {n} gwei": ["základní {n} gwei","Basis {n} gwei","base {n} gwei","base {n} gwei","ベース {n} gwei","基础 {n} gwei","الأساس {n} gwei"],
     "the network is busy": ["síť je vytížená","das Netzwerk ist ausgelastet","la red está ocupada","le réseau est chargé","ネットワークが混雑しています","网络繁忙","الشبكة مزدحمة"],
     "Mining mode": ["Režim těžby","Mining-Modus","Modo de minería","Mode de minage","マイニングモード","挖矿模式","وضع التعدين"],

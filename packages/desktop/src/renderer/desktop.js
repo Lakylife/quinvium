@@ -662,6 +662,11 @@
     }
   }
 
+  /** The brand panel on the lock and start screens names the chain the node runs. Without data-t a language switch does not put the default 52401 back. */
+  function showChainFacts(id) {
+    document.querySelectorAll('.lock-facts').forEach((x) => { x.removeAttribute('data-t'); x.textContent = tr('No premine · Chain ID {id} · Open source', { id }); });
+  }
+
   async function refresh() {
     const s = await d.state();
     last = s;
@@ -680,6 +685,7 @@
     if (s.node.network) { el('n-network').value = s.node.network; el('net-name').textContent = s.node.network; }
     else if (s.node.preferred && !networkShown) el('n-network').value = s.node.preferred;
     networkShown = true;
+    if (s.node.network) showChainFacts(s.node.network === 'mainnet' ? 52401 : 52402);
     followNode(s);
     el('m-start').hidden = s.miner.running;
     el('m-warning').hidden = !s.miner.warning && !(s.miner.blocked && !s.miner.running);
@@ -731,6 +737,7 @@
       el('n-diff').textContent = number(s.difficulty);
       el('n-pool').textContent = s.mempool;
       el('n-chain').textContent = s.chainId ?? '—';
+      if (s.chainId) showChainFacts(s.chainId);
       el('m-reward').textContent = `${coin(s.reward)} ${s.currency}`;
       el('m-network').textContent = hashRate(Number(s.hashrate));
       el('n-hint').textContent = tr(s.peers ? 'Your computer verifies the whole chain itself. Your data stays with you.'

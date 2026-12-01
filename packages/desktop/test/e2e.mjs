@@ -86,6 +86,7 @@ try {
   });
   await step('the node starts by itself', async () => {
     await win.waitForFunction(() => /testnet · block/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
+    assert.match(await win.textContent('#ob .lock-facts'), /52402/, 'the brand panel names the testnet chain ID');
     return win.textContent('#status');
   });
   await step('the start screen gives way to the wallet set-up on the whole window, and mining is not offered', async () => {
