@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 2.16.3 (1 December 2026)
+
+- Node: a node shared from the app no longer stays without peers for good. A connection attempt that timed out kept one of the 8 outbound slots forever (it was destroyed without an error, which never freed it), so after a few addresses that did not answer (a computer waking from sleep, a changed Wi-Fi, a firewall dropping packets) the node never dialled again. Two community nodes sat at 0 peers for a day and for five days while still answering RPC. No consensus change.
+- Seeds: new seed names `seeds.quinvium.com` (mainnet) and `testnet-seeds.quinvium.com` (testnet). A GitHub Action every 30 minutes adds every community node reachable from outside on the P2P port and removes one gone in two runs in a row, so new nodes find the network without our server. No consensus change.
+- App: when a pool's operator moves its server (setUrl on the pool page), the app follows the address on chain and restarts mining with it; the official pool offer uses the address on chain too. No consensus change.
+- Community RPC: `nodes.json` lists only community nodes near the best head that agree with the majority on a settled block, and the backup RPC `rpc-backup.quinvium.com` can serve from community nodes alone. No consensus change.
+- Announcer: can run as a Cloudflare Worker on the free plan (cron, Telegram webhook, Durable Object for its state), without a server. No consensus change.
+
 - Announcer assistant: the bot posted its own reasoning into 🆘 HELP & SUPPORT once ("Mode: help, and the message says only … I should reply …" before the answer). The model now answers in JSON through structured outputs and only the `reply` field is posted; anything else is never posted. In HELP & SUPPORT it no longer tells people to write in HELP & SUPPORT, and its limit, error and refusal notices there do not send them to the topic they are in. No consensus change.
 - Announcer assistant: a bare `@quinviumbot` in a topic now makes the bot read that topic's recent messages (at most 15 from the last 3 hours, kept only in memory) and answer the open questions about Quinvium that nobody has answered yet, in one reply that names each person, or say in one line that nothing needs an answer. Its own earlier answers are part of what it reads. No consensus change.
 - Announcer assistant: a bare `@quinviumbot` written as a reply to a member's message now answers that member's message. Before, the mention without text of its own was dropped as an empty question, so an admin could not hand an older question to the bot. No consensus change.
