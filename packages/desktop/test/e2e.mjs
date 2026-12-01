@@ -88,12 +88,10 @@ try {
     await win.waitForFunction(() => /testnet · block/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
     return win.textContent('#status');
   });
-  await step('without a wallet the app does not offer mining', async () => {
-    await win.click('nav button[data-tab=mining]');
-    await win.waitForSelector('#m-need', { state: 'visible' });
+  await step('the start screen gives way to the wallet set-up on the whole window, and mining is not offered', async () => {
+    await win.waitForSelector('#ob-boot', { state: 'hidden', timeout: 30000 });
+    await win.waitForSelector('#ob-wallet #imp', { timeout: 15000 });
     assert.equal(await win.isVisible('#m-start'), false);
-    await win.click('#m-wallet');
-    await win.waitForSelector('#imp');
   });
   await step('wallet restore', async () => {
     await win.click('#imp');
@@ -104,6 +102,8 @@ try {
     await win.click('#app button[type=submit]');
     await win.waitForSelector('#addr');
     assert.equal(await win.getAttribute('#addr', 'title'), ADDRESS);
+    await win.waitForSelector('#ob', { state: 'hidden' });
+    assert.equal(await win.evaluate(() => document.getElementById('app').parentElement.id), 'tab-wallet', 'peněženka se vrátí do černého panelu');
   });
   await step('aplikace najde grafickou kartu', async () => {
     await win.click('nav button[data-tab=mining]');
@@ -112,7 +112,7 @@ try {
   });
   await step('the payout always goes to the signed-in wallet and the address cannot be changed', async () => {
     await win.waitForFunction((a) => document.getElementById('m-address').textContent === a, ADDRESS);
-    await win.click('#m-settings summary');
+    assert.ok(await win.isVisible('#m-settings'), 'nastavení těžby je rovnou vidět');
     assert.equal(await win.locator('input#m-address').count(), 0, 'žádné pole pro jinou adresu');
   });
   await step('GPU mining finds a block', async () => {
@@ -138,7 +138,7 @@ try {
   });
   await step('without pools only solo is available and a foreign address is not accepted as a pool', async () => {
     await win.click('nav button[data-tab=mining]');
-    await win.click('#m-mode-open');
+    await win.waitForSelector('#m-pools', { state: 'visible' });     // pools are on the Mining page, no extra screen
     await win.waitForFunction(() => document.querySelectorAll('#p-list .choice').length === 1, null, { timeout: 15000 });
     assert.equal(await win.isVisible('#p-open'), false);
     assert.equal(await win.getAttribute('#p-search', 'placeholder'), 'Search pools by name or address');

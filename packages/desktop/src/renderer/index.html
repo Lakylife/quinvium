@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src http://127.0.0.1:* ws://127.0.0.1:* wss://*.walletconnect.org wss://*.walletconnect.com https://*.walletconnect.org https://*.walletconnect.com wss://*.reown.com https://*.reown.com; frame-src http://127.0.0.1:* https://verify.walletconnect.org https://verify.walletconnect.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <title>Quinvium</title>
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="wallet/popup.css">
 <link rel="stylesheet" href="desktop.css">
 </head>
@@ -24,6 +25,36 @@
     <p class="lock-status" id="lock-status"></p>
   </form>
   </div>
+</div>
+<div class="app-lock ob" id="ob" hidden>
+  <div class="lock-brand"><canvas id="ob-comb" aria-hidden="true"></canvas><div class="tape-mark"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="0" y="0" width="64" height="64" rx="14.4" fill="#0B1622"/><path transform="translate(7.13 7.13) scale(0.78)" d="M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z" fill="#FFCD02"/></svg></div><div class="side-name"><strong>Quinvium</strong></div></div><p class="lock-claim"><span data-t>Mined by people.</span> <span data-t>Run by people.</span></p><p class="lock-facts" data-t>No premine · Chain ID 52401 · Open source</p></div>
+  <div class="lock-side ob-side">
+    <div class="ob-card" id="ob-boot" hidden>
+      <span class="label" id="ob-version"></span>
+      <h1 data-t>Starting your node</h1>
+      <p class="dim" data-t>Your computer joins the network and checks every block itself. This takes a few seconds.</p>
+      <ul class="ob-steps">
+        <li id="ob-s0"><i></i><span data-t>Opening the local chain</span></li>
+        <li id="ob-s1"><i></i><span data-t>Finding other nodes</span></li>
+        <li id="ob-s2"><i></i><span data-t>Downloading new blocks</span></li>
+        <li id="ob-s3"><i></i><span data-t>Checking the latest block</span></li>
+      </ul>
+      <div class="load-bar"><i id="ob-bar"></i></div>
+      <small class="dim" data-t>Nothing leaves this computer except the blocks you share with other nodes.</small>
+    </div>
+    <div class="ob-card ob-wallet" id="ob-wallet" hidden></div>
+  </div>
+</div>
+<div class="w-veil" id="w-veil" hidden></div>
+<div class="w-modal" id="recv" role="dialog" aria-modal="true" aria-labelledby="recv-title" hidden>
+  <div class="w-modal-head"><h2 id="recv-title" data-t>Receive</h2><button class="icon w-x" id="recv-x" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="w-qr" id="recv-qr"></div>
+  <div class="w-sum">
+    <div><span data-t>Account</span><b id="recv-name"></b></div>
+    <div class="w-sum-addr"><span data-t>Address</span><b class="mono" id="recv-addr"></b></div>
+  </div>
+  <p class="w-note" id="recv-note"></p>
+  <button class="w-dark" id="recv-copy"><span data-t>Copy address</span></button>
 </div>
 <div class="app-lock" id="pw-box" hidden>
   <form class="lock-card" id="pw-form">
@@ -89,77 +120,72 @@
           <span class="dim" data-t>Mining rewards go to your wallet, so you need one before you start.</span>
           <button class="primary cta" id="m-wallet"><span data-t>Open wallet</span></button>
         </div>
-        <div class="hero rig" id="m-hero">
-          <svg class="comb" id="m-comb" viewBox="0 0 520 300" aria-hidden="true"></svg>
-          <div class="hero-main">
-            <span class="state" id="m-state"><i></i><span>Mining is off</span></span>
-            <strong class="big" id="m-rate" hidden></strong>
-            <span class="dim" id="m-card"></span>
-            <p class="dim comb-note" data-t>Each yellow cell is a share your card found for the pool. A black cell is a block.</p>
+        <div class="sheet" id="m-hero">
+          <div class="rig">
+            <svg class="comb" id="m-comb" viewBox="0 0 450 245" aria-hidden="true"></svg>
+            <div class="rig-side">
+              <span class="state" id="m-state"><i></i><span>Mining is off</span></span>
+              <strong class="rate" id="m-rate" hidden></strong>
+              <div class="load" id="m-load" hidden>
+                <div class="load-top"><span id="m-load-text"></span><b id="m-load-pct">0 %</b></div>
+                <div class="load-bar"><i id="m-load-bar"></i></div>
+              </div>
+              <span class="dim" id="m-card"></span>
+              <p class="dim comb-note" data-t>Each yellow cell is a share your card found for the pool. A black cell is a block.</p>
+              <button class="go-btn" id="m-start"><span data-t>Start mining</span></button>
+              <button class="go-btn on" id="m-stop" hidden><span data-t>Stop mining</span></button>
+              <div class="err" id="m-warning" role="status" hidden></div>
+              <div class="err" id="m-error"></div>
+            </div>
           </div>
-          <div class="hero-actions">
-            <button class="primary cta" id="m-start"><span data-t>Start mining</span></button>
-            <button class="cta" id="m-stop" hidden><span data-t>Stop mining</span></button>
-          </div>
-          <div class="load" id="m-load" hidden>
-            <div class="load-top"><span id="m-load-text"></span><b id="m-load-pct">0 %</b></div>
-            <div class="load-bar"><i id="m-load-bar"></i></div>
-          </div>
-          <div class="err" id="m-warning" role="status" hidden></div>
-          <div class="err" id="m-error"></div>
-        </div>
-        <button class="mode-row" id="m-mode-open"><span><b data-t>Where you mine</b><small class="dim" id="m-mode-name"></small></span><span class="dim" data-t>Change</span></button>
-        <div class="stats">
-          <div><span data-t>Blocks found</span><strong id="m-blocks">0</strong></div>
-          <div><span data-t>Block reward</span><strong id="m-reward">—</strong></div>
-          <div><span data-t>Network hash rate</span><strong id="m-network">—</strong></div>
-          <div id="m-temp-box" hidden><span data-t>Card temperature</span><strong id="m-temp">—</strong></div>
-          <div class="pool-only" hidden><span data-t>Accepted shares</span><strong id="m-shares">0</strong></div>
-          <div class="pool-only" hidden><span data-t>Ready to withdraw</span><strong id="m-pending">—</strong></div>
-        </div>
-        <div class="panel-pair">
-          <div class="panel" hidden>
-            <div class="panel-row"><b data-t>Your hash rate</b><span class="dim" id="c-rate-now"></span></div>
-            <div class="chart" id="c-rate"></div>
-          </div>
-          <div class="panel" hidden>
-            <div class="panel-row"><b data-t>Network difficulty</b><span class="dim" id="c-diff-now"></span></div>
-            <div class="chart" id="c-diff"></div>
+          <div class="facts">
+            <div class="fact"><span class="label" data-t>Blocks found</span><b id="m-blocks">0</b></div>
+            <div class="fact pool-only" hidden><span class="label" data-t>Accepted shares</span><b id="m-shares">0</b></div>
+            <div class="fact pool-only" hidden><span class="label" data-t>Ready to withdraw</span><b id="m-pending">—</b></div>
+            <div class="fact" id="m-temp-box" hidden><span class="label" data-t>Card temperature</span><b id="m-temp">—</b></div>
+            <div class="fact"><span class="label" data-t>Block reward</span><b id="m-reward">—</b></div>
+            <div class="fact"><span class="label" data-t>Network hash rate</span><b id="m-network">—</b></div>
           </div>
         </div>
-        <details id="m-settings">
-          <summary data-t>Mining settings</summary>
-          <div class="panel">
-            <div class="panel-row"><b data-t>Mining power</b><span id="m-power-value">100 %</span></div>
-            <input type="range" id="m-power" min="10" max="100" step="10" value="100">
-            <small class="dim" data-t>Lower power keeps your computer cooler and more responsive, and earns proportionally less.</small>
+        <div class="two">
+          <div class="sheet" id="m-pools">
+            <div class="sheet-head"><h2 data-t>Where you mine</h2><span class="dim small" id="m-mode-name"></span></div>
+            <input class="pool-search" id="p-search" type="search" data-t-ph="Search pools by name or address" placeholder="Search pools by name or address" spellcheck="false" autocomplete="off">
+            <div class="choice-list" id="p-list" role="radiogroup"></div>
+            <p class="dim pool-count" id="p-count"></p>
+            <div class="err" id="p-error"></div>
+            <p class="dim small" data-t>In a pool you get paid for your share of the work, so income stays steady even with a small card. A contract holds the rewards, so the operator cannot take them.</p>
+            <div class="row wrap"><button class="sm" id="p-create"><span data-t>Create a pool</span></button><button class="sm" id="p-all"><span data-t>All pools in Explorer</span></button><button class="sm" id="p-open" hidden><span data-t>Open pool in Explorer</span></button></div>
+            <details id="p-run">
+              <summary data-t>Run a pool</summary>
+              <small class="dim" data-t>Other miners can connect to this computer. The pool contract splits the rewards and you only keep your fee. Create the pool first, then paste its address here.</small>
+              <label><span data-t>Pool address</span><input id="s-pool" spellcheck="false" autocomplete="off"></label>
+              <small class="dim" id="s-pool-state"></small>
+              <div class="row"><button id="s-pool-save"><span data-t>Save and restart the node</span></button></div>
+              <div class="err" id="s-pool-error"></div>
+            </details>
           </div>
-          <div class="payout"><b data-t>Payout address</b><span class="mono" id="m-address">—</span><small class="dim" data-t>Rewards always go to the wallet you are signed in with.</small></div>
-          <label><span data-t>Graphics card</span><select id="m-device"></select></label>
-        </details>
-        <details>
+          <div class="sheet" id="m-settings">
+            <div class="sheet-head"><h2 data-t>Rig</h2></div>
+            <div class="line"><div><b data-t>Mining power</b><small data-t>Lower power keeps your computer cooler and more responsive, and earns proportionally less.</small></div><b class="num" id="m-power-value">100 %</b></div>
+            <input type="range" id="m-power" min="10" max="100" step="10" value="100" aria-label="Mining power">
+            <div class="line"><div><b data-t>Graphics card</b></div><select id="m-device" aria-label="Graphics card"></select></div>
+            <div class="line"><div><b data-t>Payout address</b><small class="mono" id="m-address">—</small><small data-t>Rewards always go to the wallet you are signed in with.</small></div></div>
+            <div class="panel-pair">
+              <div class="panel" hidden>
+                <div class="panel-row"><b data-t>Your hash rate</b><span class="dim" id="c-rate-now"></span></div>
+                <div class="chart" id="c-rate"></div>
+              </div>
+              <div class="panel" hidden>
+                <div class="panel-row"><b data-t>Network difficulty</b><span class="dim" id="c-diff-now"></span></div>
+                <div class="chart" id="c-diff"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details class="sheet">
           <summary data-t>Detailed log</summary>
           <pre id="m-log"></pre>
-        </details>
-      </div>
-    </section>
-
-    <section id="tab-pools" hidden>
-      <div class="page">
-        <div class="page-title"><button class="icon" id="p-back" title="Mining" aria-label="Mining"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 data-t>Pools</h1></div>
-        <p class="lead" data-t>In a pool you get paid for your share of the work, so income stays steady even with a small card. A contract holds the rewards, so the operator cannot take them.</p>
-        <input class="pool-search" id="p-search" type="search" data-t-ph="Search pools by name or address" placeholder="Search pools by name or address" spellcheck="false" autocomplete="off">
-        <div class="choice-list" id="p-list"></div>
-        <p class="dim pool-count" id="p-count"></p>
-        <div class="err" id="p-error"></div>
-        <div class="row"><button class="primary" id="p-create"><span data-t>Create a pool</span></button><button id="p-all"><span data-t>All pools in Explorer</span></button><button id="p-open" hidden><span data-t>Open pool in Explorer</span></button></div>
-        <details class="panel" id="p-run">
-          <summary data-t>Run a pool</summary>
-          <small class="dim" data-t>Other miners can connect to this computer. The pool contract splits the rewards and you only keep your fee. Create the pool first, then paste its address here.</small>
-          <label><span data-t>Pool address</span><input id="s-pool" spellcheck="false" autocomplete="off"></label>
-          <small class="dim" id="s-pool-state"></small>
-          <div class="row"><button id="s-pool-save"><span data-t>Save and restart the node</span></button></div>
-          <div class="err" id="s-pool-error"></div>
         </details>
       </div>
     </section>
@@ -168,21 +194,37 @@
 
     <section id="tab-node" hidden>
       <div class="page">
-        <div class="hero net-hero">
-          <div class="hero-main">
-            <span class="state" id="n-state"><i></i><span>Node is not running</span></span>
-            <strong class="big height" id="n-height">—</strong>
-            <span class="dim" data-t>current block</span>
+        <div class="sheet net-hero">
+          <div class="net-top">
+            <div>
+              <span class="state" id="n-state"><i></i><span>Node is not running</span></span>
+              <strong class="height" id="n-height">—</strong>
+              <span class="label" data-t>Your node is at block</span>
+            </div>
+            <p class="creed"><span data-t>No company runs Quinvium.</span> <span class="em" data-t>Your node is part of the network and checks every block itself.</span></p>
           </div>
-          <p class="creed"><span data-t>No company runs Quinvium.</span> <span class="em" data-t>Your node is part of the network and checks every block itself.</span></p>
+          <div class="facts">
+            <div class="fact"><span class="label" data-t>Connected nodes</span><b id="n-peers">—</b></div>
+            <div class="fact"><span class="label" data-t>Pending transactions</span><b id="n-pool">—</b></div>
+            <div class="fact"><span class="label" data-t>Difficulty</span><b id="n-diff">—</b></div>
+            <div class="fact"><span class="label" data-t>Chain ID</span><b id="n-chain">—</b></div>
+          </div>
         </div>
-        <div class="stats">
-          <div><span data-t>Connected nodes</span><strong id="n-peers">—</strong></div>
-          <div><span data-t>Pending transactions</span><strong id="n-pool">—</strong></div>
-          <div><span data-t>Difficulty</span><strong id="n-diff">—</strong></div>
+        <div class="two">
+          <div class="sheet">
+            <div class="sheet-head"><h2 data-t>Latest blocks</h2><span class="label" data-t>From your own node</span></div>
+            <div class="tw"><table><thead><tr><th data-t>Block</th><th data-t>Age</th><th data-t>Miner</th><th data-t>Txs</th></tr></thead><tbody id="n-blocks"></tbody></table></div>
+          </div>
+          <div class="sheet">
+            <div class="sheet-head"><h2 data-t>Help the network</h2></div>
+            <label class="line"><div><b data-t>Share node publicly</b><small data-t>Wallets and the Explorer can use your node when others are down. Your IP stays hidden.</small></div><input type="checkbox" class="tgl" id="n-share-public"></label>
+            <p class="hint" id="n-share-public-state"></p>
+            <p class="hint small" data-t>Helps the network: wallets and the Explorer can use your node when the main servers are down. It goes through a Cloudflare tunnel, so your IP address stays hidden and no port on the router is opened. It uses your upload bandwidth (usually a few hundred MB a day) and runs only while this app and its node run. Cloudflare sees the requests that pass through.</p>
+            <div class="line"><div><b data-t>Connections and access</b><small data-t>Other computers, the router and who can use this node.</small></div><button class="sm" id="n-join-open"><span data-t>Open</span></button></div>
+          </div>
         </div>
         <p class="hint" id="n-hint"></p>
-        <details id="n-join">
+        <details class="sheet" id="n-join">
           <summary data-t>Connections and access</summary>
           <p class="hint" data-t>Computers on the same network find each other. Enter an address only if they do not connect.</p>
           <p class="hint" id="n-lan"></p>
@@ -199,20 +241,17 @@
           <label id="n-public-row" hidden><span data-t>Public address (optional)</span><input id="n-public-host" placeholder="203.0.113.7" spellcheck="false" autocomplete="off"></label>
           <p class="hint" id="n-public-note" hidden data-t>Without a public address filled in, the node asks the service api.ipify.org for it, so that service learns the address of this computer. Mining is served only to this computer and the local network.</p>
           <div class="endpoints" id="n-endpoints"></div>
-          <label class="switch-row"><input type="checkbox" id="n-share-public"><span data-t>Share node publicly</span></label>
-          <p class="hint" data-t>Helps the network: wallets and the Explorer can use your node when the main servers are down. It goes through a Cloudflare tunnel, so your IP address stays hidden and no port on the router is opened. It uses your upload bandwidth (usually a few hundred MB a day) and runs only while this app and its node run. Cloudflare sees the requests that pass through.</p>
-          <p class="hint" id="n-share-public-state"></p>
           <p class="hint" id="n-share-url"></p>
           <div class="err" id="n-seed-error"></div>
           <div class="row"><button id="n-seed-save"><span data-t>Save</span></button></div>
         </details>
-        <details id="n-settings">
+        <details class="sheet" id="n-settings">
           <summary data-t>Node settings</summary>
           <label><span data-t>Network</span><select id="n-network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet</option></select></label>
           <p class="muted"><small data-t>Mainnet is the real network and the default. Testnet is for trying things out with coins of no value; choose it here when you need it.</small></p>
           <div class="row"><button id="n-start"><span data-t>Start node</span></button><button id="n-stop" disabled><span data-t>Stop node</span></button></div>
         </details>
-        <details>
+        <details class="sheet">
           <summary data-t>Detailed log</summary>
           <pre id="n-log"></pre>
         </details>
@@ -230,10 +269,10 @@
         </div>
         <div class="panel">
           <div class="panel-row"><b data-t>Notifications</b></div>
-          <label class="switch-row"><span data-t>Found blocks</span><input type="checkbox" data-notify="blocks"></label>
-          <label class="switch-row"><span data-t>Incoming payments</span><input type="checkbox" data-notify="payments"></label>
-          <label class="switch-row"><span data-t>Mining stopped by itself</span><input type="checkbox" data-notify="mining"></label>
-          <label class="switch-row"><span data-t>New versions</span><input type="checkbox" data-notify="updates"></label>
+          <label class="switch-row"><span data-t>Found blocks</span><input type="checkbox" class="tgl" data-notify="blocks"></label>
+          <label class="switch-row"><span data-t>Incoming payments</span><input type="checkbox" class="tgl" data-notify="payments"></label>
+          <label class="switch-row"><span data-t>Mining stopped by itself</span><input type="checkbox" class="tgl" data-notify="mining"></label>
+          <label class="switch-row"><span data-t>New versions</span><input type="checkbox" class="tgl" data-notify="updates"></label>
         </div>
         <div class="panel">
           <div class="panel-row"><b data-t>App updates</b><span class="dim" id="s-version"></span></div>

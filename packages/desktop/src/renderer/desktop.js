@@ -12,7 +12,7 @@
     return m && (m[1] === undefined || Number(m[1]) <= 65535) ? url : null;
   };
   // The wallet is always on screen in its own pane on the left; these are the pages on the right.
-  const TABS = ['mining', 'pools', 'explorer', 'node', 'settings', 'about'];
+  const TABS = ['mining', 'explorer', 'node', 'settings', 'about'];
   const CHART_MS = 10_000;
   const number = (n) => Number(n).toLocaleString(i18n.locale());
   const coin = (wei) => (Number(BigInt(wei) / 10n ** 14n) / 10000).toLocaleString(i18n.locale());
@@ -41,7 +41,7 @@
   const EXPLORER_PAGES = { swap: '/swap', bridge: '/bridge', explorer: '/' };
 
   // Pools belong under mining and About under settings. Swap and bridge open from the wallet's buttons, so no tab is marked.
-  const NAV_PARENT = { pools: 'mining', about: 'settings', swap: null, bridge: null };
+  const NAV_PARENT = { about: 'settings', swap: null, bridge: null };
 
   window.showTab = (name, { path } = {}) => {
     // The wallet pane never hides. Asking for it brings the wallet back to its overview and leaves the page on the right as it is.
@@ -52,13 +52,16 @@
       pane.addEventListener('animationend', () => pane.classList.remove('flash'), { once: true });
       return;
     }
+    // Pools are part of the Mining page: asking for them shows Mining and scrolls to "Where you mine".
+    const pools = name === 'pools';
+    if (pools) name = 'mining';
     current = name;
     const section = EXPLORER_PAGES[name] ? 'explorer' : name;
     const mark = name in NAV_PARENT ? NAV_PARENT[name] : name;
     document.querySelectorAll('.page-tabs button[data-tab]').forEach((x) => x.classList.toggle('active', x.dataset.tab === mark));
     for (const s of TABS) el(`tab-${s}`).hidden = s !== section;
-    if (name === 'mining') { fillAddress(); drawCharts(); showPoolEarnings(); }
-    if (name === 'pools') { drawPools(); showRunPool(); }
+    if (name === 'mining') { fillAddress(); drawCharts(); showPoolEarnings(); drawPools(); showRunPool(); }
+    if (pools) el('m-pools').scrollIntoView({ block: 'start' });
     if (section === 'explorer') showExplorerPage(path ?? EXPLORER_PAGES[name], name !== 'explorer');
     if (name === 'about') showAbout();
     if (name === 'settings') { showUpdate(); showNotify(); }
@@ -87,8 +90,8 @@
     el('lock-password').focus();
   }
   /** The honeycomb behind the lock screen's brand panel: a few cells lit honey, one block cell. */
-  function drawLockComb() {
-    const c = el('lock-comb');
+  function drawLockComb(id = 'lock-comb') {
+    const c = el(id);
     const box = c.parentElement.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     c.width = Math.max(1, Math.round(box.width * dpr));
@@ -115,7 +118,49 @@
       }
     }
   }
-  window.addEventListener('resize', () => { if (!el('app-lock').hidden) drawLockComb(); });
+  window.addEventListener('resize', () => { if (!el('app-lock').hidden) drawLockComb(); if (!el('ob').hidden) drawLockComb('ob-comb'); });
+
+  // ---- start and first run: "Starting your node", then setting up the wallet on the whole window ------------------------
+  const BOOT_MS = 20_000;     // the start screen never stays longer, even when the node is slow or alone
+  let booted = false;
+  let bootStep = -1;
+  let walletReady = true;
+  function showBoot(step) {
+    if (booted || step <= bootStep) return;
+    bootStep = step;
+    for (let i = 0; i < 4; i++) {
+      el(`ob-s${i}`).classList.toggle('done', i < step);
+      el(`ob-s${i}`).classList.toggle('now', i === step);
+    }
+    el('ob-bar').style.width = `${Math.round(((step + 1) / 4) * 100)}%`;
+    if (step >= 3) setTimeout(finishBoot, 600);
+  }
+  function finishBoot() {
+    if (booted) return;
+    booted = true;
+    el('ob-boot').hidden = true;
+    showOnboard(walletReady);
+  }
+  /** Without a wallet the wallet's own set-up fills the window, as in the design; with one it lives in the black pane. */
+  function showOnboard(ready) {
+    walletReady = ready;
+    if (!booted) return;
+    const app = el('app');
+    if (!ready) {
+      if (app.parentElement !== el('ob-wallet')) el('ob-wallet').append(app);
+      el('ob-wallet').hidden = false;
+      if (el('ob').hidden) { el('ob').hidden = false; requestAnimationFrame(() => drawLockComb('ob-comb')); }
+    } else {
+      if (app.parentElement !== el('tab-wallet')) el('tab-wallet').append(app);
+      el('ob-wallet').hidden = true;
+      el('ob').hidden = true;
+    }
+  }
+  el('ob').hidden = false;
+  el('ob-boot').hidden = false;
+  requestAnimationFrame(() => drawLockComb('ob-comb'));
+  showBoot(0);
+  setTimeout(finishBoot, BOOT_MS);
   /** What keeps running while the app is locked: the node and mining are in the main process. */
   function showLockStatus() {
     const parts = [];
@@ -340,7 +385,13 @@
       el('m-load-text').textContent = tr(LOAD_TEXT[m.stage] ?? LOAD_TEXT.start);
       el('m-load-pct').textContent = `${m.progress} %`;
       el('m-load-bar').style.width = `${m.progress}%`;
-    } else if (running) el('m-rate').textContent = i18n.decimal(m.rate ?? '0 H/s');
+    } else if (running) {
+      // The number big, the unit small next to it.
+      const [value, ...unit] = i18n.decimal(m.rate ?? '0 H/s').split(' ');
+      const small = document.createElement('small');
+      small.textContent = unit.join(' ');
+      el('m-rate').replaceChildren(value, small);
+    }
     el('tab-live').hidden = !running;
   }
   const showTemperature = (gpu) => {
@@ -388,6 +439,7 @@
     const ready = !!status?.initialized;
     el('m-need').hidden = ready;
     el('m-hero').hidden = !ready;
+    if (status) showOnboard(ready);
     return ready;
   }
 
@@ -445,7 +497,7 @@
       pools.unshift(mine ?? { address: chosen, name: last.miner.pool.name || chosen.slice(0, 10), url: last.miner.pool.url, fee: 0, share: 0, blocks: 0, miners: 0 });
     }
     const span = (cls, text) => { const x = document.createElement('span'); x.className = cls; x.textContent = text; return x; };
-    const card = ({ id, title, note, meta, on, off }) => {
+    const card = ({ id, title, note, meta, right, on, off }) => {
       const b = document.createElement('button');
       b.className = `choice${on ? ' selected' : ''}`;
       b.dataset.pool = id;
@@ -456,19 +508,22 @@
       name.textContent = title;
       main.append(name, span('small', off ?? note));
       if (meta) main.append(span('choice-meta', meta));
-      b.append(main, span('mark', on ? tr('Selected') : ''));
+      b.append(main);
+      // Fee and strength on the right, as in the design.
+      if (right) { const side = span('choice-side', ''); side.append(span('big', right[0]), span('small', right[1])); b.append(side); }
+      b.append(span('mark', on ? tr('Selected') : ''));
       return b;
     };
     const locale = i18n.locale();
     const share = (p) => (p.blocks ? tr('{share} % of blocks in 24 h', { share: (p.share * 100).toLocaleString(locale, { maximumFractionDigits: 1 }) }) : tr('No blocks in 24 h'));
     const items = pools.map((p) => card({
       id: p.address, title: p.name, on: p.address.toLowerCase() === chosen.toLowerCase(),
-      note: `${tr('Fee {fee} %', { fee: p.fee.toLocaleString(locale) })} · ${share(p)} · ${tr('{n} miners', { n: number(p.miners ?? 0) })}`,
-      meta: `${p.address.slice(0, 8)}…${p.address.slice(-4)}`,
+      note: `${tr('{n} miners', { n: number(p.miners ?? 0) })} · ${p.address.slice(0, 6)}…${p.address.slice(-4)}`,
+      right: [tr('Fee {fee} %', { fee: p.fee.toLocaleString(locale) }), share(p)],
       off: !p.url ? tr('The operator has not published a server address.')
         : !safePoolUrl(p.url) ? tr('The server address of this pool contains unusual characters. Check the operator before you mine.') : null,
     }));
-    box.replaceChildren(...(query ? [] : [card({ id: '', title: tr('Solo'), note: tr('You keep every block you find'), on: !chosen })]), ...items);
+    box.replaceChildren(...(query ? [] : [card({ id: '', title: tr('Solo'), note: tr('You keep every block you find'), right: [tr('Fee {fee} %', { fee: 0 }), tr('You alone')], on: !chosen })]), ...items);
     if (query && !items.length) box.append(span('dim choice-empty', tr('No pool matches the search.')));
     el('p-count').textContent = !query && found.total > TOP_POOLS ? tr('The {n} strongest pools by blocks in the last 24 hours. All {total} pools are in the Explorer.', { n: number(TOP_POOLS), total: number(found.total) }) : '';
     box.querySelectorAll('[data-pool]').forEach((b) => {
@@ -495,7 +550,6 @@
 
   el('p-open').onclick = () => window.openExplorer(`/pool/${last.miner.pool.address}`);
   el('p-create').onclick = () => window.openExplorer('/pools/new');
-  el('m-mode-open').onclick = () => window.showTab('pools');
 
   async function showPoolEarnings() {
     const pool = last?.miner.pool;
@@ -615,6 +669,8 @@
     if (!seedShown) { el('n-seed').value = s.node.seed; el('n-access').value = s.node.access ?? (s.node.share ? 'lan' : 'off'); el('n-public-host').value = s.node.publicHost ?? ''; el('n-upnp').checked = s.node.upnp !== false; el('m-power').value = s.miner.power; seedShown = true; }
     el('m-power-value').textContent = `${el('m-power').value} %`;
     el('version').textContent = tr('Version {v}', { v: s.version });
+    el('ob-version').textContent = tr('Starting Quinvium {v}', { v: s.version });
+    if (s.node.running) showBoot(1);
     el('n-lan').textContent = s.node.lan ? tr('This computer has the address {ip} on the local network.', { ip: s.node.lan }) : '';
     el('n-share-url').textContent = s.node.share && s.node.lan ? tr('Explorer from another computer: {url}', { url: `http://${s.node.lan}:${nodePort()}` }) : '';
     showEndpoints(s);
@@ -669,10 +725,12 @@
       if (e.mined) showMined(e.mined);
       const s = e.stats;
       lastStats = s;
+      if (!booted) { showBoot(s.peers ? 2 : 1); setTimeout(() => showBoot(3), 1200); }
       el('n-height').textContent = number(s.height);
       el('n-peers').textContent = s.peers;
       el('n-diff').textContent = number(s.difficulty);
       el('n-pool').textContent = s.mempool;
+      el('n-chain').textContent = s.chainId ?? '—';
       el('m-reward').textContent = `${coin(s.reward)} ${s.currency}`;
       el('m-network').textContent = hashRate(Number(s.hashrate));
       el('n-hint').textContent = tr(s.peers ? 'Your computer verifies the whole chain itself. Your data stays with you.'
@@ -680,7 +738,7 @@
           : 'Looking for other computers on the local network. For now the chain is only on this one.');
       el('status').textContent = `${s.network} · ${tr('block {n}', { n: number(s.height) })}${s.syncing ? ` · ${tr('syncing')}` : ''}`;
       // A new block refreshes only the overview. A transfer, deposit or wallet settings being edited must not close under the user's hands.
-      if (s.height !== height) { height = s.height; if (el('balance')) refreshWallet(); drawTape(s.height); }
+      if (s.height !== height) { height = s.height; if (el('app').querySelector('#balance')) refreshWallet(); drawTape(s.height); }     // #balance of the real wallet, not of the still copy behind the Send dialog
     }
   });
 
@@ -727,7 +785,6 @@
   const stopMining = async () => { await d.stopMiner(); refresh(); };
   el('m-start').onclick = startMining;
   el('m-stop').onclick = stopMining;
-  el('p-back').onclick = () => window.showTab('mining');
   el('a-back').onclick = () => window.showTab('settings');
   el('s-about').onclick = () => window.showTab('about');
   el('m-power').oninput = () => { el('m-power-value').textContent = `${el('m-power').value} %`; };
@@ -807,7 +864,7 @@
     for (let n = top; n > top - TAPE && n >= 0; n--) want.push(n);
     await Promise.all(want.filter((n) => !tapeBlocks.has(n)).map(async (n) => {
       const b = await rpc('eth_getBlockByNumber', [`0x${n.toString(16)}`, false]).catch(() => null);
-      if (b) tapeBlocks.set(n, { txs: b.transactions.length, miner: String(b.miner).toLowerCase() });
+      if (b) tapeBlocks.set(n, { txs: b.transactions.length, miner: String(b.miner).toLowerCase(), time: Number(b.timestamp) });
     }));
     for (const n of tapeBlocks.keys()) if (n <= top - TAPE) tapeBlocks.delete(n);
     if (top !== tapeTop) return;     // a newer block arrived while this one loaded
@@ -826,7 +883,33 @@
       x.onclick = () => window.openExplorer(`/block/${n}`);
       return x;
     }));
+    drawLatest(want, me);
   }
+  /** Latest blocks on the Network page: the same blocks as the tape, read from this computer's own node. */
+  function drawLatest(numbers, me) {
+    const now = Date.now() / 1000;
+    const age = (t) => {
+      const s = Math.max(0, Math.round(now - t));
+      return s < 90 ? tr('{n} s ago', { n: s }) : s < 5400 ? tr('{n} min ago', { n: Math.round(s / 60) }) : tr('{n} h ago', { n: Math.round(s / 3600) });
+    };
+    el('n-blocks').replaceChildren(...numbers.slice(0, 8).map((n) => {
+      const b = tapeBlocks.get(n);
+      const row = document.createElement('tr');
+      row.tabIndex = 0;
+      row.title = tr('Block {n}', { n: number(n) });
+      const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
+      row.append(
+        cell(number(n), 'n'),
+        cell(b?.time ? age(b.time) : '…'),
+        cell(!b ? '…' : b.miner === me ? tr('You') : `${b.miner.slice(0, 6)}…${b.miner.slice(-4)}`, `n${b?.miner === me ? ' you' : ''}`),
+        cell(b ? String(b.txs) : '…', 'n'),
+      );
+      row.onclick = () => window.openExplorer(`/block/${n}`);
+      row.onkeydown = (e) => { if (e.key === 'Enter') row.onclick(); };
+      return row;
+    }));
+  }
+  el('n-join-open').onclick = () => { el('n-join').open = true; el('n-join').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
 
   // ---- the honeycomb on the Mining page: a yellow cell per share accepted by the pool, a black one per block found -----
   const COMB = [];
@@ -987,6 +1070,90 @@
         : r.added ? tr('Done. Open a new terminal and type quinvium --help.') : tr('The quinvium command is already set up. Open a new terminal and type quinvium --help.');
       el('s-cli-install').disabled = false;
     };
+  });
+
+  // ---- Send and Receive open as a dialog over the window, as in the design; the wallet stays visible behind it ----------
+  const walletApp = el('app');
+  const veil = el('w-veil');
+  const ghost = document.createElement('div');     // a still copy of the wallet overview behind the dialog
+  ghost.className = 'w-ghost';
+  ghost.inert = true;
+  ghost.hidden = true;
+  let overviewCopy = '';
+  let sendAsked = false;
+  let sendOpen = false;
+  let activityShown = false;
+  const isOverview = () => !!walletApp.querySelector('#send');
+  function setSendDialog(on) {
+    sendOpen = on;
+    document.body.classList.toggle('w-dialog', on);
+    if (on) {
+      ghost.innerHTML = overviewCopy;
+      if (ghost.parentElement !== walletApp.parentElement) walletApp.before(ghost);
+    } else ghost.replaceChildren();
+    ghost.hidden = !on;
+    veil.hidden = !on && el('recv').hidden;
+  }
+  /** The balance's decimals in grey, the whole part in white, as in the design. */
+  function splitBalance() {
+    const b = walletApp.querySelector('#balance');
+    const t = b?.firstChild;
+    if (!t || t.nodeType !== Node.TEXT_NODE) return;
+    const m = /^(.*?\d)([.,]\d+)(\s*)$/.exec(t.textContent);
+    if (!m) return;
+    const dec = document.createElement('span');
+    dec.className = 'dec';
+    dec.textContent = m[2];
+    t.textContent = m[1];
+    t.after(dec, m[3]);
+  }
+  new MutationObserver(() => {
+    if (isOverview()) {
+      if (sendOpen) setSendDialog(false);
+      splitBalance();
+      const recv = walletApp.querySelector('#deposit span');
+      if (recv && recv.textContent !== tr('Receive')) recv.textContent = tr('Receive');
+      // Activity first, as in the design: shown once when the wallet opens, then the user's own choice stays.
+      if (!activityShown) { activityShown = true; walletApp.querySelector('[data-view=activity]:not(.active)')?.click(); }
+      return;
+    }
+    if (sendAsked && walletApp.querySelector('.screen-head')) { sendAsked = false; setSendDialog(true); }
+    else if (sendOpen && !walletApp.querySelector('.screen-head, .done-screen')) setSendDialog(false);
+  }).observe(walletApp, { childList: true, subtree: true, characterData: true });
+
+  function openReceive() {
+    const addr = walletApp.querySelector('#addr')?.title;
+    if (!addr) return;
+    el('recv-qr').innerHTML = window.quinviumQr.svg(addr);
+    el('recv-name').textContent = walletApp.querySelector('#accounts strong')?.textContent ?? '';
+    el('recv-addr').textContent = addr;
+    const net = walletApp.querySelector('#net');
+    const coin = walletApp.querySelector('#balance small')?.textContent || 'QU';
+    el('recv-note').textContent = tr('Send only {coin} on {network} to this address. Coins sent from another network can be lost.',
+      { coin, network: net?.selectedOptions[0]?.textContent ?? 'Quinvium' });
+    el('recv-copy').firstElementChild.textContent = tr('Copy address');
+    el('recv-x').title = tr('Close');
+    el('recv-x').setAttribute('aria-label', tr('Close'));
+    el('recv').hidden = false;
+    veil.hidden = false;
+    el('recv-copy').focus();
+  }
+  function closeReceive() { el('recv').hidden = true; veil.hidden = !sendOpen; }
+  el('recv-x').onclick = closeReceive;
+  el('recv-copy').onclick = async () => {
+    await navigator.clipboard.writeText(el('recv-addr').textContent).catch(() => {});
+    el('recv-copy').firstElementChild.textContent = tr('Copied');
+  };
+  // The wallet's own Deposit screen is replaced by the dialog; Send keeps the wallet's steps, shown in the dialog.
+  walletApp.addEventListener('click', (e) => {
+    if (e.target.closest('#deposit')) { e.preventDefault(); e.stopImmediatePropagation(); openReceive(); return; }
+    if (e.target.closest('#send')) { overviewCopy = walletApp.innerHTML; sendAsked = true; }
+  }, true);
+  veil.onclick = () => { if (!el('recv').hidden) closeReceive(); else walletApp.querySelector('#back')?.click(); };
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!el('recv').hidden) closeReceive();
+    else if (sendOpen) walletApp.querySelector('#back')?.click();
   });
 
   i18n.apply(document);
