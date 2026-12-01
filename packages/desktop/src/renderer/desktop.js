@@ -11,7 +11,8 @@
     const m = POOL_URL.exec(url);
     return m && (m[1] === undefined || Number(m[1]) <= 65535) ? url : null;
   };
-  const TABS = ['wallet', 'mining', 'pools', 'explorer', 'node', 'settings', 'about'];
+  // The wallet is always on screen in its own pane on the left; these are the pages on the right.
+  const TABS = ['mining', 'pools', 'explorer', 'node', 'settings', 'about'];
   const CHART_MS = 10_000;
   const number = (n) => Number(n).toLocaleString(i18n.locale());
   const coin = (wei) => (Number(BigInt(wei) / 10n ** 14n) / 10000).toLocaleString(i18n.locale());
@@ -31,19 +32,29 @@
 
   // Returning to the tab shows what matches the wallet state, not an old screen.
   const refreshWallet = () => { if (!el('tab-wallet').hidden && !window.approvalActive()) start(); };
-  window.currentTab = () => document.querySelector('nav button[data-tab].active')?.dataset.tab ?? null;
-  window.openAppTab = (name) => document.querySelector(`nav button[data-tab="${name}"]`)?.click();
+  let current = 'mining';
+  window.currentTab = () => current;
+  window.openAppTab = (name) => window.showTab(name);
 
   // Swap and bridge are Explorer pages. In the app they look like its tabs, hence without the Explorer header.
   // The Explorer tab always opens its home page. Only a link leads to a specific page, for example "View in Explorer".
   const EXPLORER_PAGES = { swap: '/swap', bridge: '/bridge', explorer: '/' };
 
-  // Pools belong under mining and About under settings: the sidebar has only what is used every day.
-  const NAV_PARENT = { pools: 'mining', about: 'settings' };
+  // Pools belong under mining and About under settings. Swap and bridge open from the wallet's buttons, so no tab is marked.
+  const NAV_PARENT = { pools: 'mining', about: 'settings', swap: null, bridge: null };
 
   window.showTab = (name, { path } = {}) => {
+    // The wallet pane never hides. Asking for it brings the wallet back to its overview and leaves the page on the right as it is.
+    if (name === 'wallet') {
+      el('tab-wallet').classList.remove('flash');
+      void el('tab-wallet').offsetWidth;
+      el('tab-wallet').classList.add('flash');
+      return;
+    }
+    current = name;
     const section = EXPLORER_PAGES[name] ? 'explorer' : name;
-    document.querySelectorAll('nav button[data-tab]').forEach((x) => x.classList.toggle('active', x.dataset.tab === (NAV_PARENT[name] ?? name)));
+    const mark = name in NAV_PARENT ? NAV_PARENT[name] : name;
+    document.querySelectorAll('.page-tabs button[data-tab]').forEach((x) => x.classList.toggle('active', x.dataset.tab === mark));
     for (const s of TABS) el(`tab-${s}`).hidden = s !== section;
     if (name === 'mining') { fillAddress(); drawCharts(); showPoolEarnings(); }
     if (name === 'pools') { drawPools(); showRunPool(); }
@@ -71,8 +82,39 @@
     el('lock-caps').hidden = true;
     showLockStatus();
     el('app-lock').hidden = false;
+    drawLockComb();
     el('lock-password').focus();
   }
+  /** The honeycomb behind the lock screen's brand panel: a few cells lit honey, one block cell. */
+  function drawLockComb() {
+    const c = el('lock-comb');
+    const box = c.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.max(1, Math.round(box.width * dpr));
+    c.height = Math.max(1, Math.round(box.height * dpr));
+    const g = c.getContext('2d');
+    if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, box.width, box.height);
+    const r = 26, w = Math.sqrt(3) * r, h = 1.5 * r;
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let row = -1, y = -r; y < box.height + r; row++, y += h) {
+      for (let x = (row & 1 ? w / 2 : 0) - w; x < box.width + w; x += w) {
+        const v = rnd();
+        g.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = Math.PI / 180 * (60 * k - 30);
+          g.lineTo(x + (r - 2) * Math.cos(a), y + (r - 2) * Math.sin(a));
+        }
+        g.closePath();
+        const fade = Math.max(0, 1 - y / box.height) * (x < box.width * .72 && y > box.height * .38 && y < box.height * .66 ? .25 : 1);     // quieter behind the claim
+        g.fillStyle = v > .965 ? `rgba(255,205,2,${.7 * fade})` : v > .92 ? `rgba(255,205,2,${.16 * fade})` : 'rgba(255,255,255,.03)';
+        g.fill();
+      }
+    }
+  }
+  window.addEventListener('resize', () => { if (!el('app-lock').hidden) drawLockComb(); });
   /** What keeps running while the app is locked: the node and mining are in the main process. */
   function showLockStatus() {
     const parts = [];
@@ -286,8 +328,7 @@
       el('m-load-pct').textContent = `${m.progress} %`;
       el('m-load-bar').style.width = `${m.progress}%`;
     } else if (running) el('m-rate').textContent = i18n.decimal(m.rate ?? '0 H/s');
-    el('h-rate').hidden = !running;
-    el('h-rate').textContent = loading ? `${m.progress} %` : el('m-rate').textContent;
+    el('tab-live').hidden = !running;
   }
   const showTemperature = (gpu) => {
     const known = Number.isFinite(gpu?.temp);
@@ -586,11 +627,7 @@
     document.querySelectorAll('.pool-only').forEach((x) => { x.hidden = !s.miner.pool; });
     const place = s.miner.pool ? tr('Mining in the pool {name}', { name: s.miner.pool.name || s.miner.pool.address.slice(0, 10) }) : tr('Solo: you keep every block you find');
     el('m-mode-name').textContent = place;
-    el('h-where').textContent = place;
-    el('h-start').hidden = s.miner.running;
-    el('h-stop').hidden = !s.miner.running;
-    setState('h-state', s.miner.running, tr(s.miner.running ? 'Mining is running' : 'Mining is off'));
-    setState('h-node', s.node.running, tr(s.node.running ? 'Node is running' : 'Node is not running'));
+    showComb(s.miner);
     showMined();
     el('s-about-version').textContent = tr('Version {v}', { v: s.version });
     tail('n-log', s.node.log);
@@ -609,6 +646,7 @@
       if (last) last.miner.blocks = e.blocks;
       showMined();
       if (e.shares !== undefined) el('m-shares').textContent = number(e.shares);
+      showComb({ shares: e.shares ?? last?.miner.shares, blocks: e.blocks });
     }
     if (e.type === 'pool-offer') offerPool(e);
     if (e.type === 'stats') {
@@ -622,16 +660,12 @@
       el('n-pool').textContent = s.mempool;
       el('m-reward').textContent = `${coin(s.reward)} ${s.currency}`;
       el('m-network').textContent = hashRate(Number(s.hashrate));
-      el('h-reward').textContent = el('m-reward').textContent;
-      el('h-hash').textContent = el('m-network').textContent;
-      el('h-height').textContent = `#${number(s.height)}`;
-      el('h-peers').textContent = s.peers;
       el('n-hint').textContent = tr(s.peers ? 'Your computer verifies the whole chain itself. Your data stays with you.'
         : seedSet ? 'Connecting to the other computer. It needs the Quinvium app open on the same network.'
           : 'Looking for other computers on the local network. For now the chain is only on this one.');
       el('status').textContent = `${s.network} · ${tr('block {n}', { n: number(s.height) })}${s.syncing ? ` · ${tr('syncing')}` : ''}`;
       // A new block refreshes only the overview. A transfer, deposit or wallet settings being edited must not close under the user's hands.
-      if (s.height !== height) { height = s.height; if (el('balance')) refreshWallet(); }
+      if (s.height !== height) { height = s.height; if (el('balance')) refreshWallet(); drawTape(s.height); }
     }
   });
 
@@ -678,11 +712,6 @@
   const stopMining = async () => { await d.stopMiner(); refresh(); };
   el('m-start').onclick = startMining;
   el('m-stop').onclick = stopMining;
-  // The overview controls mining directly. An error is shown on the Mining page, which also explains it.
-  el('h-start').onclick = async () => { await startMining(); if (el('m-error').textContent) window.showTab('mining'); };
-  el('h-stop').onclick = stopMining;
-  el('h-mining-open').onclick = () => window.showTab('mining');
-  el('h-node-open').onclick = () => window.showTab('node');
   el('p-back').onclick = () => window.showTab('mining');
   el('a-back').onclick = () => window.showTab('settings');
   el('s-about').onclick = () => window.showTab('about');
@@ -750,13 +779,83 @@
     reloadExplorer();
   };
 
+  // ---- the block tape at the top: the latest blocks as hexagons; a block found by this wallet is black ----------------
+  const TAPE = 16;
+  const tapeBlocks = new Map();
+  let tapeTop = 0;
+  async function drawTape(top) {
+    if (top < tapeTop) { tapeBlocks.clear(); tapeTop = 0; }     // another network or a reorganisation: start over
+    if (top === tapeTop) return;
+    const fresh = tapeTop ? top : null;
+    tapeTop = top;
+    const want = [];
+    for (let n = top; n > top - TAPE && n >= 0; n--) want.push(n);
+    await Promise.all(want.filter((n) => !tapeBlocks.has(n)).map(async (n) => {
+      const b = await rpc('eth_getBlockByNumber', [`0x${n.toString(16)}`, false]).catch(() => null);
+      if (b) tapeBlocks.set(n, { txs: b.transactions.length, miner: String(b.miner).toLowerCase() });
+    }));
+    for (const n of tapeBlocks.keys()) if (n <= top - TAPE) tapeBlocks.delete(n);
+    if (top !== tapeTop) return;     // a newer block arrived while this one loaded
+    const me = el('m-address').textContent.trim().toLowerCase();
+    el('tape').replaceChildren(...want.map((n) => {
+      const b = tapeBlocks.get(n);
+      const x = document.createElement('button');
+      x.className = `blk${n === top ? ' fresh' : ''}${n === fresh ? ' in' : ''}${b && b.miner === me ? ' mine' : ''}`;     // the newest block is honey, a just-arrived one slides in
+      x.setAttribute('role', 'listitem');
+      x.title = tr('Block {n}', { n: number(n) });
+      const num = document.createElement('b');
+      num.textContent = number(n);
+      const txs = document.createElement('small');
+      txs.textContent = b ? tr('{n} tx', { n: b.txs }) : '…';
+      x.append(num, txs);
+      x.onclick = () => window.openExplorer(`/block/${n}`);
+      return x;
+    }));
+  }
+
+  // ---- the honeycomb on the Mining page: a yellow cell per share accepted by the pool, a black one per block found -----
+  const COMB = [];
+  (() => {
+    const r = 21;
+    const w = Math.sqrt(3) * r;
+    const ns = 'http://www.w3.org/2000/svg';
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 11; x++) {
+        const cx = 24 + x * w + (y % 2) * (w / 2);
+        const cy = 26 + y * r * 1.5;
+        const p = document.createElementNS(ns, 'polygon');
+        p.setAttribute('points', Array.from({ length: 6 }, (_, k) => {
+          const a = (Math.PI / 180) * (60 * k - 30);
+          return `${(cx + (r - 2) * Math.cos(a)).toFixed(1)},${(cy + (r - 2) * Math.sin(a)).toFixed(1)}`;
+        }).join(' '));
+        el('m-comb').append(p);
+        COMB.push(p);
+      }
+    }
+    // Cells fill in a scattered but fixed order, so the comb does not jump between refreshes.
+    for (let i = COMB.length - 1, seed = 7; i > 0; i--) {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      const j = seed % (i + 1);
+      [COMB[i], COMB[j]] = [COMB[j], COMB[i]];
+    }
+  })();
+  function showComb(m) {
+    const n = COMB.length;
+    const shares = Number(m?.shares ?? 0) % n;
+    const blocks = Math.min(Number(m?.blocks ?? 0), n);
+    COMB.forEach((c, i) => {
+      c.classList.toggle('lit', i < shares);
+      c.classList.toggle('found', i >= n - blocks);
+    });
+  }
+
   /** Blocks found: all of them by the payout address on this chain, and how many in this mining session. */
   let minedTotal = null;
   function showMined(m) {
     if (m) minedTotal = m;
     const session = last?.miner.blocks ?? 0;
     const text = minedTotal ? number(minedTotal.blocks) : String(session);
-    for (const id of ['m-blocks', 'h-blocks']) {
+    for (const id of ['m-blocks']) {
       el(id).textContent = text;
       el(id).title = minedTotal ? tr('All blocks of this address; {n} in this session', { n: number(session) }) : '';
     }
@@ -839,9 +938,9 @@
     drawPools();
   };
 
-  // Theme: follows the system, or fixed. The Explorer in the app gets the same.
+  // Theme: light by default, or dark (true black), or following the system. The Explorer in the app gets the same.
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* no storage */ } } };
-  const themeChoice = () => store.get('aether.theme') ?? 'system';
+  const themeChoice = () => store.get('aether.theme') ?? 'light';
   function shownTheme() {
     const c = themeChoice();
     return c === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : c;
@@ -856,22 +955,6 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); if (themeChoice() === 'system') reloadExplorer(); });
   applyTheme();
 
-  const shell = document.querySelector('.shell');
-  /** Collapsing the panel is the panel's last row; the shortcut is the same as in VS Code or Slack. */
-  const sideKey = /Mac/.test(navigator.platform) ? '⌘B' : 'Ctrl B';
-  function setSide(closed) {
-    shell.classList.toggle('collapsed', closed);
-    store.set('aether.side', closed ? 'closed' : 'open');
-    const label = tr(closed ? 'Expand sidebar' : 'Collapse sidebar');
-    el('side-toggle-text').textContent = label;
-    el('side-toggle').title = `${label} (${sideKey})`;
-    el('side-toggle').setAttribute('aria-expanded', String(!closed));
-  }
-  el('side-key').textContent = sideKey;
-  el('side-toggle').onclick = () => setSide(!shell.classList.contains('collapsed'));
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); setSide(!shell.classList.contains('collapsed')); }
-  });
 
   /**
    * The quinvium command in the terminal. The app adds the path only on a click; it never touches system settings by itself.
@@ -892,8 +975,7 @@
   });
 
   i18n.apply(document);
-  setSide(store.get('aether.side') === 'closed');
-  document.querySelectorAll('nav button[data-tab]').forEach((b) => { b.title = b.textContent.trim(); });
+  window.showTab('mining');
   setInterval(drawCharts, CHART_MS);
   setInterval(showPoolEarnings, CHART_MS * 3);
 

@@ -38,7 +38,7 @@ const step = async (name, fn) => {
     results.push([name, false]);
     console.log(`[FAIL] ${name}: ${e.message.split('\n')[0]}`);
     if (mainWindow) {
-      console.log('Stav okna:', JSON.stringify(await mainWindow.evaluate(() => ({ tab: document.querySelector('nav button.active')?.dataset.tab, join: document.getElementById('n-join')?.open, node: document.getElementById('tab-node')?.hidden, url: location.href.slice(-30) })).catch((x) => x.message)));
+      console.log('Stav okna:', JSON.stringify(await mainWindow.evaluate(() => ({ tab: window.currentTab?.(), join: document.getElementById('n-join')?.open, node: document.getElementById('tab-node')?.hidden, url: location.href.slice(-30) })).catch((x) => x.message)));
       if (process.env.AETHER_SHOT) await mainWindow.screenshot({ path: process.env.AETHER_SHOT.replace('.png', '-chyba.png') }).catch(() => {});
     }
     throw e;
@@ -198,7 +198,7 @@ try {
     assert.match(await rewards.textContent(), /\d+ blocks[\s\S]*\+[\d.,]+ tQU/, 'počet bloků a odměna se znaménkem');
     await rewards.click();
     await win.waitForSelector('#detail .kv');
-    assert.ok(await win.isVisible('#h-mining'), 'panel těžby zůstane vedle detailu, stránka neposkočí');
+    assert.ok(await win.isVisible('.page-tabs'), 'stránka vpravo zůstane vedle detailu, nic neposkočí');
     const [hero, info] = await Promise.all(['#detail .hero', '#detail .hero ~ .card'].map((x) => win.locator(x).first().boundingBox()));
     assert.ok(info.y - (hero.y + hero.height) >= 8, 'karty detailu jsou od sebe, nelepí se');
     assert.match(await win.textContent('#detail'), /Blocks found/);
@@ -310,40 +310,38 @@ try {
     await win.click('#lock-form button[type=submit]');
     await win.waitForSelector('#app-lock', { state: 'hidden' });
   });
-  await step("Swap and Bridge are in the app menu without the Explorer's sidebar", async () => {
-    await win.click('nav button[data-tab=swap]');
+  await step("Swap and Bridge open from the wallet without the Explorer's sidebar", async () => {
+    await win.waitForSelector('#go-swap');
+    await win.click('#go-swap');
     await until(() => inExplorer("location.pathname.startsWith('/swap') && document.body.classList.contains('solo') && !!document.querySelector('h1')"), 15000);
     assert.equal(await inExplorer("getComputedStyle(document.querySelector('.app-header')).display"), 'none');
     await until(async () => (await inExplorer("getComputedStyle(document.querySelector('.app-main')).marginLeft")) === '0px', 3000);     // a hidden panel leaves no empty space
-    assert.equal(await win.evaluate(() => document.querySelector('nav button.active').dataset.tab), 'swap');
-    await win.click('nav button[data-tab=bridge]');
+    assert.equal(await win.evaluate(() => window.currentTab()), 'swap');
+    assert.equal(await win.locator('.page-tabs button.active').count(), 0, 'Swap není mezi záložkami vpravo');
+    assert.equal(await win.locator('nav button[data-tab=swap], nav button[data-tab=bridge]').count(), 0, 'Swap a most nejsou v menu');
+    await win.click('#go-bridge');
     await until(() => inExplorer("location.pathname.startsWith('/bridge') && !!document.querySelector('h1')"), 15000);
     // The Explorer tab always opens its home page, not the last opened bridge or swap.
     await win.click('nav button[data-tab=explorer]');
     await until(() => inExplorer("!document.body.classList.contains('solo') && location.pathname === '/' && !!document.getElementById('home-live')"), 15000);
     assert.equal(await inExplorer("getComputedStyle(document.querySelector('.app-header')).display !== 'none'"), true);
     // A bridge page opened while the previous page is loading must not show its error.
-    await win.click('nav button[data-tab=swap]');
-    await win.click('nav button[data-tab=bridge]');
+    await win.click('#go-swap');
+    await win.click('#go-bridge');
     await until(() => inExplorer("location.pathname.startsWith('/bridge') && !!document.querySelector('h1')"), 15000);
     await new Promise((r) => setTimeout(r, 1500));
     assert.equal(await inExplorer("document.querySelectorAll('.error-box').length"), 0, 'most bez chybového hlášení');
-    await win.click('nav button[data-tab=wallet]');
     await win.click('nav button[data-tab=explorer]');
     await until(() => inExplorer("location.pathname === '/' && !document.body.classList.contains('solo')"), 15000);
   });
-  await step('the sidebar collapses with the bottom row or the shortcut and remembers its state', async () => {
-    const width = () => win.evaluate(() => document.querySelector('.side').getBoundingClientRect().width);
-    const open = await width();
-    await win.click('#side-toggle');
-    assert.ok(await width() < open / 2, 'panel je úzký');
-    assert.equal(await win.getAttribute('#side-toggle', 'aria-expanded'), 'false');
-    assert.equal(await win.isVisible('#side-key'), false);
-    assert.ok(await win.isVisible('#side-toggle svg'), 'zůstane ikona pro rozbalení');
-    assert.equal(await win.evaluate(() => localStorage.getItem('aether.side')), 'closed');
-    await win.keyboard.press(process.platform === 'darwin' ? 'Meta+b' : 'Control+b');
-    assert.equal(await width(), open);
-    assert.equal(await win.isVisible('#side-toggle-text'), true);
+  await step('the block tape shows the latest blocks and opens one in the Explorer', async () => {
+    await win.waitForFunction(() => document.querySelectorAll('#tape .blk').length >= 2, null, { timeout: 20000 });
+    assert.equal(await win.locator('#tape .blk.fresh').count(), 1, 'nejnovější blok je zvýrazněný');
+    const n = await win.$eval('#tape .blk.fresh b', (b) => b.textContent.replace(/\D/g, ''));
+    await win.click('#tape .blk.fresh');
+    await until(() => inExplorer(`location.pathname === '/block/${n}'`), 15000);
+    assert.equal(await win.evaluate(() => window.currentTab()), 'explorer');
+    assert.ok(await win.isVisible('#addr'), 'peněženka zůstává vlevo');
   });
   await step('the wallet overview leads straight to Swap and the bridge', async () => {
     await win.click('nav button[data-tab=wallet]');
@@ -357,10 +355,10 @@ try {
   await step('settings: language, version and updates', async () => {
     await win.click('nav button[data-tab=settings]');
     await win.selectOption('#s-lang', 'cs');
-    await win.waitForFunction(() => /Přehled/.test(document.querySelector('nav button[data-tab=wallet]').textContent));
+    await win.waitForFunction(() => /Peněženka/.test(document.querySelector('nav button[data-tab=wallet]').textContent));
     assert.match(await win.textContent('#version'), /Verze \d+\.\d+\.\d+/);
     await win.selectOption('#s-lang', 'en');
-    await win.waitForFunction(() => /Overview/.test(document.querySelector('nav button[data-tab=wallet]').textContent));
+    await win.waitForFunction(() => /Wallet/.test(document.querySelector('nav button[data-tab=wallet]').textContent));
     await win.click('#s-check');
     // The check asks GitHub: the answer is the latest version, a newer one, or why the check failed (offline CI).
     await win.waitForFunction(() => /latest version|is available|Update failed/.test(`${document.getElementById('s-update').textContent} ${document.getElementById('s-release-title')?.textContent ?? ''}`), null, { timeout: 45000 });
@@ -425,14 +423,15 @@ try {
     await win.click('nav button[data-tab=wallet]');
     await win.click('#send');
     await win.fill('input[name=value]', '0.5');
-    const seen = await win.evaluate(() => Number(document.getElementById('h-height').textContent.replace(/\D/g, '')));
-    await win.waitForFunction((n) => Number(document.getElementById('h-height').textContent.replace(/\D/g, '')) > n, seen, { timeout: 150000 });
+    const seen = await win.evaluate(() => Number(document.getElementById('n-height').textContent.replace(/\D/g, '')));
+    await win.waitForFunction((n) => Number(document.getElementById('n-height').textContent.replace(/\D/g, '')) > n, seen, { timeout: 150000 });
     await win.waitForTimeout(500);
     assert.equal(await win.inputValue('input[name=value]'), '0.5', 'rozepsaná částka zůstala');
     await win.click('#back');
     await win.waitForSelector('#send');
-    await win.click('#h-stop');
-    await win.waitForSelector('#h-start', { state: 'visible' });
+    await win.click('nav button[data-tab=mining]');
+    await win.click('#m-stop');
+    await win.waitForSelector('#m-start', { state: 'visible' });
   });
   await step('connecting to another computer by the given address', async () => {
     const data = mkdtempSync(join(tmpdir(), 'aether-peer-'));
