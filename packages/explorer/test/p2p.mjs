@@ -31,7 +31,7 @@ const step = async (name, fn) => {
 let browser;
 try {
   await A.start();
-  A.state.clock = Math.max(A.state.clock, Math.floor(Date.now() / 1000) - 6 * 3600);   // offers and the 24 h figures are judged by the visitor's clock
+  A.state.clock = Math.max(A.state.clock, Math.floor(Date.now() / 1000) - 16 * 3600);   // offers and the 24 h figures are judged by the visitor's clock
   await A.mine();
   browser = await chromium.launch();
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -57,7 +57,7 @@ try {
   const as = (w) => ex.connect(A.connect(w));
   const offer = async (w, sells, qu, price, token = USDT) => A.ok(as(w).postOffer(sells, qu * WEI, 0n, price, BNB, token, w.address, A.state.clock + 30 * 86400));
   // Three completed trades with a rising price, one that never finished and open offers on both sides.
-  const trade = async (qu, price, finish = true) => {
+  const trade = async (qu, price, finish = true, quick = false) => {
     const r = await offer(seller, true, qu, price);
     const offerId = ex.interface.parseLog(r.logs[0]).args.id;
     const s = randomBytes(32);
@@ -65,12 +65,15 @@ try {
     await A.ok(as(buyer).take(offerId, qu * WEI, buyer.address, hash));
     const lock = await A.ok(as(seller).lock(buyer.address, ethers.ZeroAddress, qu * WEI, hash, A.state.clock + 6 * 3600, ethers.ZeroHash, { value: qu * WEI }));
     const id = ex.interface.parseLog(lock.logs.find((l) => ex.interface.parseLog(l)?.name === 'Locked')).args.id;
-    if (finish) await A.ok(as(buyer).claim(id, ethers.hexlify(s)));
-    await A.mine(3600);
+    if (finish || quick) await A.ok(as(buyer).claim(id, ethers.hexlify(s)));
+    if (!quick) await A.mine(3600);
   };
-  await trade(100n, USD / 200n);
-  await trade(50n, USD / 180n);
-  await trade(80n, USD / 160n);
+  // Prices per hour and trade: rising with dips, so candles go both ways.
+  const prices = [[200n, 190n], [185n], [195n, 180n, 175n], [170n], [178n, 172n], [165n], [168n, 160n], [158n], [162n, 155n], [150n], [152n, 148n], [145n], [150n, 160n]];
+  for (const hour of prices) {
+    for (const p of hour) await trade(20n + (p % 7n) * 10n, USD / p, false, true);
+    await A.mine(3600);
+  }
   await trade(70n, USD / 100n, false);
   await offer(seller, true, 500n, USD / 150n);
   await offer(seller, true, 300n, USD / 140n);
@@ -82,14 +85,26 @@ try {
     await go('/p2p');
     const text = await page.locator('#app').innerText();
     assert.match(text, /QU \/ USDT/);
-    assert.equal(await page.locator('.trades-card tbody tr').count(), 3, 'unfinished trade is not counted');
+    assert.equal(await page.locator('.trades-card tbody tr').count(), 20, 'the newest 20 of 21 completed trades');
+    const stats = await page.locator('.market-stats').innerText(); assert.match(stats, /21 obchodů/, `unfinished trade is not counted: ${stats}`);
     const [asks, bids] = await page.locator('.p2p-book .card').all();
     assert.equal(await asks.locator('tbody tr').count(), 2);
     assert.equal(await bids.locator('tbody tr').count(), 1);
     assert.match(await asks.locator('tbody tr').first().innerText(), /0,00666|0,0066/, 'cheapest ask first');
-    assert.ok(await page.locator('#p2p-plot svg').count() > 0, 'chart is drawn');
+    const up = await page.locator('#p2p-plot rect.candle.up:not(.vol)').count();
+    const down = await page.locator('#p2p-plot rect.candle.down:not(.vol)').count();
+    assert.ok(up > 0 && down > 0 && up + down === 13, `candles: ${up} up, ${down} down`);
     assert.match(await page.locator('.market-price strong').innerText(), /0,00625/);
+    await page.click('[data-interval="14400"]');
+    assert.ok(await page.locator('#p2p-plot rect.candle:not(.vol)').count() < 13, '4H candles join hours');
+    await page.click('[data-interval="3600"]');
     if (shots) await page.screenshot({ path: join(shots, 'p2p-desktop.png'), fullPage: true });
+  });
+
+  await step('a new trade shows up without reloading the page', async () => {
+    await trade(30n, USD / 120n, true, true);
+    await A.mine();
+    await page.waitForFunction(() => document.querySelector('.market-price strong')?.textContent.includes('0,00833'), null, { timeout: 20000 });
   });
 
   await step('all languages and a narrow screen', async () => {

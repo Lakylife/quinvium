@@ -2,6 +2,12 @@
 // Řádek: "klíč nebo anglický text": [němčina, španělština, francouzština]. Dokumentace pro vývojáře zůstává anglicky.
 window.AetherExplorerText = {
   keys: {
+    'p2p.ohlc': ['O {o} · H {h} · L {l} · C {c}', 'O {o} · H {h} · L {l} · C {c}', 'O {o} · H {h} · L {l} · C {c}'],
+    'p2p.candleVol': ['Volumen {v} · {n} Trades', 'Volumen {v} · {n} intercambios', 'Volume {v} · {n} échanges'],
+    'p2p.live': ['Aktualisiert sich mit jedem Block', 'Se actualiza con cada bloque', 'Se met à jour à chaque bloc'],
+    'p2p.interval': ['Kerzenintervall', 'Intervalo de velas', 'Intervalle des bougies'],
+    'p2p.range': ['24-h-Spanne', 'Rango de 24 h', 'Fourchette sur 24 h'],
+    'p2p.tradesShort': ['Trades', 'intercambios', 'échanges'],
     'nav.p2p': ['P2P', 'P2P', 'P2P'],
     'p2p.sub': ['Menschen tauschen {coin} direkt aus ihren Wallets. Den Preis legen sie selbst fest, und die Coins halten nur Verträge, nie ein Betreiber.', 'Las personas intercambian {coin} directamente desde sus billeteras. Fijan el precio ellas mismas y solo los contratos guardan las monedas, nunca un operador.', 'Les gens échangent des {coin} directement depuis leurs portefeuilles. Ils fixent eux-mêmes le prix et seuls des contrats détiennent les pièces, jamais un opérateur.'],
     'p2p.notReady': ['Der P2P-Tausch läuft in diesem Netzwerk noch nicht', 'El intercambio P2P aún no funciona en esta red', 'L’échange P2P ne fonctionne pas encore sur ce réseau'],

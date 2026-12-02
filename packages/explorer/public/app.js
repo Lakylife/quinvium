@@ -3,6 +3,7 @@
   'use strict';
   const I18N = {
     cs: {
+      'p2p.ohlc': 'O {o} · H {h} · L {l} · C {c}', 'p2p.candleVol': 'Objem {v} · obchodů {n}', 'p2p.live': 'Aktualizuje se s každým blokem', 'p2p.interval': 'Interval svíček', 'p2p.range': 'Rozpětí za 24 h', 'p2p.tradesShort': 'obchodů',
       'nav.p2p': 'P2P', 'p2p.sub': 'Výměna {coin} mezi lidmi přímo z peněženek. Cenu si určují sami a mince drží jen kontrakty, nikdy provozovatel.', 'p2p.notReady': 'P2P výměna na této síti ještě neběží', 'p2p.notReadyBody': 'Kontrakty jsou hotové a otestované. Zapnou se po nasazení na tuto síť.', 'p2p.deployTitle': 'Nasadit kontrakt P2P výměny', 'p2p.deployHint': 'Kdokoli ho může nasadit jednou transakcí. Nemá vlastníka, nebere poplatky a nedá se zastavit.', 'p2p.deploy': 'Nasadit kontrakt', 'p2p.deployed': 'Kontrakt je nasazený. Jeho adresa se do Exploreru dostane s příští aktualizací.', 'p2p.noPairs': 'Zatím není nastavený žádný obchodní pár.', 'p2p.chartNote': 'Graf ukazuje jen skutečně dokončené výměny mezi uživateli. Quinvium cenu nestanovuje a nepůsobí jako burza.', 'p2p.chartEmpty': 'Graf se naplní prvním dokončeným obchodem.', 'p2p.trades': 'Dokončené obchody', 'p2p.noTrades': 'Zatím žádný dokončený obchod.', 'p2p.asks': 'Nabídky k prodeji', 'p2p.bids': 'Nabídky k nákupu', 'p2p.noOffers': 'Žádná otevřená nabídka.', 'p2p.open': 'Otevřené nabídky', 'p2p.total': 'Celkem', 'p2p.maker': 'Autor', 'p2p.until': 'Platí do', 'p2p.howTitle': 'Jak výměna funguje', 'p2p.how1': 'Prodávající i kupující zadávají vlastní cenu. Nabídku přijímá konkrétní člověk, nic se nepáruje samo.', 'p2p.how2': 'Kupující zamkne {symbol} na síti {network}, prodávající pak zamkne {coin} na Quinviu. Obojí pod hash stejného tajemství.', 'p2p.how3': 'Kupující si vybere {coin} tajemstvím, a tím ho zveřejní. Prodávající s ním vybere {symbol}. Když jedna strana nedokončí, mince se po lhůtě vrátí.', 'p2p.contract': 'Kontrakt',
       'nav.swap': 'Swap', 'swap.sub': 'Okamžitá směna tokenů přes pooly likvidity. Kurz určuje poměr zásob v poolu a mince drží kontrakt, ne provozovatel.', 'swap.notReady': 'Swap na této síti ještě neběží', 'swap.notReadyBody': 'Kontrakty jsou hotové a otestované. Zapnou se po nasazení na tuto síť.', 'swap.tabSwap': 'Směna', 'swap.tabPools': 'Likvidita', 'swap.from': 'Z', 'swap.to': 'Na', 'swap.balance': 'Zůstatek', 'swap.max': 'Max', 'swap.rate': 'Kurz', 'swap.impact': 'Dopad na cenu', 'swap.min': 'Dostanete nejméně', 'swap.fee': 'Poplatek poolu', 'swap.route': 'Cesta', 'swap.slippage': 'Tolerance skluzu', 'swap.go': 'Směnit', 'swap.noPool': 'Pro tuto dvojici zatím není pool.', 'swap.enter': 'Zadejte částku', 'swap.same': 'Vyberte dva různé tokeny.', 'swap.done': 'Směna proběhla.', 'swap.high': 'Velký dopad na cenu: pool je pro tuto částku malý.', 'swap.flip': 'Prohodit', 'swap.pair': 'Dvojice', 'swap.reserves': 'Zásoby', 'swap.share': 'Můj podíl', 'swap.noPools': 'Zatím tu není žádný pool.', 'swap.add': 'Přidat likviditu', 'swap.addHelp': 'Poskytovatelé dostávají poplatek 0,3 % z každé směny podle svého podílu. Když se kurz změní, může být hodnota vkladu nižší, než kdyby mince jen drželi.', 'swap.tokenA': 'První token', 'swap.tokenB': 'Druhý token', 'swap.amountA': 'Částka prvního tokenu', 'swap.amountB': 'Částka druhého tokenu', 'swap.added': 'Likvidita je v poolu.', 'swap.remove': 'Vybrat vše', 'swap.removed': 'Likvidita je vybraná.', 'swap.test': 'Na testnetu mají tokeny nulovou hodnotu a kurzy jsou jen ukázkové.',
       'swap.searchToken': 'Název, zkratka nebo adresa', 'swap.pickToken': 'Vyberte token', 'swap.pay': 'Platíte', 'swap.receive': 'Dostanete', 'swap.noFunds': 'Nedostatek {symbol}', 'swap.noTrades': 'Zatím žádné směny.', 'swap.chartEmpty': 'Graf se naplní první směnou.', 'swap.trades': 'Poslední směny', 'swap.buy': 'Nákup', 'swap.sell': 'Prodej', 'swap.priceUnit': '{quote} za 1 {base}', 'swap.change': 'Změna za 24 h', 'swap.volume': 'Objem za 24 h', 'swap.count': 'Směny za 24 h', 'swap.viaHub': 'Přímý pool pro tuto dvojici není, směna vede přes {coin}. Níže je pool, přes který vede.', 'swap.priceChart': 'Vývoj ceny', 'swap.pools': 'Pooly likvidity', 'swap.poolShare': 'Podíl v poolu', 'swap.newPool': 'Nový pool, kurz určí tento vklad', 'swap.removeShort': 'Vybrat', 'pools.split': 'Rozdělení výkonu sítě', 'pools.soloMore': 'Dalších {n} sólo těžařů', 'pools.soloHint': 'těží sami bez poolu, seznam všech je v Těžařích', 'pools.activeNow': 'Těží (blok za poslední hodinu)', 'pools.idleNow': 'Za poslední hodinu bez bloku', 'pools.solo': 'Sólo těžaři', 'pools.soloCount': 'sólo adres: {n}', 'pools.soloOne': 'sólo těžař', 'pools.topNow': 'Největší podíl za hodinu', 'pools.top': 'Největší podíl', 'pools.count': 'Pooly', 'pools.hash': 'Průměrný výkon', 'pools.warn': '{name} má za poslední hodinu {p} % výkonu. Kdo má většinu, může přepisovat poslední bloky.', 'pools.splitNote': 'Počítá se z vytěžených bloků a jejich obtížnosti. Příjemce odměny je přímo v bloku, takže si podíl nikdo nevymyslí.', 'tokens.cap': 'Tržní hodnota', 'tokens.search': 'Hledat token', 'tokens.count': 'Ověřené tokeny', 'tokens.countSub': 'bez hlavní mince', 'tokens.totalLiq': 'Likvidita celkem', 'tokens.liqSub': 'v poolech s hlavní mincí', 'tokens.totalTransfers': 'Převody tokenů', 'tokens.transfersSub': 'za celou historii', 'tokens.priced': 'Tokeny s cenou', 'tokens.pricedSub': 'mají pool ve Swapu', 'bridge.transfer': 'Převod', 'bridge.rate': 'Kurz', 'bridge.time': 'Doba převodu', 'bridge.timeEvm': 'obvykle pár minut', 'bridge.timeBtc': 'obvykle hodina', 'bridge.closed': 'Zatím nejde použít', 'bridge.routes': 'Trasy', 'bridge.routeCount': 'Trasy', 'bridge.routeWay': 'Směr', 'bridge.minShort': 'Nejméně', 'bridge.validators': 'Validátoři', 'bridge.validatorsSub': 'potřebné podpisy', 'bridge.stateLabel': 'Stav', 'bridge.stateOpen': 'V provozu', 'bridge.stateClosed': 'Připravuje se', 'bridge.delay': 'Velké převody', 'bridge.delayValue': 'čekají 24 h', 'bridge.delaySub': 'strážce je může zastavit', 'bridge.backed': 'krytí originálem', 'bridge.bothWays': 'oběma směry', 'bridge.viaDeposit': 'přes vkladovou adresu', 'bridge.recipientSelf': 'Moje adresa', 'nav.blockchain': 'Blockchain', 'nav.more': 'Více', 'home.title': 'Quinvium Explorer', 'home.stalled': 'Nikdo teď netěží, výkon sítě je nula. Poslední blok: {t}.', 'home.next': 'Další blok', 'home.target': 'cíl {n} s', 'search.go': 'Hledat', 'charts.viewTable': 'Tabulka', 'charts.peak': 'Nejvyšší výkon', 'tokens.native': 'Nativní', 'tokens.price': 'Cena', 'tokens.liquidity': 'Likvidita', 'tokens.holders': 'Držitelé', 'tokens.transfers': 'Převody', 'tokens.contract': 'Kontrakt', 'tokens.decimals': 'Desetinná místa', 'tokens.noPrice': 'Cenu tvoří pool s Quinviem ve Swapu. Dokud nevznikne, cena tokenu není známá.', 'tokens.noPool': 'zatím bez poolu', 'tokens.mint': 'Vydání', 'tokens.burn': 'Spálení', 'tokens.notListed': 'Neověřený', 'tokens.partial': 'Zobrazené údaje vycházejí jen z části adres, token jich má příliš mnoho.', 'nav.tokens': 'Tokeny', 'nav.bridge': 'Most', 'tokens.sub': 'Ověřené tokeny na této síti. Token se stejným názvem si může vytvořit kdokoli, rozhoduje adresa na tomto seznamu.', 'tokens.none': 'Na této síti zatím nejsou žádné ověřené tokeny.', 'tokens.ready': 'Síť je připravená na stablecoiny jako USDT, USDC nebo USD1. Vydavatel může svůj token vydat přímo tady, nebo přijde přes most krytý 1:1 originálem.', 't.kind': 'Druh', 't.token': 'Token', 't.supply': 'V oběhu', 't.issuer': 'Vydavatel', 'tokens.kind0': 'Vydaný', 'tokens.kind1': 'Přemostěný', 'tokens.kind2': 'Komunitní', 'tokens.check': 'Ověřit token', 'tokens.checkHelp': 'Vložte adresu tokenu a uvidíte, jestli je na seznamu.', 'tokens.address': 'Adresa tokenu', 'tokens.verify': 'Ověřit', 'tokens.listed': 'Ověřený token: {issuer}', 'tokens.unlisted': 'Tento token na seznamu není. Jeho název ani zkratka nic nedokazují.', 'tokens.badAddress': 'Neplatná adresa.', 'bridge.sub': 'Převod mincí mezi Quinviem a jinými sítěmi.', 'bridge.notReady': 'Most na této síti ještě neběží', 'bridge.notReadyBody': 'Kontrakty a validátoři jsou připravení a otestovaní. Most se otevře, až poběží nezávislí validátoři a proběhne nezávislý audit.', 'bridge.planned': 'Připravené trasy, oběma směry', 'bridge.onAether': 'Na Quinviu', 'bridge.needsValidators': 'Čeká na validátory', 'bridge.howTitle': 'Jak most funguje', 'bridge.how1': 'Na zdrojové síti se mince uzamknou v kontraktu, u Bitcoinu na vícepodpisové adrese.', 'bridge.how2': 'Validátoři převod potvrdí, až je v řetězci dost hluboko.', 'bridge.how3': 'Na cílové síti dostanete token krytý 1:1. Cestou zpět se token spálí a originál se uvolní.', 'bridge.trust': 'Most je tak bezpečný, jak nezávislí jsou jeho validátoři. Převod potvrzuje {threshold} z {count}. Velké částky čekají 24 hodin a strážce je může zastavit.', 'bridge.out': 'Z Quinvia', 'bridge.in': 'Na Quinvium', 'bridge.asset': 'Co a kam', 'bridge.amount': 'Částka', 'bridge.recipient': 'Příjemce', 'bridge.recipientBtc': 'Adresa Bitcoinu', 'bridge.send': 'Přemostit', 'bridge.min': 'Nejméně {min} {symbol}', 'bridge.sent': 'Převod je odeslaný. Validátoři ho potvrdí a mince dorazí na cílovou síť.', 'bridge.deposit': 'Vaše vkladová adresa', 'bridge.depositHelp': 'Adresa patří jen vám. Pošlete na ni Bitcoin z jakékoli peněženky nebo burzy. Po {n} potvrzeních se vám na Quinviu připíše {symbol}.', 'bridge.getAddress': 'Získat vkladovou adresu', 'bridge.paused': 'Most je dočasně zastavený.', 'bridge.history': 'Moje převody', 'bridge.noHistory': 'Zatím žádné převody.', 'bridge.waiting': 'Čeká na potvrzení', 'bridge.done': 'Doručeno', 'bridge.btcWaiting': 'Výplata v Bitcoinu', 'bridge.to': 'Cíl', 'bridge.badBtc': 'Tato adresa nepatří síti Bitcoin {net}.', 'bridge.noRoutes': 'Na této síti zatím není otevřená žádná trasa.',
@@ -48,6 +49,7 @@
       'tool.optional': 'nepovinné',
     },
     en: {
+      'p2p.ohlc': 'O {o} · H {h} · L {l} · C {c}', 'p2p.candleVol': 'Volume {v} · {n} trades', 'p2p.live': 'Updates with every block', 'p2p.interval': 'Candle interval', 'p2p.range': '24h range', 'p2p.tradesShort': 'trades',
       'nav.p2p': 'P2P', 'p2p.sub': 'People swap {coin} directly from their wallets. They set the price themselves and only contracts hold the coins, never an operator.', 'p2p.notReady': 'P2P exchange is not running on this network yet', 'p2p.notReadyBody': 'The contracts are finished and tested. They switch on once deployed to this network.', 'p2p.deployTitle': 'Deploy the P2P exchange contract', 'p2p.deployHint': 'Anyone can deploy it with one transaction. It has no owner, takes no fees and cannot be stopped.', 'p2p.deploy': 'Deploy contract', 'p2p.deployed': 'The contract is deployed. Its address enters the Explorer with the next update.', 'p2p.noPairs': 'No trading pair is set up yet.', 'p2p.chartNote': 'The chart shows only swaps users actually completed. Quinvium does not set the price and is not an exchange.', 'p2p.chartEmpty': 'The chart fills up with the first completed trade.', 'p2p.trades': 'Completed trades', 'p2p.noTrades': 'No completed trade yet.', 'p2p.asks': 'Offers to sell', 'p2p.bids': 'Offers to buy', 'p2p.noOffers': 'No open offer.', 'p2p.open': 'Open offers', 'p2p.total': 'Total', 'p2p.maker': 'Posted by', 'p2p.until': 'Valid until', 'p2p.howTitle': 'How a swap works', 'p2p.how1': 'Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.', 'p2p.how2': 'The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.', 'p2p.how3': 'The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.', 'p2p.contract': 'Contract',
       'nav.swap': 'Swap', 'swap.sub': 'Instant token exchange through liquidity pools. The rate comes from the pool reserves and a contract holds the coins, not an operator.', 'swap.notReady': 'Swap is not running on this network yet', 'swap.notReadyBody': 'The contracts are finished and tested. They switch on once deployed to this network.', 'swap.tabSwap': 'Swap', 'swap.tabPools': 'Liquidity', 'swap.from': 'From', 'swap.to': 'To', 'swap.balance': 'Balance', 'swap.max': 'Max', 'swap.rate': 'Rate', 'swap.impact': 'Price impact', 'swap.min': 'You receive at least', 'swap.fee': 'Pool fee', 'swap.route': 'Route', 'swap.slippage': 'Slippage tolerance', 'swap.go': 'Swap', 'swap.noPool': 'There is no pool for this pair yet.', 'swap.enter': 'Enter an amount', 'swap.same': 'Choose two different tokens.', 'swap.done': 'Swap complete.', 'swap.high': 'High price impact: the pool is small for this amount.', 'swap.flip': 'Flip', 'swap.pair': 'Pair', 'swap.reserves': 'Reserves', 'swap.share': 'My share', 'swap.noPools': 'There are no pools yet.', 'swap.add': 'Add liquidity', 'swap.addHelp': 'Providers earn the 0.3% fee from every swap according to their share. If the rate moves, the deposit can be worth less than simply holding the coins.', 'swap.tokenA': 'First token', 'swap.tokenB': 'Second token', 'swap.amountA': 'First token amount', 'swap.amountB': 'Second token amount', 'swap.added': 'Liquidity is in the pool.', 'swap.remove': 'Withdraw all', 'swap.removed': 'Liquidity withdrawn.', 'swap.test': 'On testnet tokens have no value and rates are only examples.',
       'swap.searchToken': 'Name, symbol or address', 'swap.pickToken': 'Select a token', 'swap.pay': 'You pay', 'swap.receive': 'You receive', 'swap.noFunds': 'Not enough {symbol}', 'swap.noTrades': 'No swaps yet.', 'swap.chartEmpty': 'The chart fills up with the first swap.', 'swap.trades': 'Recent swaps', 'swap.buy': 'Buy', 'swap.sell': 'Sell', 'swap.priceUnit': '{quote} per 1 {base}', 'swap.change': '24h change', 'swap.volume': '24h volume', 'swap.count': '24h swaps', 'swap.viaHub': 'There is no direct pool for this pair, the swap goes through {coin}. Shown below is the pool it uses.', 'swap.priceChart': 'Price history', 'swap.pools': 'Liquidity pools', 'swap.poolShare': 'Pool share', 'swap.newPool': 'New pool, this deposit sets the rate', 'swap.removeShort': 'Withdraw', 'pools.split': 'Network hashrate distribution', 'pools.soloMore': '{n} more solo miners', 'pools.soloHint': 'mining on their own without a pool; all of them are listed under Miners', 'pools.activeNow': 'Mining (block in the last hour)', 'pools.idleNow': 'No block in the last hour', 'pools.solo': 'Solo miners', 'pools.soloCount': 'solo addresses: {n}', 'pools.soloOne': 'solo miner', 'pools.topNow': 'Largest share, last hour', 'pools.top': 'Largest share', 'pools.count': 'Pools', 'pools.hash': 'Average hashrate', 'pools.warn': '{name} has {p} % of the hashrate in the last hour. A majority can rewrite the latest blocks.', 'pools.splitNote': 'Calculated from mined blocks and their difficulty. The reward recipient is written in the block, so nobody can fake a share.', 'tokens.cap': 'Market value', 'tokens.search': 'Search tokens', 'tokens.count': 'Verified tokens', 'tokens.countSub': 'excluding the main coin', 'tokens.totalLiq': 'Total liquidity', 'tokens.liqSub': 'in pools with the main coin', 'tokens.totalTransfers': 'Token transfers', 'tokens.transfersSub': 'all time', 'tokens.priced': 'Tokens with a price', 'tokens.pricedSub': 'have a pool in Swap', 'bridge.transfer': 'Transfer', 'bridge.rate': 'Rate', 'bridge.time': 'Transfer time', 'bridge.timeEvm': 'usually a few minutes', 'bridge.timeBtc': 'usually an hour', 'bridge.closed': 'Not available yet', 'bridge.routes': 'Routes', 'bridge.routeCount': 'Routes', 'bridge.routeWay': 'Direction', 'bridge.minShort': 'Minimum', 'bridge.validators': 'Validators', 'bridge.validatorsSub': 'signatures required', 'bridge.stateLabel': 'Status', 'bridge.stateOpen': 'Running', 'bridge.stateClosed': 'In preparation', 'bridge.delay': 'Large transfers', 'bridge.delayValue': 'wait 24 h', 'bridge.delaySub': 'a guardian can stop them', 'bridge.backed': 'backed by the original', 'bridge.bothWays': 'both directions', 'bridge.viaDeposit': 'through a deposit address', 'bridge.recipientSelf': 'My address', 'nav.blockchain': 'Blockchain', 'nav.more': 'More', 'home.title': 'Quinvium Explorer', 'home.stalled': 'Nobody is mining right now, so the hashrate is zero. Latest block: {t}.', 'home.next': 'Next block', 'home.target': 'target {n} s', 'search.go': 'Search', 'charts.viewTable': 'Table', 'charts.peak': 'Peak hashrate', 'tokens.native': 'Native', 'tokens.price': 'Price', 'tokens.liquidity': 'Liquidity', 'tokens.holders': 'Holders', 'tokens.transfers': 'Transfers', 'tokens.contract': 'Contract', 'tokens.decimals': 'Decimals', 'tokens.noPrice': 'The price comes from a pool with Quinvium in Swap. Until one exists, the token has no known price.', 'tokens.noPool': 'no pool yet', 'tokens.mint': 'Mint', 'tokens.burn': 'Burn', 'tokens.notListed': 'Not verified', 'tokens.partial': 'These figures cover only part of the addresses, this token has too many.', 'nav.tokens': 'Tokens', 'nav.bridge': 'Bridge', 'tokens.sub': 'Verified tokens on this network. Anyone can create a token with the same name, the address on this list is what counts.', 'tokens.none': 'There are no verified tokens on this network yet.', 'tokens.ready': 'The network is ready for stablecoins such as USDT, USDC and USD1. An issuer can launch its token directly here, or it can arrive through the bridge backed 1:1 by the original.', 't.kind': 'Kind', 't.token': 'Token', 't.supply': 'Supply', 't.issuer': 'Issuer', 'tokens.kind0': 'Issued', 'tokens.kind1': 'Bridged', 'tokens.kind2': 'Community', 'tokens.check': 'Check a token', 'tokens.checkHelp': 'Paste a token address to see whether it is on the list.', 'tokens.address': 'Token address', 'tokens.verify': 'Check', 'tokens.listed': 'Verified token: {issuer}', 'tokens.unlisted': 'This token is not on the list. Its name and symbol prove nothing.', 'tokens.badAddress': 'Invalid address.', 'bridge.sub': 'Move coins between Quinvium and other networks.', 'bridge.notReady': 'The bridge is not running on this network yet', 'bridge.notReadyBody': 'The contracts and validator software are ready and tested. The bridge opens once independent validators are running and an independent audit is done.', 'bridge.planned': 'Prepared routes, both directions', 'bridge.onAether': 'On Quinvium', 'bridge.needsValidators': 'Waiting for validators', 'bridge.howTitle': 'How the bridge works', 'bridge.how1': 'On the source network your coins are locked in a contract, for Bitcoin at a multisig address.', 'bridge.how2': 'Validators confirm the transfer once it is deep enough in the chain.', 'bridge.how3': 'On the destination network you receive a token backed 1:1. On the way back the token is burned and the original is released.', 'bridge.trust': 'The bridge is only as safe as its validators are independent. A transfer needs {threshold} of {count}. Large amounts wait 24 hours and a guardian can stop them.', 'bridge.out': 'From Quinvium', 'bridge.in': 'To Quinvium', 'bridge.asset': 'What and where', 'bridge.amount': 'Amount', 'bridge.recipient': 'Recipient', 'bridge.recipientBtc': 'Bitcoin address', 'bridge.send': 'Bridge', 'bridge.min': 'At least {min} {symbol}', 'bridge.sent': 'Transfer sent. Validators will confirm it and the coins will arrive on the destination network.', 'bridge.deposit': 'Your deposit address', 'bridge.depositHelp': 'This address belongs only to you. Send Bitcoin to it from any wallet or exchange. After {n} confirmations {symbol} is credited on Quinvium.', 'bridge.getAddress': 'Get deposit address', 'bridge.paused': 'The bridge is temporarily stopped.', 'bridge.history': 'My transfers', 'bridge.noHistory': 'No transfers yet.', 'bridge.waiting': 'Waiting for confirmation', 'bridge.done': 'Delivered', 'bridge.btcWaiting': 'Bitcoin payout', 'bridge.to': 'To', 'bridge.badBtc': 'This address does not belong to the Bitcoin {net} network.', 'bridge.noRoutes': 'No route is open on this network yet.',
@@ -2076,6 +2078,121 @@
     return 10 * unit;
   };
   const timeLabel = (sec, span) => new Date(sec * 1000).toLocaleString(locale(), span > 172800 ? { day: 'numeric', month: 'numeric' } : span > 7200 ? { hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+
+  /**
+   * Candles as on an exchange, built only from completed trades: one candle per interval with trades, its open the first
+   * trade, its close the last. An interval without a trade stays empty; nothing is filled in. Volume bars along the bottom.
+   */
+  function candleChart(box, trades, interval, o) {
+    box.textContent = '';
+    const w = box.clientWidth || 640;
+    const h = box.clientHeight || 320;
+    const pad = { l: 8, r: 64, t: 10, b: 22 };
+    const volH = Math.round((h - pad.t - pad.b) * 0.18);
+    const priceB = h - pad.b - volH - 8;
+    const now = Math.floor(Date.now() / 1000);
+    const last = Math.floor(now / interval) * interval;
+    // As many intervals as fit, but a short history is not squeezed into a corner: at least 30 slots, starting just before the first trade.
+    const room = Math.max(12, Math.floor((w - pad.l - pad.r) / 9));
+    const since = trades.length ? Math.floor(trades[0].time / interval) * interval : last;
+    const slots = Math.min(room, Math.max(30, (last - since) / interval + 3));
+    const first = last - (slots - 1) * interval;
+    const buckets = new Map();
+    for (const x of trades) {
+      if (x.time < first) continue;
+      const at = Math.floor(x.time / interval) * interval;
+      const c = buckets.get(at);
+      if (!c) buckets.set(at, { time: at, open: x.price, high: x.price, low: x.price, close: x.price, volume: x.volume, count: 1 });
+      else { c.high = Math.max(c.high, x.price); c.low = Math.min(c.low, x.price); c.close = x.price; c.volume += x.volume; c.count += 1; }
+    }
+    const candles = [...buckets.values()].sort((a, b) => a.time - b.time);
+    const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img' }, box);
+    const lastPrice = trades.at(-1)?.price ?? null;
+    if (!candles.length) {
+      const empty = document.createElement('div');
+      empty.className = 'chart-empty';
+      empty.textContent = o.empty;
+      box.appendChild(empty);
+    }
+    const prices = candles.flatMap((c) => [c.high, c.low]);
+    if (lastPrice !== null) prices.push(lastPrice);
+    const hi = prices.length ? Math.max(...prices) : 1;
+    const lo = prices.length ? Math.min(...prices) : 0;
+    const spread = hi - lo || Math.abs(hi) * 0.1 || 1;
+    const top = hi + spread * 0.12;
+    const low = Math.max(0, lo - spread * 0.12);
+    const step = (w - pad.l - pad.r) / slots;
+    const x = (at) => pad.l + ((at - first) / interval + 0.5) * step;
+    const y = (v) => priceB - ((v - low) / (top - low || 1)) * (priceB - pad.t);
+    const maxVol = Math.max(...candles.map((c) => c.volume), 0) || 1;
+    const digits = Math.min(8, Math.max(0, Math.ceil(-Math.log10((top - low) / 4 || 1)) + 1));
+    const tick = (v) => v.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    for (let i = 0; i <= 4; i++) {
+      const v = low + ((top - low) * i) / 4;
+      svgEl('line', { class: 'grid', x1: pad.l, x2: w - pad.r, y1: y(v), y2: y(v) }, svg);
+      svgEl('text', { class: 'tick', x: w - pad.r + 6, y: y(v) + 3 }, svg).textContent = tick(v);
+    }
+    const labels = Math.min(6, Math.floor((w - pad.r) / 110));
+    for (let i = 0; i <= labels; i++) {
+      const at = first + Math.round(((slots - 1) * i) / labels) * interval;
+      svgEl('text', { class: 'tick', x: x(at), y: h - 6, 'text-anchor': i === 0 ? 'start' : i === labels ? 'end' : 'middle' }, svg).textContent = timeLabel(at, interval >= 21600 ? 3 * 86400 : 3600);
+    }
+    const body = Math.max(1, Math.min(14, step * 0.66));
+    for (const c of candles) {
+      const up = c.close >= c.open;
+      const cls = up ? 'candle up' : 'candle down';
+      const cx = x(c.time);
+      svgEl('rect', { class: `${cls} vol`, x: cx - body / 2, y: h - pad.b - (c.volume / maxVol) * volH, width: body, height: Math.max(1, (c.volume / maxVol) * volH) }, svg);
+      svgEl('line', { class: cls, x1: cx, x2: cx, y1: y(c.high), y2: y(c.low) }, svg);
+      const yTop = y(Math.max(c.open, c.close));
+      svgEl('rect', { class: cls, x: cx - body / 2, y: yTop, width: body, height: Math.max(1.5, y(Math.min(c.open, c.close)) - yTop) }, svg);
+    }
+    if (lastPrice !== null) {
+      const ly = y(lastPrice);
+      svgEl('line', { class: 'last-line', x1: pad.l, x2: w - pad.r, y1: ly, y2: ly }, svg);
+      svgEl('rect', { class: 'last-tag', x: w - pad.r + 2, y: ly - 9, width: pad.r - 2, height: 18, rx: 3 }, svg);
+      svgEl('text', { class: 'last-text', x: w - pad.r + 6, y: ly + 4 }, svg).textContent = tick(lastPrice);
+    }
+    const cross = svgEl('line', { class: 'cross', y1: pad.t, y2: h - pad.b, visibility: 'hidden' }, svg);
+    const tip = document.createElement('div');
+    tip.className = 'plot-tip';
+    const strong = document.createElement('strong');
+    const small = document.createElement('small');
+    const more = document.createElement('small');
+    tip.append(strong, small, more);
+    box.appendChild(tip);
+    const show = (c) => {
+      const px = x(c.time);
+      cross.setAttribute('x1', px);
+      cross.setAttribute('x2', px);
+      cross.setAttribute('visibility', 'visible');
+      strong.textContent = fill('p2p.ohlc', { o: o.format(c.open), h: o.format(c.high), l: o.format(c.low), c: o.format(c.close) });
+      small.textContent = new Date(c.time * 1000).toLocaleString(locale());
+      more.textContent = fill('p2p.candleVol', { v: o.volume(c.volume), n: num(c.count) });
+      tip.style.display = 'block';
+      tip.style.left = `${px > w / 2 ? Math.max(0, px - tip.offsetWidth - 12) : px + 12}px`;
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; };
+    let focus = candles.length - 1;
+    box.tabIndex = 0;
+    box.onpointermove = (e) => {
+      if (!candles.length) return;
+      const at = first + Math.round((e.clientX - box.getBoundingClientRect().left - pad.l) / step - 0.5) * interval;
+      focus = candles.reduce((best, c, i) => (Math.abs(c.time - at) < Math.abs(candles[best].time - at) ? i : best), 0);
+      show(candles[focus]);
+    };
+    box.onpointerleave = hide;
+    box.onblur = hide;
+    box.onfocus = () => { if (candles.length) show(candles[focus]); };
+    box.onkeydown = (e) => {
+      if (!candles.length) return;
+      if (e.key === 'ArrowLeft') focus = Math.max(0, focus - 1);
+      else if (e.key === 'ArrowRight') focus = Math.min(candles.length - 1, focus + 1);
+      else return;
+      e.preventDefault();
+      show(candles[focus]);
+    };
+  }
 
   /** A line with crosses and a label. Values go through textContent, labels never through innerHTML. */
   function lineChart(box, all, bucket, read, format, o = {}) {
@@ -4974,7 +5091,8 @@
   // Offers of QU for a coin on another chain, settled by atomic swaps (P2PExchange). The page only reads the chain;
   // the price comes solely from TradeFilled, which the contract emits when the QU lock of a trade is claimed.
   const P2P_FILLED_TOPIC = ethers.id('TradeFilled(uint256,uint256,uint64,address,uint256,uint256)');
-  const P2P_OFFERS = 300;           // the newest offers that are read; older ones have mostly expired
+  const P2P_OFFERS = 300;
+  const P2P_INTERVALS = [[900, '15m'], [3600, '1H'], [14400, '4H'], [86400, '1D']];           // the newest offers that are read; older ones have mostly expired
   /** The P2P exchange from deployments.json, only when its code matches the build (anyone could deploy something else there). */
   let p2pCache;
   async function p2pExchange() {
@@ -5029,43 +5147,66 @@
 
     const ex = at('P2PExchange', address);
     const mine = (chainId, token) => BigInt(chainId) === BigInt(pair.chainId) && token.toLowerCase() === pair.token.toLowerCase();
-    const [filled, count] = await Promise.all([rpc('aether_contractLogs', [address, P2P_FILLED_TOPIC, MARKET_LOGS, 0]), ex.offerCount()]);
     const priceOf = (qu, other) => Number(ethers.formatUnits(other, pair.decimals)) / Number(ethers.formatEther(qu));
-    const trades = filled.items.map((l) => ({ l, e: ex.interface.parseLog(l) })).filter(({ e }) => e && mine(e.args.counterChainId, e.args.counterToken))
-      .map(({ l, e }) => ({ time: l.timestamp, number: l.number, hash: l.hash, qu: e.args.quAmount, other: e.args.counterAmount, price: priceOf(e.args.quAmount, e.args.counterAmount) }));
-    const ids = [];
-    for (let id = Number(count); id >= 1 && ids.length < P2P_OFFERS; id--) ids.push(id);
-    const now = Date.now() / 1000;
-    const offers = (await Promise.all(ids.map((id) => ex.getOffer(id).then((o) => ({ id, o })).catch(() => null))))
-      .filter((x) => x && x.o.open && Number(x.o.expiresAt) > now && x.o.remaining > 0n && mine(x.o.counterChainId, x.o.counterToken));
-    const asks = offers.filter((x) => x.o.makerSellsQU).sort((a, b) => (a.o.price < b.o.price ? -1 : a.o.price > b.o.price ? 1 : 0));
-    const bids = offers.filter((x) => !x.o.makerSellsQU).sort((a, b) => (a.o.price > b.o.price ? -1 : a.o.price < b.o.price ? 1 : 0));
-
-    const last = trades[0] ?? null;
-    const dayAgo = trades.find((x) => x.time <= now - DAY_S);
-    const recent = trades.filter((x) => x.time > now - DAY_S);
-    const change = last && dayAgo ? `${last.price / dayAgo.price - 1 >= 0 ? '+' : ''}${((last.price / dayAgo.price - 1) * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} %` : '—';
     const symbol = esc(pair.symbol);
     const unit = esc(fill('swap.priceUnit', { quote: pair.symbol, base: coin() }));
     const offerPrice = (o) => priceText(Number(ethers.formatUnits(o.price, pair.decimals)));
+    const state = { trades: [], partial: false, offers: [], offerCount: -1, offersAt: 0, key: '' };
+    let interval = Number(store.get('aether.p2pInterval')) || 3600;
+    if (!P2P_INTERVALS.some(([s]) => s === interval)) interval = 3600;
+
+    async function load(tick = 0) {
+      const [filled, count] = await Promise.all([rpc('aether_contractLogs', [address, P2P_FILLED_TOPIC, MARKET_LOGS, 0]), ex.offerCount()]);
+      state.partial = filled.total > MARKET_LOGS;
+      state.trades = filled.items.map((l) => ({ l, e: ex.interface.parseLog(l) })).filter(({ e }) => e && mine(e.args.counterChainId, e.args.counterToken))
+        .map(({ l, e }) => ({ time: l.timestamp, number: l.number, hash: l.hash, qu: e.args.quAmount, other: e.args.counterAmount, price: priceOf(e.args.quAmount, e.args.counterAmount), volume: Number(ethers.formatUnits(e.args.counterAmount, pair.decimals)) }));
+      // Offers cost one call each: read them again when one was added, a trade finished, or every few blocks (takes and cancellations).
+      if (Number(count) !== state.offerCount || filled.total !== state.filledTotal || tick - state.offersAt >= 8) {
+        const ids = [];
+        for (let id = Number(count); id >= 1 && ids.length < P2P_OFFERS; id--) ids.push(id);
+        const now = Date.now() / 1000;
+        state.offers = (await Promise.all(ids.map((id) => ex.getOffer(id).then((o) => ({ id, o })).catch(() => null))))
+          .filter((x) => x && x.o.open && Number(x.o.expiresAt) > now && x.o.remaining > 0n && mine(x.o.counterChainId, x.o.counterToken));
+        state.offerCount = Number(count);
+        state.offersAt = tick;
+      }
+      state.filledTotal = filled.total;
+      const key = `${filled.total}:${state.offers.map((x) => `${x.id}/${x.o.remaining}`).join(',')}`;
+      const changed = key !== state.key;
+      state.key = key;
+      return changed;
+    }
+
     const book = (heading, list) => `<div class="card"><div class="card-header"><h2>${heading}</h2></div>
       ${list.length ? `<div class="table-wrap"><table class="compact"><thead><tr><th class="num">${t('tokens.price')}</th><th class="num">${esc(coin())}</th><th class="num">${t('p2p.total')} ${symbol}</th><th>${t('p2p.maker')}</th><th>${t('p2p.until')}</th></tr></thead><tbody>
       ${list.map(({ o }) => `<tr><td class="num">${offerPrice(o)}</td><td class="num">${units(o.remaining, 18, 4)}</td><td class="num">${units((o.remaining * o.price) / 10n ** 18n, pair.decimals, 4)}</td><td>${addrLink(o.maker)}</td><td>${esc(when(Number(o.expiresAt)))}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('p2p.noOffers')}</div>`}</div>`;
-    let span = 'all';
+    const plot = () => {
+      const box = $('p2p-plot');
+      if (box) candleChart(box, [...state.trades].reverse(), interval, { empty: t('p2p.chartEmpty'), format: priceText, volume: (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 2 })} ${pair.symbol}` });
+    };
     const draw = () => {
-      const names = { '24h': t('f.r24h'), '7d': t('f.r7d'), all: t('f.all') };
+      const now = Date.now() / 1000;
+      const { trades, offers } = state;
+      const asks = offers.filter((x) => x.o.makerSellsQU).sort((a, b) => (a.o.price < b.o.price ? -1 : a.o.price > b.o.price ? 1 : 0));
+      const bids = offers.filter((x) => !x.o.makerSellsQU).sort((a, b) => (a.o.price > b.o.price ? -1 : a.o.price < b.o.price ? 1 : 0));
+      const last = trades[0] ?? null;
+      const dayAgo = trades.find((x) => x.time <= now - DAY_S);
+      const recent = trades.filter((x) => x.time > now - DAY_S);
+      const move = last && dayAgo ? last.price / dayAgo.price - 1 : null;
+      const change = move === null ? '—' : `<span class="${move >= 0 ? 'up' : 'down'}">${move >= 0 ? '+' : ''}${(move * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} %</span>`;
+      const range = recent.length ? `${priceText(Math.min(...recent.map((x) => x.price)))} – ${priceText(Math.max(...recent.map((x) => x.price)))}` : '—';
       $('p2p-body').innerHTML = `<div class="card market">
           <div class="market-head"><div class="market-name"><h2>${esc(coin())} / ${symbol}</h2><span class="muted">${esc(pair.network)}</span></div>
             <div class="market-price"><strong>${last ? priceText(last.price) : '—'}</strong><small>${unit}</small></div></div>
           <p class="market-note">${t('p2p.chartNote')}</p>
           <div class="market-stats">
             ${metric(t('swap.change'), change)}
-            ${metric(t('swap.volume'), `${units(recent.reduce((s, x) => s + x.other, 0n), pair.decimals, 2)}${filled.total > MARKET_LOGS ? '+' : ''} <em>${symbol}</em>`)}
-            ${metric(t('swap.count'), num(recent.length))}
+            ${metric(t('p2p.range'), range)}
+            ${metric(t('swap.volume'), `${units(recent.reduce((s, x) => s + x.other, 0n), pair.decimals, 2)}${state.partial ? '+' : ''} <em>${symbol}</em>`, `${num(recent.length)} ${esc(t('p2p.tradesShort'))}`)}
             ${metric(t('p2p.open'), num(offers.length))}
           </div>
-          <div class="market-chart"><div class="chart-toolbar"><h3>${t('swap.priceChart')}</h3><div class="seg" role="group" aria-label="${t('f.range')}">${SPANS.map(([id]) => `<button type="button" data-span="${id}" class="${id === span ? 'active' : ''}">${esc(names[id])}</button>`).join('')}</div></div>
-            <div class="plot" id="p2p-plot"></div></div>
+          <div class="market-chart"><div class="chart-toolbar"><h3>${t('swap.priceChart')} <span class="live-dot" title="${esc(t('p2p.live'))}"></span></h3><div class="seg" role="group" aria-label="${esc(t('p2p.interval'))}">${P2P_INTERVALS.map(([s, label]) => `<button type="button" data-interval="${s}" class="${s === interval ? 'active' : ''}">${label}</button>`).join('')}</div></div>
+            <div class="plot candles" id="p2p-plot"></div></div>
         </div>
         <div class="p2p-book">${book(t('p2p.asks'), asks)}${book(t('p2p.bids'), bids)}</div>
         <div class="card trades-card"><div class="card-header"><h2>${t('p2p.trades')}</h2></div>
@@ -5075,14 +5216,25 @@
         <div class="card"><div class="card-header"><h2>${t('p2p.howTitle')}</h2></div><ol class="steps-note">
           <li>${esc(t('p2p.how1'))}</li><li>${esc(fill('p2p.how2', { symbol: pair.symbol, network: pair.network, coin: coin() }))}</li><li>${esc(fill('p2p.how3', { symbol: pair.symbol, coin: coin() }))}</li></ol>
           <p class="tool-note">${t('p2p.contract')}: ${addrLink(address)}</p></div>`;
-      const seconds = SPANS.find(([id]) => id === span)[1];
-      const points = [...trades].reverse().filter((x) => !seconds || x.time > now - seconds);
-      const plot = $('p2p-plot');
-      if (points.length < 2) plot.innerHTML = `<div class="chart-empty">${t('p2p.chartEmpty')}</div>`;
-      else lineChart(plot, points, points.at(-1).time - points[0].time, (p) => p.price, priceText, { fit: true, detail: (p) => `#${num(p.number)}` });
-      $('p2p-body').querySelectorAll('[data-span]').forEach((b) => b.addEventListener('click', () => { span = b.dataset.span; draw(); }));
+      plot();
+      $('p2p-body').querySelectorAll('[data-interval]').forEach((b) => b.addEventListener('click', () => {
+        interval = Number(b.dataset.interval);
+        store.set('aether.p2pInterval', String(interval));
+        $('p2p-body').querySelectorAll('[data-interval]').forEach((x) => x.classList.toggle('active', x === b));
+        plot();
+      }));
     };
+    await load();
     draw();
+    // Live: every new block reads the trades again; the page is redrawn only when something changed.
+    let tick = 0;
+    pageTick = async () => {
+      if (route().name !== 'p2p') return;
+      tick += 1;
+      if (await load(tick)) draw(); else plot();
+    };
+    const resize = new ResizeObserver(() => { if (route().name === 'p2p' && $('p2p-plot')) plot(); else resize.disconnect(); });
+    resize.observe($('p2p-body'));
   }
 
   // ------------------------------------------------------------- navigace
