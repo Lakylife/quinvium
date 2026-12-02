@@ -4,6 +4,7 @@
 // Logs carry the user ID and Telegram's error description, never message texts or the token.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { TOPIC_KEYS } from './events.js';
+import { MUTE_AFTER, MUTE_MS, MUTE_WINDOW_MS, NOTICE_REPEAT_MS, NOTICE_TTL_MS, OFFICIAL_CHANNEL, noticeText, offence, parseAllowed } from './moderation.js';
 import { EMPTY_TEXT, RECENT_MAX, RECENT_MS, autoTrigger, formatRecent, trigger as assistantTrigger } from './assistant.js';
 
 /** Topic keys an admin can link: the posting topics, rules (the assistant stays quiet) and help (it answers every message). */
@@ -66,7 +67,10 @@ export function readTopics(stateFile, override = '') {
 /** Repeated button presses or /start from the same user within this window are ignored. */
 export const REPEAT_MS = 5000;
 const CALLBACK_PREFIX = 'agree:';
-export const ALLOWED_UPDATES = ['message', 'callback_query', 'chat_join_request'];
+export const ALLOWED_UPDATES = ['message', 'edited_message', 'callback_query', 'chat_join_request'];
+/** A mute: nothing may be sent until it ends. */
+const NO_PERMISSIONS = Object.fromEntries(['can_send_messages', 'can_send_audios', 'can_send_documents', 'can_send_photos', 'can_send_videos',
+  'can_send_video_notes', 'can_send_voice_notes', 'can_send_polls', 'can_send_other_messages', 'can_add_web_page_previews'].map((k) => [k, false]));
 
 /** Thrown for a Bot API error; carries the HTTP status and Telegram's description, never the URL with the token. */
 export class TelegramError extends Error {
@@ -92,7 +96,7 @@ export function botApi({ token, fetch: f = fetch }) {
  * @param {{ call: (method: string, params?: object, opts?: object) => Promise<any>, chatId: string|number,
  *           stateFile?: string|null, log?: Function, now?: () => number }} opts
  */
-export function gatekeeper({ call, chatId, stateFile = null, log = console.log, now = Date.now, assistant = null, me = null }) {
+export function gatekeeper({ call, chatId, stateFile = null, log = console.log, now = Date.now, assistant = null, me = null, moderation = true, allowedLinks = [] }) {
   const members = new Map();   // user ID -> {ok, at}: group membership for private questions, cached 10 minutes
   const community = String(chatId);
   const lastSeen = new Map();   // user ID -> last handled callback or /start (ms)
@@ -101,19 +105,25 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
   let offset = 0;
   let topics = {};                      // topic key -> message_thread_id (null: General chat)
   let welcome = { since: null, users: [] };
+  let notices = [];                     // link-removal notices in the group, deleted again after NOTICE_TTL_MS: [{id, at}]
+  let strikes = {};                     // user ID -> times of their removed messages within MUTE_WINDOW_MS
+  const noticed = new Map();            // user ID -> last notice (ms), so a spammer does not get a notice for every message
+  let adminCache = { at: -Infinity, ids: null };
   if (stateFile) {
     try {
       const saved = JSON.parse(readFileSync(stateFile, 'utf8'));
       offset = Number(saved.offset) || 0;
       topics = saved.topics ?? {};
       if (Array.isArray(saved.welcome?.users)) welcome = saved.welcome;
+      if (Array.isArray(saved.notices)) notices = saved.notices;
+      if (saved.strikes && typeof saved.strikes === 'object') strikes = saved.strikes;
     } catch { /* first run */ }
   }
 
   /** Offset, topic links and the waiting welcome, written atomically; the announcer reads the topic links from here. */
   function saveOffset() {
     if (!stateFile) return;
-    writeFileSync(`${stateFile}.tmp`, JSON.stringify({ offset, topics, welcome }));
+    writeFileSync(`${stateFile}.tmp`, JSON.stringify({ offset, topics, welcome, notices, strikes }));
     renameSync(`${stateFile}.tmp`, stateFile);
   }
   const thread = (key) => (topics[key] ? { message_thread_id: topics[key] } : {});
@@ -127,6 +137,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
 
   /** Sends the waiting welcome once the window is over. A failure is retried on the next poll, for at most an hour. */
   async function flushWelcome() {
+    await cleanNotices();
     if (!welcome.users.length || now() - welcome.since < WELCOME_WINDOW_MS) return false;
     try {
       await call('sendMessage', { chat_id: chatId, ...thread('general'), text: welcomeText(welcome.users), parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
@@ -147,6 +158,84 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     catch { return false; }
   }
 
+  /** Deletes the link-removal notices that have been up for NOTICE_TTL_MS (called with every update and every minute). */
+  async function cleanNotices() {
+    const t = now();
+    const due = notices.filter((n) => t - n.at >= NOTICE_TTL_MS);
+    if (!due.length) return;
+    notices = notices.filter((n) => t - n.at < NOTICE_TTL_MS);
+    saveOffset();
+    for (const n of due) await call('deleteMessage', { chat_id: chatId, message_id: n.id }).catch(() => {});
+  }
+
+  /** The group's admins, from getChatAdministrators, cached 10 minutes; null when the list cannot be read. */
+  async function adminIds() {
+    if (now() - adminCache.at < 600_000) return adminCache.ids;
+    try {
+      const list = await call('getChatAdministrators', { chat_id: chatId });
+      adminCache = { at: now(), ids: Array.isArray(list) ? new Set(list.map((a) => a.user?.id).filter(Boolean)) : null };
+    } catch (e) {
+      log(`moderation: getChatAdministrators failed, links are not checked for a minute: ${e.description || e.message}`);
+      adminCache = { at: now() - 540_000, ids: null };
+    }
+    return adminCache.ids;
+  }
+
+  /**
+   * Rule 2: deletes a member's message with a link outside the official sites, an invite to another chat or a forward
+   * from another channel, posts a short notice that is deleted again after a minute, and mutes a member for 24 hours
+   * after MUTE_AFTER removals in 24 hours. Admins, anonymous admins, the official channel and the bot are never touched.
+   * When the admin list cannot be read nothing is deleted. Returns true when the message was deleted.
+   */
+  async function moderate(msg) {
+    if (!moderation || msg.is_automatic_forward) return false;
+    const chat = msg.sender_chat;
+    if (chat && (String(chat.id) === community || (chat.username ?? '').toLowerCase() === OFFICIAL_CHANNEL)) return false;
+    if (me?.id && msg.from?.id === me.id) return false;
+    const kind = offence(msg, { community, bot: me?.username || 'quinviumbot', extra: allowedLinks });
+    if (!kind) return false;
+    const admins = await adminIds();
+    const user = chat ? null : msg.from?.id ?? null;   // a member writing as their own channel has no user to mute
+    if (!admins || (user && admins.has(user))) return false;
+    try { await call('deleteMessage', { chat_id: chatId, message_id: msg.message_id }); }
+    catch (e) {
+      log(`moderation: could not delete a message from user ${user ?? `chat ${chat?.id}`} (the bot needs the "Delete messages" right): ${e.description || e.message}`);
+      return false;
+    }
+    const t = now();
+    let muted = false;
+    if (user) {
+      const times = (strikes[user] ?? []).filter((x) => t - x < MUTE_WINDOW_MS);
+      times.push(t);
+      strikes[user] = times;
+      if (times.length >= MUTE_AFTER) {
+        try {
+          await call('restrictChatMember', { chat_id: chatId, user_id: user, permissions: NO_PERMISSIONS, use_independent_chat_permissions: true, until_date: Math.floor((t + MUTE_MS) / 1000) });
+          muted = true;
+          delete strikes[user];
+          log(`moderation: muted user ${user} for 24 hours after ${times.length} removals`);
+        } catch (e) { log(`moderation: could not mute user ${user} (the bot needs the "Ban users" right): ${e.description || e.message}`); }
+      }
+      for (const [u, list] of Object.entries(strikes)) if (!list.some((x) => t - x < MUTE_WINDOW_MS)) delete strikes[u];
+    }
+    log(`moderation: removed a ${kind} from ${user ? `user ${user}` : `chat ${chat?.id}`}${msg.is_topic_message ? ` in topic ${msg.message_thread_id}` : ''}`);
+    const key = user ?? `chat:${chat?.id}`;
+    if (muted || !(t - (noticed.get(key) ?? -Infinity) < NOTICE_REPEAT_MS)) {
+      noticed.set(key, t);
+      if (noticed.size > 5000) noticed.clear();
+      const who = chat ? { username: chat.username, first_name: chat.title } : msg.from;
+      try {
+        const sent = await call('sendMessage', {
+          chat_id: chatId, ...(msg.is_topic_message && msg.message_thread_id ? { message_thread_id: msg.message_thread_id } : {}),
+          text: noticeText(who, kind, muted), parse_mode: 'HTML', link_preview_options: { is_disabled: true },
+        });
+        if (sent?.message_id) notices.push({ id: sent.message_id, at: t });
+      } catch (e) { log(`moderation: could not post the notice: ${e.description || e.message}`); }
+    }
+    saveOffset();
+    return true;
+  }
+
   /** In the community group: delete "X joined" service messages, and let an admin link a topic with /topic <key>. */
   async function onGroupMessage(msg) {
     if (Array.isArray(msg.new_chat_members) && msg.new_chat_members.length) {
@@ -154,6 +243,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
         .catch((e) => log(`gatekeeper: could not delete a join message (the bot needs the "Delete messages" right): ${e.description || e.message}`));
       return;
     }
+    if (await moderate(msg)) return;
     const m = typeof msg.text === 'string' ? /^\/topic(?:@\w+)?(?:\s+(\w+))?\s*$/i.exec(msg.text) : null;
     const said = typeof msg.text === 'string' ? msg.text : typeof msg.caption === 'string' ? msg.caption : '';
     const bare = me?.username && !said.replace(new RegExp(`@${me.username}\\b`, 'gi'), '').trim();   // "@quinviumbot" alone: a request, not a message
@@ -318,6 +408,8 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     if (update.chat_join_request) return onJoinRequest(update.chat_join_request);
     if (update.callback_query) return onCallback(update.callback_query);
     if (update.message) return onMessage(update.message);
+    // A link added later by editing is removed too; edits are never answered by the assistant.
+    if (update.edited_message && String(update.edited_message.chat?.id) === community) return moderate(update.edited_message);
   }
 
   /** One long poll. The offset is saved after every update, so a restart never handles one twice. */
@@ -364,5 +456,10 @@ export function fromEnv(env, { dry = false, stateFile = null, log = console.log,
   const chatId = env.COMMUNITY_CHAT_ID?.trim();
   if (!chatId) return null;
   if (dry || !env.TELEGRAM_BOT_TOKEN) { log('gatekeeper: COMMUNITY_CHAT_ID is set but there is no TELEGRAM_BOT_TOKEN (or this is a dry run), so it stays off'); return null; }
-  return gatekeeper({ call: botApi({ token: env.TELEGRAM_BOT_TOKEN, fetch: f }), chatId, stateFile, log, assistant });
+  return gatekeeper({ call: botApi({ token: env.TELEGRAM_BOT_TOKEN, fetch: f }), chatId, stateFile, log, assistant, ...moderationFromEnv(env) });
+}
+
+/** COMMUNITY_MODERATION=off turns link moderation off; COMMUNITY_ALLOWED_LINKS adds allowed sites ("example.org,github.com/someone"). */
+export function moderationFromEnv(env) {
+  return { moderation: !/^(off|0|false|no)$/i.test(env.COMMUNITY_MODERATION?.trim() ?? ''), allowedLinks: parseAllowed(env.COMMUNITY_ALLOWED_LINKS ?? '') };
 }
