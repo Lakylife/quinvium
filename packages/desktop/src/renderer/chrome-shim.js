@@ -89,6 +89,7 @@
         clearTimeout(timers[name]);
         timers[name] = setTimeout(() => listeners.alarm.forEach((fn) => fn({ name })), delayInMinutes * 60000);
       },
+      clear: async (name) => { clearTimeout(timers[name]); delete timers[name]; return true; },
       onAlarm: { addListener: (fn) => listeners.alarm.push(fn) },
     },
     windows: {

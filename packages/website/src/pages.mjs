@@ -574,9 +574,9 @@ console.log(await provider.getBlockNumber());</code></pre>
 
   <h2>${L('Aplikace na první pohled', 'The app at a glance')}</h2>
   <div class="shots">
-    <figure><img src="/screens/app-wallet.jpg" width="1600" height="1032" loading="lazy" alt="${L('Peněženka v aplikaci Quinvium', 'Wallet in the Quinvium app')}"><figcaption>${L('Peněženka a přehled sítě', 'Wallet and network overview')}</figcaption></figure>
-    <figure><img src="/screens/app-mining.jpg" width="1600" height="1032" loading="lazy" alt="${L('Těžba v aplikaci Quinvium', 'Mining in the Quinvium app')}"><figcaption>${L('Těžba na grafické kartě jedním tlačítkem', 'GPU mining with one button')}</figcaption></figure>
-    <figure><img src="/screens/app-explorer.jpg" width="1600" height="1032" loading="lazy" alt="${L('Explorer v aplikaci Quinvium', 'Explorer in the Quinvium app')}"><figcaption>${L('Explorer z vlastního uzlu', 'The Explorer from your own node')}</figcaption></figure>
+    <figure><img src="/screens/app-wallet.jpg?v=2" width="1600" height="969" loading="lazy" alt="${L('Peněženka v aplikaci Quinvium', 'Wallet in the Quinvium app')}"><figcaption>${L('Peněženka a přehled sítě', 'Wallet and network overview')}</figcaption></figure>
+    <figure><img src="/screens/app-mining.jpg?v=2" width="1600" height="969" loading="lazy" alt="${L('Těžba v aplikaci Quinvium', 'Mining in the Quinvium app')}"><figcaption>${L('Těžba na grafické kartě jedním tlačítkem', 'GPU mining with one button')}</figcaption></figure>
+    <figure><img src="/screens/app-explorer.jpg?v=2" width="1600" height="969" loading="lazy" alt="${L('Explorer v aplikaci Quinvium', 'Explorer in the Quinvium app')}"><figcaption>${L('Explorer z vlastního uzlu', 'The Explorer from your own node')}</figcaption></figure>
   </div>
 
   <h2>Wpayin (iOS, Android)</h2>

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { REPLY_FORMAT, HELP_ERROR_TEXT, HELP_LIMIT_TEXT, HELP_REFUSAL_TEXT, parseReply, DAILY_LIMIT, ERROR_TEXT, LIMIT_TEXT, MAX_INPUT, MODEL, PER_USER_HOUR, REFUSAL_TEXT, assistant, cost, networkFacts, systemPrompt, trigger } from '../src/assistant.js';
+import { REPLY_FORMAT, HELP_ERROR_TEXT, HELP_PER_USER_HOUR, HELP_REFUSAL_TEXT, parseReply, DAILY_LIMIT, ERROR_TEXT, MAX_INPUT, MODEL, PER_USER_HOUR, REFUSAL_TEXT, assistant, cost, networkFacts, systemPrompt, trigger } from '../src/assistant.js';
 import { gatekeeper } from '../src/gatekeeper.js';
 
 const CHAT = '-1005888614238';
@@ -78,14 +78,14 @@ test('one answer costs well under $0.002 with the cache, and the estimate follow
   assert.equal(cost({ output_tokens: 1_000_000 }), 0.50);
 });
 
-test('caps: 5 answers an hour per user (told once), a daily total, kept across restarts', async () => {
+test('caps: 5 answers an hour per user (never told, the bot stays silent), a daily total, kept across restarts', async () => {
   let t = Date.UTC(2026, 10, 27, 12);
   const stateFile = join(dir, 'assistant.json');
   const client = fakeClient();
   const a = assistant({ client, log: quiet, now: () => t, stateFile, dailyLimit: 7 });
   for (let i = 0; i < PER_USER_HOUR; i++) assert.equal(await a.answer(5, { question: 'q' }), 'Chain ID 52401.');
-  assert.equal(await a.answer(5, { question: 'q' }), LIMIT_TEXT);
-  assert.equal(await a.answer(5, { question: 'q' }), null, 'told only once');
+  assert.equal(await a.answer(5, { question: 'q' }), null, 'no limit notice to members');
+  assert.equal(await a.answer(5, { question: 'q' }), null);
   assert.equal(client.calls.length, PER_USER_HOUR);
   const again = assistant({ client, log: quiet, now: () => t, stateFile, dailyLimit: 7 });
   assert.equal(await again.answer(5, { question: 'q' }), null, 'the limit survives a restart');
@@ -235,9 +235,9 @@ test('help topic: every member message is answered, whatever its wording; never 
   helpReply = 'Hi!';
   assert.match(client.calls[0].messages[0].content, /^Mode: help\n/);
   assert.match(client.calls[0].system[0].text, /Mode: help/);
-  for (let i = 0; i < PER_USER_HOUR - 1; i++) await a.answer(5, q);
-  assert.equal(await a.answer(5, q), HELP_LIMIT_TEXT, 'the hourly limit is told, without sending them to the topic they are in');
-  for (const text of [HELP_LIMIT_TEXT, HELP_ERROR_TEXT, HELP_REFUSAL_TEXT]) assert.doesNotMatch(text, /HELP & SUPPORT/);
+  for (let i = 0; i < HELP_PER_USER_HOUR - 1; i++) assert.equal(await a.answer(5, q), 'Hi!', 'help allows a real conversation');
+  assert.equal(await a.answer(5, q), null, 'over the help guard the bot stays silent, never a limit notice');
+  for (const text of [HELP_ERROR_TEXT, HELP_REFUSAL_TEXT]) assert.doesNotMatch(text, /HELP & SUPPORT/);
   assert.match(systemPrompt(), /never tell them to write or ask there/);
 
   const calls = [];

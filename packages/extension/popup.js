@@ -906,6 +906,7 @@ async function approval(id) {
     welcome();
     return;
   }
+  if (!status.unlocked && window.desktop && window.onWalletLocked) { if (!window.appLocked?.()) window.onWalletLocked(); return; }   // resumeApproval continues after it
   if (!status.unlocked) {
     unlockScreen(async () => { if (a.kind === 'unlock') answer(true); else renderApproval(a, answer); }, false);
     return;
@@ -953,6 +954,8 @@ async function start() {
   if (m) { await approval(Number(m[1])); return; }
   const s = await call('status');
   if (!s.initialized) welcome();
+  // In the app the password is asked only on its own lock screen, never by a second form in the wallet pane.
+  else if (!s.unlocked && window.desktop && window.onWalletLocked) { render(''); if (!window.appLocked?.()) window.onWalletLocked(); }
   else if (!s.unlocked) unlockScreen(main);
   else main();
 }

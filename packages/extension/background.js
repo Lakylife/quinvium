@@ -61,7 +61,10 @@ const openSession = (phrase, keys) => session.set({ open: true, mnemonic: phrase
 
 /** Every user action extends the lock. The time is chosen in the settings. */
 async function touch() {
-  chrome.alarms.create('autolock', { delayInMinutes: await local.get('autoLockMinutes', AUTO_LOCK_MINUTES) });
+  // 0 = no timer: the wallet locks only when the app (or the browser) closes.
+  const minutes = await local.get('autoLockMinutes', AUTO_LOCK_MINUTES);
+  if (minutes > 0) chrome.alarms.create('autolock', { delayInMinutes: minutes });
+  else chrome.alarms.clear?.('autolock');
 }
 
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'autolock') lock(); });
@@ -720,7 +723,7 @@ const commands = {
   },
   autoLock: () => local.get('autoLockMinutes', AUTO_LOCK_MINUTES),
   async setAutoLock({ minutes }) {
-    if (!(minutes > 0 && minutes <= 1440)) throw new Error('Invalid lock time');
+    if (!(minutes >= 0 && minutes <= 1440)) throw new Error('Invalid lock time');
     await chrome.storage.local.set({ autoLockMinutes: minutes });
     await touch();
     return true;

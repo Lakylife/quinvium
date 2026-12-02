@@ -1,0 +1,140 @@
+// The P2P page in real Chromium: a real node, the real P2PExchange, offers and completed trades.
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ethers } from 'ethers';
+import { WEI, makeChain } from '../../bridge/test/helpers/chains.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const [seller, buyer, admin] = Array.from({ length: 3 }, () => ethers.Wallet.createRandom());
+const A = makeChain(52413n, 'aether', [seller, buyer, admin], { staticDir: join(here, '..', 'public') });
+const BNB = 56n;
+const USDT = '0x55d398326f99059fF775485246999027B3197955';
+const USD = 10n ** 18n;
+const shots = process.env.P2P_SHOTS;
+
+let failed = 0;
+let page;
+const step = async (name, fn) => {
+  try {
+    await fn();
+    console.log(`[OK  ] ${name}`);
+  } catch (e) {
+    failed += 1;
+    console.log(`[FAIL] ${name}: ${e.message.split('\n')[0]}`);
+    if (page) console.log('Stránka:', await page.evaluate(() => document.getElementById('app').innerText.slice(0, 400)).catch(() => ''));
+  }
+};
+
+let browser;
+try {
+  await A.start();
+  A.state.clock = Math.max(A.state.clock, Math.floor(Date.now() / 1000) - 16 * 3600);   // offers and the 24 h figures are judged by the visitor's clock
+  await A.mine();
+  browser = await chromium.launch();
+  page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // A page of 4 logs makes the page read the trade history in several calls, as it does with thousands of trades.
+  await page.addInitScript(() => { window.AETHER_TEST_P2P_PAGE = 4; if (!localStorage.getItem('aether.lang')) localStorage.setItem('aether.lang', 'cs'); });
+  let deployments = {};
+  await page.route('**/deployments.json', (r) => r.fulfill({ json: deployments }));
+  const url = `http://127.0.0.1:${A.node.rpc.port}`;
+  const go = async (path) => {
+    await page.goto(`${url}${path}`);
+    await page.locator('#app h1').first().waitFor();
+    await page.waitForFunction(() => !document.querySelector('#app .skel'));
+    await page.waitForTimeout(200);
+  };
+
+  await step('without a deployment the page offers to deploy the contract', async () => {
+    await go('/p2p');
+    assert.ok(await page.locator('#p2p-deploy').isVisible());
+  });
+
+  const ex = await A.deploy('P2PExchange', admin);
+  const as = (w) => ex.connect(A.connect(w));
+  const offer = async (w, sells, qu, price, token = USDT) => A.ok(as(w).postOffer(sells, qu * WEI, 0n, price, BNB, token, w.address, A.state.clock + 30 * 86400));
+  // Three completed trades with a rising price, one that never finished and open offers on both sides.
+  const trade = async (qu, price, finish = true, quick = false) => {
+    const r = await offer(seller, true, qu, price);
+    const offerId = ex.interface.parseLog(r.logs[0]).args.id;
+    const s = randomBytes(32);
+    const hash = `0x${createHash('sha256').update(s).digest('hex')}`;
+    await A.ok(as(buyer).take(offerId, qu * WEI, buyer.address, hash));
+    const lock = await A.ok(as(seller).lock(buyer.address, ethers.ZeroAddress, qu * WEI, hash, A.state.clock + 6 * 3600, ethers.ZeroHash, { value: qu * WEI }));
+    const id = ex.interface.parseLog(lock.logs.find((l) => ex.interface.parseLog(l)?.name === 'Locked')).args.id;
+    if (finish || quick) await A.ok(as(buyer).claim(id, ethers.hexlify(s)));
+    if (!quick) await A.mine(3600);
+  };
+  // Prices per hour and trade: rising with dips, so candles go both ways.
+  const prices = [[200n, 190n], [185n], [195n, 180n, 175n], [170n], [178n, 172n], [165n], [168n, 160n], [158n], [162n, 155n], [150n], [152n, 148n], [145n], [150n, 160n]];
+  for (const hour of prices) {
+    for (const p of hour) await trade(20n + (p % 7n) * 10n, USD / p, false, true);
+    await A.mine(3600);
+  }
+  await trade(70n, USD / 100n, false);
+  await offer(seller, true, 500n, USD / 150n);
+  await offer(seller, true, 300n, USD / 140n);
+  await offer(buyer, false, 400n, USD / 170n);
+  // A deep book: 20 sell levels (two offers at each of the first five) and an offer that gets cancelled.
+  for (let i = 0n; i < 20n; i++) await offer(seller, true, 10n + i, USD / (139n - i));
+  for (let i = 0n; i < 5n; i++) await offer(buyer, true, 5n, USD / (139n - i));
+  const gone = await offer(seller, true, 1n, USD / 300n);
+  await A.ok(as(seller).cancelOffer(ex.interface.parseLog(gone.logs[0]).args.id));
+  await offer(seller, true, 10n, 10n ** 9n, '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d');        // another token on the same chain: not on this page
+  deployments = { [A.id]: { p2pExchange: ex.target, p2pPairs: [{ chainId: 56, network: 'BNB Chain', token: USDT, symbol: 'USDT', decimals: 18, swap: ethers.ZeroAddress }] } };
+
+  await step('the market shows only completed trades and the open offers', async () => {
+    await go('/p2p');
+    const text = await page.locator('#app').innerText();
+    assert.match(text, /QU \/ USDT/);
+    assert.equal(await page.locator('.trades-card tbody tr').count(), 21, 'all 21 completed trades, read in pages of 4');
+    const stats = await page.locator('.market-stats').innerText(); assert.match(stats, /Obchody: 21/, `unfinished trade is not counted: ${stats}`);
+    const [asks, bids] = await page.locator('.p2p-book .card').all();
+    assert.equal(await asks.locator('tbody tr').count(), 15, 'the first 15 price levels');
+    assert.equal(await bids.locator('tbody tr').count(), 1);
+    assert.match(await asks.locator('tbody tr').first().innerText(), /^0,00666667\s+500\s/, 'cheapest ask first, the cancelled one is gone');
+    assert.match(await asks.innerText(), /Nabídek: 27/);
+    const twice = await asks.locator('tbody tr', { hasText: /^0,00719424/ }).innerText();
+    assert.match(twice, /15\s+0,1079\s+2$/, `two offers at one price are one level: ${twice}`);
+    await asks.locator('[data-expand]').click();
+    assert.equal(await page.locator('.p2p-book .card').first().locator('tbody tr').count(), 22, 'show all: 22 levels');
+    const up = await page.locator('#p2p-plot rect.candle.up:not(.vol)').count();
+    const down = await page.locator('#p2p-plot rect.candle.down:not(.vol)').count();
+    assert.ok(up > 0 && down > 0 && up + down >= 13 && up + down <= 15, `candles: ${up} up, ${down} down`);
+    assert.match(await page.locator('.market-price strong').innerText(), /0,00625/);
+    await page.click('[data-interval="14400"]');
+    assert.ok(await page.locator('#p2p-plot rect.candle:not(.vol)').count() < up + down, '4H candles join hours');
+    await page.click('[data-interval="3600"]');
+    if (shots) await page.screenshot({ path: join(shots, 'p2p-desktop.png'), fullPage: true });
+  });
+
+  await step('a new trade shows up without reloading the page', async () => {
+    await trade(30n, USD / 120n, true, true);
+    await A.mine();
+    await page.waitForFunction(() => document.querySelector('.market-price strong')?.textContent.includes('0,00833'), null, { timeout: 20000 });
+  });
+
+  await step('all languages and a narrow screen', async () => {
+    for (const [lang, word] of [['en', 'Completed trades'], ['de', 'Abgeschlossene'], ['ja', '完了した取引'], ['ar', 'الصفقات المكتملة']]) {
+      await page.evaluate((l) => localStorage.setItem('aether.lang', l), lang);
+      await go('/p2p');
+      await page.locator('h2', { hasText: word }).waitFor();
+    }
+    await page.evaluate(() => localStorage.setItem('aether.lang', 'cs'));
+    await page.setViewportSize({ width: 390, height: 800 });
+    await go('/p2p');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'přetéká');
+    if (shots) await page.screenshot({ path: join(shots, 'p2p-mobile.png'), fullPage: true });
+  });
+
+  await step('the page reports no error', async () => assert.deepEqual(errors, []));
+} finally {
+  await browser?.close().catch(() => {});
+  await A.stop().catch(() => {});
+}
+console.log(failed ? 'Selhalo.' : 'Vše prošlo.');
+process.exit(failed ? 1 : 0);

@@ -285,6 +285,7 @@ function startMiner({ address, device }) {
   miner.offered = false;
   miner.blocked = null;
   miner.wrongPoolAt = null;
+  miner.onBackup = false;
   const { power, tag } = loadSettings();
   const pool = activePool();
   miner.pool = pool?.address ?? null;
@@ -311,6 +312,10 @@ function startMiner({ address, device }) {
       notify('mining', tr('Mining stopped'), miner.blocked);
       stop(started).then(() => send({ type: 'state' }));
     }
+    // The pool's server does not answer (down, or the published address is not a pool server): the miner mines solo
+    // through this computer's node meanwhile. The Mining page says so instead of showing the pool as if it worked.
+    if (/mining solo through the backup node/i.test(l)) { miner.onBackup = true; checkMining(true); }
+    if (/responds again, leaving the backup node/i.test(l)) { miner.onBackup = false; checkMining(true); }
     const used = /\] backend (.+)$/.exec(l);
     if (used) miner.backend = used[1];
     const m = /(?:Hashrate|Výkon) ([\d.]+) ([^\s,]+)/.exec(l);
@@ -840,6 +845,7 @@ function checkMining(answered) {
     // Stuck before the DAG: no card the miner can use (an old or built-in GPU, too little memory, no OpenCL or Vulkan driver).
     ['noStart', flag('noStart', miner.stage === 'start') >= HEALTH.noStartMs, () => tr("The graphics card did not start mining. Quinvium needs an AMD or NVIDIA card with at least 2 GB of its own memory and a current driver; older or built-in graphics usually cannot mine.")],
     ['noHash', flag('noHash', !preparing && (miner.counters?.rate ?? 0) === 0) >= HEALTH.noHashMs, () => tr('The card has not computed anything for several minutes.')],
+    ['poolDown', !solo && miner.onBackup, () => tr("The pool {name} does not answer, so your card mines solo through this computer's node meanwhile. Blocks you find are yours, but the pool does not see this work. Choose another pool or ask its operator.", { name: activePool()?.name || shortAddress(activePool()?.address ?? '') })],
   ].find(([, bad]) => bad);
   if (!problems) {
     if (health.warned) notify('mining', tr('Mining works again'), tr('The problem is gone, mining continues.'));
@@ -851,7 +857,7 @@ function checkMining(answered) {
   miner.warning = text();
   if (health.warned !== key) {
     health.warned = key;
-    notify('mining', tr('Mining is not earning'), miner.warning);
+    notify('mining', tr(key === 'poolDown' ? 'The pool does not answer' : 'Mining is not earning'), miner.warning);
     send({ type: 'state' });
     refreshTray();
   }
