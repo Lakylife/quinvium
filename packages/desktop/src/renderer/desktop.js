@@ -71,7 +71,7 @@
 
   // ---- app lock: after inactivity a password for the whole app; mining and the node keep running ------------------
   const ACTIVITY_MS = 30_000;
-  const LOCK_TIMES = [5, 15, 30, 60];
+  const LOCK_TIMES = [5, 15, 30, 60, 0];   // 0: the password only when the app starts
   const walletStatus = async () => (await wallet('status').catch(() => null))?.result ?? {};
 
   function showLock() {
@@ -979,8 +979,8 @@
   setInterval(drawCharts, CHART_MS);
   setInterval(showPoolEarnings, CHART_MS * 3);
 
-  function lockOptions(minutes = Number(el('s-lock').value) || 15) {
-    el('s-lock').innerHTML = LOCK_TIMES.map((m) => `<option value="${m}" ${m === minutes ? 'selected' : ''}>${tr('{n} minutes', { n: m })}</option>`).join('');
+  function lockOptions(minutes = el('s-lock').value === '' ? 15 : Number(el('s-lock').value)) {
+    el('s-lock').innerHTML = LOCK_TIMES.map((m) => `<option value="${m}" ${m === minutes ? 'selected' : ''}>${m ? tr('{n} minutes', { n: m }) : tr('Only when the app starts')}</option>`).join('');
   }
   (async () => {
     const minutes = (await wallet('autoLock'))?.result ?? 15;
