@@ -14,6 +14,8 @@ export const MODEL = 'claude-haiku-5-5';
 export const MAX_TOKENS = 1000;          // room for low-effort thinking plus a short answer
 export const MAX_INPUT = 1500;           // characters of the question, and of the message it replies to
 export const PER_USER_HOUR = 5;
+/** In 🆘 HELP & SUPPORT people talk with the bot, so the hourly guard is much higher there. */
+export const HELP_PER_USER_HOUR = 30;
 export const DAILY_LIMIT = 150;
 /** Claude Haiku 5.5 prices in USD per million tokens (prompts under 100K tokens). */
 export const PRICE = { input: 0.10, cacheWrite: 0.125, cacheRead: 0.01, output: 0.50 };
@@ -173,10 +175,8 @@ export function cost(usage = {}) {
     + (usage.cache_read_input_tokens ?? 0) * PRICE.cacheRead + (usage.output_tokens ?? 0) * PRICE.output) / 1e6;
 }
 
-export const LIMIT_TEXT = `You have reached ${PER_USER_HOUR} answers in an hour. Please try again later, or ask the people in 🆘 HELP & SUPPORT.`;
 export const REFUSAL_TEXT = 'Sorry, I cannot help with that here. Please ask in 🆘 HELP & SUPPORT.';
 // In 🆘 HELP & SUPPORT itself the notices do not send people to the topic they are in.
-export const HELP_LIMIT_TEXT = `You have reached ${PER_USER_HOUR} answers in an hour. Please try again later; people here may answer meanwhile.`;
 export const HELP_REFUSAL_TEXT = 'Sorry, I cannot help with that. Please wait for a person here to answer.';
 export const HELP_ERROR_TEXT = 'Sorry, I cannot answer right now. Please wait for a person here to answer.';
 export const NOTHING_TEXT = 'I read the recent messages here and see nothing I should answer. Mention me with a question, or reply to a message with @quinviumbot.';
@@ -198,21 +198,20 @@ export function assistant({ client, facts = () => null, stateFile = null, log = 
   };
   const today = () => new Date(now()).toISOString().slice(0, 10);
 
-  /** 'ok', 'user' (this user's hourly limit, told once an hour) or 'quiet' (already told, or the daily cap). */
-  function admit(user) {
+  /** 'ok', or 'quiet' over this user's hourly limit or the daily cap. A limit is never told to members: the bot just stays silent. */
+  function admit(user, perHour = PER_USER_HOUR) {
     if (state.day !== today()) state = { day: today(), answers: 0, usd: 0, users: {} };
     const t = now();
-    const u = state.users[user] ?? { at: [], told: 0 };
+    const u = state.users[user] ?? { at: [] };
     u.at = u.at.filter((x) => t - x < 3_600_000);
     state.users[user] = u;
     if (state.answers >= dailyLimit) {
       if (!state.capLogged) { log(`assistant: daily limit of ${dailyLimit} answers reached`); state.capLogged = true; save(); }
       return 'quiet';
     }
-    if (u.at.length >= PER_USER_HOUR) {
-      if (t - u.told < 3_600_000) return 'quiet';
-      u.told = t; save();
-      return 'user';
+    if (u.at.length >= perHour) {
+      if (t - (u.logged ?? 0) >= 3_600_000) { log(`assistant: user ${user} reached ${perHour} answers in an hour, staying silent`); u.logged = t; save(); }
+      return 'quiet';
     }
     return 'ok';
   }
@@ -228,9 +227,7 @@ export function assistant({ client, facts = () => null, stateFile = null, log = 
       const last = lastAuto.get(q.topic) ?? -Infinity;
       if (now() - last < AUTO_COOLDOWN_MS) return null;
     }
-    const gate = admit(user);
-    if (gate === 'quiet') return null;
-    if (gate === 'user') return isAuto ? null : q.where === 'help' ? HELP_LIMIT_TEXT : LIMIT_TEXT;   // nobody asked the bot: no limit notice either
+    if (admit(user, q.where === 'help' ? HELP_PER_USER_HOUR : PER_USER_HOUR) === 'quiet') return null;
     if (isAuto) lastAuto.set(q.topic, now());
     const isRecent = q.where === 'recent';
     const mode = isAuto ? 'Mode: auto\n' : q.where === 'help' ? 'Mode: help\n' : isRecent ? 'Mode: recent\n' : '';
