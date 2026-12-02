@@ -135,6 +135,9 @@ function networkArgs(network) {
   const { seed, tag, runPool, publicHost } = settings;
   const access = accessMode(settings);
   const args = ['--lan'];
+  // A wallet does not need the state of every old block: the node keeps the newest 1,024 blocks of state (16 GB → a few GB).
+  // Blocks and history stay whole. "archive": true in the settings keeps everything.
+  if (settings.archive !== true) args.push('--prune');
   if (process.env.AETHER_LAN_PORT) args.push('--lan-port', process.env.AETHER_LAN_PORT);
   if (process.env.AETHER_P2P_PORT) args.push('--p2p-port', process.env.AETHER_P2P_PORT);   // tests only, so real computers do not connect to them
   if (TEST_RPC_PORT) args.push('--rpc-port', String(TEST_RPC_PORT));
