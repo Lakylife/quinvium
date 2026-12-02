@@ -131,6 +131,21 @@ try {
     if (shots) await page.screenshot({ path: join(shots, 'p2p-mobile.png'), fullPage: true });
   });
 
+  await step('in the app the page takes the app\'s look and fonts, on the website and on other pages it keeps its own', async () => {
+    await page.setViewportSize({ width: 1040, height: 800 });
+    const look = () => page.evaluate(async () => {
+      await document.fonts.ready;
+      const sora = [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Sora' && f.status === 'loaded');
+      return { hive: document.body.classList.contains('hive'), bg: getComputedStyle(document.body).backgroundColor, sora };
+    });
+    await go('/p2p');
+    assert.deepEqual(await look(), { hive: false, bg: 'rgb(242, 244, 247)', sora: false });
+    await go('/p2p?embedded=1');
+    assert.deepEqual(await look(), { hive: true, bg: 'rgb(233, 235, 238)', sora: true });
+    await go('/blocks?embedded=1');
+    assert.equal((await look()).hive, false);
+  });
+
   await step('the page reports no error', async () => assert.deepEqual(errors, []));
 } finally {
   await browser?.close().catch(() => {});
