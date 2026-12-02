@@ -98,7 +98,9 @@ export function pruneState(store, roots, { log = () => {}, path = null } = {}) {
   // The dropped pages are reused by new blocks anyway; shrinking the file needs free disk for a copy of what remains.
   if (path) {
     const free = (() => { try { const s = statfsSync(path); return Number(s.bavail) * Number(s.bsize); } catch { return 0; } })();
-    if (free > size() * 1.2) db.exec('PRAGMA wal_checkpoint(TRUNCATE); VACUUM');
+    // In WAL mode VACUUM writes the whole new file into the WAL; without the last checkpoint a multi-GB WAL would stay
+    // next to the database and the next start would spend a minute or more reading it back.
+    if (free > size() * 1.2) db.exec('PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE)');
   }
   return { kept, before, after: size() };
 }
