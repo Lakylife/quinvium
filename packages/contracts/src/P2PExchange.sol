@@ -59,6 +59,9 @@ contract P2PExchange is AtomicSwap {
     mapping(uint256 => Offer) private offers;
     mapping(uint256 => Trade) private trades;
     mapping(bytes32 => uint256) public tradeByHashlock;
+    /// Ids of open offers, so apps can read the whole order book in pages instead of scanning every offer ever made.
+    uint256[] private openIds;
+    mapping(uint256 => uint256) private openSlot; // index + 1 in openIds
 
     event OfferPosted(
         uint256 indexed id,
@@ -111,6 +114,8 @@ contract P2PExchange is AtomicSwap {
         offers[id] = Offer(
             msg.sender, makerSellsQU, true, expiresAt, amount, minAmount, price, counterChainId, counterToken, makerCounterAddress
         );
+        openIds.push(id);
+        openSlot[id] = openIds.length;
         emit OfferPosted(id, msg.sender, makerSellsQU, amount, price, counterChainId, counterToken, expiresAt);
     }
 
@@ -118,8 +123,31 @@ contract P2PExchange is AtomicSwap {
         Offer storage o = offers[id];
         if (o.maker != msg.sender) revert NotAllowed();
         if (!o.open) revert OfferClosed();
-        o.open = false;
-        emit OfferCancelled(id);
+        _close(id);
+    }
+
+    /// @notice An expired offer can be taken off the order book by anyone; running trades on it continue.
+    function closeExpired(uint256 id) external {
+        Offer storage o = offers[id];
+        if (!o.open) revert OfferClosed();
+        if (block.timestamp < o.expiresAt) revert TooEarly();
+        _close(id);
+    }
+
+    function openOfferCount() external view returns (uint256) {
+        return openIds.length;
+    }
+
+    /// @notice One page of the open order book. The order changes when offers close, so read it again after a change.
+    function openOffers(uint256 start, uint256 count) external view returns (uint256[] memory ids, Offer[] memory list) {
+        uint256 end = start + count > openIds.length ? openIds.length : start + count;
+        uint256 n = end > start ? end - start : 0;
+        ids = new uint256[](n);
+        list = new Offer[](n);
+        for (uint256 i = 0; i < n; i++) {
+            ids[i] = openIds[start + i];
+            list[i] = offers[ids[i]];
+        }
     }
 
     /// @notice Starts a trade on an offer. When the taker buys QU, they give the hash of their secret now;
@@ -185,6 +213,17 @@ contract P2PExchange is AtomicSwap {
         tradeByHashlock[hashlock] = id;
         trades[id].hashlock = hashlock;
         emit TradeCommitted(id, hashlock);
+    }
+
+    function _close(uint256 id) private {
+        offers[id].open = false;
+        uint256 slot = openSlot[id];
+        uint256 lastId = openIds[openIds.length - 1];
+        openIds[slot - 1] = lastId;
+        openSlot[lastId] = slot;
+        openIds.pop();
+        delete openSlot[id];
+        emit OfferCancelled(id);
     }
 
     function _restore(Trade storage t) private {

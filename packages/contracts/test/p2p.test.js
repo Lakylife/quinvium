@@ -177,3 +177,27 @@ test('offers and locks refuse bad input', async () => {
   await Q.ok(asQ(seller).lock(buyer.address, ethers.ZeroAddress, WEI, h, t + HOUR, ethers.ZeroHash, { value: WEI }));
   await reverts(asQ(seller).lock.staticCall(buyer.address, ethers.ZeroAddress, WEI, h, t + HOUR, ethers.ZeroHash, { value: WEI }), 'LockExists');
 });
+
+test('the open order book is readable in pages and expired offers can be closed by anyone', async () => {
+  const before = Number(await ex.openOfferCount());
+  const ids = [];
+  for (let i = 0; i < 5; i++) ids.push(await postSellOffer(100n * WEI + BigInt(i) * WEI));
+  assert.equal(Number(await ex.openOfferCount()), before + 5);
+  const [pageIds, list] = await ex.openOffers(before, 3);
+  assert.deepEqual(pageIds.map(Number), ids.slice(0, 3).map(Number));
+  assert.equal(list[2].remaining, 102n * WEI);
+  assert.equal((await ex.openOffers(before + 4, 10))[0].length, 1);
+  assert.equal((await ex.openOffers(before + 50, 10))[0].length, 0);
+
+  await Q.ok(asQ(seller).cancelOffer(ids[1]));
+  const all = (await ex.openOffers(0, 1000))[0].map(Number);
+  assert.ok(!all.includes(Number(ids[1])) && all.includes(Number(ids[4])), 'the last id moved into the freed slot');
+  assert.equal(all.length, before + 4);
+
+  await reverts(asQ(mallory).closeExpired.staticCall(ids[0]), 'TooEarly');
+  await Q.mine(8 * 24 * HOUR);
+  await Q.ok(asQ(mallory).closeExpired(ids[0]));
+  await reverts(asQ(mallory).closeExpired.staticCall(ids[0]), 'OfferClosed');
+  assert.ok(!(await ex.openOffers(0, 1000))[0].map(Number).includes(Number(ids[0])));
+  assert.equal((await ex.getOffer(ids[0])).open, false);
+});

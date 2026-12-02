@@ -1034,3 +1034,33 @@ button.text-link { background: none; border: 0; padding: 0; font: inherit; curso
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .list-cap { margin: 10px 0 0; font-size: 13px; }
 @media (max-width: 760px) { .serve-grid, .serve-grid.two { grid-template-columns: 1fr; } }
+
+/* P2P: offers to sell and to buy side by side on a wide screen, under each other on a narrow one. */
+.p2p-book { display: grid; gap: var(--gap); margin-bottom: var(--gap); }
+.p2p-book > .card { margin: 0; min-width: 0; }
+@media (min-width: 980px) { .p2p-book { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* Candles from completed P2P trades: green when the interval closed above its open, red below. */
+.plot.candles { height: 320px; }
+.plot .candle { stroke-width: 1; }
+.plot .candle.up { fill: var(--success); stroke: var(--success); }
+.plot .candle.down { fill: var(--danger); stroke: var(--danger); }
+.plot .candle.vol { stroke: none; opacity: 0.3; }
+.plot .last-line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+.plot .last-tag { fill: var(--accent-fill); }
+.plot .last-text { fill: var(--accent-ink); font: 600 11px var(--sans); font-variant-numeric: tabular-nums; }
+.market-stats .up { color: var(--success); }
+.market-stats .down { color: var(--danger); }
+.live-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--success); vertical-align: middle; animation: live-pulse 2s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+@media (max-width: 640px) { .plot.candles { height: 260px; } }
+/* A long order book or trade list scrolls inside its card; the header stays. */
+.scroll-box { max-height: 480px; overflow-y: auto; }
+.scroll-box thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+/* Depth of the book up to each price level, as a bar behind the row. */
+.book tbody tr { background-repeat: no-repeat; background-position: right; background-size: var(--depth) 100%; }
+.book.asks tbody tr { background-image: linear-gradient(var(--danger-soft), var(--danger-soft)); }
+.book.bids tbody tr { background-image: linear-gradient(var(--success-soft), var(--success-soft)); }
+.book.asks .price { color: var(--danger); }
+.book.bids .price { color: var(--success); }
+.p2p-book .card > .text-btn { margin: 8px 0 0; }
