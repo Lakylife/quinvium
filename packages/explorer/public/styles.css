@@ -1149,6 +1149,7 @@ body.embedded.hive th, body.embedded.hive .trade-input, body.embedded.hive .p2p-
   color: var(--text-3); font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase;
 }
 body.embedded.hive td.num, body.embedded.hive .p2p-trade-head .muted { font-family: var(--mono); font-size: 12.5px; }
+body.embedded.hive .text-btn { font-family: var(--sans); font-size: 13px; }
 /* Market: the last price large, the 24 h figures split by hairlines like the app's facts. */
 body.embedded.hive .market-head { align-items: flex-end; margin-bottom: 14px; }
 body.embedded.hive .market-name h2 { margin-bottom: 4px; font-size: 20px; }
