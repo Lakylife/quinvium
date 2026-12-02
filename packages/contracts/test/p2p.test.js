@@ -201,3 +201,38 @@ test('the open order book is readable in pages and expired offers can be closed 
   assert.ok(!(await ex.openOffers(0, 1000))[0].map(Number).includes(Number(ids[0])));
   assert.equal((await ex.getOffer(ids[0])).open, false);
 });
+
+test('the buyer reports the lock on the other chain; the seller gets more time and the secret is readable with one call', async () => {
+  const offerId = await postSellOffer(1000n * WEI);
+  const s = secret();
+  const tradeId = event(await Q.ok(asQ(buyer).take(offerId, 1000n * WEI, buyer.address, s.hash)), ex, 'TradeOpened').args.id;
+  const usdtId = event(await B.ok(asB(buyer).lock(seller.address, usdt.target, 5n * USDT, s.hash, now(B) + 12 * HOUR, ethers.ZeroHash)), swapB, 'Locked').args.id;
+  await reverts(asQ(mallory).reportCounterLock.staticCall(tradeId, usdtId), 'NotAllowed');
+  await reverts(asQ(buyer).reportCounterLock.staticCall(tradeId, ethers.ZeroHash), 'InvalidTrade');
+  await Q.ok(asQ(buyer).reportCounterLock(tradeId, usdtId));
+  assert.equal((await ex.getTrade(tradeId)).counterLockId, usdtId);
+  await Q.mine(2 * HOUR + 60);
+  await reverts(asQ(mallory).release.staticCall(tradeId), 'TooEarly');
+  const quId = event(await Q.ok(asQ(seller).lock(buyer.address, ethers.ZeroAddress, 1000n * WEI, s.hash, now(Q) + 6 * HOUR, ethers.ZeroHash, { value: 1000n * WEI })), ex, 'Locked').args.id;
+  await reverts(asQ(buyer).reportCounterLock.staticCall(tradeId, usdtId), 'InvalidTrade');
+  assert.equal(await ex.revealed(s.hash), ethers.ZeroHash);
+  await Q.ok(asQ(buyer).claim(quId, s.secret));
+  assert.equal(await ex.revealed(s.hash), s.secret);
+  await B.ok(asB(seller).claim(usdtId, await ex.revealed(s.hash)));
+  assert.equal(await swapB.revealed(s.hash), s.secret);
+});
+
+test('each address can read its own offers and trades, newest first', async () => {
+  const [before] = await ex.userTrades(seller.address, ethers.MaxUint256, 1000n);
+  const offerId = await postSellOffer(1000n * WEI);
+  const tradeId = event(await Q.ok(asQ(buyer).take(offerId, 1000n * WEI, buyer.address, secret().hash)), ex, 'TradeOpened').args.id;
+  const [ids, total] = await ex.userTrades(seller.address, ethers.MaxUint256, 2n);
+  assert.equal(total, BigInt(before.length) + 1n);
+  assert.equal(ids[0], tradeId);
+  assert.equal((await ex.userTrades(buyer.address, ethers.MaxUint256, 1n))[0][0], tradeId);
+  assert.equal((await ex.userOffers(seller.address, ethers.MaxUint256, 1n))[0][0], offerId);
+  const [older] = await ex.userTrades(seller.address, total - 1n, 1000n);
+  assert.equal(older.length, Number(total) - 1);
+  assert.ok(!older.includes(tradeId));
+  assert.equal((await ex.userTrades(mallory.address, ethers.MaxUint256, 10n))[1], 0n);
+});

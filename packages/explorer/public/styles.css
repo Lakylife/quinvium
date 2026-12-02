@@ -1064,3 +1064,25 @@ button.text-link { background: none; border: 0; padding: 0; font: inherit; curso
 .book.asks .price { color: var(--danger); }
 .book.bids .price { color: var(--success); }
 .p2p-book .card > .text-btn { margin: 8px 0 0; }
+/* P2P trading: the offer form beside my trades; every trade shows where it stands and its one next step. */
+.p2p-act { display: grid; gap: var(--gap); margin-bottom: var(--gap); }
+.p2p-act > .card, .p2p-act > .notice { margin: 0; min-width: 0; }
+@media (min-width: 980px) { .p2p-act { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; } }
+.p2p-form { display: grid; gap: 12px; }
+.p2p-form .p2p-side { justify-self: start; padding: 2px; border-radius: var(--radius); background: var(--surface-2); }
+.trade-input select { padding: 10px 12px; border-radius: var(--radius); }
+.p2p-form .tool-note:empty, .p2p-take-form .tool-note:empty { display: none; }
+.p2p-trade { padding: 12px 14px; margin-bottom: 8px; border-radius: var(--radius); background: var(--surface-2); }
+.p2p-trade p { margin: 6px 0; }
+.p2p-trade-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.p2p-trade.act { box-shadow: inset 3px 0 0 var(--accent); }
+.p2p-trade.bad p { color: var(--danger); }
+.p2p-trade.done p, .p2p-trade.off p { color: var(--text-3); }
+.p2p-trade .primary-btn { margin-top: 4px; }
+.p2p-sub { margin: 18px 0 8px; font-size: 14px; }
+.book tbody tr.pick { cursor: pointer; }
+.book tbody tr.pick:hover td { background: var(--surface-2); }
+.modal.p2p-take { max-width: 560px; }
+.p2p-take-body { display: grid; gap: 14px; padding: 0 20px 20px; }
+.p2p-take-form { display: grid; gap: 10px; }
+.p2p-take [data-pick].active { background: var(--accent-fill); color: var(--accent-ink); }
