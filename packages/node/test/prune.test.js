@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
 import { Address, generateAddress } from '@ethereumjs/util';
 import { WEI } from '../src/params.js';
 import { newChain, wallet, mine, transfer, tmpData } from './helpers/chain.js';
@@ -36,6 +37,7 @@ test('pruning keeps the newest state, the blocks and the ability to add blocks; 
   assert.equal(stateFrom(chain.store), r.from);
   assert.ok(count() < before / 2, `kept ${count()} of ${before} state nodes`);
   assert.equal(pruneChain(chain, { keep: 4, every: 10 }), null, 'just pruned');
+  assert.ok(!existsSync(join(dir, 'chain.db-wal')) || statSync(join(dir, 'chain.db-wal')).size < 1_000_000, 'no big WAL left after VACUUM');
 
   const state = await chain.stateAt(head.stateRoot);
   assert.equal((await state.stateManager.getAccount(new Address(b.address))).balance, 30n * WEI);
