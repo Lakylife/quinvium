@@ -1,0 +1,66 @@
+// Pruned node: the state of old blocks goes away, the newest state, all blocks and new blocks keep working.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
+import { Address, generateAddress } from '@ethereumjs/util';
+import { WEI } from '../src/params.js';
+import { newChain, wallet, mine, transfer, tmpData } from './helpers/chain.js';
+import { pruneChain, stateFrom } from '../src/core/prune.js';
+import { ethCall } from '../src/rpc/call.js';
+
+// Every call adds one to storage slot 1: PUSH1 1 SLOAD PUSH1 1 ADD PUSH1 1 SSTORE STOP
+const RUNTIME = '6001546001016001550' + '0';
+const INIT = `600a600c600039600a6000f3${RUNTIME}`;
+
+test('pruning keeps the newest state, the blocks and the ability to add blocks; old state gives a clear error', async () => {
+  const dir = tmpData();
+  const a = wallet();
+  const b = wallet();
+  const alloc = { [`0x${Buffer.from(a.address).toString('hex')}`]: { balance: 1000n * WEI } };
+  const chain = await newChain({ alloc, dataDir: dir });
+  let nonce = 0n;
+  await mine(chain, { txs: [transfer(chain, a, undefined, 0n, nonce++, { gas: 100000n, data: Buffer.from(INIT, 'hex') })] });
+  const contract = generateAddress(a.address, new Uint8Array([0]));
+  for (let i = 0; i < 30; i++) {
+    await mine(chain, { txs: [transfer(chain, a, b.address, WEI, nonce++), transfer(chain, a, contract, 0n, nonce++, { gas: 60000n })] });
+  }
+  const head = chain.head;
+  const oldRoot = chain.getHeaderByNumber(5n).stateRoot;
+  const count = () => Number(chain.store.db.prepare('SELECT COUNT(*) AS c FROM kv').get().c);
+  const before = count();
+
+  assert.equal(pruneChain(chain, { keep: 4, every: 1000 }), null, 'not due yet: fewer blocks than `every` since the start');
+  const r = pruneChain(chain, { keep: 4, every: 10, path: join(dir, 'chain.db') });
+  assert.equal(r.head, Number(head.number));
+  assert.equal(r.from, Number(head.number) - 3);
+  assert.equal(stateFrom(chain.store), r.from);
+  assert.ok(count() < before / 2, `kept ${count()} of ${before} state nodes`);
+  assert.equal(pruneChain(chain, { keep: 4, every: 10 }), null, 'just pruned');
+  assert.ok(!existsSync(join(dir, 'chain.db-wal')) || statSync(join(dir, 'chain.db-wal')).size < 1_000_000, 'no big WAL left after VACUUM');
+
+  const state = await chain.stateAt(head.stateRoot);
+  assert.equal((await state.stateManager.getAccount(new Address(b.address))).balance, 30n * WEI);
+  assert.equal(Buffer.from(await state.stateManager.getCode(new Address(contract))).toString('hex'), RUNTIME);
+  assert.equal(BigInt(`0x${Buffer.from(await state.stateManager.getStorage(new Address(contract), new Uint8Array(32).fill(0).map((_, i) => (i === 31 ? 1 : 0)))).toString('hex')}`), 30n);
+  // The state of the oldest kept block is whole too.
+  const first = await chain.stateAt(chain.getHeaderByNumber(BigInt(r.from)).stateRoot);
+  assert.equal((await first.stateManager.getAccount(new Address(b.address))).balance, 27n * WEI);
+
+  await assert.rejects(chain.stateAt(oldRoot), /no longer kept/);
+  await ethCall(chain, head, { from: `0x${Buffer.from(a.address).toString('hex')}`, to: `0x${Buffer.from(contract).toString('hex')}` });
+  await assert.rejects(ethCall(chain, chain.getHeaderByNumber(5n), { to: `0x${Buffer.from(contract).toString('hex')}` }), /no longer kept/);
+
+  // New blocks build on the kept state, also after the node starts again.
+  await mine(chain, { txs: [transfer(chain, a, b.address, WEI, nonce++), transfer(chain, a, contract, 0n, nonce++, { gas: 60000n })] });
+  chain.store.db.close();
+  const again = await newChain({ alloc, dataDir: dir });
+  assert.equal(again.head.number, head.number + 1n);
+  const s2 = await again.stateAt(again.head.stateRoot);
+  assert.equal((await s2.stateManager.getAccount(new Address(b.address))).balance, 31n * WEI);
+  again.setClock(Number(again.head.timestamp));
+  await mine(again, { txs: [transfer(again, a, b.address, WEI, nonce++)] });
+  assert.equal(again.head.number, head.number + 2n);
+  assert.ok(again.getHeaderByNumber(1n), 'old blocks stay');
+  again.store.db.close();
+});

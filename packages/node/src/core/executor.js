@@ -79,7 +79,14 @@ function rememberReads(trie) {
   };
 }
 
+/** keccak256(RLP('')): the root of an empty state, which has no node in the database. */
+const EMPTY_STATE = '56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421';
+
 export async function openState(store, common, root) {
+  // A pruned node (core/prune.js) no longer has the state of old blocks. Say so instead of a trie error deep in a call.
+  if (root && Buffer.from(root).toString('hex') !== EMPTY_STATE && !store.kvGet(Buffer.from(root))) {
+    throw Object.assign(new Error('the state at this block is no longer kept: this node keeps the state of only the newest blocks (pruned node); ask an archive node'), { code: 'STATE_PRUNED' });
+  }
   const db = new Overlay(store);
   const trie = new MerklePatriciaTrie({ db, useKeyHashing: true, valueEncoding: ValueEncoding.Bytes, common, cacheSize: 0 });
   // The cache lives for one block only. Without it every contract call would walk the trie again.

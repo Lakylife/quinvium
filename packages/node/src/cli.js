@@ -81,6 +81,7 @@ Usage: quintium-node [options]
   --allow-private                   allow nodes on the local network
   --verbose                         detailed network log
   --exit-with-parent                stop when standard input closes (the app that started the node is gone)
+  --prune                           keep the state of only the newest 1,024 blocks (much smaller data; old balances and eth_call in the past need an archive node)
   --help                            this help
 `);
 
@@ -90,7 +91,7 @@ const { values: v } = parseArgs({
     'p2p-port': { type: 'string' }, 'rpc-port': { type: 'string' }, 'rpc-host': { type: 'string' }, 'rate-limit': { type: 'string' },
     'stratum-port': { type: 'string' }, 'stratum-host': { type: 'string' }, 'stratum-sessions': { type: 'string' }, 'stratum-sessions-per-ip': { type: 'string' }, 'max-inbound': { type: 'string' }, 'miner-address': { type: 'string' }, extra: { type: 'string' },
     pool: { type: 'string' }, 'pool-key-file': { type: 'string' },
-    explorer: { type: 'string' }, 'dev-mine': { type: 'boolean' }, 'allow-private': { type: 'boolean' }, lan: { type: 'boolean' }, public: { type: 'boolean' }, 'public-host': { type: 'string' }, upnp: { type: 'boolean' }, 'lan-port': { type: 'string' }, verbose: { type: 'boolean' }, 'exit-with-parent': { type: 'boolean' },
+    explorer: { type: 'string' }, 'dev-mine': { type: 'boolean' }, 'allow-private': { type: 'boolean' }, lan: { type: 'boolean' }, public: { type: 'boolean' }, 'public-host': { type: 'string' }, upnp: { type: 'boolean' }, 'lan-port': { type: 'string' }, verbose: { type: 'boolean' }, 'exit-with-parent': { type: 'boolean' }, prune: { type: 'boolean' },
     'trust-proxy': { type: 'boolean' }, 'tunnel-port': { type: 'string' }, 'no-mining-rpc': { type: 'boolean' }, 'no-site-check': { type: 'boolean' },
     help: { type: 'boolean' },
   },
@@ -121,7 +122,7 @@ const node = new AetherNode({
   rpcPort: num(v['rpc-port']), rpcHost: v['rpc-host'] ?? (v.public || v['public-host'] ? '0.0.0.0' : undefined), rateLimit: num(v['rate-limit']), stratumPort: num(v['stratum-port']),
   stratumHost: v['stratum-host'], stratumSessions: num(v['stratum-sessions']), stratumSessionsPerIp: num(v['stratum-sessions-per-ip']), maxInbound: num(v['max-inbound']), minerAddress: v['miner-address'], extra: v.extra, pool: v.pool, poolKey: v.pool ? poolKey() : undefined, staticDir: explorer, allowPrivate: v['allow-private'], lan: v.lan && v['lan-port'] ? { listenPort: num(v['lan-port']) } : v.lan, verbose: v.verbose,
   trustProxy: v['trust-proxy'], tunnelPort: v['tunnel-port'] === undefined ? null : num(v['tunnel-port']), miningRpc: !v['no-mining-rpc'], siteCheck: !v['no-site-check'],
-  publicAccess: v.public || !!v['public-host'], publicHost: v['public-host'], upnp: v.upnp,
+  publicAccess: v.public || !!v['public-host'], publicHost: v['public-host'], upnp: v.upnp, pruneState: v.prune,
 });
 
 // An error while handling one request must not end the whole node. The database is consistent after every block.

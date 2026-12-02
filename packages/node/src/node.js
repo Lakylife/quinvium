@@ -19,6 +19,7 @@ import { estimateGas, ethCall } from './rpc/call.js';
 import { fromHex, toHex } from './util/bytes.js';
 import predeploys from './genesis/predeploys.json' with { type: 'json' };
 import { L } from './lang.js';
+import { pruneChain } from './core/prune.js';
 import { ChainWatch } from './watch/peers.js';
 import { PublicNodes } from './watch/public-nodes.js';
 import { SITES, SiteWatch, hashFolder } from './watch/site.js';
@@ -70,6 +71,7 @@ export class AetherNode extends EventEmitter {
     const dataDir = o.dataDir ?? join(homedir(), '.aether', network.name);
     this.dataDir = dataDir;
     this.chain = await Chain.open({ network, dataDir, alloc: o.alloc ?? loadAlloc(), now: o.now, powDir: o.powDir });
+    if (o.pruneState && dataDir !== ':memory:') this.pruneOldState(o.pruneState === true ? {} : o.pruneState);
     this.mempool = new Mempool(this.chain);
     // Pending transactions survive a restart and a program update; otherwise wallets would wait for a transaction the node forgot.
     if (dataDir !== ':memory:') {
@@ -214,6 +216,25 @@ export class AetherNode extends EventEmitter {
       p2pOpen: this.p2pAccess ? this.p2pAccess.info().upnp : access ? access.upnp : null,
       access: access && { method: access.method, upnp: access.upnp, behindNat: access.behindNat, nat: access.nat, error: access.error, ports: access.ports, internal: access.internal, checked: access.checked },
     };
+  }
+
+  /**
+   * A pruned node keeps the state of only the newest PRUNE_KEEP blocks (core/prune.js). Runs before the node serves anything,
+   * once PRUNE_EVERY blocks were added since the last time. Blocks and their history stay.
+   */
+  pruneOldState(opts = {}) {
+    const started = Date.now();
+    const r = pruneChain(this.chain, {
+      ...opts, path: join(this.dataDir, 'chain.db'),
+      onStart: ({ from }) => this.log(L(`Úklid starého stavu: uzel si nechá stav od bloku ${from}, bloky a historie zůstanou. Může to trvat několik minut…`,
+        `Pruning old state: the node keeps the state from block ${from}; blocks and history stay. This can take a few minutes…`)),
+      log: (n) => this.log(L(`Úklid: ponecháno ${n} uzlů stavu`, `Pruning: ${n} state nodes kept`)),
+    });
+    if (!r) return null;
+    const gb = (b) => (b / 1e9).toFixed(1);
+    const s = Math.round((Date.now() - started) / 1000);
+    this.log(L(`Úklid hotový za ${s} s: data ${gb(r.before)} GB → ${gb(r.after)} GB`, `Pruning done in ${s} s: data ${gb(r.before)} GB → ${gb(r.after)} GB`));
+    return r;
   }
 
   async stop() {
