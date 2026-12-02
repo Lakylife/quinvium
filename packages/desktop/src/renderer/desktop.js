@@ -708,15 +708,27 @@
     showMined();
     el('s-about-version').textContent = tr('Version {v}', { v: s.version });
     tail('n-log', s.node.log);
+    pruning = false;
+    for (const l of s.node.log ?? []) watchPrune(l);
     tail('m-log', s.miner.log);
     requireWallet();
   }
+
+  // The node's one-off database cleanup (--prune) takes minutes before its RPC starts: say so instead of "not reachable".
+  const PRUNE_START = /Pruning old state|Úklid starého stavu/;
+  const PRUNE_END = /Pruning done|Úklid hotový/;
+  let pruning = false;
+  const watchPrune = (line) => {
+    if (PRUNE_START.test(line)) pruning = true;
+    else if (pruning && PRUNE_END.test(line)) pruning = false;
+  };
+  window.nodeBusy = () => (pruning && last?.node?.running ? tr('The node is cleaning up its database once after the update (about 20 minutes). Balances appear when it finishes.') : '');
 
   d.onEvent((e) => {
     if (e.type === 'activity') activity();
     if (e.type === 'wallet-link') browserWalletHello(e);
     if (e.type === 'state') refresh();
-    if (e.type === 'node-log') append('n-log', e.line);
+    if (e.type === 'node-log') { append('n-log', e.line); watchPrune(e.line); }
     if (e.type === 'miner-log') {
       append('m-log', e.line);
       showLoading(e);

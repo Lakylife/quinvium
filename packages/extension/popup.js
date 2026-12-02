@@ -382,7 +382,7 @@ async function main() {
       </div>
     </header>
     <select id="net" aria-label="${_('Network')}">${o.networks.map((n) => `<option value="${n.chainId}" ${n.chainId === o.network.chainId ? 'selected' : ''}>${esc(n.name)}</option>`).join('')}</select>
-    ${o.online ? '' : `<p class="err">${_('Node {rpc} is not reachable.', { rpc: esc(o.network.rpc) })}</p>`}
+    ${o.online ? '' : window.nodeBusy?.() ? `<p class="warn">${esc(window.nodeBusy())}</p>` : `<p class="err">${_('Node {rpc} is not reachable.', { rpc: esc(o.network.rpc) })}</p>`}
     <section class="card hero">
       <span class="dim">${_('Balance')}</span>
       <div class="balance" id="balance">${o.balance === null ? '—' : `${coinAmount(o.balance)} <small>${esc(symbol)}</small>`}</div>
