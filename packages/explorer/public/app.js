@@ -5239,7 +5239,7 @@
       const total = rows.at(-1)?.depth ?? 1n;
       const shown = expanded[side] ? rows : rows.slice(0, P2P_LEVELS);
       const more = rows.length > P2P_LEVELS ? `<button type="button" class="text-btn" data-expand="${side}">${expanded[side] ? esc(t('p2p.showLess')) : esc(fill('p2p.showAll', { n: num(rows.length) }))}</button>` : '';
-      return `<div class="card"><div class="card-header"><h2>${heading}</h2><span class="muted">${esc(fill('p2p.offerCount', { n: num(list.length) }))}</span></div>
+      return `<div class="card book-card ${sells ? 'ask' : 'bid'}"><div class="card-header"><h2>${heading}</h2><span class="muted">${esc(fill('p2p.offerCount', { n: num(list.length) }))}</span></div>
         ${rows.length ? `<div class="table-wrap${expanded[side] ? ' scroll-box' : ''}"><table class="compact book ${sells ? 'asks' : 'bids'}"><thead><tr><th class="num">${t('tokens.price')}</th><th class="num">${esc(coin())}</th><th class="num">${t('p2p.total')} ${symbol}</th><th class="num">${t('p2p.offers')}</th></tr></thead><tbody>
         ${shown.map((l) => `<tr class="pick" data-side="${side}" data-price="${l.price}" title="${esc(t('p2p.clickHint'))}" style="--depth:${Number((l.depth * 1000n) / total) / 10}%"><td class="num price">${priceText(Number(ethers.formatUnits(l.price, pair.decimals)))}</td><td class="num">${units(l.qu, 18, 4)}</td><td class="num">${units(l.other, pair.decimals, 4)}</td><td class="num">${num(l.count)}</td></tr>`).join('')}</tbody></table></div>${more}`
     : `<div class="empty">${t('p2p.noOffers')}</div>`}</div>`;
@@ -5305,13 +5305,16 @@
     const ZERO = ethers.ZeroHash;
     const WEI_PER_COIN = 10n ** 18n;
     const field = (name, label, extra = '') => `<label class="trade-input">${esc(label)}<input name="${name}" inputmode="decimal" autocomplete="off" placeholder="0,0"${extra}></label>`;
+    // The amount shows the balance it comes from (QU here when selling, the other coin when buying) and fills itself with Max.
+    const amountField = `<div class="trade-input p2p-amount"><div class="p2p-amount-head"><label for="p2p-amount">${esc(fill('p2p.amount', v))}</label><span class="p2p-bal" hidden>${esc(t('swap.balance'))}: <b id="p2p-bal"></b></span></div>
+      <div class="p2p-field"><input id="p2p-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,0"><button type="button" class="p2p-max" id="p2p-max">${esc(t('swap.max'))}</button></div></div>`;
     $('p2p-act').innerHTML = tradable ? `<div class="card p2p-new"><div class="card-header"><h2>${esc(t('p2p.newOffer'))}</h2></div>
-        <form id="p2p-form" class="p2p-form"><input type="hidden" name="side" value="sell">
-          <div class="seg p2p-side" role="group"><button type="button" data-side="sell" class="active">${esc(fill('p2p.iSell', v))}</button><button type="button" data-side="buy">${esc(fill('p2p.iBuy', v))}</button></div>
-          ${field('amount', fill('p2p.amount', v))}${field('price', fill('p2p.price', v))}${field('min', fill('p2p.min', v))}
+        <form id="p2p-form" class="p2p-form" data-side="sell"><input type="hidden" name="side" value="sell">
+          <div class="seg p2p-side" role="group"><button type="button" data-side="sell" class="active" aria-pressed="true">${esc(fill('p2p.iSell', v))}</button><button type="button" data-side="buy" aria-pressed="false">${esc(fill('p2p.iBuy', v))}</button></div>
+          ${amountField}${field('price', fill('p2p.price', v))}${field('min', fill('p2p.min', v))}
           <label class="trade-input">${esc(t('p2p.valid'))}<select name="days">${[1, 7, 30, 90].map((n) => `<option value="${n}"${n === 7 ? ' selected' : ''}>${esc(t(`p2p.d${n}`))}</option>`).join('')}</select></label>
           <p class="tool-note" id="p2p-total"></p><p class="tool-hint" id="p2p-note"></p>
-          <button type="button" class="primary-btn" id="p2p-post">${esc(t('p2p.post'))}</button><div class="tool-output hidden"></div></form></div>
+          <button type="button" class="primary-btn p2p-go" id="p2p-post">${esc(t('p2p.post'))}</button><div class="tool-output hidden"></div></form></div>
       <div class="card p2p-mine-card"><div class="card-header"><h2>${esc(t('p2p.mine'))}</h2></div><div id="p2p-mine"></div></div>`
       : `<div class="notice">${esc(fill('p2p.noTrading', v))}</div>`;
     const key = (kind, hash) => `quinvium.p2p.${kind}.${stats.chainId}.${address}.${hash}`.toLowerCase();
@@ -5503,7 +5506,7 @@
             <p>${esc(s.text)}</p>${keep ? `<p class="tool-note">${esc(t('p2p.secretNote'))} <button type="button" class="text-btn" data-copy="${x.id}">${esc(t('p2p.copySecret'))}</button></p>` : ''}
             ${s.action ? `<button type="button" class="primary-btn" data-run="${s.action.run}" data-id="${x.id}">${esc(s.action.label)}</button>` : ''}<div class="tool-output hidden"></div></div>`;
         }).join('');
-        const offers = mineState.offers.map((x) => `<tr data-trade="o${x.id}"><td>${esc(t(x.o.makerSellsQU ? 'p2p.sideSell' : 'p2p.sideBuy'))}</td><td class="num">${units(x.o.remaining, 18, 4)}</td>
+        const offers = mineState.offers.map((x) => `<tr data-trade="o${x.id}"><td class="${x.o.makerSellsQU ? 'sell' : 'buy'}">${esc(t(x.o.makerSellsQU ? 'p2p.sideSell' : 'p2p.sideBuy'))}</td><td class="num">${units(x.o.remaining, 18, 4)}</td>
           <td class="num">${priceText(Number(ethers.formatUnits(x.o.price, pair.decimals)))}</td><td title="${esc(when(x.o.expiresAt))}">${esc(new Date(Number(x.o.expiresAt) * 1000).toLocaleDateString(locale()))}</td>
           <td class="num"><button type="button" class="text-btn" data-cancel="${x.id}">${esc(t('p2p.cancel'))}</button><div class="tool-output hidden"></div></td></tr>`).join('');
         html = `${trades || `<div class="empty">${esc(t('p2p.noMine'))}</div>`}
@@ -5564,13 +5567,49 @@
         $('p2p-total').textContent = amount > 0n && price > 0n ? fill('p2p.totalIs', { amount: units((amount * price) / WEI_PER_COIN, pair.decimals, 4), symbol: pair.symbol }) : '';
         $('p2p-note').textContent = fill(side() ? 'p2p.postNoteSell' : 'p2p.postNoteBuy', v);
       };
+      /** What the offer can be paid from: QU in this wallet when selling, the other coin on its own chain when buying. */
+      const balance = async () => {
+        const me = await connectedAddress();
+        if (!me) return null;
+        return side() ? provider().getBalance(me) : new ethers.Contract(pair.token, TOKEN_ABI, remote).balanceOf(me);
+      };
+      let balanceSeq = 0;
+      const showBalance = async () => {
+        const seq = ++balanceSeq;
+        const sells = side();
+        const have = await balance().catch(() => null);
+        const box = $('p2p-bal');
+        if (seq !== balanceSeq || !box) return;
+        box.parentElement.hidden = have === null;
+        box.textContent = have === null ? '' : `${units(have, sells ? 18 : pair.decimals, 4)} ${sells ? coin() : pair.symbol}`;
+      };
       form.querySelectorAll('[data-side]').forEach((b) => b.addEventListener('click', () => {
         form.side.value = b.dataset.side;
-        form.querySelectorAll('[data-side]').forEach((y) => y.classList.toggle('active', y === b));
+        form.dataset.side = b.dataset.side;
+        form.querySelectorAll('[data-side]').forEach((y) => { y.classList.toggle('active', y === b); y.setAttribute('aria-pressed', String(y === b)); });
         hint();
+        showBalance();
       }));
+      // Max: all QU less the network fees (one for the offer now, one for the lock later), or as much QU as the other coin pays for at the price.
+      $('p2p-max').addEventListener('click', async () => {
+        if (!(await connectedAddress())) { await connect().catch(() => {}); refreshMine(); }
+        const have = await balance().catch(() => null);
+        showBalance();
+        if (have === null) return;
+        let amount;
+        if (side()) amount = have - 2n * ethers.parseEther(FEE_RESERVE);
+        else {
+          const price = parseAmount(form.price.value, pair.decimals);
+          if (price <= 0n) { form.price.focus(); return; }
+          amount = (have * WEI_PER_COIN) / price;
+        }
+        amount -= amount % 10n ** 12n;
+        form.amount.value = amount > 0n ? ethers.formatEther(amount).replace(/\.0$/, '') : '0';
+        hint();
+      });
       form.addEventListener('input', hint);
       hint();
+      showBalance();
       $('p2p-post').addEventListener('click', async (e) => {
         const post = e.currentTarget;
         const ok = await runStep(post, async (p) => {
@@ -5584,7 +5623,7 @@
         });
         // A trade step stays locked after success (a second click would send it twice); the form is ready for the next offer.
         post.disabled = false;
-        if (ok) { form.amount.value = ''; form.min.value = ''; hint(); await forceOffers(); await refreshMine(); }
+        if (ok) { form.amount.value = ''; form.min.value = ''; hint(); showBalance(); await forceOffers(); await refreshMine(); }
       });
     }
 
@@ -5608,7 +5647,7 @@
   }).join('')}</tbody></table></div>
         <form class="p2p-take-form" hidden><label class="trade-input">${esc(fill('p2p.amount', v))}<input name="amount" inputmode="decimal" autocomplete="off"></label>
           <p class="tool-note" data-total></p><p class="tool-hint">${esc(fill(sells ? 'p2p.takeNoteBuy' : 'p2p.takeNoteSell', v))}</p>
-          <button type="button" class="primary-btn" data-go>${esc(fill(sells ? 'p2p.takeBuy' : 'p2p.takeSell', v))}</button><div class="tool-output hidden"></div></form></div></div>`;
+          <button type="button" class="primary-btn p2p-go ${sells ? 'buy' : 'sell'}" data-go>${esc(fill(sells ? 'p2p.takeBuy' : 'p2p.takeSell', v))}</button><div class="tool-output hidden"></div></form></div></div>`;
       const close = () => { box.remove(); document.removeEventListener('keydown', esc_); };
       const esc_ = (e) => { if (e.key === 'Escape') close(); };
       document.addEventListener('keydown', esc_);
@@ -5682,6 +5721,8 @@
   const NAV_PARENT = { pool: 'pools', block: 'blocks', tx: 'txs', token: 'tokens' };
   const NAV_WIDTH = 1120;           // below this width the menu does not fit into the header
   const NAV_WIDTH_EMBEDDED = 860;   // in the app the brand and its name are missing, so it fits even into a narrower window
+  // Pages that take the app's own look (colours, type, sheets) when the Quinvium app shows them.
+  const HIVE_PAGES = new Set(['p2p']);
   function closeNav() {
     $('main-nav').classList.remove('open');
     $('menu-btn').setAttribute('aria-expanded', 'false');
@@ -5723,6 +5764,7 @@
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === active));
     document.querySelectorAll('.nav-group').forEach((g) => g.classList.toggle('active', g.dataset.group.split(',').includes(active)));
     document.body.classList.toggle('home', r.name === 'home');
+    document.body.classList.toggle('hive', embedded && HIVE_PAGES.has(r.name));
     closeNav();
     {
       switch (r.name) {
@@ -5925,6 +5967,8 @@
     // The Quinvium app switches Explorer pages directly through this path, without the old # address. Applies right from load.
     window.explorerGo = (path) => navigate(String(path).replace(/^#/, '') || '/');
     document.body.classList.toggle('embedded', embedded);
+    // In the app, pages in its own look use its fonts (Sora, IBM Plex; fonts/LICENSE-*.txt). A font file loads only once a page uses it.
+    if (embedded) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/fonts/fonts.css' }));
     $('lang-pop').innerHTML = Object.entries(LANGUAGES).map(([code, name]) => `<button role="menuitemradio" data-lang="${code}">${name}</button>`).join('');
     theme(store.get('aether.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
     applyLang();

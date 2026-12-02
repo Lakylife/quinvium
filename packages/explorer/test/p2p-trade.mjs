@@ -123,6 +123,24 @@ try {
     assert.equal(offer.counterChainId, B.id);
   });
 
+  await step('Max fills the amount: all QU less the fees when selling, what the USDT pays for when buying; selling is red, buying green', async () => {
+    const f = K.page.locator('#p2p-form');
+    const amount = () => f.locator('[name=amount]').inputValue();
+    const colour = () => K.page.evaluate(() => getComputedStyle(document.getElementById('p2p-post')).backgroundColor);
+    await f.locator('#p2p-max').click();
+    await K.page.waitForFunction(() => document.querySelector('#p2p-form [name=amount]').value !== '');
+    const all = await A.provider.getBalance(buyer.address) - 2n * 10n ** 16n;
+    assert.equal(ethers.parseEther(await amount()), all - (all % 10n ** 12n));
+    assert.match(await K.page.locator('#p2p-bal').innerText(), /d?QU$/);
+    assert.equal(await colour(), 'rgb(201, 52, 52)');
+    await f.locator('[data-side=buy]').click();
+    await f.locator('[name=price]').fill('0,005');
+    await f.locator('#p2p-max').click();
+    await K.page.waitForFunction(() => document.querySelector('#p2p-form [name=amount]').value === '20000');
+    assert.equal(await K.page.locator('#p2p-bal').innerText(), '100 USDT');
+    assert.equal(await colour(), 'rgb(10, 127, 85)');
+  });
+
   const quBefore = await A.provider.getBalance(buyer.address);
   await step('the buyer clicks the price, takes 400 QU and locks 2 USDT on the other chain', async () => {
     await K.page.reload();

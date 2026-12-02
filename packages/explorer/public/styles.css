@@ -33,6 +33,8 @@
   --warning-soft: #fdf1dc;
   --danger: #c93434;
   --danger-soft: #fbe9e9;
+  --on-danger: #ffffff;
+  --on-success: #ffffff;
   --shadow-sm: 0 1px 2px rgba(16, 30, 46, .05);
   --shadow-lg: 0 10px 32px rgba(16, 30, 46, .16), 0 1px 4px rgba(16, 30, 46, .08);
   --series-0: #7d8e9f; --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
@@ -77,6 +79,8 @@
   --warning-soft: #2a2110;
   --danger: #ef6a6a;
   --danger-soft: #2c1616;
+  --on-danger: #1d0808;
+  --on-success: #04170f;
   --shadow-sm: none;
   --shadow-lg: 0 10px 32px rgba(0, 0, 0, .55);
   --series-0: #5f7082; --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
@@ -1086,3 +1090,133 @@ button.text-link { background: none; border: 0; padding: 0; font: inherit; curso
 .p2p-take-body { display: grid; gap: 14px; padding: 0 20px 20px; }
 .p2p-take-form { display: grid; gap: 10px; }
 .p2p-take [data-pick].active { background: var(--accent-fill); color: var(--accent-ink); }
+/* Selling is red and buying green, as in the order book: the side switch, the button that posts or takes an offer, my offers. */
+.p2p-side button[data-side="sell"].active { background: var(--danger); color: var(--on-danger); }
+.p2p-side button[data-side="buy"].active { background: var(--success); color: var(--on-success); }
+.p2p-form[data-side="sell"], .p2p-go.sell { --go: var(--danger); --go-ink: var(--on-danger); }
+.p2p-form[data-side="buy"], .p2p-go.buy { --go: var(--success); --go-ink: var(--on-success); }
+.p2p-go { background: var(--go, var(--accent-fill)); color: var(--go-ink, var(--accent-ink)); }
+.p2p-go:hover:not(:disabled) { color: var(--go-ink, var(--accent-ink)); }
+.p2p-mine-card td.sell { color: var(--danger); }
+.p2p-mine-card td.buy { color: var(--success); }
+/* The amount: the balance it comes from above the field, Max inside it. */
+.p2p-amount-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.p2p-bal { overflow: hidden; color: var(--text-3); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.p2p-bal b { color: var(--text-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+.p2p-field { display: flex; align-items: center; gap: 6px; padding-inline-end: 6px; border-radius: var(--radius); background: var(--surface-2); }
+.p2p-field:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.p2p-field input { min-width: 0; flex: 1; padding: 11px 12px; background: none; }
+.p2p-field input:focus { box-shadow: none; }
+.p2p-max { flex: none; height: 28px; padding: 0 11px; border: 0; border-radius: 14px; background: var(--surface); color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.p2p-max:hover { background: var(--surface-3); color: var(--accent); }
+
+/* =============== P2P in the Quinvium app: the app's own look =============== */
+/* In the app the page belongs to the window: the app's colours, type (Sora, IBM Plex from /fonts) and sheets instead of the
+   website's. app.js sets body.hive on these pages only when the app shows them; the website keeps its own look. */
+body.embedded.hive {
+  --honey: #ffcd02;
+  --bg: #e9ebee; --surface: #ffffff; --float: #ffffff; --surface-2: #eef0f2; --surface-3: #e3e6ea; --surface-4: #d6dade;
+  --text: #101215; --text-2: #3c424a; --text-3: #5d6570; --grid: #eceef1; --line: #dde1e5;
+  --accent: #765800; --accent-hover: #4f3b00; --accent-soft: #fff4c2; --accent-fill: #101215; --accent-ink: #ffffff; --chart: #765800;
+  --success: #0e7a4f; --success-soft: #e3f3ea; --danger: #b83636; --danger-soft: #fbeaea; --warning: #8a5a00; --warning-soft: #fff4c2;
+  --on-success: #ffffff; --on-danger: #ffffff;
+  --shadow-sm: none; --shadow-lg: 0 24px 64px rgba(0, 0, 0, .22);
+  --radius-l: 18px; --radius: 12px; --radius-s: 9px; --gap: 18px; --pad: 22px;
+  --display: QuinviumSymbol, Sora, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sans: QuinviumSymbol, "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: QuinviumSymbol, "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+[data-theme="dark"] body.embedded.hive {
+  --bg: #000000; --surface: #0c0c0d; --float: #141518; --surface-2: #151517; --surface-3: #1d1e21; --surface-4: #28292d;
+  --text: #f2f2f3; --text-2: #c6c8cd; --text-3: #9b9ea5; --grid: #19191c; --line: #1f2023;
+  --accent: #ffcd02; --accent-hover: #ffe46e; --accent-soft: #221b00; --accent-fill: #f2f2f3; --accent-ink: #000000; --chart: #ffcd02;
+  --success: #3fd08f; --success-soft: #0d2219; --danger: #f07070; --danger-soft: #2a1010; --warning: #e0a030; --warning-soft: #221b00;
+  --on-success: #04150d; --on-danger: #1f0707;
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, .7);
+}
+/* Page and sheets: left-aligned under the app's page tabs, white sheets on grey (true black in dark), no shadows. */
+body.embedded.hive .app-main { padding: 18px 32px 40px; }
+body.embedded.hive .page-inner { max-width: 1040px; margin: 0; }
+body.embedded.hive .page-head { margin-bottom: 18px; }
+body.embedded.hive .page-head h1 { font-family: var(--display); font-size: 26px; letter-spacing: -.03em; }
+body.embedded.hive .page-head .sub { color: var(--text-3); font-size: 14px; line-height: 1.55; }
+body.embedded.hive .card { padding: 22px; border-radius: 18px; }
+body.embedded.hive .card-header { align-items: baseline; margin-bottom: 14px; }
+body.embedded.hive .card-header h2, body.embedded.hive .market-name h2, body.embedded.hive .market-chart h3 { font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: -.012em; }
+/* Labels as in the app: small mono capitals. Numbers in mono. */
+body.embedded.hive .card-header .muted, body.embedded.hive .market-name .muted, body.embedded.hive .market-price small, body.embedded.hive .metric-card > span,
+body.embedded.hive th, body.embedded.hive .trade-input, body.embedded.hive .p2p-bal, body.embedded.hive .p2p-sub {
+  color: var(--text-3); font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+}
+body.embedded.hive td.num, body.embedded.hive .p2p-trade-head .muted { font-family: var(--mono); font-size: 12.5px; }
+/* Market: the last price large, the 24 h figures split by hairlines like the app's facts. */
+body.embedded.hive .market-head { align-items: flex-end; margin-bottom: 14px; }
+body.embedded.hive .market-name h2 { margin-bottom: 4px; font-size: 20px; }
+body.embedded.hive .market-price strong { font-family: var(--display); font-size: 34px; letter-spacing: -.04em; line-height: 1.05; }
+body.embedded.hive .market-note { margin-bottom: 18px; font-size: 13px; line-height: 1.5; }
+body.embedded.hive .market-stats { gap: 16px 0; padding-top: 16px; background: linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat; }
+body.embedded.hive .market-stats .metric-card { padding: 0 14px; }
+body.embedded.hive .market-stats .metric-card:first-child { padding-inline-start: 0; }
+body.embedded.hive .market-stats .metric-card + .metric-card { background: linear-gradient(var(--line), var(--line)) left / 1px 100% no-repeat; }
+[dir="rtl"] body.embedded.hive .market-stats .metric-card + .metric-card { background-position: right; }
+body.embedded.hive .market-stats .metric-card > strong { margin-top: 5px; font-family: var(--mono); font-size: 18px; letter-spacing: -.01em; }
+body.embedded.hive .market-stats .metric-card > strong em { font-family: var(--mono); font-size: 12px; }
+body.embedded.hive .market-stats .metric-card > small { font-size: 12px; }
+body.embedded.hive .market-chart { margin-top: 26px; }
+body.embedded.hive .chart-toolbar .seg button { font-family: var(--mono); font-size: 12px; }
+body.embedded.hive .plot .tick { font: 10.5px var(--mono); }
+body.embedded.hive .plot .last-tag { fill: var(--honey); }
+body.embedded.hive .plot .last-text { fill: #101215; font-family: var(--mono); }
+body.embedded.hive .plot-tip { border-radius: 12px; }
+body.embedded.hive .chart-empty { font-size: 13px; }
+/* The offer form: the side as two halves, tall fields, the button in the colour of the side. */
+body.embedded.hive .p2p-form { gap: 14px; }
+body.embedded.hive .p2p-form .p2p-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); justify-self: stretch; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); }
+body.embedded.hive .p2p-side button { height: 40px; padding: 0 10px; overflow: hidden; border-radius: 10px; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+body.embedded.hive .p2p-side button:not(.active) { color: var(--text-3); }
+body.embedded.hive .p2p-side button:not(.active):hover { color: var(--text); }
+body.embedded.hive .trade-input { gap: 7px; }
+body.embedded.hive .trade-input input, body.embedded.hive .trade-input select { height: 48px; padding: 0 14px; border-radius: 12px; background: var(--surface-2); color: var(--text); font: 500 16px var(--sans); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+body.embedded.hive :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus, body.embedded.hive .p2p-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--text); }
+body.embedded.hive .p2p-field { height: 48px; padding-inline-end: 8px; border-radius: 12px; }
+body.embedded.hive .p2p-field input { height: 100%; background: none; }
+body.embedded.hive .p2p-field input:focus { box-shadow: none; }
+body.embedded.hive .p2p-max { height: 30px; padding: 0 12px; border-radius: 9px; background: var(--surface); color: var(--text); font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+body.embedded.hive .p2p-max:hover { background: var(--honey); color: #101215; }
+body.embedded.hive .p2p-bal b { color: var(--text); font-weight: 600; letter-spacing: .02em; }
+body.embedded.hive #p2p-total, body.embedded.hive .p2p-take-form [data-total] { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); color: var(--text); font: 600 14px var(--mono); }
+body.embedded.hive #p2p-note, body.embedded.hive .p2p-take-form .tool-hint { margin: 0; color: var(--text-3); font-size: 13px; line-height: 1.5; }
+body.embedded.hive .primary-btn, body.embedded.hive .ghost-btn { height: 42px; padding: 0 18px; border-radius: 12px; font-weight: 600; }
+body.embedded.hive .p2p-go { width: 100%; height: 52px; border-radius: 14px; font-family: var(--display); font-size: 16px; letter-spacing: -.01em; }
+body.embedded.hive .tool-output { border-radius: 12px; font-size: 12px; }
+/* My trades: each one a tile with its one next step; the step to do now has a honey edge. */
+body.embedded.hive .p2p-trade { margin-bottom: 10px; padding: 14px 16px; border-radius: 14px; }
+body.embedded.hive .p2p-trade.act { box-shadow: inset 3px 0 0 var(--honey); }
+body.embedded.hive .p2p-sub { margin: 22px 0 6px; }
+/* The order book: a honeycomb cell in the colour of the side, numbers in mono. */
+body.embedded.hive .book-card h2::before { content: ""; display: inline-block; width: 11px; height: 12px; margin-inline-end: 9px; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); background: var(--danger); }
+body.embedded.hive .book-card.bid h2::before { background: var(--success); }
+body.embedded.hive th { padding-bottom: 9px; background: var(--surface); }
+body.embedded.hive td { padding-top: 10px; padding-bottom: 10px; font-size: 13px; }
+body.embedded.hive .steps-note { font-size: 13.5px; line-height: 1.65; }
+body.embedded.hive .notice { border-radius: 14px; }
+body.embedded.hive .toast { border-radius: 14px; }
+/* Taking an offer opens as the app's dialogs do. */
+body.embedded.hive .modal-backdrop { background: rgba(16, 18, 21, .42); }
+[data-theme="dark"] body.embedded.hive .modal-backdrop { background: rgba(0, 0, 0, .7); }
+body.embedded.hive .modal { border-radius: 24px; background: var(--surface); }
+body.embedded.hive .picker-head { padding: 22px 22px 12px; }
+body.embedded.hive .picker-head h2 { font: 600 20px var(--display); letter-spacing: -.02em; }
+body.embedded.hive .picker-head .wallet-x:hover { background: var(--surface-2); }
+body.embedded.hive .p2p-take-body { padding: 0 22px 22px; }
+body.embedded.hive .p2p-take [data-pick].active { background: var(--text); color: var(--surface); }
+body.embedded.hive .p2p-page > .tabs { gap: 24px; margin-bottom: 16px; }
+body.embedded.hive .p2p-page > .tabs a { padding: 2px 0 10px; border-radius: 0; background: none; font: 600 16px var(--display); letter-spacing: -.02em; }
+body.embedded.hive .p2p-page > .tabs a.active { box-shadow: inset 0 -3px 0 var(--honey); }
+@media (max-width: 640px) {
+  body.embedded.hive { --gap: 12px; --pad: 16px; }
+  body.embedded.hive .app-main { padding: 14px 14px 32px; }
+  body.embedded.hive .card { padding: 18px 16px; }
+  body.embedded.hive .market-price strong { font-size: 28px; }
+  body.embedded.hive .market-stats .metric-card, body.embedded.hive .market-stats .metric-card + .metric-card { padding: 0; background: none; }
+}
