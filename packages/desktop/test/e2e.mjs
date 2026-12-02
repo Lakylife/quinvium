@@ -303,6 +303,24 @@ try {
     await win.waitForSelector('#addr');
     await win.evaluate(() => call('setAutoLock', { minutes: 15 }));
   });
+  await step('"Only when the app starts": no timer locks the wallet, and the pane never asks for the password itself', async () => {
+    await win.click('nav button[data-tab=settings]');
+    await win.selectOption('#s-lock', '0');
+    assert.equal(await win.evaluate(() => call('autoLock')), 0);
+    await win.evaluate(() => call('touch'));
+    await new Promise((r) => { setTimeout(r, 3000); });
+    assert.ok(await win.isHidden('#app-lock'), 'no lock without the timer');
+    // A wallet locked while the pane is drawn again: only the app's own lock screen asks for the password.
+    await win.evaluate(() => call('lock'));
+    await win.click('nav button[data-tab=wallet]').catch(() => {});
+    await win.waitForSelector('#app-lock', { state: 'visible' });
+    assert.equal(await win.locator('#app input[name=password]').count(), 0, 'no second password form in the wallet pane');
+    await win.fill('#lock-password', 'heslo-pro-test-123');
+    await win.click('#lock-form button[type=submit]');
+    await win.waitForSelector('#app-lock', { state: 'hidden' });
+    await win.waitForSelector('#addr');
+    await win.evaluate(() => call('setAutoLock', { minutes: 15 }));
+  });
   await step('the menu button locks the app immediately', async () => {
     await win.click('#side-lock');
     await win.waitForSelector('#app-lock', { state: 'visible' });

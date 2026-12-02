@@ -115,6 +115,7 @@
     "Change pool server": ["Změna serveru poolu","Pool-Server ändern","Cambiar el servidor del pool","Modifier le serveur du pool","プールサーバーを変更","更改矿池服务器","تغيير خادم المجمّع"],
     "Lock app": ["Zamknout aplikaci","App sperren","Bloquear la app","Verrouiller l’app","アプリをロック","锁定应用","اقفل التطبيق"],
     "Lock after inactivity": ["Zamknout po nečinnosti","Sperren nach Inaktivität","Bloquear tras inactividad","Verrouiller après inactivité","無操作時にロック","闲置后锁定","القفل بعد عدم النشاط"],
+    "Only when the app starts": ["Jen při spuštění aplikace","Nur beim Start der App","Solo al iniciar la aplicación","Seulement au démarrage de l’application","アプリの起動時のみ","仅在应用启动时","فقط عند تشغيل التطبيق"],
     "{n} minutes": ["{n} minut","{n} Minuten","{n} minutos","{n} minutes","{n} 分","{n} 分钟","{n} دقائق"],
     "Swap": ["Směna","Tausch","Intercambio","Échange","スワップ","兑换","المبادلة"],
     "Bridge": ["Most","Brücke","Puente","Pont","ブリッジ","跨链桥","الجسر"],
