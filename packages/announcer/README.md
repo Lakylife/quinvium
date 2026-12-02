@@ -47,7 +47,21 @@ The bot never posts in 📌 RULES & LINKS. To link a topic, an admin writes `/to
 
 New members: after the bot approves someone, it welcomes them in 💬 GENERAL CHAT by @username (or first name). Everyone approved within 10 minutes shares one welcome message. The bot deletes Telegram's "X joined the group" messages.
 
-Rights in the group: **Invite users via link** (approving), **Delete messages** (the "joined" messages), **Pin messages** and **Manage topics**. 📢 ANNOUNCEMENTS is a closed topic; without "Manage topics" Telegram refuses the post with `TOPIC_CLOSED`, which the log names.
+Rights in the group: **Invite users via link** (approving), **Delete messages** (the "joined" messages and link moderation), **Ban users** (muting repeated link spammers), **Pin messages** and **Manage topics**. 📢 ANNOUNCEMENTS is a closed topic; without "Manage topics" Telegram refuses the post with `TOPIC_CLOSED`, which the log names.
+
+### Link moderation (rule 2)
+
+In the group the bot deletes a member's message (also when a link is added later by editing it) that has:
+
+- a link outside the official sites: `quinvium.com` and its subdomains (explorer, pool, rpc …), `github.com/Lakylife/quinvium`, `x.com/Quinvium`. Hidden links behind words and URL buttons of inline bots count too;
+- a Telegram link to another chat, including invite links (`t.me/+…`, `t.me/joinchat/…`). Fine are `t.me/Quinvium`, `t.me/quinviumbot` and links to messages of this group (`t.me/c/…`);
+- a forward from another channel or group (forwards from @Quinvium and from people are fine; their links are checked as usual).
+
+It then posts a short notice in the same topic ("your message was removed … Official links are in 📌 RULES & LINKS"), which it deletes again after about a minute; one notice per member per 10 minutes. After 3 removals within 24 hours the member is muted for 24 hours. Admins (from `getChatAdministrators`, read every 10 minutes), anonymous admins and posts of the linked channel are never touched; when the admin list cannot be read, nothing is deleted. A deleted message is never answered by the assistant. The log shows the user ID and the topic, never the text or the link.
+
+- `COMMUNITY_ALLOWED_LINKS=example.org,github.com/someone/repo` allows more sites (a host with its subdomains, or a host with a path).
+- `COMMUNITY_MODERATION=off` turns it off.
+- Rights: **Delete messages** and **Ban users** (for the mute). Edited messages arrive only when the webhook lists `edited_message` (step 6 below).
 
 ### Community assistant (AI answers)
 
@@ -66,7 +80,7 @@ With `ANTHROPIC_API_KEY` set, the bot answers questions with Claude Haiku 5.5 (`
 
 The SDK is a dependency of this package only: on the server run `npm ci --omit=dev` in `packages/announcer` once.
 
-How it runs: a long poll of `getUpdates` (`message`, `callback_query`, `chat_join_request`) beside the announcement loop. The update offset is saved in `gatekeeper.json` next to the state file (or `GATEKEEPER_STATE`), so a restart handles nothing twice. If the bot has a webhook, the gatekeeper says so in the log and stays off; it never deletes or sets a webhook. Its private messages do not count against the channel limits above. Repeated presses or `/start` within 5 seconds are ignored. The log shows user IDs only, never message texts or the token.
+How it runs: a long poll of `getUpdates` (`message`, `edited_message`, `callback_query`, `chat_join_request`) beside the announcement loop. The update offset is saved in `gatekeeper.json` next to the state file (or `GATEKEEPER_STATE`), so a restart handles nothing twice. If the bot has a webhook, the gatekeeper says so in the log and stays off; it never deletes or sets a webhook. Its private messages do not count against the channel limits above. Repeated presses or `/start` within 5 seconds are ignored. The log shows user IDs only, never message texts or the token.
 
 ## Running
 
@@ -99,7 +113,7 @@ Never run the server version and the Worker at the same time: both would post ev
    ssh root@72.61.21.209 'cd /var/lib/quinvium-announcer && node -e "const f=require(\"fs\");const o={};for(const n of [\"state.json\",\"gatekeeper.json\",\"assistant.json\"])try{o[n]=f.readFileSync(n,\"utf8\")}catch{};console.log(JSON.stringify(o))"' \
      | curl -s -X POST "$WORKER/admin/import" -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' --data-binary @-
    ```
-6. Point Telegram at the Worker: `curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" -d url="$WORKER/telegram" -d secret_token="$TELEGRAM_WEBHOOK_SECRET" -d 'allowed_updates=["message","callback_query","chat_join_request"]'`.
+6. Point Telegram at the Worker: `curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" -d url="$WORKER/telegram" -d secret_token="$TELEGRAM_WEBHOOK_SECRET" -d 'allowed_updates=["message","edited_message","callback_query","chat_join_request"]'`.
 7. Check: `curl -s "$WORKER/admin/status" -H "Authorization: Bearer $ADMIN_TOKEN"` shows the node in use and the stored files; `npx wrangler tail` shows the log.
 
 Back to the server version: `deleteWebhook` in Telegram, then start the service again.
