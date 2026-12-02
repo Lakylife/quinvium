@@ -719,6 +719,12 @@ details.tool-card .tool-output { margin-top: 12px; }
 .pool-main, .pool-side { display: flex; min-width: 0; flex-direction: column; gap: var(--gap); }
 .pool-main > .card, .pool-side > .card { margin: 0; }
 @media (min-width: 1100px) { .pool-columns { grid-template-columns: minmax(0, 1fr) 360px; } }
+/* The side column is narrow: each label sits above its value, so addresses and the server address get the whole width
+   and the explanation under a value starts on its own line instead of being squeezed into a few words per line. */
+@media (min-width: 1100px) {
+  .pool-side .kv-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .pool-side .kv-row > div > .muted { flex-basis: 100%; font-size: 13px; line-height: 1.45; }
+}
 .connect-tabs { margin: 16px 0 10px; }
 .connect-body .doc-code { margin: 0; }
 .connect-body p { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.6; }
