@@ -1,0 +1,217 @@
+// A whole P2P trade in real Chromium: two real chains (Quinvium and a second one standing in for BNB Chain),
+// a seller and a buyer, each in their own browser with their own wallet. Everything goes through the page's buttons.
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ethers } from 'ethers';
+import { WEI, makeChain } from '../../bridge/test/helpers/chains.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const [seller, buyer, admin] = Array.from({ length: 3 }, () => ethers.Wallet.createRandom());
+const A = makeChain(52414n, 'aether', [seller, buyer, admin], { staticDir: join(here, '..', 'public') });
+const B = makeChain(52415n, 'bnb', [seller, buyer, admin]);
+const USD = 10n ** 18n;
+const HOUR = 3600;
+const shots = process.env.P2P_SHOTS;
+
+let failed = 0;
+const pages = {};
+const step = async (name, fn) => {
+  try {
+    await fn();
+    console.log(`[OK  ] ${name}`);
+  } catch (e) {
+    failed += 1;
+    console.log(`[FAIL] ${name}: ${e.message.split('\n')[0]}`);
+    for (const [who, p] of Object.entries(pages)) console.log(`${who}:`, await p.evaluate(() => document.getElementById('p2p-act')?.innerText.slice(0, 600)).catch(() => ''));
+  }
+};
+
+let browser;
+let stopping = false;
+let beat = null;
+try {
+  await A.start();
+  await B.start();
+  const now = Math.floor(Date.now() / 1000);
+  A.state.clock = Math.max(A.state.clock, now - 60);
+  B.state.clock = Math.max(B.state.clock, now - 60);
+  await A.mine();
+  await B.mine();
+  const ex = await A.deploy('P2PExchange', admin);
+  const swapB = await B.deploy('AtomicSwap', admin);
+  const usdt = await B.deploy('StableToken', admin, 'Tether USD', 'USDT', 18, admin.address);
+  await B.ok(usdt.configureMinter(admin.address, 10n ** 30n));
+  await B.ok(usdt.mint(buyer.address, 100n * USD));
+  const deployments = {
+    [A.id]: { p2pExchange: ex.target, p2pPairs: [{ chainId: Number(B.id), network: 'BNB Chain', token: usdt.target, symbol: 'USDT', decimals: 18, swap: swapB.target, rpc: `http://127.0.0.1:${B.node.rpc.port}`, currency: { name: 'BNB', symbol: 'BNB', decimals: 18 } }] },
+  };
+
+  // Blocks keep coming on both chains, one second of chain time each.
+  beat = (async () => {
+    while (!stopping) {
+      await A.mine(1).catch(() => {});
+      await B.mine(1).catch(() => {});
+      await new Promise((r) => { setTimeout(r, 400); });
+    }
+  })();
+
+  const sides = { [A.id]: A, [B.id]: B };
+  const rpc = async (side, method, params) => (await fetch(`http://127.0.0.1:${side.node.rpc.port}`, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json();
+  browser = await chromium.launch();
+  const errors = [];
+  const open = async (who, w) => {
+    let active = A.id;
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(`${who}: ${e.message}`));
+    await page.exposeFunction('walletBridge', async (method, params = []) => {
+      switch (method) {
+        case 'eth_accounts':
+        case 'eth_requestAccounts': return { result: [w.address] };
+        case 'eth_chainId': return { result: ethers.toQuantity(active) };
+        case 'wallet_switchEthereumChain': active = BigInt(params[0].chainId); return { result: null };
+        case 'eth_sendTransaction': {
+          const { from: _from, gas, ...tx } = params[0];
+          try {
+            const sent = await w.connect(sides[active].provider).sendTransaction({ ...tx, gasLimit: gas });
+            return { result: sent.hash };
+          } catch (e) { return { error: { code: -32000, message: e.shortMessage ?? e.message, data: e.data } }; }
+        }
+        default: return rpc(sides[active], method, params);
+      }
+    });
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('aether.lang')) localStorage.setItem('aether.lang', 'cs');
+      localStorage.setItem('aether.wallet', 'injected');
+      window.ethereum = {
+        async request({ method, params }) {
+          const r = await window.walletBridge(method, params);
+          if (r.error) throw Object.assign(new Error(r.error.message), r.error);
+          return r.result;
+        },
+        on() {}, removeListener() {},
+      };
+    });
+    await page.route('**/deployments.json', (r) => r.fulfill({ json: deployments }));
+    await page.goto(`http://127.0.0.1:${A.node.rpc.port}/p2p`);
+    await page.locator('#p2p-form').waitFor();
+    pages[who] = page;
+    return { page, chain: () => active };
+  };
+  const S = await open('prodávající', seller);
+  const K = await open('kupující', buyer);
+  const mine = (p) => p.locator('#p2p-mine');
+  const button = (p, name) => mine(p).getByRole('button', { name });
+  const waitText = (p, re, timeout = 30000) => mine(p).getByText(re).first().waitFor({ timeout });
+
+  await step('the seller posts an offer of 1000 QU at 0.005 USDT', async () => {
+    const f = S.page.locator('#p2p-form');
+    await f.locator('[name=amount]').fill('1000');
+    await f.locator('[name=price]').fill('0,005');
+    await f.locator('[name=min]').fill('100');
+    assert.match(await S.page.locator('#p2p-total').innerText(), /Celkem 5 USDT/);
+    await S.page.click('#p2p-post');
+    await f.getByText('Nabídka je v knize nabídek.').waitFor({ timeout: 30000 });
+    await mine(S.page).getByText('Moje nabídky').waitFor();
+    const o = (await ex.userOffers(seller.address, ethers.MaxUint256, 5n))[0];
+    assert.equal(o.length, 1);
+    const offer = await ex.getOffer(o[0]);
+    assert.equal(offer.price, USD / 200n);
+    assert.equal(offer.minAmount, 100n * WEI);
+    assert.equal(offer.counterChainId, B.id);
+  });
+
+  const quBefore = await A.provider.getBalance(buyer.address);
+  await step('the buyer clicks the price, takes 400 QU and locks 2 USDT on the other chain', async () => {
+    await K.page.reload();
+    const row = K.page.locator('.book.asks tbody tr.pick').first();
+    await row.waitFor();
+    await row.click();
+    const dialog = K.page.locator('.p2p-take');
+    await dialog.locator('[name=amount]').fill('400');
+    assert.match(await dialog.locator('[data-total]').innerText(), /Celkem 2 USDT/);
+    await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 30000 });
+    await waitText(K.page, /Krok 2 ze 3/);
+    await mine(K.page).getByText('Tajný klíč je jen v tomto prohlížeči').waitFor();
+    await button(K.page, 'Zamknout USDT').click();
+    await waitText(K.page, /Čeká se, až prodávající zamkne d?QU/, 60000);
+    assert.equal(K.chain(), A.id, 'the wallet is back on Quinvium');
+    assert.equal(await usdt.balanceOf(swapB.target), 2n * USD);
+    const [[id]] = await ex.userTrades(buyer.address, ethers.MaxUint256, 1n);
+    assert.notEqual((await ex.getTrade(id)).counterLockId, ethers.ZeroHash);
+  });
+
+  await step('the seller sees the checked USDT lock and locks 400 QU', async () => {
+    await waitText(S.page, /Kupující zamkl 2 USDT pro vás/, 30000);
+    if (shots) await S.page.screenshot({ path: join(shots, 'p2p-seller.png'), fullPage: true });
+    await button(S.page, /Zamknout d?QU/).click();
+    await waitText(S.page, /Čeká se, až kupující vyzvedne d?QU/, 30000);
+  });
+
+  await step('the buyer claims the QU with the secret', async () => {
+    await button(K.page, /Vyzvednout d?QU/).click({ timeout: 30000 });
+    await waitText(K.page, /Hotovo, 400 d?QU je ve vaší peněžence/, 30000);
+    const got = await A.provider.getBalance(buyer.address) - quBefore;
+    assert.ok(got > 399n * WEI && got <= 400n * WEI, `buyer got ${ethers.formatEther(got)} QU`);
+  });
+
+  await step('the seller claims the USDT on the other chain with the revealed secret', async () => {
+    await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
+    await waitText(S.page, /Hotovo, 2 USDT je ve vaší peněžence na síti BNB Chain/, 60000);
+    assert.equal(await usdt.balanceOf(seller.address), 2n * USD);
+    assert.equal(S.chain(), A.id);
+  });
+
+  await step('the completed trade is on the chart and the offer has 600 QU left', async () => {
+    await S.page.locator('.trades-card tbody tr').first().waitFor({ timeout: 20000 });
+    assert.equal(await S.page.locator('.trades-card tbody tr').count(), 1);
+    assert.match(await S.page.locator('.market-price strong').innerText(), /0,005/);
+    assert.match(await S.page.locator('.book.asks tbody tr').first().innerText(), /600/);
+  });
+
+  await step('the seller never locks: after the deadlines the buyer takes the USDT back with one button', async () => {
+    await K.page.locator('.book.asks tbody tr.pick').first().click();
+    const dialog = K.page.locator('.p2p-take');
+    await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 30000 });
+    await button(K.page, 'Zamknout USDT').click({ timeout: 30000 });
+    await waitText(K.page, /Čeká se, až prodávající zamkne d?QU/, 60000);
+    const before = await usdt.balanceOf(buyer.address);
+    A.state.clock += 5 * HOUR;
+    B.state.clock += 13 * HOUR;
+    await waitText(K.page, /Rezervace vypršela/, 30000);
+    await button(K.page, 'Vrátit USDT').click({ timeout: 30000 });
+    await waitText(K.page, /USDT jsou vrácené/, 60000);
+    assert.equal(await usdt.balanceOf(buyer.address) - before, 3n * USD);
+    // The seller's page offers to give the reservation back to the offer.
+    await button(S.page, 'Uvolnit rezervaci').click({ timeout: 30000 });
+    await waitText(S.page, /rezervace je uvolněná/, 30000);
+    if (shots) await K.page.screenshot({ path: join(shots, 'p2p-buyer.png'), fullPage: true });
+  });
+
+  await step('the seller cancels the offer', async () => {
+    await mine(S.page).getByRole('button', { name: 'Zrušit' }).click();
+    await mine(S.page).getByText('Moje nabídky').waitFor({ state: 'detached', timeout: 30000 });
+    assert.equal(await ex.openOfferCount(), 0n);
+  });
+
+  await step('a narrow screen does not overflow', async () => {
+    await K.page.setViewportSize({ width: 390, height: 800 });
+    await K.page.reload();
+    await K.page.locator('#p2p-form').waitFor();
+    assert.ok(await K.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'přetéká');
+  });
+
+  await step('the pages report no error', async () => assert.deepEqual(errors, []));
+} finally {
+  stopping = true;
+  await beat?.catch(() => {});
+  await browser?.close().catch(() => {});
+  await A.stop().catch(() => {});
+  await B.stop().catch(() => {});
+}
+console.log(failed ? 'Selhalo.' : 'Vše prošlo.');
+process.exit(failed ? 1 : 0);

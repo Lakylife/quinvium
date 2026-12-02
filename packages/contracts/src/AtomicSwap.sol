@@ -35,6 +35,8 @@ contract AtomicSwap is ReentrancyGuard {
     uint256 public constant MAX_TIMELOCK = 30 days;
 
     mapping(bytes32 => Lock) private locks;
+    /// The secret of a hashlock once someone claimed with it, so the other side reads it with one call.
+    mapping(bytes32 => bytes32) public revealed;
 
     event Locked(
         bytes32 indexed id,
@@ -95,6 +97,7 @@ contract AtomicSwap is ReentrancyGuard {
         if (block.timestamp >= l.timelock) revert Expired();
         if (sha256(abi.encodePacked(secret)) != l.hashlock) revert WrongSecret();
         l.state = State.Claimed;
+        revealed[l.hashlock] = secret;
         emit Claimed(id, l.hashlock, secret);
         _afterClaim(id, l);
         _pay(l.token, l.recipient, l.amount);

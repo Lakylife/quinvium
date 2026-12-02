@@ -48,9 +48,12 @@ contract P2PExchange is AtomicSwap {
         uint256 counterAmount;
         bytes32 hashlock;
         bytes32 lockId;
+        /// the buyer's lock on the other chain, given by the buyer so the seller can check it with one call
+        bytes32 counterLockId;
     }
 
-    /// How long the seller has to lock QU after the trade starts, or the offer gets its amount back.
+    /// How long the buyer has to lock the other coin and the seller to lock QU, or the offer gets its amount back.
+    /// Once the buyer has reported the lock on the other chain, the seller gets the same time again.
     uint256 public constant RESERVE_TTL = 2 hours;
     uint256 public constant MAX_OFFER_TTL = 90 days;
 
@@ -62,6 +65,9 @@ contract P2PExchange is AtomicSwap {
     /// Ids of open offers, so apps can read the whole order book in pages instead of scanning every offer ever made.
     uint256[] private openIds;
     mapping(uint256 => uint256) private openSlot; // index + 1 in openIds
+    /// Offers and trades of each address, so an app shows "my trades" with one call instead of reading every log.
+    mapping(address => uint256[]) private offersOf;
+    mapping(address => uint256[]) private tradesOf;
 
     event OfferPosted(
         uint256 indexed id,
@@ -76,6 +82,7 @@ contract P2PExchange is AtomicSwap {
     event OfferCancelled(uint256 indexed id);
     event TradeOpened(uint256 indexed id, uint256 indexed offerId, address indexed taker, uint256 quAmount, uint256 counterAmount);
     event TradeCommitted(uint256 indexed id, bytes32 hashlock);
+    event CounterLocked(uint256 indexed id, bytes32 counterLockId);
     event TradeLocked(uint256 indexed id, bytes32 lockId);
     /// The trade really happened: the source of the price chart.
     event TradeFilled(
@@ -116,6 +123,7 @@ contract P2PExchange is AtomicSwap {
         );
         openIds.push(id);
         openSlot[id] = openIds.length;
+        offersOf[msg.sender].push(id);
         emit OfferPosted(id, msg.sender, makerSellsQU, amount, price, counterChainId, counterToken, expiresAt);
     }
 
@@ -169,7 +177,9 @@ contract P2PExchange is AtomicSwap {
 
         o.remaining -= quAmount;
         id = ++tradeCount;
-        trades[id] = Trade(offerId, msg.sender, takerCounterAddress, uint64(block.timestamp), TradeState.Reserved, quAmount, counterAmount, bytes32(0), bytes32(0));
+        trades[id] = Trade(offerId, msg.sender, takerCounterAddress, uint64(block.timestamp), TradeState.Reserved, quAmount, counterAmount, bytes32(0), bytes32(0), bytes32(0));
+        tradesOf[msg.sender].push(id);
+        tradesOf[o.maker].push(id);
         emit TradeOpened(id, offerId, msg.sender, quAmount, counterAmount);
         if (takerBuys) _commit(id, hashlock);
     }
@@ -183,14 +193,43 @@ contract P2PExchange is AtomicSwap {
         _commit(id, hashlock);
     }
 
+    /// @notice The buyer tells where their lock on the other chain is. It proves nothing by itself: the seller's app
+    ///         reads that lock on the other chain and checks amount, token, recipient, hash and deadline before locking QU.
+    function reportCounterLock(uint256 id, bytes32 counterLockId) external {
+        Trade storage t = trades[id];
+        if (t.state != TradeState.Reserved || t.hashlock == bytes32(0) || counterLockId == bytes32(0)) revert InvalidTrade();
+        (, address buyer) = partiesOf(id);
+        if (msg.sender != buyer) revert NotAllowed();
+        t.counterLockId = counterLockId;
+        emit CounterLocked(id, counterLockId);
+    }
+
     /// @notice The seller did not lock QU in time: anyone may give the amount back to the offer.
     function release(uint256 id) external {
         Trade storage t = trades[id];
         if (t.state != TradeState.Reserved) revert InvalidTrade();
-        if (block.timestamp < t.reservedAt + RESERVE_TTL) revert TooEarly();
+        if (block.timestamp < t.reservedAt + (t.counterLockId == bytes32(0) ? RESERVE_TTL : 2 * RESERVE_TTL)) revert TooEarly();
         t.state = TradeState.Released;
         _restore(t);
         emit TradeReleased(id);
+    }
+
+    /// @notice The newest `count` offers of `user` before position `end` (use type(uint256).max for the newest) and how many there are.
+    function userOffers(address user, uint256 end, uint256 count) external view returns (uint256[] memory ids, uint256 total) {
+        return _slice(offersOf[user], end, count);
+    }
+
+    /// @notice The newest `count` trades `user` takes part in (as maker or taker) before position `end`, and how many there are.
+    function userTrades(address user, uint256 end, uint256 count) external view returns (uint256[] memory ids, uint256 total) {
+        return _slice(tradesOf[user], end, count);
+    }
+
+    function _slice(uint256[] storage list, uint256 end, uint256 count) private view returns (uint256[] memory ids, uint256 total) {
+        total = list.length;
+        if (end > total) end = total;
+        uint256 n = count < end ? count : end;
+        ids = new uint256[](n);
+        for (uint256 i = 0; i < n; i++) ids[i] = list[end - 1 - i];
     }
 
     function getOffer(uint256 id) external view returns (Offer memory) {
