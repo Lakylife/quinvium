@@ -722,7 +722,11 @@
     if (PRUNE_START.test(line)) pruning = true;
     else if (pruning && PRUNE_END.test(line)) pruning = false;
   };
-  window.nodeBusy = () => (pruning && last?.node?.running ? tr('The node is cleaning up its database once after the update (about 20 minutes). Balances appear when it finishes.') : '');
+  window.nodeBusy = () => {
+    if (!last?.node?.running) return '';
+    if (pruning) return tr('The node is cleaning up its database once after the update (about 20 minutes). Balances appear when it finishes.');
+    return last.node.stats ? '' : tr('Starting the node…');
+  };
 
   d.onEvent((e) => {
     if (e.type === 'activity') activity();
