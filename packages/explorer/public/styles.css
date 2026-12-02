@@ -1054,3 +1054,13 @@ button.text-link { background: none; border: 0; padding: 0; font: inherit; curso
 @keyframes live-pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 @media (max-width: 640px) { .plot.candles { height: 260px; } }
+/* A long order book or trade list scrolls inside its card; the header stays. */
+.scroll-box { max-height: 480px; overflow-y: auto; }
+.scroll-box thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+/* Depth of the book up to each price level, as a bar behind the row. */
+.book tbody tr { background-repeat: no-repeat; background-position: right; background-size: var(--depth) 100%; }
+.book.asks tbody tr { background-image: linear-gradient(var(--danger-soft), var(--danger-soft)); }
+.book.bids tbody tr { background-image: linear-gradient(var(--success-soft), var(--success-soft)); }
+.book.asks .price { color: var(--danger); }
+.book.bids .price { color: var(--success); }
+.p2p-book .card > .text-btn { margin: 8px 0 0; }

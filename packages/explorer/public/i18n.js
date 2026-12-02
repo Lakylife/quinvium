@@ -2,12 +2,18 @@
 // Řádek: "klíč nebo anglický text": [němčina, španělština, francouzština]. Dokumentace pro vývojáře zůstává anglicky.
 window.AetherExplorerText = {
   keys: {
+    'p2p.offers': ['Angebote', 'Ofertas', 'Offres'],
+    'p2p.offerCount': ['Angebote: {n}', 'Ofertas: {n}', 'Offres : {n}'],
+    'p2p.showAll': ['Alle Preisstufen anzeigen ({n})', 'Mostrar todos los niveles de precio ({n})', 'Afficher tous les niveaux de prix ({n})'],
+    'p2p.showLess': ['Weniger anzeigen', 'Mostrar menos', 'Afficher moins'],
+    'p2p.spread': ['Geld-Brief-Spanne {p} %', 'diferencial compra/venta {p} %', 'écart achat/vente {p} %'],
+    'p2p.tradesTotal': ['insgesamt {n}', '{n} en total', '{n} au total'],
     'p2p.ohlc': ['O {o} · H {h} · L {l} · C {c}', 'O {o} · H {h} · L {l} · C {c}', 'O {o} · H {h} · L {l} · C {c}'],
     'p2p.candleVol': ['Volumen {v} · {n} Trades', 'Volumen {v} · {n} intercambios', 'Volume {v} · {n} échanges'],
     'p2p.live': ['Aktualisiert sich mit jedem Block', 'Se actualiza con cada bloque', 'Se met à jour à chaque bloc'],
     'p2p.interval': ['Kerzenintervall', 'Intervalo de velas', 'Intervalle des bougies'],
     'p2p.range': ['24-h-Spanne', 'Rango de 24 h', 'Fourchette sur 24 h'],
-    'p2p.tradesShort': ['Trades', 'intercambios', 'échanges'],
+    'p2p.tradesShort': ['Trades', 'Intercambios', 'Échanges'],
     'nav.p2p': ['P2P', 'P2P', 'P2P'],
     'p2p.sub': ['Menschen tauschen {coin} direkt aus ihren Wallets. Den Preis legen sie selbst fest, und die Coins halten nur Verträge, nie ein Betreiber.', 'Las personas intercambian {coin} directamente desde sus billeteras. Fijan el precio ellas mismas y solo los contratos guardan las monedas, nunca un operador.', 'Les gens échangent des {coin} directement depuis leurs portefeuilles. Ils fixent eux-mêmes le prix et seuls des contrats détiennent les pièces, jamais un opérateur.'],
     'p2p.notReady': ['Der P2P-Tausch läuft in diesem Netzwerk noch nicht', 'El intercambio P2P aún no funciona en esta red', 'L’échange P2P ne fonctionne pas encore sur ce réseau'],
@@ -26,8 +32,6 @@ window.AetherExplorerText = {
     'p2p.noOffers': ['Kein offenes Angebot.', 'Ninguna oferta abierta.', 'Aucune offre ouverte.'],
     'p2p.open': ['Offene Angebote', 'Ofertas abiertas', 'Offres ouvertes'],
     'p2p.total': ['Gesamt', 'Total', 'Total'],
-    'p2p.maker': ['Erstellt von', 'Publicada por', 'Publiée par'],
-    'p2p.until': ['Gültig bis', 'Válida hasta', 'Valable jusqu’au'],
     'p2p.howTitle': ['So funktioniert ein Tausch', 'Cómo funciona un intercambio', 'Comment fonctionne un échange'],
     'p2p.how1': ['Verkäufer und Käufer legen ihren eigenen Preis fest. Ein Angebot nimmt eine bestimmte Person an; nichts wird automatisch zugeordnet.', 'Vendedores y compradores fijan su propio precio. Una persona concreta acepta una oferta; nada se empareja automáticamente.', 'Vendeurs et acheteurs fixent leur propre prix. Une personne précise accepte une offre ; rien n’est apparié automatiquement.'],
     'p2p.how2': ['Der Käufer sperrt {symbol} auf {network}, danach sperrt der Verkäufer {coin} auf Quinvium, beides unter dem Hash desselben Geheimnisses.', 'El comprador bloquea {symbol} en {network} y luego el vendedor bloquea {coin} en Quinvium, ambos bajo el hash del mismo secreto.', 'L’acheteur bloque des {symbol} sur {network}, puis le vendeur bloque des {coin} sur Quinvium, tous deux sous le hash du même secret.'],

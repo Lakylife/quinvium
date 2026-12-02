@@ -37,7 +37,8 @@ try {
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => { if (!localStorage.getItem('aether.lang')) localStorage.setItem('aether.lang', 'cs'); });
+  // A page of 4 logs makes the page read the trade history in several calls, as it does with thousands of trades.
+  await page.addInitScript(() => { window.AETHER_TEST_P2P_PAGE = 4; if (!localStorage.getItem('aether.lang')) localStorage.setItem('aether.lang', 'cs'); });
   let deployments = {};
   await page.route('**/deployments.json', (r) => r.fulfill({ json: deployments }));
   const url = `http://127.0.0.1:${A.node.rpc.port}`;
@@ -78,6 +79,11 @@ try {
   await offer(seller, true, 500n, USD / 150n);
   await offer(seller, true, 300n, USD / 140n);
   await offer(buyer, false, 400n, USD / 170n);
+  // A deep book: 20 sell levels (two offers at each of the first five) and an offer that gets cancelled.
+  for (let i = 0n; i < 20n; i++) await offer(seller, true, 10n + i, USD / (139n - i));
+  for (let i = 0n; i < 5n; i++) await offer(buyer, true, 5n, USD / (139n - i));
+  const gone = await offer(seller, true, 1n, USD / 300n);
+  await A.ok(as(seller).cancelOffer(ex.interface.parseLog(gone.logs[0]).args.id));
   await offer(seller, true, 10n, 10n ** 9n, '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d');        // another token on the same chain: not on this page
   deployments = { [A.id]: { p2pExchange: ex.target, p2pPairs: [{ chainId: 56, network: 'BNB Chain', token: USDT, symbol: 'USDT', decimals: 18, swap: ethers.ZeroAddress }] } };
 
@@ -85,18 +91,23 @@ try {
     await go('/p2p');
     const text = await page.locator('#app').innerText();
     assert.match(text, /QU \/ USDT/);
-    assert.equal(await page.locator('.trades-card tbody tr').count(), 20, 'the newest 20 of 21 completed trades');
-    const stats = await page.locator('.market-stats').innerText(); assert.match(stats, /21 obchodů/, `unfinished trade is not counted: ${stats}`);
+    assert.equal(await page.locator('.trades-card tbody tr').count(), 21, 'all 21 completed trades, read in pages of 4');
+    const stats = await page.locator('.market-stats').innerText(); assert.match(stats, /Obchody: 21/, `unfinished trade is not counted: ${stats}`);
     const [asks, bids] = await page.locator('.p2p-book .card').all();
-    assert.equal(await asks.locator('tbody tr').count(), 2);
+    assert.equal(await asks.locator('tbody tr').count(), 15, 'the first 15 price levels');
     assert.equal(await bids.locator('tbody tr').count(), 1);
-    assert.match(await asks.locator('tbody tr').first().innerText(), /0,00666|0,0066/, 'cheapest ask first');
+    assert.match(await asks.locator('tbody tr').first().innerText(), /^0,00666667\s+500\s/, 'cheapest ask first, the cancelled one is gone');
+    assert.match(await asks.innerText(), /Nabídek: 27/);
+    const twice = await asks.locator('tbody tr', { hasText: /^0,00719424/ }).innerText();
+    assert.match(twice, /15\s+0,1079\s+2$/, `two offers at one price are one level: ${twice}`);
+    await asks.locator('[data-expand]').click();
+    assert.equal(await page.locator('.p2p-book .card').first().locator('tbody tr').count(), 22, 'show all: 22 levels');
     const up = await page.locator('#p2p-plot rect.candle.up:not(.vol)').count();
     const down = await page.locator('#p2p-plot rect.candle.down:not(.vol)').count();
-    assert.ok(up > 0 && down > 0 && up + down === 13, `candles: ${up} up, ${down} down`);
+    assert.ok(up > 0 && down > 0 && up + down >= 13 && up + down <= 15, `candles: ${up} up, ${down} down`);
     assert.match(await page.locator('.market-price strong').innerText(), /0,00625/);
     await page.click('[data-interval="14400"]');
-    assert.ok(await page.locator('#p2p-plot rect.candle:not(.vol)').count() < 13, '4H candles join hours');
+    assert.ok(await page.locator('#p2p-plot rect.candle:not(.vol)').count() < up + down, '4H candles join hours');
     await page.click('[data-interval="3600"]');
     if (shots) await page.screenshot({ path: join(shots, 'p2p-desktop.png'), fullPage: true });
   });
