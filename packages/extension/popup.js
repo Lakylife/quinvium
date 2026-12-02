@@ -35,6 +35,7 @@ const ICONS = {
   coin: svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v10M9 10h6"/>'),
   swap: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
   bridge: svg('<path d="M3 17h18M5 17V9M19 17V9M5 11c3 0 5-3 7-3s4 3 7 3M12 8v9"/>'),
+  p2p: svg('<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c0-3 2-5 5-5s5 2 5 5M12 20c0-3 2-5 5-5s5 2 5 5"/>'),
 };
 
 /** A coloured square derived from the address, so accounts can be told apart at first glance. */
@@ -389,7 +390,7 @@ async function main() {
       <div class="quick">
         <button class="quick-btn primary" id="send">${ICONS.send}<span>${_('Send')}</span></button>
         <button class="quick-btn" id="deposit">${ICONS.deposit}<span>${_('Deposit')}</span></button>
-        ${window.desktop ? `<button class="quick-btn" id="go-swap">${ICONS.swap}<span>${_('Swap')}</span></button><button class="quick-btn" id="go-bridge">${ICONS.bridge}<span>${_('Bridge')}</span></button>` : ''}
+        ${window.desktop ? `<button class="quick-btn" id="go-swap">${ICONS.swap}<span>${_('Swap')}</span></button><button class="quick-btn" id="go-bridge">${ICONS.bridge}<span>${_('Bridge')}</span></button><button class="quick-btn" id="go-p2p">${ICONS.p2p}<span>P2P</span></button>` : ''}
       </div>
     </section>
     <div class="tabs" role="tablist"><button data-view="assets" class="${walletView === 'assets' ? 'active' : ''}">${_('Assets')}</button><button data-view="activity" class="${walletView === 'activity' ? 'active' : ''}">${_('Activity')}</button></div>
@@ -402,6 +403,7 @@ async function main() {
   on('#deposit', () => deposit(o));
   on('#go-swap', () => window.openAppTab?.('swap'));
   on('#go-bridge', () => window.openAppTab?.('bridge'));
+  on('#go-p2p', () => window.openAppTab?.('p2p'));
   on('#settings', () => settings(o));
   app.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { walletView = b.dataset.view; app.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('active', x === b)); showView(o); }));
   showView(o);

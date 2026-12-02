@@ -38,10 +38,10 @@
 
   // Swap and bridge are Explorer pages. In the app they look like its tabs, hence without the Explorer header.
   // The Explorer tab always opens its home page. Only a link leads to a specific page, for example "View in Explorer".
-  const EXPLORER_PAGES = { swap: '/swap', bridge: '/bridge', explorer: '/' };
+  const EXPLORER_PAGES = { swap: '/swap', bridge: '/bridge', p2p: '/p2p', explorer: '/' };
 
   // Pools belong under mining and About under settings. Swap and bridge open from the wallet's buttons, so no tab is marked.
-  const NAV_PARENT = { about: 'settings', swap: null, bridge: null };
+  const NAV_PARENT = { about: 'settings', swap: null, bridge: null, p2p: null };
 
   window.showTab = (name, { path } = {}) => {
     // The wallet pane never hides. Asking for it brings the wallet back to its overview and leaves the page on the right as it is.
@@ -847,7 +847,7 @@
     }
     view.loadURL(explorerUrl()).catch(() => {});
     const tab = window.currentTab();
-    if (tab === 'swap' || tab === 'bridge') view.addEventListener('did-finish-load', () => showExplorerPage(EXPLORER_PAGES[tab], true), { once: true });
+    if (tab === 'swap' || tab === 'bridge' || tab === 'p2p') view.addEventListener('did-finish-load', () => showExplorerPage(EXPLORER_PAGES[tab], true), { once: true });
   };
   el('a-docs').onclick = () => window.openExplorer('/api');
   el('a-explorer').onclick = () => window.showTab('explorer');
