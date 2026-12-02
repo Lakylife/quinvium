@@ -91,7 +91,7 @@ export class Announcer extends DurableObject {
     const call = this.gate.botApi({ token: env.TELEGRAM_BOT_TOKEN });
     const assistant = await this.main.assistantFromEnv().catch((e) => { log('assistant: could not start:', e.message); return null; });
     const me = assistant ? await call('getMe').catch(() => null) : null;
-    this.keeper = this.gate.gatekeeper({ call, chatId: env.COMMUNITY_CHAT_ID.trim(), stateFile: `${STATE_DIR}/gatekeeper.json`, log, assistant, me });
+    this.keeper = this.gate.gatekeeper({ call, chatId: env.COMMUNITY_CHAT_ID.trim(), stateFile: `${STATE_DIR}/gatekeeper.json`, log, assistant, me, ...this.gate.moderationFromEnv(env) });
     return this.keeper;
   }
 
