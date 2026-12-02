@@ -11,8 +11,8 @@
         "token": "0x55d398326f99059fF775485246999027B3197955",
         "symbol": "USDT",
         "decimals": 18,
-        "swap": "",
-        "rpc": "https://bsc-rpc.publicnode.com",
+        "swap": "0x52008F45B1b72B565755165FD94CbA971949716f",
+        "rpc": "https://bsc-dataseed1.binance.org",
         "currency": {
           "name": "BNB",
           "symbol": "BNB",
