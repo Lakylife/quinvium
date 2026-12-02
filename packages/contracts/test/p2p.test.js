@@ -1,0 +1,179 @@
+// P2P exchange on two real chains: QU on Quinvium for test USDT on a second chain standing in for BNB Chain.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import { ethers } from 'ethers';
+import { WEI, artifacts, makeChain } from '../../bridge/test/helpers/chains.js';
+
+const people = Array.from({ length: 4 }, () => ethers.Wallet.createRandom());
+const [admin, seller, buyer, mallory] = people;
+const Q = makeChain(52411n, 'quinvium', people);
+const B = makeChain(52412n, 'bnb', people);
+const HOUR = 3600;
+const USDT = 10n ** 18n; // USDT on BNB Chain has 18 decimals
+const iface = new ethers.Interface([...artifacts.P2PExchange.abi]);
+const reverts = (pending, name) => assert.rejects(pending, (e) => { assert.equal(iface.parseError(e.data ?? e.info?.error?.data)?.name, name); return true; });
+const State = { None: 0n, Reserved: 1n, Locked: 2n, Filled: 3n, Failed: 4n, Released: 5n };
+
+let ex; let swapB; let usdt;
+const secret = () => {
+  const s = randomBytes(32);
+  return { secret: ethers.hexlify(s), hash: `0x${createHash('sha256').update(s).digest('hex')}` };
+};
+const now = (side) => side.state.clock;
+const event = (receipt, contract, name) => receipt.logs.map((l) => { try { return contract.interface.parseLog(l); } catch { return null; } }).find((e) => e?.name === name);
+
+test.before(async () => {
+  await Q.start();
+  await B.start();
+  ex = await Q.deploy('P2PExchange', admin);
+  swapB = await B.deploy('AtomicSwap', admin);
+  usdt = await B.deploy('StableToken', admin, 'Tether USD', 'USDT', 18, admin.address);
+  await B.ok(usdt.configureMinter(admin.address, 10n ** 30n));
+  await B.ok(usdt.mint(buyer.address, 1000n * USDT));
+  await B.ok(usdt.connect(B.connect(buyer)).approve(swapB.target, ethers.MaxUint256));
+});
+
+test.after(async () => { await Q.stop(); await B.stop(); });
+
+const asQ = (w) => ex.connect(Q.connect(w));
+const asB = (w) => swapB.connect(B.connect(w));
+
+async function postSellOffer(amount = 1000n * WEI, price = USDT / 200n) {
+  const r = await Q.ok(asQ(seller).postOffer(true, amount, 100n * WEI, price, B.id, usdt.target, seller.address, now(Q) + 7 * 24 * HOUR));
+  return event(r, ex, 'OfferPosted').args.id;
+}
+
+test('a whole swap: offer, USDT locked, QU locked, both claimed; only now it counts for the chart', async () => {
+  const offerId = await postSellOffer();
+  const s = secret();
+  // 1–2: the buyer takes the offer with the hash of a secret and locks USDT with the longer deadline.
+  const taken = await Q.ok(asQ(buyer).take(offerId, 1000n * WEI, buyer.address, s.hash));
+  const tradeId = event(taken, ex, 'TradeOpened').args.id;
+  const trade = await ex.getTrade(tradeId);
+  assert.equal(trade.counterAmount, 5n * USDT);
+  assert.equal(trade.state, State.Reserved);
+  assert.equal((await ex.getOffer(offerId)).remaining, 0n);
+  const usdtLock = await B.ok(asB(buyer).lock(seller.address, usdt.target, trade.counterAmount, s.hash, now(B) + 12 * HOUR, ethers.ZeroHash));
+  const usdtId = event(usdtLock, swapB, 'Locked').args.id;
+  assert.equal(await usdt.balanceOf(swapB.target), 5n * USDT);
+
+  // 3: the seller checks the USDT lock and locks QU for the buyer with the shorter deadline.
+  const l = await swapB.getLock(usdtId);
+  assert.equal(l.recipient, seller.address);
+  assert.equal(l.hashlock, s.hash);
+  const quLock = await Q.ok(asQ(seller).lock(buyer.address, ethers.ZeroAddress, trade.quAmount, s.hash, now(Q) + 6 * HOUR, ethers.ZeroHash, { value: trade.quAmount }));
+  const quId = event(quLock, ex, 'Locked').args.id;
+  assert.ok(event(quLock, ex, 'TradeLocked'));
+  assert.equal((await ex.getTrade(tradeId)).state, State.Locked);
+
+  // 4: the buyer claims QU with the secret; the secret becomes public and the trade is filled.
+  const before = await Q.provider.getBalance(buyer.address);
+  const claim = await Q.ok(asQ(mallory).claim(quId, s.secret)); // anyone may send it, the coins go to the buyer
+  assert.equal(await Q.provider.getBalance(buyer.address) - before, 1000n * WEI);
+  const filled = event(claim, ex, 'TradeFilled');
+  assert.equal(filled.args.quAmount, 1000n * WEI);
+  assert.equal(filled.args.counterAmount, 5n * USDT);
+  assert.equal(filled.args.counterToken, usdt.target);
+  assert.equal((await ex.getTrade(tradeId)).state, State.Filled);
+
+  // 5: the seller reads the secret from Quinvium and claims USDT.
+  const revealed = event(claim, ex, 'Claimed').args.secret;
+  await B.ok(asB(seller).claim(usdtId, revealed));
+  assert.equal(await usdt.balanceOf(seller.address), 5n * USDT);
+  assert.equal(await usdt.balanceOf(swapB.target), 0n);
+  assert.equal(await Q.provider.getBalance(ex.target), 0n, 'the order book keeps nothing');
+});
+
+test('the seller never locks QU: the reservation is released and the buyer gets USDT back after 12 h', async () => {
+  const offerId = await postSellOffer(2000n * WEI);
+  const s = secret();
+  const tradeId = event(await Q.ok(asQ(buyer).take(offerId, 2000n * WEI, buyer.address, s.hash)), ex, 'TradeOpened').args.id;
+  const usdtId = event(await B.ok(asB(buyer).lock(seller.address, usdt.target, 10n * USDT, s.hash, now(B) + 12 * HOUR, ethers.ZeroHash)), swapB, 'Locked').args.id;
+
+  await reverts(asQ(mallory).release.staticCall(tradeId), 'TooEarly');
+  await Q.mine(2 * HOUR);
+  await Q.ok(asQ(mallory).release(tradeId));
+  assert.equal((await ex.getTrade(tradeId)).state, State.Released);
+  assert.equal((await ex.getOffer(offerId)).remaining, 2000n * WEI, 'the offer has its amount back');
+
+  const before = await usdt.balanceOf(buyer.address);
+  await reverts(asB(buyer).refund.staticCall(usdtId), 'TooEarly');
+  await B.mine(12 * HOUR);
+  await reverts(asB(seller).claim.staticCall(usdtId, s.secret), 'Expired');
+  await B.ok(asB(mallory).refund(usdtId));
+  assert.equal(await usdt.balanceOf(buyer.address) - before, 10n * USDT);
+});
+
+test('the buyer never claims QU: the seller gets QU back after 6 h and the trade does not count', async () => {
+  const offerId = await postSellOffer(3000n * WEI);
+  const s = secret();
+  const tradeId = event(await Q.ok(asQ(buyer).take(offerId, 3000n * WEI, buyer.address, s.hash)), ex, 'TradeOpened').args.id;
+  const quId = event(await Q.ok(asQ(seller).lock(buyer.address, ethers.ZeroAddress, 3000n * WEI, s.hash, now(Q) + 6 * HOUR, ethers.ZeroHash, { value: 3000n * WEI })), ex, 'Locked').args.id;
+  await reverts(asQ(seller).refund.staticCall(quId), 'TooEarly');
+  await reverts(asQ(buyer).claim.staticCall(quId, ethers.hexlify(randomBytes(32))), 'WrongSecret');
+  await Q.mine(6 * HOUR);
+  const before = await Q.provider.getBalance(seller.address);
+  const r = await Q.ok(asQ(mallory).refund(quId));
+  assert.ok(event(r, ex, 'TradeFailed'));
+  assert.ok(!event(r, ex, 'TradeFilled'));
+  assert.equal(await Q.provider.getBalance(seller.address) - before, 3000n * WEI);
+  assert.equal((await ex.getTrade(tradeId)).state, State.Failed);
+  assert.equal((await ex.getOffer(offerId)).remaining, 3000n * WEI);
+  await reverts(asQ(buyer).claim.staticCall(quId, s.secret), 'WrongState');
+});
+
+test('a buy offer: the seller takes it, the maker gives the hash later', async () => {
+  const r = await Q.ok(asQ(buyer).postOffer(false, 5000n * WEI, 0n, USDT / 100n, B.id, usdt.target, buyer.address, now(Q) + 24 * HOUR));
+  const offerId = event(r, ex, 'OfferPosted').args.id;
+  await reverts(asQ(seller).take.staticCall(offerId, 5000n * WEI, seller.address, secret().hash), 'InvalidTrade');
+  const tradeId = event(await Q.ok(asQ(seller).take(offerId, 1000n * WEI, seller.address, ethers.ZeroHash)), ex, 'TradeOpened').args.id;
+  const s = secret();
+  await reverts(asQ(mallory).commit.staticCall(tradeId, s.hash), 'NotAllowed');
+  await Q.ok(asQ(buyer).commit(tradeId, s.hash));
+  await reverts(asQ(buyer).commit.staticCall(tradeId, secret().hash), 'InvalidTrade');
+  const quId = event(await Q.ok(asQ(seller).lock(buyer.address, ethers.ZeroAddress, 1000n * WEI, s.hash, now(Q) + 6 * HOUR, ethers.ZeroHash, { value: 1000n * WEI })), ex, 'Locked').args.id;
+  const claim = await Q.ok(asQ(buyer).claim(quId, s.secret));
+  assert.equal(event(claim, ex, 'TradeFilled').args.counterAmount, 10n * USDT);
+});
+
+test('a QU lock with the wrong amount or the wrong people is not tied to the trade', async () => {
+  const offerId = await postSellOffer(1000n * WEI);
+  const s = secret();
+  const tradeId = event(await Q.ok(asQ(buyer).take(offerId, 1000n * WEI, buyer.address, s.hash)), ex, 'TradeOpened').args.id;
+  const fake = await Q.ok(asQ(mallory).lock(buyer.address, ethers.ZeroAddress, 1000n * WEI, s.hash, now(Q) + HOUR, ethers.ZeroHash, { value: 1000n * WEI }));
+  assert.ok(!event(fake, ex, 'TradeLocked'));
+  const less = await Q.ok(asQ(seller).lock(buyer.address, ethers.ZeroAddress, 999n * WEI, s.hash, now(Q) + HOUR, ethers.ZeroHash, { value: 999n * WEI }));
+  assert.ok(!event(less, ex, 'TradeLocked'));
+  assert.equal((await ex.getTrade(tradeId)).state, State.Reserved);
+  // Claiming a lock that is not the trade's does not fill the trade.
+  const claim = await Q.ok(asQ(buyer).claim(event(less, ex, 'Locked').args.id, s.secret));
+  assert.ok(!event(claim, ex, 'TradeFilled'));
+});
+
+test('offers and locks refuse bad input', async () => {
+  const t = now(Q);
+  await reverts(asQ(seller).postOffer.staticCall(true, 0n, 0n, 1n, B.id, usdt.target, seller.address, t + HOUR), 'InvalidOffer');
+  await reverts(asQ(seller).postOffer.staticCall(true, WEI, 0n, 1n, Q.id, usdt.target, seller.address, t + HOUR), 'InvalidOffer');
+  await reverts(asQ(seller).postOffer.staticCall(true, WEI, 2n * WEI, 1n, B.id, usdt.target, seller.address, t + HOUR), 'InvalidOffer');
+  await reverts(asQ(seller).postOffer.staticCall(true, WEI, 0n, 1n, B.id, usdt.target, seller.address, t + 91 * 24 * HOUR), 'InvalidOffer');
+  const offerId = await postSellOffer(5000n * WEI);
+  await reverts(asQ(seller).take.staticCall(offerId, 1000n * WEI, seller.address, secret().hash), 'InvalidTrade');
+  await reverts(asQ(buyer).take.staticCall(offerId, 50n * WEI, buyer.address, secret().hash), 'InvalidTrade');
+  await reverts(asQ(buyer).take.staticCall(offerId, 6000n * WEI, buyer.address, secret().hash), 'InvalidTrade');
+  await reverts(asQ(buyer).take.staticCall(offerId, 1000n * WEI, buyer.address, ethers.ZeroHash), 'InvalidTrade');
+  const used = secret();
+  await Q.ok(asQ(buyer).take(offerId, 1000n * WEI, buyer.address, used.hash));
+  await reverts(asQ(buyer).take.staticCall(offerId, 1000n * WEI, buyer.address, used.hash), 'HashlockUsed');
+  await reverts(asQ(mallory).cancelOffer.staticCall(offerId), 'NotAllowed');
+  await Q.ok(asQ(seller).cancelOffer(offerId));
+  await reverts(asQ(buyer).take.staticCall(offerId, 1000n * WEI, buyer.address, secret().hash), 'OfferClosed');
+
+  const h = secret().hash;
+  await reverts(asQ(seller).lock.staticCall(buyer.address, ethers.ZeroAddress, WEI, h, t + 31 * 24 * HOUR, ethers.ZeroHash, { value: WEI }), 'InvalidLock');
+  await reverts(asQ(seller).lock.staticCall(buyer.address, ethers.ZeroAddress, WEI, h, t + HOUR, ethers.ZeroHash, { value: WEI - 1n }), 'InvalidLock');
+  await reverts(asQ(seller).lock.staticCall(seller.address, ethers.ZeroAddress, WEI, h, t + HOUR, ethers.ZeroHash, { value: WEI }), 'InvalidLock');
+  await reverts(asQ(seller).lock.staticCall(buyer.address, ethers.ZeroAddress, WEI, ethers.ZeroHash, t + HOUR, ethers.ZeroHash, { value: WEI }), 'InvalidLock');
+  await Q.ok(asQ(seller).lock(buyer.address, ethers.ZeroAddress, WEI, h, t + HOUR, ethers.ZeroHash, { value: WEI }));
+  await reverts(asQ(seller).lock.staticCall(buyer.address, ethers.ZeroAddress, WEI, h, t + HOUR, ethers.ZeroHash, { value: WEI }), 'LockExists');
+});

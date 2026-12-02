@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.28;
+
+import {AtomicSwap} from "./AtomicSwap.sol";
+
+/// @title P2P offers of QU for a coin on another chain, settled by atomic swaps
+/// @notice The order book holds no coins: it lists offers and follows each trade. QU waits in this
+///         contract's hash time lock; the other coin waits in AtomicSwap on its own chain.
+///         A trade counts as done (event TradeFilled, the only source of the price chart) only when the
+///         QU lock tied to it is claimed with the secret. Nobody owns this contract and it takes no fee.
+///
+///         The buyer of QU always creates the secret and locks the other coin first with the longer
+///         deadline; the seller locks QU after seeing it, with the shorter deadline.
+contract P2PExchange is AtomicSwap {
+    enum TradeState {
+        None,
+        Reserved,
+        Locked,
+        Filled,
+        Failed,
+        Released
+    }
+
+    struct Offer {
+        address maker;
+        bool makerSellsQU;
+        bool open;
+        uint64 expiresAt;
+        /// QU (wei) still on offer; amounts in running trades are already taken off
+        uint256 remaining;
+        /// the smallest trade in QU (wei); a trade for all that remains is always allowed
+        uint256 minAmount;
+        /// smallest units of the other coin for 1 QU (1e18 wei)
+        uint256 price;
+        uint64 counterChainId;
+        address counterToken;
+        /// the maker's address on the other chain
+        address makerCounterAddress;
+    }
+
+    struct Trade {
+        uint256 offerId;
+        address taker;
+        address takerCounterAddress;
+        uint64 reservedAt;
+        TradeState state;
+        uint256 quAmount;
+        uint256 counterAmount;
+        bytes32 hashlock;
+        bytes32 lockId;
+    }
+
+    /// How long the seller has to lock QU after the trade starts, or the offer gets its amount back.
+    uint256 public constant RESERVE_TTL = 2 hours;
+    uint256 public constant MAX_OFFER_TTL = 90 days;
+
+    uint256 public offerCount;
+    uint256 public tradeCount;
+    mapping(uint256 => Offer) private offers;
+    mapping(uint256 => Trade) private trades;
+    mapping(bytes32 => uint256) public tradeByHashlock;
+
+    event OfferPosted(
+        uint256 indexed id,
+        address indexed maker,
+        bool makerSellsQU,
+        uint256 amount,
+        uint256 price,
+        uint64 counterChainId,
+        address counterToken,
+        uint64 expiresAt
+    );
+    event OfferCancelled(uint256 indexed id);
+    event TradeOpened(uint256 indexed id, uint256 indexed offerId, address indexed taker, uint256 quAmount, uint256 counterAmount);
+    event TradeCommitted(uint256 indexed id, bytes32 hashlock);
+    event TradeLocked(uint256 indexed id, bytes32 lockId);
+    /// The trade really happened: the source of the price chart.
+    event TradeFilled(
+        uint256 indexed id,
+        uint256 indexed offerId,
+        uint64 counterChainId,
+        address counterToken,
+        uint256 quAmount,
+        uint256 counterAmount
+    );
+    event TradeFailed(uint256 indexed id);
+    event TradeReleased(uint256 indexed id);
+
+    error InvalidOffer();
+    error OfferClosed();
+    error InvalidTrade();
+    error NotAllowed();
+    error HashlockUsed();
+
+    function postOffer(
+        bool makerSellsQU,
+        uint256 amount,
+        uint256 minAmount,
+        uint256 price,
+        uint64 counterChainId,
+        address counterToken,
+        address makerCounterAddress,
+        uint64 expiresAt
+    ) external returns (uint256 id) {
+        if (
+            amount == 0 || minAmount > amount || price == 0 || counterChainId == 0 || counterChainId == block.chainid
+                || makerCounterAddress == address(0) || expiresAt <= block.timestamp
+                || expiresAt > block.timestamp + MAX_OFFER_TTL || (minAmount * price) / 1e18 == 0 && minAmount != 0
+        ) revert InvalidOffer();
+        id = ++offerCount;
+        offers[id] = Offer(
+            msg.sender, makerSellsQU, true, expiresAt, amount, minAmount, price, counterChainId, counterToken, makerCounterAddress
+        );
+        emit OfferPosted(id, msg.sender, makerSellsQU, amount, price, counterChainId, counterToken, expiresAt);
+    }
+
+    function cancelOffer(uint256 id) external {
+        Offer storage o = offers[id];
+        if (o.maker != msg.sender) revert NotAllowed();
+        if (!o.open) revert OfferClosed();
+        o.open = false;
+        emit OfferCancelled(id);
+    }
+
+    /// @notice Starts a trade on an offer. When the taker buys QU, they give the hash of their secret now;
+    ///         when the maker buys, the maker gives it later with commit().
+    function take(uint256 offerId, uint256 quAmount, address takerCounterAddress, bytes32 hashlock)
+        external
+        returns (uint256 id)
+    {
+        Offer storage o = offers[offerId];
+        if (!o.open || block.timestamp >= o.expiresAt) revert OfferClosed();
+        if (
+            msg.sender == o.maker || takerCounterAddress == address(0) || quAmount == 0 || quAmount > o.remaining
+                || (quAmount < o.minAmount && quAmount != o.remaining)
+        ) revert InvalidTrade();
+        uint256 counterAmount = (quAmount * o.price) / 1e18;
+        if (counterAmount == 0) revert InvalidTrade();
+        bool takerBuys = o.makerSellsQU;
+        if (takerBuys != (hashlock != bytes32(0))) revert InvalidTrade();
+
+        o.remaining -= quAmount;
+        id = ++tradeCount;
+        trades[id] = Trade(offerId, msg.sender, takerCounterAddress, uint64(block.timestamp), TradeState.Reserved, quAmount, counterAmount, bytes32(0), bytes32(0));
+        emit TradeOpened(id, offerId, msg.sender, quAmount, counterAmount);
+        if (takerBuys) _commit(id, hashlock);
+    }
+
+    /// @notice The maker of a buy offer gives the hash of their secret after someone took the offer.
+    function commit(uint256 id, bytes32 hashlock) external {
+        Trade storage t = trades[id];
+        Offer storage o = offers[t.offerId];
+        if (t.state != TradeState.Reserved || t.hashlock != bytes32(0) || hashlock == bytes32(0)) revert InvalidTrade();
+        if (msg.sender != o.maker || o.makerSellsQU) revert NotAllowed();
+        _commit(id, hashlock);
+    }
+
+    /// @notice The seller did not lock QU in time: anyone may give the amount back to the offer.
+    function release(uint256 id) external {
+        Trade storage t = trades[id];
+        if (t.state != TradeState.Reserved) revert InvalidTrade();
+        if (block.timestamp < t.reservedAt + RESERVE_TTL) revert TooEarly();
+        t.state = TradeState.Released;
+        _restore(t);
+        emit TradeReleased(id);
+    }
+
+    function getOffer(uint256 id) external view returns (Offer memory) {
+        return offers[id];
+    }
+
+    function getTrade(uint256 id) external view returns (Trade memory) {
+        return trades[id];
+    }
+
+    /// The two sides of a trade: who sends QU and who gets it.
+    function partiesOf(uint256 id) public view returns (address seller, address buyer) {
+        Trade storage t = trades[id];
+        Offer storage o = offers[t.offerId];
+        (seller, buyer) = o.makerSellsQU ? (o.maker, t.taker) : (t.taker, o.maker);
+    }
+
+    function _commit(uint256 id, bytes32 hashlock) private {
+        if (tradeByHashlock[hashlock] != 0) revert HashlockUsed();
+        tradeByHashlock[hashlock] = id;
+        trades[id].hashlock = hashlock;
+        emit TradeCommitted(id, hashlock);
+    }
+
+    function _restore(Trade storage t) private {
+        Offer storage o = offers[t.offerId];
+        if (o.open) o.remaining += t.quAmount;
+    }
+
+    /// A QU lock from the seller to the buyer for exactly the trade's amount ties itself to the trade.
+    function _afterLock(bytes32 lockId_, Lock storage l) internal override {
+        uint256 id = tradeByHashlock[l.hashlock];
+        if (id == 0) return;
+        Trade storage t = trades[id];
+        if (t.state != TradeState.Reserved || l.token != address(0) || l.amount != t.quAmount) return;
+        (address seller, address buyer) = partiesOf(id);
+        if (l.sender != seller || l.recipient != buyer) return;
+        t.state = TradeState.Locked;
+        t.lockId = lockId_;
+        emit TradeLocked(id, lockId_);
+    }
+
+    function _afterClaim(bytes32 lockId_, Lock storage l) internal override {
+        uint256 id = tradeByHashlock[l.hashlock];
+        if (id == 0) return;
+        Trade storage t = trades[id];
+        if (t.lockId != lockId_) return;
+        t.state = TradeState.Filled;
+        Offer storage o = offers[t.offerId];
+        emit TradeFilled(id, t.offerId, o.counterChainId, o.counterToken, t.quAmount, t.counterAmount);
+    }
+
+    function _afterRefund(bytes32 lockId_, Lock storage l) internal override {
+        uint256 id = tradeByHashlock[l.hashlock];
+        if (id == 0) return;
+        Trade storage t = trades[id];
+        if (t.lockId != lockId_) return;
+        t.state = TradeState.Failed;
+        _restore(t);
+        emit TradeFailed(id);
+    }
+}
