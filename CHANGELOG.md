@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 2.17.0 (3 December 2026)
+
+- Node: pruned state. The app's node keeps the state of only the newest 1,024 blocks; blocks, history and the Explorer indexes stay. On a copy of the mainnet database the data went from 16.4 GB to 2.7 GB; the first start of 2.17.0 prunes once (about 18 minutes), and the write-ahead log is capped at 64 MB. A request for older state gets a clear error. Standalone nodes keep the full state unless started with `--prune` (#130). No consensus change.
+- P2P exchange: trade QU for USDT on BNB Smart Chain by atomic swaps, with no operator holding coins. Contracts P2PExchange on Quinvium `0x0e6c033bc271fef6c93b2ad7c0766306bee01aee` and AtomicSwap on BNB Smart Chain `0x52008F45B1b72B565755165FD94CbA971949716f`; an Explorer page with the order book and candles from completed swaps, and in the app the page takes the app's look (#126, #127, #128, #131, #132). No consensus change.
+- App: the password is asked only on the app's lock screen, with a new lock option "Only when the app starts" (#129); the app says when the chosen pool does not answer and mines solo through its own node meanwhile (#124). No consensus change.
+- Announcer: foreign links and channel forwards from members are deleted in the community group (#121); the assistant never mentions its hourly limit and allows 30 answers an hour in HELP & SUPPORT (#123). No consensus change.
+- App: new "Hive" look (#119). A block tape across the top shows the last 16 blocks: the newest in honey, your own blocks in black, and a click opens the block in the Explorer. The wallet is now a permanent black pane on the left, with Mining, Network, Explorer and Settings as large tabs on the right; the sidebar collapse is gone. Swap and Bridge are no longer in the menu and open from the wallet's buttons. Mining shows a honeycomb of shares and blocks, Network shows the block height and "No company runs Quinvium", and the lock screen is split with "Mined by people. Run by people." Light mode is the default and dark mode is true black. All new texts are in the 7 languages. No consensus change.
+- Explorer: a pool's page shows in about 1.5 s instead of 8–17 s. Independent reads run at once, the page no longer waits for the pool server check, and per-miner values fill in as they arrive (#108). No consensus change.
+- Build: cross-spawn 7.1.2 in the build tools (electron-builder), fixing a command injection on Windows when spawning batch files (#118). No consensus change.
+
 ## 2.16.3 (1 December 2026)
 
 - Node: a node shared from the app no longer stays without peers for good. A connection attempt that timed out kept one of the 8 outbound slots forever (it was destroyed without an error, which never freed it), so after a few addresses that did not answer (a computer waking from sleep, a changed Wi-Fi, a firewall dropping packets) the node never dialled again. Two community nodes sat at 0 peers for a day and for five days while still answering RPC. No consensus change.

@@ -287,6 +287,7 @@ function startMiner({ address, device }) {
   miner.startedAt = Date.now();
   miner.offered = false;
   miner.blocked = null;
+  miner.wrongPoolAt = null;
   miner.onBackup = false;
   const { power, tag } = loadSettings();
   const pool = activePool();
@@ -305,6 +306,8 @@ function startMiner({ address, device }) {
   follow(miner.proc, (l) => {
     push(miner.log, l);
     readProgress(l);
+    // The pool's server hands out work for another pool (for example an older pool contract kept in the settings).
+    if (/does not pay into the chosen pool/.test(l)) miner.wrongPoolAt = Date.now();
     // A card that cannot mine at all: the reason is said in plain words and mining stops instead of waiting forever.
     const blocked = /does not fit into the card memory/i.test(l) ? "This graphics card has too little memory for mining Quinvium. The mining data (DAG) is over 1 GB now and grows; a card with at least 2 GB of its own memory is needed. You can still help the network by sharing your node." : /no graphics card found/i.test(l) ? "No graphics card that can mine was found. Quinvium needs an AMD or NVIDIA card with at least 2 GB of its own memory and a current driver." : null;
     if (blocked && miner.proc === started) {
@@ -838,6 +841,7 @@ function checkMining(answered) {
   const solo = !activePool();
   const preparing = miner.progress !== null && miner.progress !== undefined;
   const problems = [
+    ['wrongPool', !!miner.wrongPoolAt && now - miner.wrongPoolAt < 120_000, () => tr("The pool's server sends work for a different pool, so the card has nothing to mine. Choose the pool again under Where you mine.")],
     ['noAnswer', flag('noAnswer', !answered) >= HEALTH.noAnswerMs, () => tr('The node of this app does not answer, so the card has no work.')],
     ['noPeers', flag('noPeers', solo && answered && s?.peers === 0) >= HEALTH.noPeersMs, () => tr('The node has no connection to other nodes. Blocks found now would not reach the network.')],
     ['stalled', solo && answered && health.heightAt && now - health.heightAt >= HEALTH.stalledMs, () => tr('No new block for {min} minutes. The node may be cut off from the network.', { min: Math.round((now - health.heightAt) / 60_000) })],

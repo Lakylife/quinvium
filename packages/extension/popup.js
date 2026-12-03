@@ -25,8 +25,8 @@ const ICONS = {
   copy: svg('<rect x="9" y="9" width="11" height="11" rx="2.500"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.1a2 2 0 1 1-2.900 2.900l-.1-.1a1.700 1.700 0 0 0-2.900 1.200V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-2.900-1.200l-.1.1a2 2 0 1 1-2.900-2.900l.1-.1a1.700 1.700 0 0 0-1.200-2.900H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.200-2.900l-.1-.1a2 2 0 1 1 2.900-2.900l.1.1a1.700 1.700 0 0 0 1.800.3h.1a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 2.900 1.200l.1-.1a2 2 0 1 1 2.900 2.900l-.1.1a1.700 1.700 0 0 0-.3 1.800v.1a1.700 1.700 0 0 0 1.500 1h.1a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/>'),
-  send: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'),
-  deposit: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  send: svg('<path d="M7 17 17 7M8 7h9v9"/>'),
+  deposit: svg('<path d="M17 7 7 17M16 17H7V8"/>'),
   chev: svg('<path d="m7 10 5 5 5-5"/>'),
   check: svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
@@ -35,6 +35,7 @@ const ICONS = {
   coin: svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v10M9 10h6"/>'),
   swap: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
   bridge: svg('<path d="M3 17h18M5 17V9M19 17V9M5 11c3 0 5-3 7-3s4 3 7 3M12 8v9"/>'),
+  p2p: svg('<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c0-3 2-5 5-5s5 2 5 5M12 20c0-3 2-5 5-5s5 2 5 5"/>'),
 };
 
 /** A coloured square derived from the address, so accounts can be told apart at first glance. */
@@ -382,14 +383,14 @@ async function main() {
       </div>
     </header>
     <select id="net" aria-label="${_('Network')}">${o.networks.map((n) => `<option value="${n.chainId}" ${n.chainId === o.network.chainId ? 'selected' : ''}>${esc(n.name)}</option>`).join('')}</select>
-    ${o.online ? '' : `<p class="err">${_('Node {rpc} is not reachable.', { rpc: esc(o.network.rpc) })}</p>`}
+    ${o.online ? '' : window.nodeBusy?.() ? `<p class="warn">${esc(window.nodeBusy())}</p>` : `<p class="err">${_('Node {rpc} is not reachable.', { rpc: esc(o.network.rpc) })}</p>`}
     <section class="card hero">
       <span class="dim">${_('Balance')}</span>
       <div class="balance" id="balance">${o.balance === null ? '—' : `${coinAmount(o.balance)} <small>${esc(symbol)}</small>`}</div>
       <div class="quick">
         <button class="quick-btn primary" id="send">${ICONS.send}<span>${_('Send')}</span></button>
         <button class="quick-btn" id="deposit">${ICONS.deposit}<span>${_('Deposit')}</span></button>
-        ${window.desktop ? `<button class="quick-btn" id="go-swap">${ICONS.swap}<span>${_('Swap')}</span></button><button class="quick-btn" id="go-bridge">${ICONS.bridge}<span>${_('Bridge')}</span></button>` : ''}
+        ${window.desktop ? `<button class="quick-btn" id="go-swap">${ICONS.swap}<span>${_('Swap')}</span></button><button class="quick-btn" id="go-bridge">${ICONS.bridge}<span>${_('Bridge')}</span></button><button class="quick-btn" id="go-p2p">${ICONS.p2p}<span>P2P</span></button>` : ''}
       </div>
     </section>
     <div class="tabs" role="tablist"><button data-view="assets" class="${walletView === 'assets' ? 'active' : ''}">${_('Assets')}</button><button data-view="activity" class="${walletView === 'activity' ? 'active' : ''}">${_('Activity')}</button></div>
@@ -402,6 +403,7 @@ async function main() {
   on('#deposit', () => deposit(o));
   on('#go-swap', () => window.openAppTab?.('swap'));
   on('#go-bridge', () => window.openAppTab?.('bridge'));
+  on('#go-p2p', () => window.openAppTab?.('p2p'));
   on('#settings', () => settings(o));
   app.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { walletView = b.dataset.view; app.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('active', x === b)); showView(o); }));
   showView(o);
