@@ -4,6 +4,9 @@
 const EXPLORER = 'https://explorer.quinvium.com';
 const WEBSITE = 'https://quinvium.com';
 const TAGS = '#Quinvium #PoW';
+const P2P_TAGS = '#Quinvium #P2P';
+/** Lines in a combined P2P message (P2P_LINES in p2p.js); the rest is counted. */
+const P2P_DIGEST_LINES = 10;
 const CAP = 64_000_000;
 
 const n = (v) => Math.round(Number(v)).toLocaleString('en-US');
@@ -20,6 +23,20 @@ export function hashrate(h) {
   while (v >= 1000 && i < units.length - 1) { v /= 1000; i += 1; }
   return `${v.toLocaleString('en-US', { maximumFractionDigits: v >= 100 ? 0 : 1, minimumFractionDigits: v >= 100 ? 0 : 1 })} ${units[i]}`;
 }
+
+/** A token amount from its smallest units, with at most `digits` decimals. */
+const amount = (v, decimals, digits) => {
+  const cut = BigInt(Math.max(0, decimals - 8));
+  return (Number(BigInt(v) / 10n ** cut) / 10 ** (decimals - Number(cut))).toLocaleString('en-US', { maximumFractionDigits: digits });
+};
+const p2pQu = (wei) => amount(wei, 18, 4);
+/** Price of 1 QU in the other coin: from the offer (smallest units per 1 QU) or from a trade (both amounts). */
+const p2pPrice = (d) => amount(d.price ?? (BigInt(d.other) * 10n ** 18n) / BigInt(d.qu || 1), d.decimals, 6);
+const p2pTotal = (d) => amount((BigInt(d.qu) * BigInt(d.price)) / 10n ** 18n, d.decimals, 2);
+const P2P_SAFE = 'Trades settle by atomic swap: never send coins to anyone directly.';
+const p2pLine = (i) => (i.kind === 'p2p-trade'
+  ? `🤝 Traded ${p2pQu(i.data.qu)} QU @ ${p2pPrice(i.data)} ${i.data.symbol}`
+  : `${i.data.sells ? '🟢 Sell' : '🔵 Buy'} ${p2pQu(i.data.qu)} QU @ ${p2pPrice(i.data)} ${i.data.symbol}`);
 
 const percent = (v) => `${(v * 100).toLocaleString('en-US', { maximumFractionDigits: v < 0.01 ? 3 : 2 })}%`;
 
@@ -140,6 +157,25 @@ export function compose(e) {
       const parts = [count('miner') && `⛏ New miners: ${n(count('miner'))}`, count('node') && `🛰 New nodes: ${n(count('node'))}`, count('hashrate-jump') && '📈 Hashrate rising fast'].filter(Boolean);
       return { emoji: '🗞', title: 'Network update', link: `${EXPLORER}/network`, lines: parts };
     }
+    case 'p2p-offer':
+      return { emoji: d.sells ? '🟢' : '🔵', title: `${d.sells ? 'Sell' : 'Buy'} offer: ${p2pQu(d.qu)} QU`, link: `${EXPLORER}/p2p`, tags: P2P_TAGS, lines: [
+        d.sells
+          ? `Someone is selling ${p2pQu(d.qu)} QU at ${p2pPrice(d)} ${d.symbol} per QU (${p2pTotal(d)} ${d.symbol} in total), paid in ${d.symbol} on ${d.network}.`
+          : `Someone wants to buy ${p2pQu(d.qu)} QU at ${p2pPrice(d)} ${d.symbol} per QU (${p2pTotal(d)} ${d.symbol} in total), paying in ${d.symbol} on ${d.network}.`,
+        `Offer #${d.id} by ${short(d.maker)}, open until ${date(d.expiresAt)}.`,
+        P2P_SAFE,
+      ] };
+    case 'p2p-trade':
+      return { emoji: '🤝', title: 'P2P trade completed', link: d.hash ? `${EXPLORER}/tx/${d.hash}` : `${EXPLORER}/p2p`, tags: P2P_TAGS, lines: [
+        `${p2pQu(d.qu)} QU changed hands for ${amount(d.other, d.decimals, 2)} ${d.symbol} (${p2pPrice(d)} ${d.symbol} per QU) on ${d.network}.`,
+      ] };
+    case 'p2p-digest': {
+      const shown = d.items.slice(0, P2P_DIGEST_LINES);
+      const rest = d.items.length - shown.length;
+      return { emoji: '💱', title: 'P2P market update', link: `${EXPLORER}/p2p`, tags: P2P_TAGS, lines: [
+        ...shown.map(p2pLine), ...(rest > 0 ? [`…and ${n(rest)} more`] : []), '', P2P_SAFE,
+      ] };
+    }
     default:
       throw new Error(`unknown event ${e.kind}`);
   }
@@ -149,7 +185,7 @@ export function compose(e) {
 export function telegramMessage(e) {
   const c = compose(e);
   return {
-    text: `${c.emoji} <b>${esc(c.title)}</b>\n\n${c.lines.map(esc).join('\n')}\n\n🔗 <a href="${esc(c.link)}">${esc(bare(c.link))}</a>\n\n${TAGS}`,
+    text: `${c.emoji} <b>${esc(c.title)}</b>\n\n${c.lines.map(esc).join('\n')}\n\n🔗 <a href="${esc(c.link)}">${esc(bare(c.link))}</a>\n\n${c.tags ?? TAGS}`,
     link: c.link,
   };
 }
