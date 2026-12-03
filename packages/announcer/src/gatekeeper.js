@@ -5,7 +5,7 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { TOPIC_KEYS } from './events.js';
 import { MUTE_AFTER, MUTE_MS, MUTE_WINDOW_MS, NOTICE_REPEAT_MS, NOTICE_TTL_MS, OFFICIAL_CHANNEL, noticeText, offence, parseAllowed } from './moderation.js';
-import { EMPTY_TEXT, RECENT_MAX, RECENT_MS, autoTrigger, formatRecent, trigger as assistantTrigger } from './assistant.js';
+import { EMPTY_TEXT, HELP_HISTORY, RECENT_MAX, RECENT_MS, autoTrigger, formatRecent, trigger as assistantTrigger } from './assistant.js';
 
 /** Topic keys an admin can link: the posting topics, rules (the assistant stays quiet) and help (it answers every message). */
 export const LINK_KEYS = [...TOPIC_KEYS, 'welcome', 'rules', 'help'];
@@ -250,7 +250,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     if (!m && !bare && said.trim() && !said.trimStart().startsWith('/')) {
       const reply = msg.reply_to_message && !msg.reply_to_message.forum_topic_created ? msg.reply_to_message : null;
       remember(msg.is_topic_message ? msg.message_thread_id : 'general', {
-        id: msg.message_id, name: msg.from?.id === me?.id ? 'you' : senderName(msg.from), text: said,
+        id: msg.message_id, name: msg.from?.id === me?.id ? 'you' : senderName(msg.from), from: msg.from?.id ?? null, text: said,
         replyTo: reply ? (reply.from?.id === me?.id ? 'you' : senderName(reply.from)) : null,
       });
     }
@@ -380,6 +380,12 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
       }
       q = { ...q, question: formatRecent(list) };
     }
+    if (q.where === 'help') {
+      // The member's conversation in the topic so far, so "answer in Russian" or "where do I type it?" has its context.
+      const t = now();
+      const list = (recent.get(topic) ?? []).filter((x) => x.id !== msg.message_id && t - x.at < RECENT_MS && (x.from === user || x.to === user)).slice(-HELP_HISTORY);
+      if (list.length) q = { ...q, earlier: formatRecent(list) };
+    }
     if (q.where === 'private' && !(await isMember(user))) {
       if (!repeated(user)) await call('sendMessage', { chat_id: msg.chat.id, text: INTRO, link_preview_options: { is_disabled: true } }).catch(() => {});
       return;
@@ -388,7 +394,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     if (!text) return;
     try {
       const sent = await reply(text);
-      if (q.where !== 'private') remember(topic, { id: sent?.message_id ?? null, name: 'you', text, replyTo: senderName(msg.from) });
+      if (q.where !== 'private') remember(topic, { id: sent?.message_id ?? null, name: 'you', to: user, text, replyTo: senderName(msg.from) });
     } catch (e) { log(`assistant: could not send the answer to user ${user}: ${e.description || e.message}`); }
   }
 

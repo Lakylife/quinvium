@@ -314,3 +314,46 @@ test('only the "reply" field is posted: reasoning or a broken reply never reache
   assert.ok(logs.some((l) => /unreadable reply for user 5/.test(l)));
   assert.ok(!logs.some((l) => /Понял|Mode: help/.test(l)), 'the text is never logged');
 });
+
+test('a reply that talks about the member instead of to them is never posted (seen 2026-12-03)', async () => {
+  const { looksLikeBrief } = await import('../src/assistant.js');
+  const leaked = 'Hi! The user is pasting a Windows setup line in Russian and says there is no place to type the command. Answer in Russian. Explanation: open a terminal. Reply briefly.';
+  assert.ok(looksLikeBrief(leaked));
+  for (const ok of ['Откройте терминал: Win+R, введите powershell и нажмите Enter.', 'The user name is your address, then a dot and a device name.',
+    'Mine with the app. Reply here if it does not start.', 'Chain ID 52401.']) assert.equal(looksLikeBrief(ok), false, ok);
+
+  const fixed = 'Откройте терминал: Win+R, powershell, Enter.';
+  let replies = [leaked, fixed];
+  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: J(replies.shift()) }], usage }));
+  const a = assistant({ client, log: quiet, auto: false });
+  const q = { question: 'нету командной строки', repliedTo: null, where: 'help', topic: 60 };
+  assert.equal(await a.answer(5, q), fixed, 'asked once more, the real answer is posted');
+  assert.equal(client.calls.length, 2);
+  assert.equal(client.calls[1].messages.length, 3, 'the second request shows the model its note and asks for the reply itself');
+  replies = [leaked, leaked];
+  assert.equal(await a.answer(5, q), HELP_ERROR_TEXT, 'a second note is not posted either');
+  assert.match(systemPrompt(), /Never write a summary of their message/);
+});
+
+test('help topic: the member\'s earlier messages and the answers to them go with the request', async () => {
+  const { HELP_HISTORY } = await import('../src/assistant.js');
+  const t = Date.UTC(2026, 11, 3, 6, 20);
+  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: J('Ответ.') }], usage }));
+  const calls = [];
+  let sentId = 900;
+  const call = async (method, params) => { calls.push({ method, params }); return method === 'getChatMember' ? { status: params.user_id === 1 ? 'administrator' : 'member' } : { message_id: sentId++ }; };
+  const helper = assistant({ client, log: quiet, now: () => t, auto: false });
+  const g = gatekeeper({ call, chatId: CHAT, log: quiet, assistant: helper, me: ME, now: () => t });
+  await g.handle({ update_id: 1, message: group({ text: '/topic help', message_thread_id: 60, from: { id: 1 } }) });
+  const inHelp = (id, from, text) => group({ message_id: id, message_thread_id: 60, from, text });
+  const zer = { id: 5, first_name: 'zer1k' };
+  await g.handle({ update_id: 2, message: inHelp(30, zer, 'куда вводить команду quinvium pool claim?') });
+  await g.handle({ update_id: 3, message: inHelp(31, { id: 6, first_name: 'Eva' }, 'my node is stuck') });
+  await g.handle({ update_id: 4, message: inHelp(32, zer, 'на ру ответте') });
+  const content = client.calls.at(-1).messages[0].content;
+  assert.match(content, /<earlier_messages>\n\[06:20\] zer1k: куда вводить команду quinvium pool claim\?\n\[06:20\] you \(reply to zer1k\): Ответ\.\n<\/earlier_messages>\n\n<question>\nна ру ответте\n<\/question>/);
+  assert.doesNotMatch(content, /my node is stuck/, 'other members\' conversations stay out');
+  assert.doesNotMatch(client.calls[0].messages[0].content, /earlier_messages/, 'a first message has no history');
+  assert.match(client.calls.at(-1).system[0].text, /<earlier_messages>/);
+  assert.ok(HELP_HISTORY >= 4);
+});
