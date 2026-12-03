@@ -20,6 +20,7 @@ import { fromHex, toHex } from './util/bytes.js';
 import predeploys from './genesis/predeploys.json' with { type: 'json' };
 import { L } from './lang.js';
 import { pruneChain } from './core/prune.js';
+import { defaultPowThreads } from './core/pow.js';
 import { ChainWatch } from './watch/peers.js';
 import { PublicNodes } from './watch/public-nodes.js';
 import { SITES, SiteWatch, hashFolder } from './watch/site.js';
@@ -70,7 +71,9 @@ export class AetherNode extends EventEmitter {
     if (!network) throw new Error(`Unknown network ${o.network}`);
     const dataDir = o.dataDir ?? join(homedir(), '.aether', network.name);
     this.dataDir = dataDir;
-    this.chain = await Chain.open({ network, dataDir, alloc: o.alloc ?? loadAlloc(), now: o.now, powDir: o.powDir });
+    // Ethash in threads: during sync whole batches of blocks and their pool shares are checked on several cores ahead of execution.
+    const powThreads = o.powThreads ?? (dataDir === ':memory:' ? 0 : defaultPowThreads());
+    this.chain = await Chain.open({ network, dataDir, alloc: o.alloc ?? loadAlloc(), now: o.now, powDir: o.powDir, powThreads, log: this.log });
     if (o.pruneState && dataDir !== ':memory:') this.pruneOldState(o.pruneState === true ? {} : o.pruneState);
     this.mempool = new Mempool(this.chain);
     // Pending transactions survive a restart and a program update; otherwise wallets would wait for a transaction the node forgot.
@@ -103,6 +106,8 @@ export class AetherNode extends EventEmitter {
       warned = Date.now();
       this.log(L(`VAROVÁNÍ: uzel ${peer.address} používá jiná pravidla sítě. Pokud se to opakuje, zkontrolujte aktualizaci programu.`, `WARNING: node ${peer.address} uses different network rules. If this repeats, check for a program update.`));
     });
+    // RPC first: the wallet and the app can read the chain on disk at once, instead of waiting for DNS and the first peers.
+    await this.rpc.start();
     await this.network.start();
     // Nodes watch each other's blocks, and the public website and Explorer against GitHub and this release.
     this.chainWatch = new ChainWatch({ chain: this.chain, network: this.network, log: this.log });
@@ -123,7 +128,6 @@ export class AetherNode extends EventEmitter {
       this.siteWatch.on('changed', (c) => this.emit('watch', { kind: 'site-changed', ...c }));
       this.siteWatch.start(o.siteWatchStart);
     }
-    await this.rpc.start();
     await this.stratum.start();
     if (o.pool) await this._configuredPool();
     // Access from the internet: the router opens the RPC and network ports (for a pool also Stratum). Finding the router must not delay the node's start.

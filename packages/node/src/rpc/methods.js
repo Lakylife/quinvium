@@ -270,6 +270,16 @@ export function createMethods(node) {
    * An estimate from blocks is random: over 60 blocks it varies by 13 % even when hashrate is steady. Miners connected to this node report the exact number,
    * so it takes precedence as long as it agrees with the estimate. A much higher estimate means someone else is also mining in the network.
    */
+  /**
+   * How many blocks the node still has to download, for the app's "catching up" line. The peers' heights are only their claim,
+   * so with two or more peers the second highest counts (as in /health), and a node on a far branch does not count at all.
+   */
+  const blocksBehind = () => {
+    const now = Date.now();
+    const heights = network ? [...network.peers].filter((p) => p.ready && !((p.deepForkUntil ?? 0) > now)).map((p) => Number(p.headNumber ?? 0)).sort((a, b) => b - a) : [];
+    const claimed = heights.length >= 2 ? heights[1] : heights[0] ?? 0;
+    return Math.max(0, claimed - Number(chain.head.number));
+  };
   const networkHashrate = () => {
     const estimate = estimatedHashrate();
     const reported = work?.hashrate() ?? 0n;
@@ -496,7 +506,7 @@ export function createMethods(node) {
         supply: minted.toString(), maxSupply: C.maxSupply.toString(), baseFee: nextBaseFee(h).toString(), gasLimit: Number(h.gasLimit),
         ...((fe) => ({ tips: Object.fromEntries(Object.entries(fe.tiers).map(([k, t]) => [k, t.tip.toString()])), congested: fe.congested, fullness: fe.fullness }))(feeEstimates()),
         forks: (chain.network.forks ?? []).map((f) => ({ name: f.name, block: Number(f.block) })),
-        mempool: mempool.size, txCount: chain.store.txCount(), peers: network?.peerCount ?? 0, syncing: !!network?.behind, accounts: chain.store.accountCount(), holders: chain.store.holderCount(),
+        mempool: mempool.size, txCount: chain.store.txCount(), peers: network?.peerCount ?? 0, syncing: !!network?.behind, behind: blocksBehind(), tipAge: Math.max(0, Math.floor(Date.now() / 1000) - Number(h.timestamp)), accounts: chain.store.accountCount(), holders: chain.store.holderCount(),
         version, genesisHash: toHex(chain.genesis.hash()), reorgs: chain.reorgs,
       };
     },

@@ -71,6 +71,7 @@ const tunnelPort = (network) => Number(process.env.AETHER_TUNNEL_PORT) || shareN
  * address to its peers; other nodes list it after their own check. The operator's IP address stays behind Cloudflare.
  */
 const share = { tunnel: null, url: null, status: 'off', error: null, retry: null };
+const SHARE_URL_TRIES = 6;
 async function startSharing() {
   if (share.tunnel || share.status === 'starting' || !node.proc || !loadSettings().sharePublic) return;
   share.status = 'starting';
@@ -82,10 +83,20 @@ async function startSharing() {
     share.tunnel = shareNode.startTunnel(bin, tunnelPort(node.network), {
       onUrl: async (url) => {
         share.url = url;
-        try {
-          await rpc('aether_setPublicUrl', [url]);
-          share.status = 'on';
-        } catch (e) { share.status = 'error'; share.error = e.message; }
+        // A node catching up after a restart can answer slowly. A few tries with a longer wait, instead of a timeout error
+        // that stayed on screen although the tunnel was fine.
+        for (let attempt = 1; ; attempt++) {
+          try {
+            await rpc('aether_setPublicUrl', [url], 20_000);
+            share.status = 'on';
+            share.error = null;
+            break;
+          } catch (e) {
+            if (share.url !== url || !node.proc) return;
+            if (attempt >= SHARE_URL_TRIES) { share.status = 'error'; share.error = e.message; break; }
+            await new Promise((r) => { setTimeout(r, 10_000); });
+          }
+        }
         send({ type: 'state' });
       },
       onExit: () => {
@@ -114,8 +125,8 @@ async function stopSharing() {
   share.tunnel = null;
   if (node.proc) await rpc('aether_setPublicUrl', [null]).catch(() => {});
 }
-async function rpc(method, params = []) {
-  const r = await fetch(`http://127.0.0.1:${rpcPort()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(4000) });
+async function rpc(method, params = [], timeout = 4000) {
+  const r = await fetch(`http://127.0.0.1:${rpcPort()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(timeout) });
   const j = await r.json();
   if (j.error) throw new Error(j.error.message);
   return j.result;
@@ -423,7 +434,7 @@ const walletFile = () => path.join(app.getPath('userData'), 'wallet.json');
 
 ipcMain.handle('state', () => ({
   node: { running: !!node.proc, network: node.network, preferred: defaultNetwork(), rpc: rpcPort(), runPool: loadSettings().runPool ?? null, stats: node.stats, log: node.log.slice(-60), seed: loadSettings().seed ?? '', share: accessMode() !== 'off', access: accessMode(), publicHost: loadSettings().publicHost ?? '', upnp: loadSettings().upnp !== false, endpoints: node.proc ? node.endpoints ?? null : null, lan: lanAddress() },
-  miner: { running: !!miner.proc, rate: miner.rate, progress: miner.progress ?? null, stage: miner.stage ?? null, blocks: miner.blocks, shares: miner.shares ?? 0, gpu: miner.gpu ?? null, pool: activePool(), address: miner.address, power: loadSettings().power ?? 100, history: miner.history, log: miner.log.slice(-60), warning: miner.warning ?? null, blocked: miner.blocked ?? null },
+  miner: { running: !!miner.proc, rate: miner.rate, progress: miner.progress ?? null, stage: miner.stage ?? null, blocks: miner.blocks, shares: miner.shares ?? 0, gpu: miner.gpu ?? null, pool: activePool(), solo: !activePool() && loadSettings().solo === true, address: miner.address, power: loadSettings().power ?? 100, history: miner.history, log: miner.log.slice(-60), warning: miner.warning ?? null, blocked: miner.blocked ?? null },
   update: { ...update, configured: !!loadSettings().updateUrl, packaged: app.isPackaged },
   release: { latest: release.latest, checked: release.checked, error: release.error, downloading: release.downloading, file: release.file },
   notify: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, notifyOn(k)])),
@@ -546,7 +557,8 @@ ipcMain.handle('explorer:info', () => {
 });
 ipcMain.handle('miner:pool', async (_, pool) => {
   if (pool && (!/^0x[0-9a-fA-F]{40}$/.test(pool.address ?? '') || !safePoolUrl(pool.url))) throw new Error('Invalid pool address');
-  saveSettings({ pool: pool ? { address: pool.address, url: pool.url.replace(/\/$/, ''), name: String(pool.name ?? '').slice(0, 64), network: node.network } : null });
+  // solo: the user picked Solo themselves. Without it the app shows no choice as selected, although mining then runs solo.
+  saveSettings({ pool: pool ? { address: pool.address, url: pool.url.replace(/\/$/, ''), name: String(pool.name ?? '').slice(0, 64), network: node.network } : null, solo: !pool });
   if (miner.proc) {
     const { address, device } = miner;
     await stop(miner.proc);
@@ -827,8 +839,13 @@ function createTray() {
   globalThis.quinviumTray = { labels: () => trayMenu().items.map((i) => i.label).filter(Boolean), iconEmpty: () => trayIcon().isEmpty() };   // read by test/tray.mjs
 }
 
+// Every 3 s; while the node has not answered yet, every second, so the window is ready the moment the node is.
+let statsAt = 0;
+let statsBusy = false;
 setInterval(async () => {
-  if (!node.proc) return;
+  if (!node.proc || statsBusy || (node.stats && Date.now() - statsAt < 2900)) return;
+  statsBusy = true;
+  statsAt = Date.now();
   try {
     node.stats = await rpc('aether_stats');
     const endpoints = await rpc('aether_endpoints').catch(() => null);
@@ -842,8 +859,8 @@ setInterval(async () => {
     resumeMining();
     checkMining(true);
     if (loadSettings().sharePublic && !share.tunnel && share.status === 'off') startSharing();
-  } catch { checkMining(false); /* the node is still starting or not answering */ }
-}, 3000);
+  } catch { checkMining(false); /* the node is still starting or not answering */ } finally { statsBusy = false; }
+}, 1000);
 
 /**
  * Mining that runs but earns nothing: the node lost every connection, the chain stopped moving, the node does not answer

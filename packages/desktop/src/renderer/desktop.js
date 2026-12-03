@@ -183,6 +183,7 @@
   el('lock-password').addEventListener('keydown', capsCheck);
   el('lock-password').addEventListener('keyup', capsCheck);
   window.onWalletLocked = showLock;
+  if (window.walletLockPending) { window.walletLockPending = false; showLock(); }
   // Until the startup check knows whether the wallet is locked, requests from the Explorer wait like behind the lock.
   let lockKnown = false;
   window.appLocked = () => !lockKnown || !el('app-lock').hidden;
@@ -208,6 +209,14 @@
     } finally {
       el('lock-submit').disabled = false;
     }
+    // The password is right. Until the node answers, the lock screen shows that the wallet is being prepared, so the wallet
+    // never opens half-loaded or with an old balance; the old form in the wallet pane is replaced by a loading line at once.
+    const loading = document.createElement('div');
+    loading.className = 'wallet-loading';
+    loading.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
+    loading.append(tr('Preparing your wallet…'));
+    el('app').replaceChildren(loading);
+    await untilNodeAnswers();
     el('app-lock').hidden = true;
     await window.onWalletChanged?.();
     const after = afterUnlock;
@@ -218,6 +227,34 @@
     fillAddress();
     followWallet();
   };
+  /** Waits (at most a minute) until the node's RPC answers. Meanwhile the unlock button says what is happening. */
+  async function untilNodeAnswers() {
+    const button = el('lock-submit');
+    const label = button.querySelector('span') ?? button;
+    const before = label.textContent;
+    const until = Date.now() + 60_000;
+    let shown = false;
+    while (Date.now() < until && last?.node?.running !== false) {
+      // The port is known only once the main process has said which network runs.
+      const answered = last ? await fetch(nodeUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}', signal: AbortSignal.timeout(3000) })
+        .then((r) => r.ok, () => false) : false;
+      if (answered) break;
+      if (!shown) {
+        shown = true;
+        button.disabled = true;
+        button.classList.add('busy');
+        label.textContent = tr('Preparing your wallet…');
+        el('lock-status').textContent = tr('Waiting for your node to start. Your password is correct.');
+      }
+      await new Promise((r) => { setTimeout(r, 400); });
+    }
+    if (shown) {
+      button.disabled = false;
+      button.classList.remove('busy');
+      label.textContent = before;
+      showLockStatus();
+    }
+  }
   el('lock-forgot').onclick = () => {
     afterUnlock = null;
     el('app-lock').hidden = true;
@@ -407,12 +444,26 @@
   const append = (id, line) => { const p = el(id); p.textContent += `${line}\n`; p.scrollTop = p.scrollHeight; };
 
 
+  /** The full address stays in #m-address (the tape compares with it); on screen it is shortened, whole on hover and on copy. */
+  function showPayout(address) {
+    el('m-address').textContent = address ?? '—';
+    el('m-address-short').textContent = address ? `${address.slice(0, 8)}…${address.slice(-6)}` : '—';
+    el('m-address-short').title = address ?? '';
+    el('m-address-copy').disabled = !address;
+  }
+  el('m-address-copy').onclick = async () => {
+    const address = el('m-address').textContent.trim();
+    if (!address.startsWith('0x')) return;
+    await navigator.clipboard.writeText(address).catch(() => {});
+    el('m-address-copy').querySelector('span').textContent = tr('Copied');
+    setTimeout(() => { el('m-address-copy').querySelector('span').textContent = tr('Copy'); }, 1500);
+  };
   /** The payout always goes to the signed-in wallet; no other address can be set. */
   const payoutAddress = async () => (await wallet('address').catch(() => null))?.result ?? null;
   async function fillAddress() {
     const wallet = await payoutAddress();
     const address = wallet ?? (await d.state()).miner.address;
-    el('m-address').textContent = address ?? '—';
+    showPayout(address);
     // The main process uses it for notifications of incoming payments and for its texts.
     d.setContext({ lang: i18n.lang(), ...(wallet ? { address: wallet } : {}) });
   }
@@ -539,7 +590,7 @@
       off: !p.url ? tr('The operator has not published a server address.')
         : !safePoolUrl(p.url) ? tr('The server address of this pool contains unusual characters. Check the operator before you mine.') : null,
     }));
-    box.replaceChildren(...(query ? [] : [card({ id: '', title: tr('Solo'), note: tr('You keep every block you find'), right: [tr('Fee {fee} %', { fee: 0 }), tr('You alone')], on: !chosen })]), ...items);
+    box.replaceChildren(...(query ? [] : [card({ id: '', title: tr('Solo'), note: tr('You keep every block you find'), right: [tr('Fee {fee} %', { fee: 0 }), tr('You alone')], on: !chosen && !!last?.miner.solo })]), ...items);
     if (query && !items.length) box.append(span('dim choice-empty', tr('No pool matches the search.')));
     el('p-count').textContent = !query && found.total > TOP_POOLS ? tr('The {n} strongest pools by blocks in the last 24 hours. All {total} pools are in the Explorer.', { n: number(TOP_POOLS), total: number(found.total) }) : '';
     box.querySelectorAll('[data-pool]').forEach((b) => {
@@ -718,7 +769,9 @@
     el('m-shares').textContent = number(s.miner.shares);
     showTemperature(s.miner.gpu);
     document.querySelectorAll('.pool-only').forEach((x) => { x.hidden = !s.miner.pool; });
-    const place = s.miner.pool ? tr('Mining in the pool {name}', { name: s.miner.pool.name || s.miner.pool.address.slice(0, 10) }) : tr('Solo: you keep every block you find');
+    // Only what the user really chose is shown as chosen. Without a choice mining runs solo, and the line says so.
+    const place = s.miner.pool ? tr('Mining in the pool {name}', { name: s.miner.pool.name || s.miner.pool.address.slice(0, 10) })
+      : s.miner.solo ? tr('Solo: you keep every block you find') : tr('No pool chosen: mining runs solo');
     el('m-mode-name').textContent = place;
     showComb(s.miner);
     showMined();
@@ -775,7 +828,9 @@
       el('n-hint').textContent = tr(s.peers ? 'Your computer verifies the whole chain itself. Your data stays with you.'
         : seedSet ? 'Connecting to the other computer. It needs the Quinvium app open on the same network.'
           : 'Looking for other computers on the local network. For now the chain is only on this one.');
-      el('status').textContent = `${s.network} · ${tr('block {n}', { n: number(s.height) })}${s.syncing ? ` · ${tr('syncing')}` : ''}`;
+      // While catching up, how many blocks are left: the user sees it moving instead of a bare "syncing".
+      const catching = s.behind > 0 ? tr('catching up, {n} blocks left', { n: number(s.behind) }) : tr('syncing');
+      el('status').textContent = `${s.network} · ${tr('block {n}', { n: number(s.height) })}${s.syncing || s.behind > 3 ? ` · ${catching}` : ''}`;
       // A new block refreshes only the overview. A transfer, deposit or wallet settings being edited must not close under the user's hands.
       if (s.height !== height) { height = s.height; if (el('app').querySelector('#balance')) refreshWallet(); drawTape(s.height); }     // #balance of the real wallet, not of the still copy behind the Send dialog
     }
@@ -879,7 +934,7 @@
 
   // After signing out, rewards must not keep going to the old address: mining stops and the payout is filled from the new wallet.
   window.onWalletRemoved = async () => {
-    el('m-address').textContent = '—';
+    showPayout(null);
     await d.stopMiner();
     refresh();
     reloadExplorer();

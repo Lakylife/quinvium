@@ -1,5 +1,5 @@
 // Packs the full node and the command line into one file for the desktop app and the standalone .exe.
-// vm-worker.cjs is created next to it, the thread for eth_call and eth_estimateGas.
+// vm-worker.cjs is created next to it, the thread for eth_call and eth_estimateGas, and pow-worker.cjs, the Ethash threads for sync.
 import { build } from 'esbuild';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,4 +33,5 @@ const common = {
 };
 await build({ ...common, entryPoints: [join(here, 'entry.js')], outfile: join(out, 'quintium-node.cjs') });
 await build({ ...common, entryPoints: [join(src, 'rpc', 'vm-worker.js')], outfile: join(out, 'vm-worker.cjs') });
+await build({ ...common, entryPoints: [join(src, 'core', 'pow-worker.js')], outfile: join(out, 'pow-worker.cjs') });
 console.log('Uzel zabalen.');

@@ -957,7 +957,11 @@ async function start() {
   const s = await call('status');
   if (!s.initialized) welcome();
   // In the app the password is asked only on its own lock screen, never by a second form in the wallet pane.
-  else if (!s.unlocked && window.desktop && window.onWalletLocked) { render(''); if (!window.appLocked?.()) window.onWalletLocked(); }
+  // The app's script may not have run yet: then it shows the lock screen as soon as it does (walletLockPending).
+  else if (!s.unlocked && window.desktop) {
+    render('');
+    if (window.onWalletLocked) { if (!window.appLocked?.()) window.onWalletLocked(); } else window.walletLockPending = true;
+  }
   else if (!s.unlocked) unlockScreen(main);
   else main();
 }
