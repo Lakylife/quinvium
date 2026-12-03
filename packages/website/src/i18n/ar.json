@@ -147,7 +147,6 @@
  "Security": "الأمان",
  "Contact": "التواصل",
  "<span class=\"dot\" data-foot-dot></span><span data-foot-text>Mainnet</span><span class=\"sep\">·</span><a href=\"https://rpc.quinvium.com/health\">rpc.quinvium.com</a>": "<span class=\"dot\" data-foot-dot></span><span data-foot-text>الشبكة الرئيسية</span><span class=\"sep\">·</span><a href=\"https://rpc.quinvium.com/health\">rpc.quinvium.com</a>",
- "<span>Open, decentralised software. No company, no owner. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT License</a>.</span> <span><a href=\"/legal/\">Disclaimer</a> · No cookies, no tracking.</span>": "<span>برمجيات مفتوحة ولامركزية. لا شركة ولا مالك. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">رخصة MIT</a>.</span> <span><a href=\"/legal/\">إخلاء المسؤولية</a> · بلا ملفات تعريف ارتباط وبلا تتبّع.</span>",
  "About Quinvium · Quinvium": "عن Quinvium · Quinvium",
  "What Quinvium is, why proof-of-work and the EVM, and how the network launched.": "ما هي Quinvium، ولماذا إثبات العمل وEVM، وكيف انطلقت الشبكة.",
  "About Quinvium": "عن Quinvium",
@@ -474,5 +473,18 @@
  "Wallet and network overview": "المحفظة ونظرة عامة على الشبكة",
  "GPU mining with one button": "التعدين بالمعالج الرسومي بزر واحد",
  "Explorer in the Quinvium app": "المستكشف في تطبيق Quinvium",
- "The Explorer from your own node": "المستكشف من عقدتك الخاصة"
+ "The Explorer from your own node": "المستكشف من عقدتك الخاصة",
+ "Privacy · Quinvium": "الخصوصية · Quinvium",
+ "Privacy": "الخصوصية",
+ "What the Quinvium website, Explorer, public RPC and app see and keep.": "ما يراه ويحتفظ به موقع Quinvium والمستكشف وواجهة RPC العامة والتطبيق.",
+ "Quinvium has no company and no user accounts. This page says what data the project’s services see and what they keep.": "ليس لدى Quinvium شركة ولا حسابات مستخدمين. توضّح هذه الصفحة البيانات التي تراها خدمات المشروع وما تحتفظ به.",
+ "The website quinvium.com and the Explorer explorer.quinvium.com use no cookies, analytics or tracking. What you set there stays only in your browser.": "لا يستخدم الموقع quinvium.com ولا المستكشف explorer.quinvium.com ملفات تعريف الارتباط أو التحليلات أو التتبّع. ما تضبطه هناك يبقى في متصفحك فقط.",
+ "Both sites are hosted on GitHub Pages behind Cloudflare. These providers see your IP address and request details while they deliver a page, and their own privacy policies apply.": "الموقعان مستضافان على GitHub Pages خلف Cloudflare. يرى هذان المزوّدان عنوان IP الخاص بك وتفاصيل الطلب أثناء تقديم الصفحة، وتنطبق عليهما سياسات الخصوصية الخاصة بهما.",
+ "The public RPC (rpc.quinvium.com, rpc-backup.quinvium.com and the testnet rpc1.quinvium.com) passes through Cloudflare. The Quinvium node software keeps no access log and stores no IP addresses or wallet addresses of callers. It holds the IP address only in memory to apply rate limits, and logs errors without the caller’s address.": "تمر واجهة RPC العامة (rpc.quinvium.com وrpc-backup.quinvium.com وواجهة الشبكة التجريبية rpc1.quinvium.com) عبر Cloudflare. لا يحتفظ برنامج عقدة Quinvium بسجل وصول ولا يخزّن عناوين IP أو عناوين محافظ المتصلين. يحتفظ بعنوان IP في الذاكرة فقط لتطبيق حدود الطلبات، ويسجّل الأخطاء دون عنوان المتصل.",
+ "The backup RPC, the Explorer and the app can use nodes run by community members. Their operators run their own servers and may keep their own logs.": "قد تستخدم واجهة RPC الاحتياطية والمستكشف والتطبيق عقدًا يشغّلها أعضاء من المجتمع. يدير مشغّلوها خوادمهم الخاصة وقد يحتفظون بسجلاتهم الخاصة.",
+ "The desktop app and the wallet have no accounts and send no analytics. They talk to your own node, to GitHub and quinvium.com to check for updates, and to the pools and services you choose.": "لا يملك تطبيق سطح المكتب والمحفظة حسابات ولا يرسلان أي تحليلات. يتواصلان مع عقدتك الخاصة، ومع GitHub وquinvium.com للتحقق من التحديثات، ومع المجمّعات والخدمات التي تختارها.",
+ "The Telegram bot @quinviumbot answers with Claude by Anthropic: the text of a question for the bot goes to Anthropic to produce the answer. The bot keeps recent messages only in memory, for at most 3 hours, and logs no texts.": "يجيب بوت Telegram ‏@quinviumbot باستخدام Claude من Anthropic: يُرسل نص السؤال الموجّه إلى البوت إلى Anthropic لإنتاج الإجابة. يحتفظ البوت بالرسائل الحديثة في الذاكرة فقط، لثلاث ساعات على الأكثر، ولا يسجّل أي نصوص.",
+ "Everything you send to the blockchain (transactions, addresses, contract calls) is public and permanent by design.": "كل ما ترسله إلى البلوكتشين (المعاملات والعناوين واستدعاءات العقود) عام ودائم بطبيعته.",
+ "Questions about privacy: <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub issues</a>.": "أسئلة حول الخصوصية: <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub issues</a>.",
+ "<span>Open, decentralised software. No company, no owner. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT License</a>.</span> <span><a href=\"/legal/\">Disclaimer</a> · <a href=\"/privacy/\">Privacy</a> · No cookies, no tracking.</span>": "<span>برمجيات مفتوحة ولامركزية. لا شركة ولا مالك. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">رخصة MIT</a>.</span> <span><a href=\"/legal/\">إخلاء المسؤولية</a> · <a href=\"/privacy/\">الخصوصية</a> · بلا ملفات تعريف ارتباط وبلا تتبّع.</span>"
 }
