@@ -1,8 +1,8 @@
 # Quinvium facts for the community assistant
 
-This text is the assistant's whole knowledge besides the live network numbers. Keep it short and correct; every change
-is read once at start (restart the announcer). Sources: README.md, docs/WHITEPAPER.md, docs/GUIDE.md, docs/POOLS.md,
-docs/GOVERNANCE.md, SECURITY.md, networks/*.json.
+The assistant's quick facts: the current state, which wins over the project documentation that follows them in the
+system prompt (README.md, docs/*.md and the newest CHANGELOG sections, see DOCS in src/assistant.js). Keep it correct and
+update it with every release; it is read once at start (redeploy the Worker or restart the announcer).
 
 ## What Quinvium is
 - Quinvium (ticker QU) is a programmable proof-of-work blockchain mined on graphics cards: Ethash proof-of-work plus the Ethereum Virtual Machine (EVM). Wallets, Solidity contracts and Ethereum tools work unchanged.
@@ -33,33 +33,38 @@ docs/GOVERNANCE.md, SECURITY.md, networks/*.json.
 
 ## Apps and downloads
 - Official downloads only from https://quinvium.com/download/ or GitHub releases https://github.com/Lakylife/quinvium/releases. Each release has SHA256SUMS. Never install "Quinvium" files from other sites or from DMs.
-- Desktop app (Windows, macOS): wallet, node, mining on the graphics card, pools, Explorer. Windows SmartScreen may warn because the build is not code-signed yet: More info, Run anyway.
+- Desktop app (Windows, macOS): wallet, node, mining on the graphics card, pools, Explorer. Latest version 2.17.0 (3 December 2026); the live numbers name the latest release. Windows SmartScreen may warn because the build is not code-signed yet: More info, Run anyway. On macOS, if it says the app cannot be opened: right-click the app, Open, Open (or System Settings, Privacy & Security, Open Anyway).
+- App layout since 2.17.0 ("Hive" look): the wallet is a permanent pane on the left (balance, Send, Receive, Swap, Bridge and P2P buttons, activity); large tabs on the right: Mining, Network (node status, block height, connected nodes, Share my node), Explorer (the Explorer inside the app, read from the app's own node) and Settings (language, theme, lock, command line, app updates). A block tape across the top shows the last 16 blocks. Older guides may still say "Node tab": it is now the Network tab.
+- App lock: the password is asked only on the app's lock screen. Settings, Lock after inactivity, has the option "Only when the app starts". The password protects the wallet on this computer; it cannot be reset, only the recovery phrase restores the wallet.
+- One wallet, one address: the same address is used in the app, the Explorer, the pools and the command line. Mining and pool payouts go to that address.
 - On mainnet the app does not update itself; install new versions by hand from the download page. It checks GitHub for new versions and can download and verify the installer.
 - Quinvium Wallet for Chrome: download the zip from the releases page and load it in chrome://extensions (Developer mode, Load unpacked). It is not in the Chrome Web Store yet.
-- MetaMask works too. On Quinvium it shows only "Network suggested" fees and its Swap button does not work; swaps are done on the Explorer's Swap page.
+- MetaMask is optional and only for people who use it; never bring it up for someone who does not. It works too. On Quinvium it shows only "Network suggested" fees and its Swap button does not work; swaps are done on the Explorer's Swap page.
 - Built-in apps (system contracts, part of the chain, no owner), used in the Explorer's Apps page, the app and the command line: notary (stamp and verify a file's hash), credentials (issue and verify), supply chain, payment escrow, polls, address names (name registry), custom tokens (token factory), NFT collections, multisig wallets, wrapped QU and multicall.
 - Tokens: anyone can create a token with any name and symbol; the token address is what matters. The Explorer's Tokens page shows verified tokens and the wallet marks whether a token is verified.
 - Swap (liquidity pools, 0.3 % fee to liquidity providers) is deployed on testnet only; a verified token list and swap on mainnet are planned later.
+- P2P exchange (mainnet since 2.17.0): trade QU for USDT (BEP20) on BNB Smart Chain directly between people by atomic swaps; nobody holds the coins in between and there is no operator fee (only network fees). Page: https://explorer.quinvium.com/p2p, in the app the P2P button in the wallet. Post a sell or buy offer with your own price, or take one from the order book; "My trades" shows the next step. The buyer locks USDT on BNB Chain, the seller then locks QU, the buyer claims QU with a secret, the seller claims USDT with the revealed secret; after a deadline each side can take its coins back. The buyer's secret is kept only in that browser or app: copy the backup it offers. You need a little BNB for gas on BNB Chain. Contracts: P2PExchange 0x0e6c033bc271fef6c93b2ad7c0766306bee01aee (Quinvium), AtomicSwap 0x52008F45B1b72B565755165FD94CbA971949716f (BNB Chain). The chart shows only completed trades; Quinvium sets no price and is not an exchange.
 - The bridge to other networks (EVM chains, Bitcoin) is written but not deployed; it will run on mainnet only with independent validators.
 
 ## Command line (`quinvium`)
-- Install: in the app, Settings, Command line, "Make the quinvium command available"; on Windows without the app it is in the Node and Miner package; from source `node packages/cli/bin/quintium.js`.
+- The command line is a terminal window, not a part of the app: on Windows press Win+R, type `powershell`, Enter; on macOS open Terminal. First, in the app: Settings, Command line, "Make the quinvium command available"; then open a new terminal and type the commands there. On Windows without the app it is in the Node and Miner package. (`node packages/cli/bin/quintium.js` is only for people running from the source code; never suggest it to app users.)
+- Most people never need the command line: everything below can also be done in the app or the Explorer.
 - Examples: `quinvium status`, `quinvium search 0xADDRESS`, `quinvium wallet create`, `quinvium wallet import NAME` (from a phrase, same addresses as the app and MetaMask), `quinvium balance`, `quinvium send 0xADDRESS 1.5`, `quinvium mine`, `quinvium pool list`, `quinvium pool claim 0xPOOL`, `quinvium notary stamp FILE`, `quinvium token create`, `quinvium multisig create`, `quinvium audit` (checks the chain's integrity). It connects to the local node; `--rpc` picks another one. English by default, `quinvium lang cs` for Czech.
 - The wallet's recovery phrase must be written on paper. Without it nobody can recover the funds; nobody else can reset it.
 
 ## Mining
-- Desktop app: Mining tab, start mining; choose solo or a pool under "Where you mine". The card needs DirectX 12 or Vulkan and at least 2 GB of memory (grows about 8 MB every 5 days).
+- Desktop app: Mining tab, start mining; choose solo or a pool under "Where you mine". With a pool, the Mining tab shows Accepted shares and Ready to withdraw. If the chosen pool's server does not answer, the app warns "The pool does not answer" and mines solo through its own node meanwhile (blocks found are yours, the pool does not see that work): choose another pool or ask its operator. The card needs DirectX 12 or Vulkan and at least 2 GB of memory (grows about 8 MB every 5 days).
 - Quinvium miner: `quintium-miner --address YOUR_ADDRESS --node http://127.0.0.1:8545` (solo through your own node).
 - Common Ethash miners (lolMiner, T-Rex, TeamRedMiner) connect over Stratum to a node with Stratum open: user = your address, optionally `.rig1`, password x. Solo through your own node on port 3333.
 - Official pool: stratum+tcp://pool.quinvium.com:4444, pool contract 0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8 (version 2). Other pools are listed at https://explorer.quinvium.com/pools.
-- Pools are smart contracts: block rewards go to the contract, never to the operator; work is verified by the network; fee at most 5 % and fixed forever; PPLNS over recent rounds; anyone can trigger payouts. Withdraw earnings in the app, on the pool page in the Explorer, or `quinvium pool claim 0xPOOL`.
+- Pools are smart contracts: block rewards go to the contract, never to the operator; work is verified by the network; fee at most 5 % and fixed forever; PPLNS over recent rounds; anyone can trigger payouts. The pool server sends payouts by itself from time to time (at least 0.1 QU owed); you can always withdraw what you are owed yourself at any time: open the pool's page in the Explorer (Explorer tab in the app, or https://explorer.quinvium.com/pools, pick the pool), sign in with your wallet and press Withdraw next to "Ready to withdraw". The command `quinvium pool claim 0xPOOL` does the same in a terminal. Withdrawing costs a small network fee in QU.
 - ASICs: plain Ethash (30,000-block epochs, not Etchash), Stratum ETHPROXY and EthereumStratum/1.0.0. Nobody has tested a real ASIC on this network yet.
 - Anyone can create a pool: Explorer, Pools, Create a pool, then run the pool server (a node with `--pool`).
 
 ## Running a node
-- Easiest: the desktop app runs a full node by itself (Node tab). Without the app: the Node and Miner package from the releases, or from the repository with Node.js 24: `node packages/node/src/cli.js --network mainnet`.
+- Easiest: the desktop app runs a full node by itself (Network tab). Since 2.17.0 the app's node is pruned: it keeps the state of only the newest 1,024 blocks, while blocks, history and the Explorer indexes stay (mainnet data about 2.7 GB instead of 16 GB). The first start of 2.17.0 prunes once, which takes about 18 minutes: let it finish. Standalone nodes keep the full state unless started with `--prune`. Without the app: the Node and Miner package from the releases, or from the repository with Node.js 24: `node packages/node/src/cli.js --network mainnet`.
 - A public node (RPC endpoint, seed, Explorer) on a server: Ubuntu 24.04, at least 2 vCPU, 4 GB RAM, 100 GB SSD (archive node, grows with use), a domain for HTTPS. Setup scripts are in `ops/`. Do not mine on a rented server unless the provider allows it. Guide: https://github.com/Lakylife/quinvium/blob/main/docs/RUNNING-A-PUBLIC-NODE.md
-- Share my node (in the app, Node tab): makes your node's public RPC reachable through a Cloudflare quick tunnel, so the Explorer, website and wallets keep working when the main servers are down. No account, no router port, your IP address stays hidden; a few hundred MB upload a day; only while the app runs, off any time. Other nodes check the shared address before listing it. Mining and node-control methods are refused through the tunnel.
+- Share my node (in the app, Network tab): makes your node's public RPC reachable through a Cloudflare quick tunnel, so the Explorer, website and wallets keep working when the main servers are down. No account, no router port, your IP address stays hidden; a few hundred MB upload a day; only while the app runs, off any time. Other nodes check the shared address before listing it. Mining and node-control methods are refused through the tunnel.
 
 ## Governance and upgrades
 - Rule changes go through public Quinvium Improvement Proposals (QIPs) in docs/qips: at least 30 days of review, 14 days last call, 60 days on testnet, and a mainnet release announced 90 days before a fixed fork height. No admin key, no remote switch, no on-chain vote can change the rules; node operators choose to run a release.
@@ -77,7 +82,7 @@ docs/GOVERNANCE.md, SECURITY.md, networks/*.json.
 
 ## Roadmap (intentions, not promises)
 - Next: an independent security audit, a second public node with another provider, the update-signing key off the development machine, signed Windows and macOS builds, the wallet in the Chrome Web Store.
-- Later: swap and a verified token list on mainnet, a bridge with independent validators, pruning and snapshot sync.
+- Later: swap and a verified token list on mainnet, a bridge with independent validators, snapshot sync. (Pruning shipped in 2.17.0, the P2P exchange is live.)
 
 ## Price / value of QU
 - QU has no official or reference price. The project publishes no price and has not listed QU on any exchange; there is no official exchange listing.
@@ -89,3 +94,16 @@ docs/GOVERNANCE.md, SECURITY.md, networks/*.json.
 ## Not known / not offered
 - Exchange listings, prices and trading: the assistant has no information about them and gives none. The project makes no promise about the price or value of QU. Official news is posted in 📢 ANNOUNCEMENTS.
 - Block explorers of other networks and third-party "Quinvium" sites are not official; the official explorer is https://explorer.quinvium.com
+
+## Troubleshooting (answer with these steps)
+- Ask which device and version if it matters (Windows or macOS, app version in Settings, App updates). Update to the latest version first when they run an older one.
+- The app shows a different balance, pool amount or block height than explorer.quinvium.com: the app's Explorer and wallet read the app's own node. If the app's block height (Network tab) is lower than on explorer.quinvium.com, the node is still syncing or stuck, and the app shows old numbers (for example 0 to withdraw). The coins are safe on the chain; the website shows the truth. Wait until the heights match, or check on explorer.quinvium.com meanwhile.
+- The app's node is stuck (height does not grow, or Connected nodes is 0 for minutes): make sure the app is 2.16.3 or newer (2.16.3 fixed nodes stuck at 0 peers), quit the app completely and start it again, check that a firewall or VPN does not block it. Syncing from zero takes a while; the Network tab shows the sync stage.
+- After installing 2.17.0 the node seems slow to start: the one-time pruning takes about 18 minutes; leave the app open.
+- Wallet shows 0 right after install or restore: wait for the node to sync, then check the address on explorer.quinvium.com. Restoring from the recovery phrase gives the same address as before.
+- "Failed to publish custom payload" or "tag:undefined" when signing on the website: a temporary error of WalletConnect (the phone wallet relay), not of Quinvium or the pool. Try again in a minute, reconnect the wallet, or do the same in the desktop app.
+- Pool shows "Ready to withdraw" but nothing arrives: withdraw it yourself on the pool's page with Withdraw (see Mining); it goes straight to your address. Mined coins never go to the operator.
+- Miner does not appear on the pool page: check the Stratum address and that the user is your 0x address; in the app look for the warning "The pool does not answer".
+- GPU mining does not start: the card needs DirectX 12 or Vulkan and enough memory for the current epoch (over 2 GB), up-to-date graphics drivers, and some free RAM and disk; the app names what is missing.
+- A transaction is pending for long: see "When a transaction is pending" in the guide (docs/GUIDE.md).
+- Lost recovery phrase: nobody can recover the wallet. Forgotten app password: restore the wallet from the recovery phrase.

@@ -10,6 +10,23 @@
 import process from 'node:process';
 import { DurableObject } from 'cloudflare:workers';
 import faq from '../assistant/FAQ.md';
+// The project documentation for the assistant's system prompt (DOCS in src/assistant.js; a test keeps the two lists equal).
+import readme from '../../../README.md';
+import guide from '../../../docs/GUIDE.md';
+import whitepaper from '../../../docs/WHITEPAPER.md';
+import pools from '../../../docs/POOLS.md';
+import cli from '../../../docs/CLI.md';
+import publicNode from '../../../docs/RUNNING-A-PUBLIC-NODE.md';
+import securityModel from '../../../docs/SECURITY-MODEL.md';
+import governance from '../../../docs/GOVERNANCE.md';
+import bridge from '../../../docs/BRIDGE.md';
+import chainIntegrity from '../../../docs/CHAIN-INTEGRITY.md';
+import capacity from '../../../docs/CAPACITY.md';
+import specification from '../../../docs/SPECIFICATION.md';
+import testnetMiner from '../../../docs/TESTNET-MINER.md';
+import security from '../../../SECURITY.md';
+import changelog from '../../../CHANGELOG.md';
+import { useBundledDocs } from './assistant.js';
 import { mount, preload } from './fs-shim.js';
 
 const NODE_LISTS = ['https://explorer.quinvium.com/nodes.json', 'https://quinvium.com/nodes.json'];
@@ -18,6 +35,14 @@ const STATE_DIR = '/state';
 const FILES = ['state/state.json', 'state/gatekeeper.json', 'state/assistant.json'];
 
 const log = (...a) => console.log(...a);
+
+export const BUNDLED_DOCS = {
+  'README.md': readme, 'docs/GUIDE.md': guide, 'docs/WHITEPAPER.md': whitepaper, 'docs/POOLS.md': pools, 'docs/CLI.md': cli,
+  'docs/RUNNING-A-PUBLIC-NODE.md': publicNode, 'docs/SECURITY-MODEL.md': securityModel, 'docs/GOVERNANCE.md': governance,
+  'docs/BRIDGE.md': bridge, 'docs/CHAIN-INTEGRITY.md': chainIntegrity, 'docs/CAPACITY.md': capacity,
+  'docs/SPECIFICATION.md': specification, 'docs/TESTNET-MINER.md': testnetMiner, 'SECURITY.md': security, 'CHANGELOG.md': changelog,
+};
+useBundledDocs(BUNDLED_DOCS);
 
 /** Constant-time comparison of two short secrets. */
 function same(a, b) {

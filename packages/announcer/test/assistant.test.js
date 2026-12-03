@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { REPLY_FORMAT, HELP_ERROR_TEXT, HELP_PER_USER_HOUR, HELP_REFUSAL_TEXT, parseReply, DAILY_LIMIT, ERROR_TEXT, MAX_INPUT, MODEL, PER_USER_HOUR, REFUSAL_TEXT, assistant, cost, networkFacts, systemPrompt, trigger } from '../src/assistant.js';
+import { DOCS, docsText, recentChangelog, REPLY_FORMAT, HELP_ERROR_TEXT, HELP_PER_USER_HOUR, HELP_REFUSAL_TEXT, parseReply, DAILY_LIMIT, ERROR_TEXT, MAX_INPUT, MODEL, PER_USER_HOUR, REFUSAL_TEXT, assistant, cost, networkFacts, systemPrompt, trigger } from '../src/assistant.js';
 import { gatekeeper } from '../src/gatekeeper.js';
 
 const CHAT = '-1005888614238';
@@ -59,7 +59,7 @@ test('the request: Haiku, low effort, a cached frozen system prompt, live number
   assert.match(p.system[0].text, /52401/);
   assert.match(p.system[0].text, /financial advice/);
   for (const topic of ['📌 RULES & LINKS', '🆘 HELP & SUPPORT', '⛏️ MINING CHAT', '🍴 Forks & Upgrades', '🇰🇷 Korean']) assert.ok(p.system[0].text.includes(topic), topic);
-  assert.ok(p.system[0].text.length < 16_000, 'the knowledge stays a few thousand tokens');
+  assert.ok(systemPrompt(undefined, '').length < 26_000, 'the quick facts stay a few thousand tokens (the docs are measured below)');
   assert.equal(p.messages.length, 1, 'no history');
   const content = p.messages[0].content;
   assert.match(content, /height 12,345/);
@@ -357,3 +357,39 @@ test('help topic: the member\'s earlier messages and the answers to them go with
   assert.match(client.calls.at(-1).system[0].text, /<earlier_messages>/);
   assert.ok(HELP_HISTORY >= 4);
 });
+
+test('the system prompt carries the FAQ first and then the project documentation', () => {
+  const p = systemPrompt();
+  const faqAt = p.indexOf('## Troubleshooting');
+  const docsAt = p.indexOf('<doc path="README.md">');
+  assert.ok(faqAt > 0 && docsAt > faqAt, 'quick facts before the documentation, which they override');
+  for (const d of DOCS) assert.ok(p.includes(`<doc path="${d}">`), `${d} is in the prompt`);
+  assert.match(p, /the facts above win/);
+  assert.match(p, /P2PExchange/, 'the 2.17.0 features are known');
+  assert.match(p, /Network tab/);
+  assert.ok(p.length < 320_000, `prompt of ${p.length} characters stays well under 100K tokens (the price tier in PRICE)`);
+});
+
+test('the Worker bundles exactly the documents the assistant reads', () => {
+  const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+  const block = worker.slice(worker.indexOf('BUNDLED_DOCS = {'), worker.indexOf('};', worker.indexOf('BUNDLED_DOCS = {')));
+  const keys = [...block.matchAll(/'([^']+\.md)':/g)].map((m) => m[1]);
+  assert.deepEqual(keys, DOCS);
+  for (const d of DOCS) assert.match(worker, new RegExp(`from '\\.\\./\\.\\./\\.\\./${d.replace('.', '\\.')}'`), `${d} is imported`);
+});
+
+test('only the newest releases of the changelog go into the prompt, without an empty Unreleased', () => {
+  const log = '# Changelog\n\n## Unreleased\n\n## 3.0.0\n- c\n\n## 2.0.0\n- b\n\n## 1.0.0\n- a\n';
+  assert.equal(recentChangelog(log, 2), '## 3.0.0\n- c\n\n## 2.0.0\n- b');
+  assert.match(docsText((p) => (p === 'CHANGELOG.md' ? log : '')), /## 3\.0\.0[\s\S]*## 1\.0\.0/);
+  assert.equal(docsText(() => { throw new Error('missing'); }), '', 'a copy without docs still starts');
+});
+
+test('the rules steer ordinary app users away from source paths and tools they do not use', () => {
+  const p = systemPrompt();
+  assert.match(p, /never suggest running code from the source repository/);
+  assert.match(p, /do not bring up MetaMask/);
+  assert.match(p, /Win\+R/);
+  assert.match(p, /app's own node being behind/);
+});
+
