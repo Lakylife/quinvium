@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { POOL_URL, safePoolUrl, chainPoolUrl } = require('../src/pool-url.cjs');
+const { POOL_URL, safePoolUrl, chainPoolUrl, poolWorks } = require('../src/pool-url.cjs');
 
 test('plain pool addresses are accepted', () => {
   for (const url of ['https://pool.quinvium.com', 'https://pool.example.org:8443/api', 'http://127.0.0.1:8555', 'http://[::1]:8545']) {
@@ -42,4 +42,19 @@ test('the app follows a pool server moved on chain, only to a plain address of t
   assert.equal(chainPoolUrl(saved, { address: '0x7ec85f6dfd7baa9f4d0ff93713a7297150a23e5a', url: 'https://other.example.org' }), null);
   assert.equal(chainPoolUrl(saved, undefined), null);
   assert.equal(chainPoolUrl(null, { address: same, url: 'https://pool.example.org' }), null);
+});
+
+test('the app offers only pools whose server hands out work for that pool', async () => {
+  const pool = '0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8';
+  const answer = (body) => async (url, init) => {
+    assert.equal(JSON.parse(init.body).method, 'aether_poolWork');
+    return { json: async () => body };
+  };
+  const work = ['0x' + 'a'.repeat(64), '0x' + 'b'.repeat(64), '0x' + 'c'.repeat(64), '0x10', '0xc0', pool.toLowerCase()];
+  assert.equal(await poolWorks('https://pool.quinvium.com', pool, answer({ result: work })), true);
+  assert.equal(await poolWorks('https://pool.quinvium.com', pool, answer({ result: [...work.slice(0, 5), '0x7ec85f6dfd7baa9f4d0ff93713a7297150a23e5a'] })), false, 'work for another pool');
+  assert.equal(await poolWorks('https://qu.example.com:3781', pool, answer({ status: 'ok', pool: 'Kobold' })), false, 'the same static answer to every call');
+  assert.equal(await poolWorks('https://pool.quinvium.com', pool, async () => { throw new Error('offline'); }), false);
+  assert.equal(await poolWorks('https://x.io/;sh', pool, answer({ result: work })), false, 'an unsafe address is not even asked');
+  assert.equal(await poolWorks('', pool, answer({ result: work })), false);
 });

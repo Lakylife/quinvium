@@ -27,4 +27,26 @@ function chainPoolUrl(saved, found) {
   return url && url !== saved.url ? url : null;
 }
 
-module.exports = { POOL_URL, safePoolUrl, chainPoolUrl };
+const PROBE = '0x0000000000000000000000000000000000000001';     // a placeholder miner; the probe sends no real address
+
+/**
+ * Whether the app can mine through the pool's server: it must give out work like the Quinvium miner asks for it
+ * (aether_poolWork) and name this pool as the one the work pays into. A server that only speaks Stratum, or answers
+ * every call with the same text, fails, because the app's miner would fall back to solo there.
+ * @param {string} url the pool's server address from the chain
+ * @param {string} pool the pool contract address
+ * @param {typeof fetch} fetchFn
+ * @returns {Promise<boolean>}
+ */
+async function poolWorks(url, pool, fetchFn = fetch, timeoutMs = 4000) {
+  const target = safePoolUrl(String(url ?? '').replace(/\/$/, ''));
+  if (!target || !/^0x[0-9a-f]{40}$/i.test(String(pool ?? ''))) return false;
+  try {
+    const r = await fetchFn(target, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'aether_poolWork', params: [PROBE, 'check'] }), signal: AbortSignal.timeout(timeoutMs) });
+    const work = (await r.json())?.result;
+    // header hash, seed hash, target, block number, seal fields, pool address: the last one must be this pool.
+    return Array.isArray(work) && work.length >= 5 && /^0x[0-9a-f]{64}$/i.test(String(work[0])) && String(work.at(-1)).toLowerCase() === pool.toLowerCase();
+  } catch { return false; }
+}
+
+module.exports = { POOL_URL, safePoolUrl, chainPoolUrl, poolWorks };

@@ -8,7 +8,7 @@ const updater = require('./updater.cjs');
 const versions = require('./versions.cjs');
 const { WalletLink } = require('./wallet-link.cjs');
 const { followHost } = require('./home-network.cjs');
-const { safePoolUrl, chainPoolUrl } = require('./pool-url.cjs');
+const { safePoolUrl, chainPoolUrl, poolWorks } = require('./pool-url.cjs');
 const cliLauncher = require('./cli-launcher.cjs');
 const { poolOfferDue } = require('./pool-offer.cjs');
 const releases = require('./release-check.cjs');
@@ -553,6 +553,25 @@ ipcMain.handle('miner:pool', async (_, pool) => {
     startMiner({ address, device });
   }
   return true;
+});
+/**
+ * The pool list offers only pools the app can mine through: their server answers aether_poolWork for this pool
+ * (pool-url.cjs). The answer is kept for ten minutes, so redrawing the list does not ask every server again.
+ */
+const poolChecks = new Map();
+const POOL_CHECK_MS = 600_000;
+ipcMain.handle('pool:check', async (_, list) => {
+  const now = Date.now();
+  const items = (Array.isArray(list) ? list : []).slice(0, 50).filter((p) => /^0x[0-9a-fA-F]{40}$/.test(p?.address ?? '') && typeof p.url === 'string');
+  return Promise.all(items.map(async ({ address, url }) => {
+    const key = `${address.toLowerCase()} ${url}`;
+    let hit = poolChecks.get(key);
+    if (!hit || now - hit.at > POOL_CHECK_MS) {
+      hit = { at: now, ok: poolWorks(url, address) };
+      poolChecks.set(key, hit);
+    }
+    return { address, ok: await hit.ok };
+  }));
 });
 ipcMain.handle('miner:poolOfferOff', () => { saveSettings({ poolOfferOff: true }); return true; });
 ipcMain.handle('miner:power', async (_, value) => {

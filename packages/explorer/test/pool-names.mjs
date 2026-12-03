@@ -112,7 +112,8 @@ try {
   });
 
   await step('the pools list shows the display name', async () => {
-    await page.goto(`${RPC}/pools`);
+    // A new pool without blocks or miners is listed only with the inactive pools shown.
+    await page.goto(`${RPC}/pools?all=1`);
     // The node lists pool addresses in lower case.
     const sel = `a[href="/pool/${pool}" i], a[href="/pool/${pool.toLowerCase()}" i]`;
     await page.waitForSelector(sel, { timeout: 30000 });

@@ -477,10 +477,26 @@
   let poolQuery = '';
   let poolDraw = 0;
   const poolRow = (p) => ({ address: ethers.getAddress(p.address), name: p.name, url: p.url, fee: p.feeBps / 100, share: p.share, blocks: p.blocks, miners: p.miners });
-  /** Pools by the node: the strongest by blocks in 24 hours, or a search result. The node sorts and paginates them itself. */
+  const IDLE_S = 48 * 3600;
+  /**
+   * Pools by the node: the strongest by blocks in 24 hours, or a search result. Only pools a miner can join are offered:
+   * the operator published a server address and the pool mined a block in the last 48 hours or has miners in its window.
+   * The same rule hides them in the Explorer list. A pool searched for by its exact address is shown either way.
+   */
   async function loadPools(query) {
-    const r = await rpc('aether_pools', [{ limit: TOP_POOLS, query }]).catch(() => null);
-    return r ? { total: r.total, matched: r.matched, items: r.items.map(poolRow) } : { total: 0, matched: 0, items: [] };
+    const [r, recent] = await Promise.all([
+      rpc('aether_pools', [{ limit: 100, query }]),
+      rpc('aether_pools', [{ limit: 100, query, seconds: IDLE_S }]),
+    ].map((x) => x.catch(() => null)));
+    if (!r) return { total: 0, matched: 0, items: [] };
+    const live = new Set((recent ?? r).items.filter((p) => safePoolUrl(p.url) && (p.blocks > 0 || p.miners > 0)).map((p) => p.address.toLowerCase()));
+    const exact = /^0x[0-9a-f]{40}$/i.test(query);
+    const active = r.items.filter((p) => exact || live.has(p.address.toLowerCase()));
+    // The app's miner needs the pool server to hand out work (aether_poolWork); a server with only Stratum, or a dead one, is not offered.
+    const checked = exact ? null : await d.checkPools(active.slice(0, 30).map((p) => ({ address: p.address, url: p.url }))).catch(() => null);
+    const works = checked ? new Set(checked.filter((c) => c.ok).map((c) => c.address.toLowerCase())) : null;
+    const items = works ? active.filter((p) => works.has(p.address.toLowerCase())) : active;
+    return { total: works ? works.size : live.size, matched: items.length, items: items.slice(0, TOP_POOLS).map(poolRow) };
   }
 
   /** Where to mine: solo, the ten strongest pools and the selected pool even if it is not among them. Search finds others. */
