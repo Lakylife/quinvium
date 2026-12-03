@@ -21,7 +21,7 @@ Pools are created through the network's **PoolFactory** at `0xae00…000c` (part
    quintium-miner --address YOUR_ADDRESS --node https://pool.example.org --pool 0xPOOL --worker rig1
    ```
 
-   In the Quinvium app choose the pool under Mining. Other Ethash miners (including ASICs) connect to the pool server over Stratum; the official pool uses `stratum+tcp://pool.quinvium.com:4444`.
+   In the Quinvium app choose the pool under Mining; the app's miner needs a pool that runs the Quinvium pool server (step 2 under *For operators*). Other Ethash miners (including ASICs) connect to the pool server over Stratum, for example Kobold Pool at `stratum+tcp://qu.koboldpool.com:3780`.
 3. Earnings accumulate in the contract. Withdraw them in the app, on the pool page in the Explorer, or with `quinvium pool claim 0xPOOL`. Payouts the operator triggers go straight to your address.
 
 ## For operators
@@ -86,7 +86,19 @@ and `packages/explorer/public/deployments.json` (`poolFactory2`), and only when 
 
 Without a pool, a miner mines for its own address and receives the whole block reward and all fees whenever it finds a block. The Explorer lists solo miners on [Miners](https://explorer.quinvium.com/miners); on the Pools page the largest solo miners are shown one by one and the rest are summed up in one row.
 
-## The official pool
+## Community pools
+
+The official Quinvium Pool server shuts down on 12 December 2026. Mine in a community pool, or run your own (see *For operators* above):
+
+| Pool | Contract | Stratum | Fee |
+| --- | --- | --- | --- |
+| Kobold Pool | `0x9b6424f43effce985f90dc996b7f3714dec57e5e` | `stratum+tcp://qu.koboldpool.com:3780` | 0 % |
+
+The user name is your address with a device name (`0xYOUR_ADDRESS.rig1`), any password works. Kobold Pool accepts Stratum miners only (ASICs and Ethash GPU miners): its server does not provide the Quinvium pool API (`aether_poolWork`), so the miner built into the Quinvium app cannot mine there and would fall back to solo. Until a community pool runs the Quinvium pool server, the app mines solo.
+
+## The official pool (ends 12 December 2026)
+
+Coins earned here stay in the contract: withdraw them with **Withdraw** on its pool page or `quinvium pool claim 0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8`.
 
 | | |
 | --- | --- |

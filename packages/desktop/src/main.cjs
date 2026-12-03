@@ -365,7 +365,7 @@ function startMiner({ address, device }) {
   return { ok: true };
 }
 
-/** A solo miner below 1 % of the network gets one offer of the official pool per mining session (pool-offer.cjs). */
+/** A solo miner below 1 % of the network gets one offer of a community pool per mining session (pool-offer.cjs). */
 async function offerPool() {
   const base = { network: node.network, pool: activePool(), off: !!loadSettings().poolOfferOff, offered: miner.offered, startedAt: miner.startedAt, now: Date.now(), rates: miner.history };
   if (!poolOfferDue({ ...base, networkHashrate: 1 })) return;     // cheap checks first, the network is asked only when it may matter
