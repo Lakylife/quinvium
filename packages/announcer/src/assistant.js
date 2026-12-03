@@ -66,7 +66,8 @@ const bundled = new Map();
 /** For the Worker: {path: text} of DOCS from the bundle. */
 export function useBundledDocs(texts) { for (const [p, t] of Object.entries(texts)) bundled.set(p, t); }
 
-const clean = (t) => t.replace(/<!--[\s\S]*?-->/g, '').replace(/<p[^>]*>\s*<img[^>]*>\s*<\/p>\n*/g, '').replace(/\n{3,}/g, '\n\n').trim();
+const stripComments = (t) => { let prev; do { prev = t; t = t.replace(/<!--[\s\S]*?-->/g, ''); } while (t !== prev); return t.replace(/<!--|-->/g, ''); };
+const clean = (t) => stripComments(t).replace(/<p[^>]*>\s*<img[^>]*>\s*<\/p>\n*/g, '').replace(/\n{3,}/g, '\n\n').trim();
 /** The newest `n` release sections of the changelog (without an empty "Unreleased"). */
 export function recentChangelog(text, n = CHANGELOG_RELEASES) {
   const parts = text.split(/^(?=## )/m).filter((s) => s.startsWith('## ') && !/^## Unreleased\s*$/.test(s.trim()));
