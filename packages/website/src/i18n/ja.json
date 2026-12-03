@@ -147,7 +147,6 @@
  "Security": "セキュリティ",
  "Contact": "お問い合わせ",
  "<span class=\"dot\" data-foot-dot></span><span data-foot-text>Mainnet</span><span class=\"sep\">·</span><a href=\"https://rpc.quinvium.com/health\">rpc.quinvium.com</a>": "<span class=\"dot\" data-foot-dot></span><span data-foot-text>メインネット</span><span class=\"sep\">·</span><a href=\"https://rpc.quinvium.com/health\">rpc.quinvium.com</a>",
- "<span>Open, decentralised software. No company, no owner. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT License</a>.</span> <span><a href=\"/legal/\">Disclaimer</a> · No cookies, no tracking.</span>": "<span>オープンで分散型のソフトウェア。企業も所有者もいません。<a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT ライセンス</a>。</span> <span><a href=\"/legal/\">免責事項</a> · Cookie なし、トラッキングなし。</span>",
  "About Quinvium · Quinvium": "Quinvium について · Quinvium",
  "What Quinvium is, why proof-of-work and the EVM, and how the network launched.": "Quinvium とは何か、なぜプルーフ・オブ・ワークと EVM なのか、ネットワークがどう始まったか。",
  "About Quinvium": "Quinvium について",
@@ -474,5 +473,18 @@
  "Wallet and network overview": "ウォレットとネットワークの概要",
  "GPU mining with one button": "ボタン 1 つで GPU マイニング",
  "Explorer in the Quinvium app": "Quinvium アプリの Explorer",
- "The Explorer from your own node": "自分のノードから動く Explorer"
+ "The Explorer from your own node": "自分のノードから動く Explorer",
+ "Privacy · Quinvium": "プライバシー · Quinvium",
+ "Privacy": "プライバシー",
+ "What the Quinvium website, Explorer, public RPC and app see and keep.": "Quinvium のウェブサイト、Explorer、公開 RPC、アプリが見るデータと保存するデータ。",
+ "Quinvium has no company and no user accounts. This page says what data the project’s services see and what they keep.": "Quinvium には企業もユーザーアカウントもありません。このページでは、プロジェクトのサービスがどのデータを見て、何を保存するかを説明します。",
+ "The website quinvium.com and the Explorer explorer.quinvium.com use no cookies, analytics or tracking. What you set there stays only in your browser.": "ウェブサイト quinvium.com と Explorer explorer.quinvium.com は Cookie、アクセス解析、トラッキングを使いません。そこでの設定はお使いのブラウザにだけ保存されます。",
+ "Both sites are hosted on GitHub Pages behind Cloudflare. These providers see your IP address and request details while they deliver a page, and their own privacy policies apply.": "両サイトは Cloudflare の背後の GitHub Pages でホストされています。これらの事業者はページを配信する際に IP アドレスとリクエストの詳細を見ることができ、それぞれのプライバシーポリシーが適用されます。",
+ "The public RPC (rpc.quinvium.com, rpc-backup.quinvium.com and the testnet rpc1.quinvium.com) passes through Cloudflare. The Quinvium node software keeps no access log and stores no IP addresses or wallet addresses of callers. It holds the IP address only in memory to apply rate limits, and logs errors without the caller’s address.": "公開 RPC（rpc.quinvium.com、rpc-backup.quinvium.com、テストネットの rpc1.quinvium.com）は Cloudflare を経由します。Quinvium のノードソフトウェアはアクセスログを取らず、呼び出し元の IP アドレスやウォレットアドレスを保存しません。IP アドレスはリクエスト制限のためにメモリ上でのみ保持し、エラーは呼び出し元のアドレスなしで記録します。",
+ "The backup RPC, the Explorer and the app can use nodes run by community members. Their operators run their own servers and may keep their own logs.": "バックアップ RPC、Explorer、アプリはコミュニティのメンバーが運営するノードを使うことがあります。その運営者は自分のサーバーを管理しており、独自のログを保存する場合があります。",
+ "The desktop app and the wallet have no accounts and send no analytics. They talk to your own node, to GitHub and quinvium.com to check for updates, and to the pools and services you choose.": "デスクトップアプリとウォレットにはアカウントがなく、解析データも送信しません。通信先は、あなた自身のノード、更新確認のための GitHub と quinvium.com、そしてあなたが選んだプールとサービスです。",
+ "The Telegram bot @quinviumbot answers with Claude by Anthropic: the text of a question for the bot goes to Anthropic to produce the answer. The bot keeps recent messages only in memory, for at most 3 hours, and logs no texts.": "Telegram ボット @quinviumbot は Anthropic の Claude で回答します。ボットへの質問の文面は回答を作るために Anthropic に送られます。ボットは最近のメッセージを最大 3 時間メモリ上にのみ保持し、文面は記録しません。",
+ "Everything you send to the blockchain (transactions, addresses, contract calls) is public and permanent by design.": "ブロックチェーンに送るもの（トランザクション、アドレス、コントラクトの呼び出し）は、仕組み上すべて公開され、消えません。",
+ "Questions about privacy: <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub issues</a>.": "プライバシーに関する質問：<a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub issues</a>。",
+ "<span>Open, decentralised software. No company, no owner. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT License</a>.</span> <span><a href=\"/legal/\">Disclaimer</a> · <a href=\"/privacy/\">Privacy</a> · No cookies, no tracking.</span>": "<span>オープンで分散型のソフトウェア。企業も所有者もいません。<a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT ライセンス</a>。</span> <span><a href=\"/legal/\">免責事項</a> · <a href=\"/privacy/\">プライバシー</a> · Cookie なし、トラッキングなし。</span>"
 }
