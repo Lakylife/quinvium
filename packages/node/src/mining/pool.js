@@ -439,16 +439,23 @@ export class PoolServer {
     }
   }
 
-  /** Triggers payouts to miners who have something to be paid. Coins always go directly to them. */
+  /**
+   * Triggers payouts to miners who have something to be paid. Coins always go directly to them.
+   * All known miners are read and the ones owed the most are paid first. Taking the first MAX_PAYOUT in the order they
+   * joined starved everyone after them: in a busy pool those first miners were owed 0.1 coin again every round, so a miner
+   * who joined later was never paid by the server (3 December 2026, two miners owed over 900 coins each).
+   */
   async payout() {
     this._saveMiners();
-    const due = [];
+    const owed = [];
     for (const miner of this.miners) {
       const bytes = fromHex(miner);
       const result = await this.call({ to: toHex(this.address), data: toHex(Buffer.concat([PENDING, addressWord(bytes)])) });
-      if (BigInt(result === '0x' ? 0 : result) >= MIN_PAYOUT) due.push(bytes);
-      if (due.length >= MAX_PAYOUT) break;
+      const amount = BigInt(result === '0x' ? 0 : result);
+      if (amount >= MIN_PAYOUT) owed.push({ bytes, amount });
     }
+    owed.sort((a, b) => (a.amount === b.amount ? 0 : a.amount > b.amount ? -1 : 1));
+    const due = owed.slice(0, MAX_PAYOUT).map((o) => o.bytes);
     if (!due.length) {
       // In a quiet pool nobody closes rounds; the payout would otherwise not come.
       const ready = await this.call({ to: toHex(this.address), data: toHex(READY) });
