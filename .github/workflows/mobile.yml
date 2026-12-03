@@ -1,0 +1,35 @@
+# Quinvium Wallet for iOS and Android (packages/mobile): the tests, and the iOS and Android bundles, so a change that
+# breaks the app shows up before it is merged. Store builds need signing keys and are not made here.
+name: mobile
+on:
+  pull_request:
+    paths:
+      - packages/mobile/**
+      - .github/workflows/mobile.yml
+  push:
+    branches: [main]
+    paths:
+      - packages/mobile/**
+      - .github/workflows/mobile.yml
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: packages/mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npx expo export --platform ios --platform android --output-dir dist
+        env:
+          CI: '1'
+          EXPO_OFFLINE: '1'
+          EXPO_NO_TELEMETRY: '1'
