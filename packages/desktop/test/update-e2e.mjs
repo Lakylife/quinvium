@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
@@ -31,7 +31,9 @@ const server = http.createServer((req, res) => {
     req.on('end', () => { try { states.push(JSON.parse(body)); } catch { /* jiný řádek */ } res.writeHead(204); res.end(); });
     return;
   }
-  const name = req.url.split('/').pop();
+  // Only plain file names from the test folder, never a path outside it.
+  const name = basename(new URL(req.url, 'http://x').pathname);
+  if (!/^[\w.-]+$/.test(name) || name.startsWith('.')) { res.writeHead(404); res.end(); return; }
   try {
     const data = readFileSync(join(site, name));
     if (name.endsWith('.zip')) downloads += 1;
