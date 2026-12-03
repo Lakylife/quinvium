@@ -176,6 +176,17 @@ try {
     assert.ok(got > 399n * WEI && got <= 400n * WEI, `buyer got ${ethers.formatEther(got)} QU`);
   });
 
+  await step('without BNB for the fee the seller is told so before the wallet tries the claim', async () => {
+    const fee = await B.provider.getFeeData();
+    const price = fee.maxFeePerGas ?? fee.gasPrice;
+    const bnb = await B.provider.getBalance(seller.address);
+    await B.ok(B.connect(seller).sendTransaction({ to: admin.address, value: bnb - 21000n * price - 1000n, gasLimit: 21000n, maxFeePerGas: price, maxPriorityFeePerGas: 0n }));
+    await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
+    await waitText(S.page, /Na poplatek za síť BNB Chain potřebujete asi/, 30000);
+    assert.equal(await usdt.balanceOf(seller.address), 0n);
+    await B.ok(B.connect(admin).sendTransaction({ to: seller.address, value: ethers.parseEther('1') }));
+  });
+
   await step('the seller claims the USDT on the other chain with the revealed secret', async () => {
     await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
     await waitText(S.page, /Hotovo, 2 USDT je ve vaší peněžence na síti BNB Chain/, 60000);
