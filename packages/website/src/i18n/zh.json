@@ -225,7 +225,7 @@
  "Solo": "单独挖矿",
  "You get the whole block and its fees, but with one card there can be a long wait between blocks.": "你会获得整个区块及其手续费，但只有一张显卡时，两次出块之间可能要等很久。",
  "Contract pool": "合约矿池",
- "The pool factory is built into the network. A pool counts miner shares and the contract pays rewards by them. The official Quinvium Pool runs at pool.quinvium.com with a 1 % fee.": "矿池工厂内置于网络。矿池统计矿工的份额，合约据此发放奖励。官方 Quinvium Pool 运行在 pool.quinvium.com，手续费 1%。",
+ "The pool factory is built into the network. A pool counts miner shares and the contract pays rewards by them. The official pool ends on 12 December: mine in a community pool such as Kobold Pool (stratum+tcp://qu.koboldpool.com:3780, 0 % fee), or run your own.": "矿池工厂内置于网络。矿池统计矿工的份额，合约据此发放奖励。官方矿池将于 12 月 12 日停止：请在社区矿池中挖矿，例如 Kobold Pool（stratum+tcp://qu.koboldpool.com:3780，手续费 0%），或运营你自己的矿池。",
  "Run a pool": "运营矿池",
  "A pool on Quinvium is a smart contract from the network factory. Rewards go straight into the contract, which splits them by proven work (PPLNS); the operator can take only its fixed fee, at most 5 %.": "Quinvium 上的矿池是由网络工厂创建的智能合约。奖励直接进入合约，按已证明的工作分配（PPLNS）；运营者只能收取固定手续费，最多 5%。",
  "Create the contract": "创建合约",

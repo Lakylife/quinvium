@@ -225,7 +225,7 @@
  "Solo": "Solo",
  "You get the whole block and its fees, but with one card there can be a long wait between blocks.": "Sie erhalten den ganzen Block und seine Gebühren, mit einer Karte kann es aber lange bis zum nächsten Block dauern.",
  "Contract pool": "Vertrags-Pool",
- "The pool factory is built into the network. A pool counts miner shares and the contract pays rewards by them. The official Quinvium Pool runs at pool.quinvium.com with a 1 % fee.": "Die Pool-Fabrik ist ins Netzwerk eingebaut. Ein Pool zählt die Shares der Miner, und der Vertrag zahlt die Belohnungen danach aus. Der offizielle Quinvium Pool läuft unter pool.quinvium.com mit 1 % Gebühr.",
+ "The pool factory is built into the network. A pool counts miner shares and the contract pays rewards by them. The official pool ends on 12 December: mine in a community pool such as Kobold Pool (stratum+tcp://qu.koboldpool.com:3780, 0 % fee), or run your own.": "Die Pool-Fabrik ist ins Netzwerk eingebaut. Ein Pool zählt die Shares der Miner, und der Vertrag zahlt die Belohnungen danach aus. Der offizielle Pool endet am 12. Dezember: Mine in einem Community-Pool wie Kobold Pool (stratum+tcp://qu.koboldpool.com:3780, 0 % Gebühr) oder betreibe einen eigenen.",
  "Run a pool": "Einen Pool betreiben",
  "A pool on Quinvium is a smart contract from the network factory. Rewards go straight into the contract, which splits them by proven work (PPLNS); the operator can take only its fixed fee, at most 5 %.": "Ein Pool auf Quinvium ist ein Smart Contract aus der Netzwerk-Fabrik. Belohnungen gehen direkt in den Vertrag, der sie nach nachgewiesener Arbeit aufteilt (PPLNS); der Betreiber kann nur seine feste Gebühr nehmen, höchstens 5 %.",
  "Create the contract": "Vertrag erstellen",

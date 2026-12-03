@@ -1,10 +1,11 @@
 // A small miner who mines solo may wait weeks for a block. After a few minutes of solo mining the app compares its hashrate
-// with the whole network and, below 1 %, offers the official pool: small regular payouts instead of rare whole blocks.
+// with the whole network and, below 1 %, offers a community pool: small regular payouts instead of rare whole blocks.
+// The official Quinvium Pool server ends on 12 December 2026, so the app offers Kobold Pool, run by the community with a 0 % fee.
 // The offer comes once per mining session and never again after "Do not ask again". Nothing switches without the user's click.
 
 /** Pools the app may offer, per network. The address is checked against the network's pool factory before the offer. */
 const OFFICIAL_POOLS = {
-  mainnet: { address: '0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8', url: 'https://pool.quinvium.com', name: 'Quinvium Pool' },
+  mainnet: { address: '0x9b6424f43effce985f90dc996b7f3714dec57e5e', url: 'https://qu.koboldpool.com:3781', name: 'Kobold Pool' },
 };
 const WARMUP_MS = 3 * 60_000;     // the DAG is ready and the hashrate has settled
 const MIN_SAMPLES = 3;
