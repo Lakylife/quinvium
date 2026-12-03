@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('desktop', {
   explorerInfo: () => invoke('explorer:info'),
   setPower: (value) => invoke('miner:power', value),
   setPool: (pool) => invoke('miner:pool', pool),
+  checkPools: (list) => invoke('pool:check', list),
   poolOfferOff: () => invoke('miner:poolOfferOff'),
   runPool: (address) => invoke('node:pool', address),
   checkUpdate: () => invoke('update:check'),

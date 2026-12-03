@@ -127,13 +127,12 @@ try {
     assert.ok(!card.includes(wallet.address), 'návod neukazuje adresu připojené peněženky');
     assert.match(card, /Místo VAŠE_ADRESA vložte adresu peněženky/);
     assert.match(card, /Ethash/);
-    assert.match(card, /Kam těžíte/, 'aplikace: kde pool vybrat');
     await page.click('[data-tool="trex"]');
     const trex = await page.locator('[data-tool-body="trex"] pre').innerText();
     assert.equal(trex, 't-rex -a ethash -o stratum+tcp://192.168.1.51:3335 -u VAŠE_ADRESA -w rig1 -p x');
-    assert.ok(await page.locator('[data-tool-body="app"]').isHidden(), 'vidět je jen vybraný program');
-    await page.click('[data-tool="cli"]');
-    assert.match(await page.locator('[data-tool-body="cli"] pre').innerText(), new RegExp(`--pool ${pool} --node http://192\\.168\\.1\\.51:8547`, 'i'));
+    // An unverified server may speak only Stratum: the Quinvium app and quintium-miner, which need its RPC, are not offered.
+    assert.equal(await page.locator('[data-tool="app"], [data-tool="cli"]').count(), 0, 'bez ověřeného serveru jen programy pro Stratum');
+    assert.ok(await page.locator('[data-tool-body="lol"]').isHidden(), 'vidět je jen vybraný program');
   });
 
   await step("one's own address can be found among thousands of miners and the pool list has search", async () => {
@@ -145,8 +144,17 @@ try {
     await page.click('text=← Všichni těžaři');
     await page.getByText('V okně poolu zatím nikdo neposlal podíl.').waitFor();
     await page.goto(`${RPC}/#/pools`);
-    await page.locator('#all-pools h2', { hasText: 'Všechny pooly (1)' }).waitFor();
-    assert.ok(await page.locator('#all-pools tr[data-href]', { hasText: 'Domácí pool' }).count(), 'pool je v celém seznamu');
+    // A pool without a block or miners in 48 hours is not offered; it can be shown, and its page stays open.
+    await page.locator('#all-pools h2', { hasText: 'Všechny pooly (0)' }).waitFor();
+    assert.equal(await page.locator('#all-pools tr[data-href]', { hasText: 'Domácí pool' }).count(), 0, 'nečinný pool v seznamu není');
+    await page.getByText('Skryto poolů bez serveru nebo bez činnosti za posledních 48 hodin: 1.').waitFor();
+    await page.fill('#pool-find input[name=q]', pool);
+    await page.press('#pool-find input[name=q]', 'Enter');
+    await page.locator('#all-pools tr[data-href]', { hasText: 'Domácí pool' }).waitFor();
+    await page.goto(`${RPC}/#/pools`);
+    await page.click('#all-pools >> text=Zobrazit je');
+    await page.locator('#all-pools tr[data-href]', { hasText: 'Domácí pool' }).waitFor();
+    assert.match(await page.locator('#all-pools tr[data-href]', { hasText: 'Domácí pool' }).innerText(), /Nečinný 48 h/);
     await page.fill('#pool-find input[name=q]', 'nic takového');
     await page.press('#pool-find input[name=q]', 'Enter');
     await page.getByText('Hledání „nic takového“ neodpovídá žádný pool.').waitFor();
@@ -173,7 +181,7 @@ try {
   });
 
   await step('the pool is in the list and the row leads to its details', async () => {
-    await page.goto(`${RPC}/#/pools`);
+    await page.goto(`${RPC}/#/pools?all=1`);
     await page.locator('tr[data-href]', { hasText: 'Domácí pool' }).locator('td').nth(1).click();
     await page.getByRole('heading', { name: 'Domácí pool' }).waitFor();
   });
