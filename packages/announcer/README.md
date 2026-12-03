@@ -43,11 +43,20 @@ With `COMMUNITY_CHAT_ID` set, every Telegram post goes to the group instead of t
 | `mining` | 📡 Mining feed | New miners, new pools, hashrate swings, a miner with over half of the work, the weekly new-miner count, the 6-hour digest |
 | `general` | 💬 GENERAL CHAT | Only the welcome for new members |
 
-The bot never posts in 📌 RULES & LINKS. To link a topic, an admin writes `/topic announcements` (or `nodes`, `mining`, `general`, `help`) inside that topic; `/topic` alone lists the links. Until a key is linked its posts go to the group's General chat. The links are kept in `gatekeeper.json`; `COMMUNITY_TOPICS=announcements=2,mining=4` can set them by hand.
+The bot never posts in 📌 RULES & LINKS. To link a topic, an admin writes `/topic announcements` (or `nodes`, `mining`, `general`, `p2p`, `help`) inside that topic; `/topic` alone lists the links. Until a key is linked its posts go to the group's General chat. The links are kept in `gatekeeper.json`; `COMMUNITY_TOPICS=announcements=2,mining=4` can set them by hand.
 
 New members: after the bot approves someone, it welcomes them in 💬 GENERAL CHAT by @username (or first name). Everyone approved within 10 minutes shares one welcome message. The bot deletes Telegram's "X joined the group" messages.
 
 Rights in the group: **Invite users via link** (approving), **Delete messages** (the "joined" messages and link moderation), **Ban users** (muting repeated link spammers), **Pin messages** and **Manage topics**. 📢 ANNOUNCEMENTS is a closed topic; without "Manage topics" Telegram refuses the post with `TOPIC_CLOSED`, which the log names.
+
+### P2P market feed
+
+Every new offer on the [P2P market](https://explorer.quinvium.com/p2p) (selling or buying QU) and every completed trade goes to its own topic, linked by an admin with `/topic p2p` inside it (best a closed topic such as 💱 P2P MARKET, so it stays a clean feed). Until that topic is linked nothing is posted, not even in General chat. The bot reads the `OfferPosted` and `TradeFilled` logs of P2PExchange (`0x0e6C…1AeE`) every round through `aether_contractLogs`; the first round only remembers the history.
+
+- Only pairs the Explorer trades (USDT on BNB Chain, `PAIRS` in `src/p2p.js`) are posted, so an offer for a token that merely calls itself USDT is never advertised.
+- Its own budget, apart from the announcements (which keep their 5 an hour and 20 a day): the first event goes out at once, events within the next 15 minutes go out together as one "P2P market update", and at most 30 P2P messages a day; above that they wait for the next day.
+- Every offer post reminds that trades settle by atomic swap and nobody should send coins to anyone directly.
+- `P2P_EXCHANGE=<address>` reads another exchange, `P2P_EXCHANGE=off` turns the feed off.
 
 ### Link moderation (rule 2)
 
