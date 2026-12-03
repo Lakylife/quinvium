@@ -2301,7 +2301,7 @@
 
   /** Charts and the table are two views of the same data. Both live in the address, so they survive a page reload and a change of period. */
   async function pageCharts(q) {
-    const range = CHART_RANGES.some(([id]) => id === q.get('range')) ? q.get('range') : '24h';
+    const range = CHART_RANGES.find(([id]) => id === q.get('range'))?.[0] ?? '24h';   // only a known id, never the raw address text
     const table = q.get('view') === 'table';
     // Small numbers, for example fees in tenths of a coin: axis labels are rounded to significant digits, not to zero.
     const small = (v) => (v === 0 ? '0' : v.toLocaleString(locale(), { maximumSignificantDigits: 2 }));
@@ -2328,7 +2328,7 @@
     const link = (id, inTable) => `/charts?range=${id}${inTable ? '&view=table' : ''}`;
     const sum = (read) => s.items.reduce((total, p) => total + read(p), 0);
     const blocks = sum((p) => p.blocks);
-    const seg = (href, text, on) => `<a href="${href}" class="${on ? 'active' : ''}">${esc(text)}</a>`;
+    const seg = (href, text, on) => `<a href="${esc(href)}" class="${on ? 'active' : ''}">${esc(text)}</a>`;
     const toolbar = `<div class="chart-toolbar"><div class="seg" role="group" aria-label="${t('f.range')}">${CHART_RANGES.map(([id]) => seg(link(id, table), names[id], id === range)).join('')}</div>
       <div class="seg" role="group">${seg(link(range, false), t('nav.charts'), !table)}${seg(link(range, true), t('charts.viewTable'), table)}</div></div>`;
     const totals = `<div class="metric-grid">

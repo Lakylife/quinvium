@@ -130,6 +130,36 @@ test('pool shares give way when blocks fill up', async () => {
   assert.equal(rate(1), 6, 'plné bloky: čtvrtina');
 });
 
+test('payouts go to the miners owed the most, so a miner who joined late is paid too', async () => {
+  const { PoolServer } = await import('../src/mining/pool.js');
+  const COIN = 10n ** 18n;
+  const addr = (i) => `0x${i.toString(16).padStart(40, '0')}`;
+  // 30 miners in the order they joined: the first 27 are owed a little more than the minimum every round,
+  // the last three a lot (the live case of 3 December 2026), one is owed less than the minimum.
+  const owed = new Map();
+  for (let i = 1; i <= 27; i++) owed.set(addr(i), COIN / 5n);
+  owed.set(addr(28), 1005n * COIN);
+  owed.set(addr(29), 903n * COIN);
+  owed.set(addr(30), COIN / 100n);
+  const sent = [];
+  const pool = Object.assign(Object.create(PoolServer.prototype), {
+    address: new Uint8Array(20).fill(7), sender: new Uint8Array(20).fill(8), stats: { paid: 0 }, log: () => {},
+    miners: new Set(owed.keys()),
+    call: async ({ data }) => `0x${(owed.get(`0x${data.slice(-40)}`) ?? 0n).toString(16)}`,
+    estimate: async () => '0x100000',
+    _send: async (data) => { sent.push(data); return '0xtx'; },
+  });
+  await pool.payout();
+  assert.equal(sent.length, 1);
+  const hex = sent[0].toString('hex').slice(8);
+  const count = Number(BigInt(`0x${hex.slice(64, 128)}`));
+  const paid = Array.from({ length: count }, (_, i) => `0x${hex.slice(128 + i * 64 + 24, 128 + (i + 1) * 64)}`);
+  assert.equal(count, 24, 'at most MAX_PAYOUT miners in one payout');
+  assert.deepEqual(paid.slice(0, 2), [addr(28), addr(29)], 'the largest debts first, although these miners joined last');
+  assert.ok(!paid.includes(addr(30)), 'less than the minimum waits');
+  assert.equal(pool.stats.paid, 24);
+});
+
 test('version 2: a pool from a user-deployed factory with matching code runs, and the pool pays back the server gas', async () => {
   const owner = ethers.Wallet.createRandom();
   const payer = ethers.Wallet.createRandom();
