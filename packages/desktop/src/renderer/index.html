@@ -170,7 +170,12 @@
             <div class="line"><div><b data-t>Mining power</b><small data-t>Lower power keeps your computer cooler and more responsive, and earns proportionally less.</small></div><b class="num" id="m-power-value">100 %</b></div>
             <input type="range" id="m-power" min="10" max="100" step="10" value="100" aria-label="Mining power">
             <div class="line"><div><b data-t>Graphics card</b></div><select id="m-device" aria-label="Graphics card"></select></div>
-            <div class="line"><div><b data-t>Payout address</b><small class="mono" id="m-address">—</small><small data-t>Rewards always go to the wallet you are signed in with.</small></div></div>
+            <div class="line payout-head"><div><b data-t>Payout address</b><small data-t>Rewards always go to the wallet you are signed in with.</small></div></div>
+            <div class="payout-card">
+              <div><small data-t>Your wallet</small><b class="mono" id="m-address-short">—</b></div>
+              <button id="m-address-copy" disabled><span data-t>Copy</span></button>
+              <span id="m-address" hidden>—</span>
+            </div>
             <div class="panel-pair">
               <div class="panel" hidden>
                 <div class="panel-row"><b data-t>Your hash rate</b><span class="dim" id="c-rate-now"></span></div>

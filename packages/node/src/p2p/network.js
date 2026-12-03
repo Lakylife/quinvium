@@ -11,6 +11,7 @@ import { CONSENSUS as C } from '../params.js';
 import { nextDifficulty } from '../core/difficulty.js';
 import { MempoolError } from '../core/mempool.js';
 import { Block, Header, decodeTx } from '../core/types.js';
+import { powJobs } from '../core/pow-jobs.js';
 import { forkCompatible, forkId } from '../core/forks.js';
 import { bytesToInt, equal, intToBytes } from '../util/bytes.js';
 import { LanDiscovery } from './discovery.js';
@@ -873,18 +874,24 @@ export class Network extends EventEmitter {
         const batch = wanted.slice(i, i + MAX_BLOCKS);
         const rows = await peer.request(MSG.GET_BLOCKS, [batch.map((h) => h.hash())]);
         if (!Array.isArray(rows) || rows.length === 0) return peer.misbehave(20, 'the peer sent no blocks');
+        const blocks = [];
         for (let j = 0; j < rows.length; j++) {
-          let block;
           try {
             const header = Header.decode(rows[j][0]);
             if (!equal(header.hash(), batch[j]?.hash() ?? new Uint8Array(0))) return peer.misbehave(100, 'the peer sent a different block');
-            block = Block.decodeBody(header, rows[j][1], this.chain.commonAt);
+            blocks.push(Block.decodeBody(header, rows[j][1], this.chain.commonAt));
           } catch (e) {
             return peer.misbehave(50, `malformed block: ${e.message}`);
           }
+        }
+        // The proofs of work of the whole batch (blocks and pool shares) are computed on other cores while the blocks execute one by one.
+        this.chain.pow.prefetch?.(blocks.flatMap(powJobs));
+        for (const block of blocks) {
           const r = await this._insert(peer, block);
           if (!r || !peer.ready) return undefined;
           this.imported += 1;
+          // One block at a time leaves room for RPC, the wallet and other peers; otherwise a long sync froze the node's answers for tens of seconds.
+          await new Promise((resolve) => { setImmediate(resolve); });
         }
         i += rows.length;
         this.emit('sync-progress', this.chain.head.number, peer.headNumber);

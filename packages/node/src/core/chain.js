@@ -68,11 +68,12 @@ export class Chain extends EventEmitter {
    * @param {string} [o.powDir] folder with the Ethash cache
    * @param {object} [o.alloc] predeployed contracts
    * @param {() => number} [o.now] clock in seconds
+   * @param {number} [o.powThreads] threads for Ethash verification ahead of execution (0 = main thread only)
    */
-  static async open({ network, dataDir, powDir, alloc = {}, now, gasTarget }) {
+  static async open({ network, dataDir, powDir, alloc = {}, now, gasTarget, powThreads = 0, log }) {
     const store = new Store(dataDir === ':memory:' ? ':memory:' : join(dataDir, 'chain.db'));
     const common = makeCommon(network);
-    const pow = new Pow(powDir ?? (dataDir === ':memory:' ? null : join(dataDir, 'ethash')));
+    const pow = new Pow(powDir ?? (dataDir === ':memory:' ? null : join(dataDir, 'ethash')), { threads: powThreads, log });
     // A rejection applies only to this run of the program. A block the old version could not handle (for example the first block after a fork)
     // the new version would keep rejecting it and the node would stay cut off from the network forever after the update.
     store.clearBad();
@@ -135,7 +136,10 @@ export class Chain extends EventEmitter {
   }
 
   close() {
-    return this._exclusive(async () => this.store.close());
+    return this._exclusive(async () => {
+      await this.pow.stop();
+      this.store.close();
+    });
   }
 
   /** Blocks are processed one at a time. */

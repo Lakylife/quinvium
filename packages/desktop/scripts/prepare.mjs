@@ -21,7 +21,7 @@ const bin = join(build, target);
 rmSync(bin, { recursive: true, force: true });     // files from older builds must not remain in the folder
 mkdirSync(bin, { recursive: true });
 copyFileSync(miner, join(bin, target === 'win' ? 'quintium-miner.exe' : 'quintium-miner'));
-for (const f of ['quintium-node.cjs', 'vm-worker.cjs']) copyFileSync(join(build, f), join(bin, f));
+for (const f of ['quintium-node.cjs', 'vm-worker.cjs', 'pow-worker.cjs']) copyFileSync(join(build, f), join(bin, f));
 // Hashes of the website and Explorer this release carries: the node compares the public sites with them (watch/site.js).
 const { siteManifest } = await import('../../../scripts/site-manifest.mjs');
 const { version } = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8'));
