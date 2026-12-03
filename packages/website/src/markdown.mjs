@@ -6,7 +6,7 @@ const inline = (s) => esc(s)
   .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
   .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
   .replace(/(https:\/\/[a-z0-9.\-/]+[a-z0-9/])/gi, '<a href="$1">$1</a>');
-const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export function markdown(src) {
   const lines = src.replace(/\r/g, '').split('\n');
