@@ -9,6 +9,7 @@ import { telegram, x } from './channels.js';
 import { dirname, join } from 'node:path';
 import { fromEnv as gatekeeperFromEnv, readTopics } from './gatekeeper.js';
 import { DAILY_LIMIT, assistant as makeAssistant } from './assistant.js';
+import { P2P_EXCHANGE, P2P_KINDS, batchP2P, detectP2P, readP2P } from './p2p.js';
 
 const env = process.env;
 const args = new Set(process.argv.slice(2));
@@ -29,10 +30,15 @@ export const TELEGRAM_TARGET = TO_COMMUNITY ? COMMUNITY : env.TELEGRAM_CHAT || '
 /** The Telegram message for an event, with its topic in the community group. */
 export function telegramFor(q) {
   const msg = telegramMessage(q);
-  if (!TO_COMMUNITY) return msg;
+  const p2p = P2P_KINDS.has(q.kind);
+  if (!TO_COMMUNITY) return p2p ? null : msg;
   const thread = readTopics(GATE_STATE, env.COMMUNITY_TOPICS)[TOPIC[q.kind] ?? 'general'];
+  if (p2p && !thread) return null;   // the P2P market goes only into its own topic, never into General chat
   return thread ? { ...msg, thread } : msg;
 }
+/** The P2P exchange whose offers and trades go to the P2P topic; P2P_EXCHANGE=off turns the feed off. */
+const EXCHANGE = (env.P2P_EXCHANGE || P2P_EXCHANGE).trim();
+const P2P_ON = !/^(off|no|0|false)$/i.test(EXCHANGE);
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 /** How long an event may wait for a channel that fails. A late outage warning helps nobody. */
@@ -66,7 +72,9 @@ export async function snapshot() {
     rpc('aether_watch').catch(() => null),
   ]);
   if (stats.network !== 'mainnet' && !env.ANNOUNCER_ANY_NETWORK) throw new Error(`RPC is on ${stats.network}, not mainnet`);
+  const p2p = P2P_ON ? await readP2P(rpc, EXCHANGE).catch(() => null) : null;
   return {
+    p2p,
     height: stats.height, headTime: Number(BigInt(head.timestamp)), hashrate: Number(stats.hashrate), reward: stats.reward,
     halvingInterval: stats.halvingInterval, blockTime: stats.blockTimeTarget, supply: stats.supply,
     day: { blocks: activity.blocks, txs: activity.txs, miners: miners.active, avgBlockTime: activity.avgBlockTime },
@@ -123,19 +131,35 @@ export async function tick() {
   let state = load();
   if (!state) { save(initialState(snap, now)); log(`first run at block ${snap.height}: history is not announced`); return; }
   const found = detect(state, snap, now);
-  state = found.state;
+  const market = detectP2P(found.state, snap.p2p);
+  state = market.state;
   state.queue ??= [];
-  for (const e of found.events) if (!state.queue.some((q) => q.key === e.key)) state.queue.push({ ...e, at: now, done: [] });
+  for (const e of [...found.events, ...market.events]) if (!state.queue.some((q) => q.key === e.key)) state.queue.push({ ...e, at: now, done: [] });
   // Telegram at most TELEGRAM_PER_HOUR messages an hour, and small events only as a digest every few hours.
   const hour = Math.floor(now / 3600);
   if (state.tgHour?.hour !== hour) state.tgHour = { hour, n: 0 };
   const left = () => TELEGRAM_PER_HOUR - state.tgHour.n;
   batchSmall(state, now);
+  batchP2P(state, now);
   state.queue.sort((a, b) => (PRIORITY[a.kind] ?? 9) - (PRIORITY[b.kind] ?? 9));
 
   for (const q of state.queue) {
     for (const ch of channels) {
       if (!q.channels.includes(ch.name) || q.done.includes(ch.name)) continue;
+      // The P2P market has its own budget (src/p2p.js): it waits for batchP2P and never uses the announcements' limits.
+      if (ch.name === 'telegram' && P2P_KINDS.has(q.kind)) {
+        if (!q.due) continue;
+        const msg = telegramFor(q);
+        try {
+          if (msg) await ch.send(msg);
+          q.done.push(ch.name);
+          log(`${ch.name}${ch.dry ? ' (dry run)' : ''}: ${q.key}${msg ? '' : ' (no P2P topic linked, not posted)'}`);
+        } catch (err) {
+          log(`${ch.name}: ${q.key} failed, will retry: ${err.message}`);
+        }
+        save(state);
+        continue;
+      }
       if (ch.name === 'telegram' && left() <= 0) continue;   // waits for the next hour
       if (ch.name === 'telegram' && MERGEABLE.has(q.kind) && !q.due) continue;   // waits for the next digest
       if (!allowed(state, ch.name, now)) { log(`${ch.name}: limit reached, ${q.key} skipped`); q.done.push(ch.name); continue; }

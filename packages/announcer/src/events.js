@@ -227,7 +227,7 @@ export function count(state, channel, now) {
 }
 
 /** The more important event wins when the X budget is tight. */
-export const PRIORITY = { 'watch-site': 0, 'watch-chain': 0, 'watch-reorg': 0, 'watch-fork-refused': 1, 'watch-site-ok': 1, 'watch-chain-ok': 1, majority: 0, 'majority-end': 1, 'node-count': 4, halving: 0, 'halving-soon': 1, release: 2, milestone: 3, hashrate: 4, pool: 4, week: 5, summary: 5, stall: 6, resume: 6, 'hashrate-jump': 7, miner: 8, node: 8, digest: 8 };
+export const PRIORITY = { 'watch-site': 0, 'watch-chain': 0, 'watch-reorg': 0, 'watch-fork-refused': 1, 'watch-site-ok': 1, 'watch-chain-ok': 1, majority: 0, 'majority-end': 1, 'node-count': 4, halving: 0, 'halving-soon': 1, release: 2, milestone: 3, hashrate: 4, pool: 4, week: 5, summary: 5, stall: 6, resume: 6, 'hashrate-jump': 7, miner: 8, node: 8, digest: 8, 'p2p-offer': 9, 'p2p-trade': 9, 'p2p-digest': 9 };
 
 /** Telegram at most this many messages an hour; small events above it are merged into one digest. */
 export const TELEGRAM_PER_HOUR = 5;
@@ -255,7 +255,7 @@ export function batchSmall(state, now) {
  * Where each event goes in the forum group "Quinvium Community". Topic keys are linked to real topics by an admin with
  * `/topic <key>` (see gatekeeper.js); an unlinked key goes to the group's General chat. Nothing ever goes to Rules & Links.
  */
-export const TOPIC_KEYS = ['announcements', 'nodes', 'mining', 'general'];
+export const TOPIC_KEYS = ['announcements', 'nodes', 'mining', 'general', 'p2p'];
 export const TOPIC = {
   // Announcements: releases, halvings, milestones, records, the daily summary and urgent network alerts.
   release: 'announcements', halving: 'announcements', 'halving-soon': 'announcements', milestone: 'announcements',
@@ -265,4 +265,6 @@ export const TOPIC = {
   'watch-chain': 'nodes', 'watch-chain-ok': 'nodes', 'watch-fork-refused': 'nodes', 'node-count': 'nodes',
   // Mining & Pools: new miners, pools, hashrate swings, the majority warning and the 6-hour digest of small events.
   miner: 'mining', node: 'mining', pool: 'mining', 'hashrate-jump': 'mining', week: 'mining', majority: 'mining', 'majority-end': 'mining', digest: 'mining',
+  // P2P market: new offers and completed trades (src/p2p.js). Only into a linked topic, never into General chat.
+  'p2p-offer': 'p2p', 'p2p-trade': 'p2p', 'p2p-digest': 'p2p',
 };

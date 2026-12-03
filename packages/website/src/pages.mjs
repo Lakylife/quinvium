@@ -647,6 +647,27 @@ certutil -hashfile Quinvium-${dl ? dl.version : 'x'}-Windows-x64.exe SHA256    #
 </div></section>`,
     },
 
+    // ------------------------------------------------------------------ soukromí
+    {
+      slug: 'privacy', label: L('Soukromí', 'Privacy'), footerOnly: true,
+      title: L('Ochrana soukromí', 'Privacy'),
+      desc: L('Co vidí a uchovávají web, Explorer, veřejné RPC a aplikace Quinvium.', 'What the Quinvium website, Explorer, public RPC and app see and keep.'),
+      lead: L('Quinvium nemá firmu ani uživatelské účty. Tady je, jaká data vidí služby projektu a co si ponechávají.', 'Quinvium has no company and no user accounts. This page says what data the project’s services see and what they keep.'),
+      body: `
+<section class="sec"><div class="wrap prose">
+  <ul class="ticks">
+    <li>${L('Web quinvium.com a Explorer explorer.quinvium.com nepoužívají cookies, analytiku ani sledování. Co si v nich nastavíte, zůstává jen ve vašem prohlížeči.', 'The website quinvium.com and the Explorer explorer.quinvium.com use no cookies, analytics or tracking. What you set there stays only in your browser.')}</li>
+    <li>${L('Oba weby běží na GitHub Pages za Cloudflare. Tito poskytovatelé při doručení stránky vidí vaši IP adresu a údaje o požadavku a platí pro ně jejich vlastní zásady.', 'Both sites are hosted on GitHub Pages behind Cloudflare. These providers see your IP address and request details while they deliver a page, and their own privacy policies apply.')}</li>
+    <li>${L('Veřejné RPC (rpc.quinvium.com, rpc-backup.quinvium.com a testnet rpc1.quinvium.com) jde přes Cloudflare. Software uzlu Quinvium nevede záznam přístupů a neukládá IP adresy ani adresy peněženek volajících. IP adresu drží jen v paměti kvůli limitům požadavků a chyby zapisuje bez adresy volajícího.', 'The public RPC (rpc.quinvium.com, rpc-backup.quinvium.com and the testnet rpc1.quinvium.com) passes through Cloudflare. The Quinvium node software keeps no access log and stores no IP addresses or wallet addresses of callers. It holds the IP address only in memory to apply rate limits, and logs errors without the caller’s address.')}</li>
+    <li>${L('Záložní RPC, Explorer a aplikace mohou používat uzly, které provozují členové komunity. Jejich provozovatelé spravují vlastní servery a mohou si vést vlastní záznamy.', 'The backup RPC, the Explorer and the app can use nodes run by community members. Their operators run their own servers and may keep their own logs.')}</li>
+    <li>${L('Aplikace a peněženka nemají účty a neposílají žádnou analytiku. Komunikují s vaším vlastním uzlem, kvůli aktualizacím s GitHubem a quinvium.com a s pooly a službami, které si sami zvolíte.', 'The desktop app and the wallet have no accounts and send no analytics. They talk to your own node, to GitHub and quinvium.com to check for updates, and to the pools and services you choose.')}</li>
+    <li>${L('Bot @quinviumbot v Telegramu odpovídá pomocí Claude od Anthropic: text otázky pro bota jde k Anthropic kvůli odpovědi. Bot drží nedávné zprávy jen v paměti nejvýš 3 hodiny a texty nezapisuje.', 'The Telegram bot @quinviumbot answers with Claude by Anthropic: the text of a question for the bot goes to Anthropic to produce the answer. The bot keeps recent messages only in memory, for at most 3 hours, and logs no texts.')}</li>
+    <li>${L('Vše, co pošlete do blockchainu (transakce, adresy, volání kontraktů), je z principu veřejné a trvalé.', 'Everything you send to the blockchain (transactions, addresses, contract calls) is public and permanent by design.')}</li>
+    <li>${L('Dotazy k soukromí pište do <a href="https://github.com/Lakylife/quinvium/issues">GitHub issues</a>.', 'Questions about privacy: <a href="https://github.com/Lakylife/quinvium/issues">GitHub issues</a>.')}</li>
+  </ul>
+</div></section>`,
+    },
+
     // ------------------------------------------------------------------ kontakt
     {
       slug: 'contact', label: L('Kontakt', 'Contact'), footerOnly: true,

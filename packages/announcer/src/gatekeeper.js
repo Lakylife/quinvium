@@ -265,7 +265,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
       log(`gatekeeper: topic ${key} linked to ${here ?? 'General chat'} by user ${msg.from?.id ?? 'anonymous admin'}`);
       text = `✅ This topic now gets the bot's ${key} posts.`;
     } else {
-      const links = LINK_KEYS.map((k) => `${k}: ${topics[k] ? `topic ${topics[k]}` : k === 'rules' || k === 'help' ? 'not linked' : 'General chat'}`).join('\n');
+      const links = LINK_KEYS.map((k) => `${k}: ${topics[k] ? `topic ${topics[k]}` : k === 'rules' || k === 'help' || k === 'p2p' ? 'not linked' : 'General chat'}`).join('\n');
       text = `Use /topic <key> inside a topic. Keys: ${LINK_KEYS.join(', ')}.\n\n${links}`;
     }
     await call('sendMessage', { chat_id: chatId, ...(here ? { message_thread_id: here } : {}), text, reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true } })

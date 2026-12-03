@@ -162,7 +162,7 @@ try {
 
   await step('examples are filled in for the connected network', async () => {
     const text = await page.locator('#doc-wallets').innerText();
-    assert.match(text, new RegExp(RPC.replace(/[/.:]/g, '\\$&')));
+    assert.ok(text.includes(RPC), `missing ${RPC}`);
     assert.match(text, /0xccb3/);
     assert.match(text, /dQU/);
   });
