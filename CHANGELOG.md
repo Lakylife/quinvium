@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pool server: payouts go to the miners owed the most. The server paid at most 24 miners per round and always took the first 24 in the order they joined, so in a busy pool those were owed the minimum again every 5 minutes and a miner who joined later was never paid by the server (two miners of the official pool were owed over 900 QU each). Their coins were never lost: Withdraw on the pool page always paid them. No consensus change.
+
 ## 2.17.0 (3 December 2026)
 
 - Node: pruned state. The app's node keeps the state of only the newest 1,024 blocks; blocks, history and the Explorer indexes stay. On a copy of the mainnet database the data went from 16.4 GB to 2.7 GB; the first start of 2.17.0 prunes once (about 18 minutes), and the write-ahead log is capped at 64 MB. A request for older state gets a clear error. Standalone nodes keep the full state unless started with `--prune` (#130). No consensus change.
