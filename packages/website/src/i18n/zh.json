@@ -147,7 +147,6 @@
  "Security": "安全",
  "Contact": "联系",
  "<span class=\"dot\" data-foot-dot></span><span data-foot-text>Mainnet</span><span class=\"sep\">·</span><a href=\"https://rpc.quinvium.com/health\">rpc.quinvium.com</a>": "<span class=\"dot\" data-foot-dot></span><span data-foot-text>主网</span><span class=\"sep\">·</span><a href=\"https://rpc.quinvium.com/health\">rpc.quinvium.com</a>",
- "<span>Open, decentralised software. No company, no owner. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT License</a>.</span> <span><a href=\"/legal/\">Disclaimer</a> · No cookies, no tracking.</span>": "<span>开放、去中心化的软件。没有公司，没有所有者。<a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT 许可证</a>。</span> <span><a href=\"/legal/\">免责声明</a> · 无 Cookie，无跟踪。</span>",
  "About Quinvium · Quinvium": "关于 Quinvium · Quinvium",
  "What Quinvium is, why proof-of-work and the EVM, and how the network launched.": "Quinvium 是什么、为什么选择工作量证明和 EVM，以及网络如何启动。",
  "About Quinvium": "关于 Quinvium",
@@ -474,5 +473,18 @@
  "Wallet and network overview": "钱包和网络概览",
  "GPU mining with one button": "一键 GPU 挖矿",
  "Explorer in the Quinvium app": "Quinvium 应用中的 Explorer",
- "The Explorer from your own node": "来自您自己节点的 Explorer"
+ "The Explorer from your own node": "来自您自己节点的 Explorer",
+ "Privacy · Quinvium": "隐私 · Quinvium",
+ "Privacy": "隐私",
+ "What the Quinvium website, Explorer, public RPC and app see and keep.": "Quinvium 网站、浏览器、公共 RPC 和应用会看到并保留哪些数据。",
+ "Quinvium has no company and no user accounts. This page says what data the project’s services see and what they keep.": "Quinvium 没有公司，也没有用户账户。本页说明项目的服务能看到哪些数据，以及会保留什么。",
+ "The website quinvium.com and the Explorer explorer.quinvium.com use no cookies, analytics or tracking. What you set there stays only in your browser.": "网站 quinvium.com 和浏览器 explorer.quinvium.com 不使用 Cookie、分析或跟踪。你在其中的设置只保存在你的浏览器里。",
+ "Both sites are hosted on GitHub Pages behind Cloudflare. These providers see your IP address and request details while they deliver a page, and their own privacy policies apply.": "两个网站都托管在 Cloudflare 后面的 GitHub Pages 上。这些服务商在传送页面时会看到你的 IP 地址和请求信息，适用它们各自的隐私政策。",
+ "The public RPC (rpc.quinvium.com, rpc-backup.quinvium.com and the testnet rpc1.quinvium.com) passes through Cloudflare. The Quinvium node software keeps no access log and stores no IP addresses or wallet addresses of callers. It holds the IP address only in memory to apply rate limits, and logs errors without the caller’s address.": "公共 RPC（rpc.quinvium.com、rpc-backup.quinvium.com 以及测试网的 rpc1.quinvium.com）经过 Cloudflare。Quinvium 节点软件不记录访问日志，也不保存调用者的 IP 地址或钱包地址。它只在内存中保留 IP 地址用于请求限速，记录错误时不含调用者的地址。",
+ "The backup RPC, the Explorer and the app can use nodes run by community members. Their operators run their own servers and may keep their own logs.": "备用 RPC、浏览器和应用可能会使用社区成员运行的节点。这些节点的运营者管理自己的服务器，可能保留自己的日志。",
+ "The desktop app and the wallet have no accounts and send no analytics. They talk to your own node, to GitHub and quinvium.com to check for updates, and to the pools and services you choose.": "桌面应用和钱包没有账户，也不发送分析数据。它们只与你自己的节点、用于检查更新的 GitHub 和 quinvium.com，以及你选择的矿池和服务通信。",
+ "The Telegram bot @quinviumbot answers with Claude by Anthropic: the text of a question for the bot goes to Anthropic to produce the answer. The bot keeps recent messages only in memory, for at most 3 hours, and logs no texts.": "Telegram 机器人 @quinviumbot 使用 Anthropic 的 Claude 回答：发给机器人的问题文本会发送给 Anthropic 以生成回答。机器人只在内存中保留最近的消息，最多 3 小时，不记录任何文本。",
+ "Everything you send to the blockchain (transactions, addresses, contract calls) is public and permanent by design.": "你发送到区块链的一切（交易、地址、合约调用）按设计都是公开且永久的。",
+ "Questions about privacy: <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub issues</a>.": "隐私相关问题：<a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub issues</a>。",
+ "<span>Open, decentralised software. No company, no owner. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT License</a>.</span> <span><a href=\"/legal/\">Disclaimer</a> · <a href=\"/privacy/\">Privacy</a> · No cookies, no tracking.</span>": "<span>开放、去中心化的软件。没有公司，没有所有者。<a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT 许可证</a>。</span> <span><a href=\"/legal/\">免责声明</a> · <a href=\"/privacy/\">隐私</a> · 无 Cookie，无跟踪。</span>"
 }

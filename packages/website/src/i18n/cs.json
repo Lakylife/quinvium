@@ -147,7 +147,6 @@
  "Security": "Bezpečnost",
  "Contact": "Kontakt",
  "<span class=\"dot\" data-foot-dot></span><span data-foot-text>Mainnet</span><span class=\"sep\">·</span><a href=\"https://rpc.quinvium.com/health\">rpc.quinvium.com</a>": "<span class=\"dot\" data-foot-dot></span><span data-foot-text>Mainnet</span><span class=\"sep\">·</span><a href=\"https://rpc.quinvium.com/health\">rpc.quinvium.com</a>",
- "<span>Open, decentralised software. No company, no owner. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT License</a>.</span> <span><a href=\"/legal/\">Disclaimer</a> · No cookies, no tracking.</span>": "<span>Otevřený, decentralizovaný software. Žádná firma, žádný vlastník. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">Licence MIT</a>.</span> <span><a href=\"/legal/\">Právní upozornění</a> · Žádné cookies, žádné sledování.</span>",
  "About Quinvium · Quinvium": "O síti Quinvium · Quinvium",
  "What Quinvium is, why proof-of-work and the EVM, and how the network launched.": "Co je Quinvium, proč Proof-of-Work a EVM a jak se síť spustila.",
  "About Quinvium": "O síti Quinvium",
@@ -474,5 +473,18 @@
  "Wallet and network overview": "Peněženka a přehled sítě",
  "GPU mining with one button": "Těžba na grafické kartě jedním tlačítkem",
  "Explorer in the Quinvium app": "Explorer v aplikaci Quinvium",
- "The Explorer from your own node": "Explorer z vlastního uzlu"
+ "The Explorer from your own node": "Explorer z vlastního uzlu",
+ "Privacy · Quinvium": "Soukromí · Quinvium",
+ "Privacy": "Soukromí",
+ "What the Quinvium website, Explorer, public RPC and app see and keep.": "Co vidí a uchovávají web, Explorer, veřejné RPC a aplikace Quinvium.",
+ "Quinvium has no company and no user accounts. This page says what data the project’s services see and what they keep.": "Quinvium nemá firmu ani uživatelské účty. Tato stránka říká, jaká data vidí služby projektu a co si ponechávají.",
+ "The website quinvium.com and the Explorer explorer.quinvium.com use no cookies, analytics or tracking. What you set there stays only in your browser.": "Web quinvium.com a Explorer explorer.quinvium.com nepoužívají cookies, analytiku ani sledování. Co si v nich nastavíte, zůstává jen ve vašem prohlížeči.",
+ "Both sites are hosted on GitHub Pages behind Cloudflare. These providers see your IP address and request details while they deliver a page, and their own privacy policies apply.": "Oba weby běží na GitHub Pages za Cloudflare. Tito poskytovatelé při doručení stránky vidí vaši IP adresu a údaje o požadavku a platí pro ně jejich vlastní zásady ochrany soukromí.",
+ "The public RPC (rpc.quinvium.com, rpc-backup.quinvium.com and the testnet rpc1.quinvium.com) passes through Cloudflare. The Quinvium node software keeps no access log and stores no IP addresses or wallet addresses of callers. It holds the IP address only in memory to apply rate limits, and logs errors without the caller’s address.": "Veřejné RPC (rpc.quinvium.com, rpc-backup.quinvium.com a testnetové rpc1.quinvium.com) jde přes Cloudflare. Software uzlu Quinvium nevede záznam přístupů a neukládá IP adresy ani adresy peněženek volajících. IP adresu drží jen v paměti kvůli limitům požadavků a chyby zapisuje bez adresy volajícího.",
+ "The backup RPC, the Explorer and the app can use nodes run by community members. Their operators run their own servers and may keep their own logs.": "Záložní RPC, Explorer a aplikace mohou používat uzly, které provozují členové komunity. Jejich provozovatelé spravují vlastní servery a mohou si vést vlastní záznamy.",
+ "The desktop app and the wallet have no accounts and send no analytics. They talk to your own node, to GitHub and quinvium.com to check for updates, and to the pools and services you choose.": "Aplikace a peněženka nemají účty a neposílají žádnou analytiku. Komunikují s vaším vlastním uzlem, s GitHubem a quinvium.com kvůli aktualizacím a s pooly a službami, které si zvolíte.",
+ "The Telegram bot @quinviumbot answers with Claude by Anthropic: the text of a question for the bot goes to Anthropic to produce the answer. The bot keeps recent messages only in memory, for at most 3 hours, and logs no texts.": "Bot @quinviumbot v Telegramu odpovídá pomocí Claude od Anthropic: text otázky pro bota jde k Anthropic, aby vznikla odpověď. Bot drží nedávné zprávy jen v paměti, nejvýš 3 hodiny, a žádné texty nezapisuje.",
+ "Everything you send to the blockchain (transactions, addresses, contract calls) is public and permanent by design.": "Vše, co pošlete do blockchainu (transakce, adresy, volání kontraktů), je z principu veřejné a trvalé.",
+ "Questions about privacy: <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub issues</a>.": "Dotazy k soukromí: <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub issues</a>.",
+ "<span>Open, decentralised software. No company, no owner. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">MIT License</a>.</span> <span><a href=\"/legal/\">Disclaimer</a> · <a href=\"/privacy/\">Privacy</a> · No cookies, no tracking.</span>": "<span>Otevřený, decentralizovaný software. Žádná firma, žádný vlastník. <a href=\"https://github.com/Lakylife/quinvium/blob/main/LICENSE\">Licence MIT</a>.</span> <span><a href=\"/legal/\">Právní upozornění</a> · <a href=\"/privacy/\">Soukromí</a> · Žádné cookies, žádné sledování.</span>"
 }

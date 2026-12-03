@@ -162,7 +162,7 @@ ${p.body}
     <div class="foot-status" data-foot-status><span class="dot" data-foot-dot></span><span data-foot-text>Mainnet</span><span class="sep">·</span><a href="https://rpc.quinvium.com/health">rpc.quinvium.com</a></div>
     <div class="foot-base">
       <span>Open, decentralised software. No company, no owner. <a href="${GITHUB}/blob/main/LICENSE">MIT License</a>.</span>
-      <span><a href="${u('legal')}">Disclaimer</a> · No cookies, no tracking.</span>
+      <span><a href="${u('legal')}">Disclaimer</a> · <a href="${u('privacy')}">Privacy</a> · No cookies, no tracking.</span>
     </div>
   </div>
 </footer>
