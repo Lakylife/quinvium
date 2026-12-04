@@ -367,4 +367,81 @@ export default {
   'This node has another genesis block, so it is not the Quinvium network.': 'Tento uzel má jiný genesis blok, takže to není síť Quinvium.',
   'The node refused the request.': 'Uzel požadavek odmítl.',
   'The node does not answer.': 'Uzel neodpovídá.',
+
+  // The P2P market
+  'The {symbol} is back.': '{symbol} máte zpět.',
+  'Take back your {other} {symbol} in the Quinvium Explorer.': 'Vezměte si zpět {other} {symbol} v Quinvium Exploreru.',
+  'Your {other} {symbol} is locked until {until}; then you take it back.': 'Zámek na {other} {symbol} trvá do {until}, potom si je vezmete zpět.',
+  'The trade did not finish and the reservation is released.': 'Obchod se nedokončil a rezervace je uvolněná.',
+  'The trade did not finish; the {coin} is back in your wallet.': 'Obchod se nedokončil, {coin} máte zpět v peněžence.',
+  'The trade did not finish; the {coin} went back to the seller.': 'Obchod se nedokončil, {coin} dostal zpět prodávající.',
+  'The reservation has expired. Anyone can release it in the Quinvium Explorer, and the offer gets its amount back.':
+    'Rezervace vypršela. Uvolnit ji může kdokoli v Quinvium Exploreru a nabídka tím dostane množství zpět.',
+  'Waiting for the buyer to confirm the trade (until {time}).': 'Čeká se, až kupující potvrdí obchod (do {time}).',
+  'Waiting for the buyer to lock {other} {symbol} for you (until {time}). The {coin} stays in your wallet until then.':
+    'Čeká se, až pro vás kupující zamkne {other} {symbol} (do {time}). Do té doby máte {coin} stále v peněžence.',
+  'The buyer has locked {symbol} for you. Check it and lock the {coin} in the Quinvium Explorer by {time}.':
+    'Kupující pro vás zamkl {symbol}. Zkontrolujte zámek a zamkněte {coin} v Quinvium Exploreru do {time}.',
+  'The buyer’s {symbol} lock does not match ({why}). Do not lock the {coin}.': 'Zámek {symbol} od kupujícího nesouhlasí ({why}). {coin} nezamykejte.',
+  'The buyer has locked {other} {symbol} for you until {until}. Lock {qu} {coin} in the Quinvium Explorer by {time}.':
+    'Kupující pro vás zamkl {other} {symbol} do {until}. Zamkněte {qu} {coin} v Quinvium Exploreru do {time}.',
+  'The buyer did not claim the {coin}. Take it back in the Quinvium Explorer.': 'Kupující si {coin} nevyzvedl. Vezměte si je zpět v Quinvium Exploreru.',
+  'Waiting for the buyer to claim the {coin} (until {time}). That reveals the secret for your {symbol}.':
+    'Čeká se, až si kupující vyzvedne {coin} (do {time}). Tím odhalí tajemství, kterým si vyzvednete {symbol}.',
+  'The buyer has claimed the {coin}. Claim {other} {symbol} in the Quinvium Explorer by {time}.':
+    'Kupující si vyzvedl {coin}. Vyzvedněte si {other} {symbol} v Quinvium Exploreru do {time}.',
+  'The time to claim the {symbol} is over.': 'Lhůta pro vyzvednutí {symbol} vypršela.',
+  'Done, {other} {symbol} is in your wallet on {network}.': 'Hotovo, {other} {symbol} máte v peněžence na síti {network}.',
+  'The buyer has claimed the {coin}.': 'Kupující si vyzvedl {coin}.',
+  'Done, {qu} {coin} is in your wallet.': 'Hotovo, {qu} {coin} máte v peněžence.',
+  'Someone took your buy offer. Confirm the trade in the Quinvium Explorer by {time}.':
+    'Někdo přijal vaši nabídku na nákup. Potvrďte obchod v Quinvium Exploreru do {time}.',
+  'Lock {other} {symbol} on {network} in the Quinvium Explorer by {time}. The seller gets it only if you get the {coin}.':
+    'Zamkněte {other} {symbol} na síti {network} v Quinvium Exploreru do {time}. Prodávající je dostane, jen když vy dostanete {coin}.',
+  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
+    'Čeká se, až prodávající zamkne {coin} (do {time}). Jinak se vám {symbol} vrátí.',
+  'The time to claim the {coin} is over; it goes back to the seller.': 'Lhůta pro vyzvednutí {coin} vypršela, dostane je zpět prodávající.',
+  'The seller has locked the {coin}. Claim it in the Quinvium Explorer by {time}.':
+    'Prodávající zamkl {coin}. Vyzvedněte si je v Quinvium Exploreru do {time}.',
+  'lock not found': 'zámek nenalezen',
+  'another recipient': 'jiný příjemce',
+  'another token': 'jiný token',
+  'smaller amount': 'nižší částka',
+  'another secret': 'jiné tajemství',
+  'deadline too short': 'příliš krátká lhůta',
+  'Trade in Quinvium Explorer': 'Obchodovat v Quinvium Exploreru',
+  'P2P exchange is not running on this network yet.': 'P2P výměna na této síti zatím neběží.',
+  'People swap {coin} for {symbol} directly from their wallets. They set the price themselves and only contracts hold the coins, never an operator.':
+    'Lidé si vyměňují {coin} za {symbol} přímo ze svých peněženek. Cenu si určují sami a mince drží jen kontrakty, nikdy žádný provozovatel.',
+  'No completed trade yet.': 'Zatím žádný dokončený obchod.',
+  '{change} in 24 h': '{change} za 24 h',
+  'Price of the last trade': 'Cena posledního obchodu',
+  '24 h range': 'Rozpětí za 24 h',
+  '24 h volume': 'Objem za 24 h',
+  'Open offers': 'Otevřené nabídky',
+  'Offers': 'Nabídky',
+  'Trades': 'Obchody',
+  'My trades': 'Moje obchody',
+  'Offers to sell': 'Nabídky k prodeji',
+  'Offers to buy': 'Nabídky k nákupu',
+  'No open offer.': 'Žádná otevřená nabídka.',
+  'How a swap works': 'Jak výměna funguje',
+  'Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.':
+    'Prodávající i kupující si určují vlastní cenu. Nabídku přijímá konkrétní člověk, nic se nepáruje samo.',
+  'The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.':
+    'Kupující zamkne {symbol} na síti {network}, potom prodávající zamkne {coin} na Quinviu. Obojí pod hashem stejného tajemství.',
+  'The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.':
+    'Kupující si tajemstvím vyzvedne {coin}, a tím ho zveřejní. Prodávající s ním vyzvedne {symbol}. Když jedna strana nedokončí, mince se po lhůtě vrátí.',
+  'Completed trades': 'Dokončené obchody',
+  'Yours': 'Vaše',
+  'Minimum {amount} {coin}': 'Nejméně {amount} {coin}',
+  'Until {date}': 'Do {date}',
+  'Trades are made in the Quinvium Explorer. Finish each step in the browser where you started the trade: only that browser keeps the trade’s secret key.':
+    'Obchoduje se v Quinvium Exploreru. Každý krok dokončete v prohlížeči, kde jste obchod začali: jen ten má tajný klíč obchodu.',
+  'You sell {qu} {coin} for {other} {symbol}': 'Prodáváte {qu} {coin} za {other} {symbol}',
+  'You buy {qu} {coin} for {other} {symbol}': 'Kupujete {qu} {coin} za {other} {symbol}',
+  'No trades yet.': 'Zatím žádný obchod.',
+  'My offers': 'Moje nabídky',
+  'Sell': 'Prodej',
+  'Buy': 'Nákup',
 };

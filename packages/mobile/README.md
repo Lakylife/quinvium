@@ -20,6 +20,10 @@ extension, so a phrase restored here shows the same accounts in the same order.
   its contract address and decimals.
 - The latest blocks open a block page: miner, reward, fees, space used and the block's transactions, with the previous
   and next block.
+- The P2P market of QU for USDT on BNB Chain, read only: the last price and the last 24 hours, the open offers to sell
+  and to buy, completed trades, and the account's own trades with the next step and its open offers. Trading itself is
+  done in the Quinvium Explorer (P2P), which keeps the buyer's secret in the browser; the wallet opens it. The buyer's
+  USDT lock is read from BNB Chain's public endpoints.
 - More accounts from the same phrase, with names kept on the phone.
 - Nodes: the network's node first and community nodes when it does not answer, or only a node of your own.
 - English (default), Czech, German, Spanish, French, Japanese, Chinese and Arabic; light and dark look, amounts as QU or
@@ -74,7 +78,7 @@ keys never go into the repository.
 ## Tests
 
 ```bash
-npm test         # wallet, amounts, dates, payment links, fees, PIN, QR codes, nodes, blocks, transfers, activity, translations
+npm test         # wallet, amounts, dates, payment links, fees, PIN, QR codes, nodes, blocks, transfers, activity, P2P, translations
 npm run bundle   # builds the iOS and Android bundles, so a broken import shows up before a release
 ```
 
@@ -85,7 +89,7 @@ The test vectors are the public Hardhat test accounts.
 
 | Folder | What is in it |
 |---|---|
-| `src/core` | Wallet logic: phrase and accounts, amounts, payment links, fees, transfers, activity, node choice, PIN, QR codes |
+| `src/core` | Wallet logic: phrase and accounts, amounts, payment links, fees, transfers, activity, the P2P market, node choice, PIN, QR codes |
 | `src/platform` | Secure storage, storage, Face ID / fingerprint, random numbers, screen privacy |
 | `src/state` | Settings and the wallet of this phone (React context) |
 | `src/app` | Screens ([Expo Router](https://docs.expo.dev/router/introduction/)); which ones exist depends on whether there is a wallet and whether it is locked |

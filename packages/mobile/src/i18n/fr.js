@@ -384,4 +384,83 @@ export default {
   'This node has another genesis block, so it is not the Quinvium network.': 'Ce nœud a un autre bloc genesis\u00a0: ce n’est donc pas le réseau Quinvium.',
   'The node refused the request.': 'Le nœud a refusé la requête.',
   'The node does not answer.': 'Le nœud ne répond pas.',
+
+  // The P2P market
+  'The {symbol} is back.': 'Vous avez récupéré vos {symbol}.',
+  'Take back your {other} {symbol} in the Quinvium Explorer.': 'Récupérez vos {other} {symbol} dans Quinvium Explorer.',
+  'Your {other} {symbol} is locked until {until}; then you take it back.':
+    'Vos {other} {symbol} sont bloqués jusqu’au {until}\u202f; ensuite, vous les récupérez.',
+  'The trade did not finish and the reservation is released.': 'L’échange n’a pas abouti et la réservation est libérée.',
+  'The trade did not finish; the {coin} is back in your wallet.': 'L’échange n’a pas abouti\u202f; vos {coin} sont de retour dans votre portefeuille.',
+  'The trade did not finish; the {coin} went back to the seller.': 'L’échange n’a pas abouti\u202f; les {coin} sont retournés au vendeur.',
+  'The reservation has expired. Anyone can release it in the Quinvium Explorer, and the offer gets its amount back.':
+    'La réservation a expiré. N’importe qui peut la libérer dans Quinvium Explorer, et l’offre retrouve sa quantité.',
+  'Waiting for the buyer to confirm the trade (until {time}).': 'En attente de la confirmation de l’échange par l’acheteur (jusqu’au {time}).',
+  'Waiting for the buyer to lock {other} {symbol} for you (until {time}). The {coin} stays in your wallet until then.':
+    'En attente du blocage de {other} {symbol} pour vous par l’acheteur (jusqu’au {time}). D’ici là, les {coin} restent dans votre portefeuille.',
+  'The buyer has locked {symbol} for you. Check it and lock the {coin} in the Quinvium Explorer by {time}.':
+    'L’acheteur a bloqué des {symbol} pour vous. Vérifiez le blocage et bloquez les {coin} dans Quinvium Explorer avant le {time}.',
+  'The buyer’s {symbol} lock does not match ({why}). Do not lock the {coin}.':
+    'Le blocage de {symbol} de l’acheteur ne correspond pas ({why}). Ne bloquez pas les {coin}.',
+  'The buyer has locked {other} {symbol} for you until {until}. Lock {qu} {coin} in the Quinvium Explorer by {time}.':
+    'L’acheteur a bloqué {other} {symbol} pour vous jusqu’au {until}. Bloquez {qu} {coin} dans Quinvium Explorer avant le {time}.',
+  'The buyer did not claim the {coin}. Take it back in the Quinvium Explorer.': 'L’acheteur n’a pas réclamé les {coin}. Récupérez-les dans Quinvium Explorer.',
+  'Waiting for the buyer to claim the {coin} (until {time}). That reveals the secret for your {symbol}.':
+    'En attente de la réclamation des {coin} par l’acheteur (jusqu’au {time}). Elle révèle le secret de vos {symbol}.',
+  'The buyer has claimed the {coin}. Claim {other} {symbol} in the Quinvium Explorer by {time}.':
+    'L’acheteur a réclamé les {coin}. Réclamez {other} {symbol} dans Quinvium Explorer avant le {time}.',
+  'The time to claim the {symbol} is over.': 'Le délai pour réclamer les {symbol} est écoulé.',
+  'Done, {other} {symbol} is in your wallet on {network}.': 'C’est fait, {other} {symbol} sont dans votre portefeuille sur {network}.',
+  'The buyer has claimed the {coin}.': 'L’acheteur a réclamé les {coin}.',
+  'Done, {qu} {coin} is in your wallet.': 'C’est fait, {qu} {coin} sont dans votre portefeuille.',
+  'Someone took your buy offer. Confirm the trade in the Quinvium Explorer by {time}.':
+    'Quelqu’un a accepté votre offre d’achat. Confirmez l’échange dans Quinvium Explorer avant le {time}.',
+  'Lock {other} {symbol} on {network} in the Quinvium Explorer by {time}. The seller gets it only if you get the {coin}.':
+    'Bloquez {other} {symbol} sur {network} dans Quinvium Explorer avant le {time}. Le vendeur ne les reçoit que si vous recevez les {coin}.',
+  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
+    'En attente du blocage des {coin} par le vendeur (jusqu’au {time}). Sinon, vos {symbol} vous reviennent.',
+  'The time to claim the {coin} is over; it goes back to the seller.': 'Le délai pour réclamer les {coin} est écoulé\u202f; ils retournent au vendeur.',
+  'The seller has locked the {coin}. Claim it in the Quinvium Explorer by {time}.':
+    'Le vendeur a bloqué les {coin}. Réclamez-les dans Quinvium Explorer avant le {time}.',
+  'lock not found': 'blocage introuvable',
+  'another recipient': 'autre destinataire',
+  'another token': 'autre jeton',
+  'smaller amount': 'montant inférieur',
+  'another secret': 'autre secret',
+  'deadline too short': 'délai trop court',
+  'Trade in Quinvium Explorer': 'Échanger dans Quinvium Explorer',
+  'P2P exchange is not running on this network yet.': 'L’échange P2P ne fonctionne pas encore sur ce réseau.',
+  'People swap {coin} for {symbol} directly from their wallets. They set the price themselves and only contracts hold the coins, never an operator.':
+    'Les gens échangent des {coin} contre des {symbol} directement depuis leurs portefeuilles. Ils fixent eux-mêmes le prix, et seuls des contrats détiennent les pièces, jamais un opérateur.',
+  'No completed trade yet.': 'Aucun échange conclu pour l’instant.',
+  '{change} in 24 h': '{change} en 24 h',
+  'Price of the last trade': 'Prix du dernier échange',
+  '24 h range': 'Fourchette sur 24 h',
+  '24 h volume': 'Volume sur 24 h',
+  'Open offers': 'Offres ouvertes',
+  'Offers': 'Offres',
+  'Trades': 'Échanges',
+  'My trades': 'Mes échanges',
+  'Offers to sell': 'Offres de vente',
+  'Offers to buy': 'Offres d’achat',
+  'No open offer.': 'Aucune offre ouverte.',
+  'How a swap works': 'Comment fonctionne un échange',
+  'Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.':
+    'Vendeurs et acheteurs fixent leur propre prix. Une personne précise accepte une offre\u202f; rien n’est apparié automatiquement.',
+  'The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.':
+    'L’acheteur bloque des {symbol} sur {network}, puis le vendeur bloque des {coin} sur Quinvium, tous deux sous le hachage du même secret.',
+  'The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.':
+    'L’acheteur réclame les {coin} avec le secret et le révèle ainsi. Le vendeur s’en sert pour réclamer les {symbol}. Si une partie ne va pas au bout, les pièces reviennent après le délai.',
+  'Completed trades': 'Échanges conclus',
+  'Yours': 'La vôtre',
+  'Minimum {amount} {coin}': 'Minimum {amount} {coin}',
+  'Until {date}': 'Jusqu’au {date}',
+  'Trades are made in the Quinvium Explorer. Finish each step in the browser where you started the trade: only that browser keeps the trade’s secret key.':
+    'Les échanges se font dans Quinvium Explorer. Terminez chaque étape dans le navigateur où vous avez commencé l’échange\u00a0: seul ce navigateur garde la clé secrète de l’échange.',
+  'You sell {qu} {coin} for {other} {symbol}': 'Vous vendez {qu} {coin} contre {other} {symbol}',
+  'You buy {qu} {coin} for {other} {symbol}': 'Vous achetez {qu} {coin} contre {other} {symbol}',
+  'No trades yet.': 'Aucun échange pour l’instant.',
+  'My offers': 'Mes offres',
+  'Sell': 'Vente',
+  'Buy': 'Achat',
 };

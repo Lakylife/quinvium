@@ -1,0 +1,279 @@
+// The P2P market of QU for USDT on BNB Chain, read only: the order book, completed trades and where the trades of an
+// account stand. Trading itself happens on the Quinvium Explorer's /p2p page, which keeps the buyer's secret in the
+// browser; the wallet shows the market and tells what the next step is. Contracts: P2PExchange (offers and trades, and
+// the QU lock) on Quinvium and AtomicSwap (the USDT lock) on BNB Chain, see packages/contracts/src.
+import { Interface, MaxUint256, ZeroHash } from 'ethers';
+import { MAINNET } from './networks.js';
+import { post } from './jsonrpc.js';
+
+/** P2PExchange and the pair it trades, as in the Explorer's deployments.json. Testnet has no P2P market. */
+export const MARKETS = {
+  [MAINNET]: {
+    exchange: '0x0e6C033bc271FEf6c93B2Ad7c0766306beE01AeE',
+    pair: {
+      chainId: 56,
+      network: 'BNB Chain',
+      symbol: 'USDT',
+      decimals: 18,
+      token: '0x55d398326f99059fF775485246999027B3197955',
+      swap: '0x52008F45B1b72B565755165FD94CbA971949716f',
+      // Public endpoints of BNB Chain (docs.bnbchain.org); the wallet only reads the buyer's USDT lock there.
+      rpc: ['https://bsc-dataseed.bnbchain.org', 'https://bsc-dataseed1.binance.org', 'https://bsc-dataseed-public.bnbchain.org'],
+    },
+  },
+};
+
+export const marketOf = (chainId) => MARKETS[chainId] ?? null;
+
+/** Trade states of P2PExchange and lock states of AtomicSwap. */
+export const STATE = { reserved: 1, locked: 2, filled: 3, failed: 4, released: 5 };
+export const LOCK = { open: 1, claimed: 2, refunded: 3 };
+
+const RESERVE = 2 * 3600;        // P2PExchange.RESERVE_TTL: the time to lock both sides after a trade is taken
+const SELLER_LOCK = 6 * 3600;    // how long the Explorer locks QU for
+const MARGIN = 2 * 3600;         // the buyer's lock must outlast the seller's by this much (the Explorer's rule)
+const OFFER_PAGE = 200;          // open offers per call
+const OFFER_PAGES = 5;           // at most 1,000 open offers are read
+const FILLED_PAGE = 200;         // completed trades read for the price and the 24 h figures
+const MY_TRADES = 20;
+const MY_OFFERS = 50;
+const DAY = 24 * 3600;
+const WEI = 10n ** 18n;
+
+/** keccak256("TradeFilled(uint256,uint256,uint64,address,uint256,uint256)"): the only source of prices. */
+export const TRADE_FILLED = '0x6799cf1b406eef2d2625255836f27b7d590d61da3b04d637d3d214f243a08efe';
+
+const OFFER = 'tuple(address maker, bool makerSellsQU, bool open, uint64 expiresAt, uint256 remaining, uint256 minAmount, uint256 price, uint64 counterChainId, address counterToken, address makerCounterAddress)';
+const TRADE = 'tuple(uint256 offerId, address taker, address takerCounterAddress, uint64 reservedAt, uint8 state, uint256 quAmount, uint256 counterAmount, bytes32 hashlock, bytes32 lockId, bytes32 counterLockId)';
+const LOCK_T = 'tuple(address sender, address recipient, address token, uint256 amount, bytes32 hashlock, uint64 timelock, uint8 state)';
+
+/** The read functions of P2PExchange; getLock is the same on AtomicSwap. */
+export const EXCHANGE = new Interface([
+  'function openOfferCount() view returns (uint256)',
+  `function openOffers(uint256 start, uint256 count) view returns (uint256[] ids, ${OFFER}[] list)`,
+  `function getOffer(uint256 id) view returns (${OFFER})`,
+  `function getTrade(uint256 id) view returns (${TRADE})`,
+  'function userTrades(address user, uint256 end, uint256 count) view returns (uint256[] ids, uint256 total)',
+  'function userOffers(address user, uint256 end, uint256 count) view returns (uint256[] ids, uint256 total)',
+  `function getLock(bytes32 id) view returns (${LOCK_T})`,
+  'event TradeFilled(uint256 indexed id, uint256 indexed offerId, uint64 counterChainId, address counterToken, uint256 quAmount, uint256 counterAmount)',
+]);
+
+async function view(call, to, name, args = []) {
+  const out = await call('eth_call', [{ to, data: EXCHANGE.encodeFunctionData(name, args) }, 'latest']);
+  return EXCHANGE.decodeFunctionResult(name, out);
+}
+
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+function plainOffer(id, o) {
+  return {
+    id: Number(id), maker: o.maker, sells: o.makerSellsQU, open: o.open, expiresAt: Number(o.expiresAt),
+    remaining: o.remaining, minAmount: o.minAmount, price: o.price,
+    chainId: Number(o.counterChainId), token: o.counterToken, makerCounter: o.makerCounterAddress,
+  };
+}
+
+const plainLock = (l) => ({
+  sender: l.sender, recipient: l.recipient, token: l.token, amount: l.amount, hashlock: l.hashlock,
+  timelock: Number(l.timelock), state: Number(l.state),
+});
+
+const ofPair = (o, pair) => o.chainId === pair.chainId && same(o.token, pair.token);
+
+/** The price in the other coin's smallest units for 1 QU, as offers state it. */
+export const priceOf = (qu, other) => (qu > 0n ? (other * WEI) / qu : 0n);
+
+/** What an amount of QU costs at a price, in the other coin's smallest units (the contract's own rounding). */
+export const costOf = (qu, price) => (qu * price) / WEI;
+
+/** The open offers of the pair that can still be taken, read in pages. */
+export async function readBook(call, market, now = Date.now() / 1000) {
+  const count = Number((await view(call, market.exchange, 'openOfferCount'))[0]);
+  const pages = [];
+  for (let start = 0; start < count && pages.length < OFFER_PAGES; start += OFFER_PAGE) {
+    pages.push(view(call, market.exchange, 'openOffers', [start, OFFER_PAGE]));
+  }
+  const offers = (await Promise.all(pages)).flatMap(([ids, list]) => list.map((o, i) => plainOffer(ids[i], o)));
+  return offers.filter((o) => o.open && o.expiresAt > now && o.remaining > 0n && ofPair(o, market.pair));
+}
+
+/** Offers to sell QU from the lowest price, offers to buy from the highest; bigger offers first at the same price. */
+export function bookSides(offers) {
+  const asks = offers.filter((o) => o.sells).sort((a, b) => cmp(a.price, b.price) || cmp(b.remaining, a.remaining) || a.id - b.id);
+  const bids = offers.filter((o) => !o.sells).sort((a, b) => cmp(b.price, a.price) || cmp(b.remaining, a.remaining) || a.id - b.id);
+  return { asks, bids };
+}
+
+/** One TradeFilled log as aether_contractLogs returns it, or null for another pair. */
+export function parseFilled(log, pair) {
+  let e;
+  try {
+    e = EXCHANGE.parseLog({ topics: log.topics, data: log.data });
+  } catch {
+    return null;
+  }
+  if (!e || e.name !== 'TradeFilled' || Number(e.args.counterChainId) !== pair.chainId || !same(e.args.counterToken, pair.token)) return null;
+  return {
+    id: Number(e.args.id), offerId: Number(e.args.offerId), qu: e.args.quAmount, other: e.args.counterAmount,
+    price: priceOf(e.args.quAmount, e.args.counterAmount), time: Number(log.timestamp), number: Number(log.number), hash: log.hash,
+  };
+}
+
+/** The newest completed trades, newest first, and how many there are in all. */
+export async function readFilled(call, market, limit = FILLED_PAGE) {
+  const r = await call('aether_contractLogs', [market.exchange, TRADE_FILLED, limit, 0]);
+  const items = (r?.items ?? []).map((l) => parseFilled(l, market.pair)).filter(Boolean)
+    .sort((a, b) => b.number - a.number || b.time - a.time || b.id - a.id);
+  return { total: Number(r?.total ?? items.length), items, complete: (r?.items ?? []).length < limit };
+}
+
+/**
+ * The market at a glance: the last price and its change over 24 hours, the range and volume of the last 24 hours, and
+ * the best offers. `partial` means more trades happened in 24 hours than were read, so the volume is at least this.
+ */
+export function marketSummary(filled, { asks = [], bids = [] } = {}, now = Date.now() / 1000) {
+  const items = filled?.items ?? [];
+  const day = items.filter((x) => x.time > now - DAY);
+  const last = items[0]?.price ?? null;
+  const before = items.find((x) => x.time <= now - DAY);
+  const open = before?.price ?? day.at(-1)?.price ?? null;
+  const prices = day.map((x) => x.price);
+  return {
+    last,
+    change: last !== null && open ? Number(last - open) / Number(open) : null,
+    high: prices.length ? prices.reduce((a, b) => (b > a ? b : a)) : null,
+    low: prices.length ? prices.reduce((a, b) => (b < a ? b : a)) : null,
+    volume: day.reduce((s, x) => s + x.other, 0n),
+    trades: day.length,
+    partial: !filled?.complete && day.length === items.length && items.length > 0,
+    bestAsk: asks[0]?.price ?? null,
+    bestBid: bids[0]?.price ?? null,
+  };
+}
+
+/** Read calls to the other chain (BNB Chain): its public endpoints in turn, each with a short timeout. */
+export function otherChain(pair, fetchFn = (...a) => fetch(...a)) {
+  return async (method, params = []) => {
+    let last;
+    for (const url of pair.rpc) {
+      try {
+        return await post(fetchFn, url, method, params, 8000);
+      } catch (e) {
+        if (e?.answered) throw e;
+        last = e;
+      }
+    }
+    throw last;
+  };
+}
+
+/**
+ * The newest trades and open offers of an address on the pair. `remote` reads the buyer's USDT lock on BNB Chain for
+ * trades that have one; without it (or when BNB Chain does not answer) `counter` stays null.
+ */
+export async function readMine(call, market, me, { remote } = {}) {
+  const { exchange, pair } = market;
+  const [[tradeIds], [offerIds]] = await Promise.all([
+    view(call, exchange, 'userTrades', [me, MaxUint256, MY_TRADES]),
+    view(call, exchange, 'userOffers', [me, MaxUint256, MY_OFFERS]),
+  ]);
+  const offers = new Map();
+  const offer = (id) => {
+    const key = String(id);
+    if (!offers.has(key)) offers.set(key, view(call, exchange, 'getOffer', [id]).then(([o]) => plainOffer(id, o)));
+    return offers.get(key);
+  };
+  const trades = await Promise.all(tradeIds.map(async (id) => {
+    const [tr] = await view(call, exchange, 'getTrade', [id]);
+    const o = await offer(tr.offerId);
+    if (!ofPair(o, pair)) return null;
+    const seller = o.sells ? o.maker : tr.taker;
+    const [lock, counter] = await Promise.all([
+      tr.lockId !== ZeroHash ? view(call, exchange, 'getLock', [tr.lockId]).then(([l]) => plainLock(l)) : null,
+      remote && tr.counterLockId !== ZeroHash ? view(remote, pair.swap, 'getLock', [tr.counterLockId]).then(([l]) => plainLock(l), () => null) : null,
+    ]);
+    return {
+      id: Number(id), offerId: Number(tr.offerId), iSell: same(seller, me), qu: tr.quAmount, other: tr.counterAmount,
+      state: Number(tr.state), reservedAt: Number(tr.reservedAt), hashlock: tr.hashlock, lockId: tr.lockId,
+      counterLockId: tr.counterLockId, sellerCounter: o.sells ? o.makerCounter : tr.takerCounterAddress, lock, counter,
+    };
+  }));
+  const mine = await Promise.all(offerIds.map((id) => offer(id)));
+  return { trades: trades.filter(Boolean), offers: mine.filter((o) => o.open && ofPair(o, pair)) };
+}
+
+/** What is wrong with the buyer's USDT lock, or null when it matches the trade (the Explorer's check before locking QU). */
+export function counterProblem(x, pair, now) {
+  const c = x.counter;
+  if (!c || c.state !== LOCK.open) return 'missing';
+  if (!same(c.recipient, x.sellerCounter)) return 'recipient';
+  if (!same(c.token, pair.token)) return 'token';
+  if (c.amount < x.other) return 'amount';
+  if (c.hashlock !== x.hashlock) return 'hash';
+  if (c.timelock < now + SELLER_LOCK + MARGIN) return 'time';
+  return null;
+}
+
+/**
+ * Where a trade stands for this account and what comes next, read only. Returns `parts` (each a text `key` with the
+ * deadlines it names: `time` and `until` in seconds, `why` for a lock that does not match; the screen words them) and a
+ * `tone`: act (a step waits for this account in the Explorer), wait (for the other side), done, off (did not finish) or
+ * bad.
+ */
+export function tradeStep(x, pair, now = Date.now() / 1000) {
+  const reserveEnd = x.reservedAt + (x.counterLockId !== ZeroHash ? 2 : 1) * RESERVE;
+  const late = now >= reserveEnd;
+  const c = x.counter;
+  const one = (key, tone, extra = {}) => ({ parts: [{ key, ...extra }], tone });
+  // The buyer's own USDT once the trade can no longer finish.
+  const back = () => {
+    if (x.iSell || !c) return null;
+    if (c.state === LOCK.refunded) return { key: 'otherBack' };
+    if (c.state !== LOCK.open) return null;
+    if (now >= c.timelock) return { key: 'otherTakeBack', act: true };
+    return { key: 'otherLocked', until: c.timelock };
+  };
+  const ended = (key, tone) => {
+    const b = back();
+    return { parts: b ? [{ key }, b] : [{ key }], tone: b?.act ? 'act' : tone };
+  };
+
+  if (x.state === STATE.released) return ended('released', 'off');
+  if (x.state === STATE.failed) return ended(x.iSell ? 'failedSeller' : 'failedBuyer', 'off');
+
+  if (x.iSell) {
+    if (x.state === STATE.reserved) {
+      if (late) return one('expired', 'bad');
+      if (x.hashlock === ZeroHash) return one('waitConfirm', 'wait', { time: reserveEnd });
+      if (x.counterLockId === ZeroHash) return one('waitOther', 'wait', { time: reserveEnd });
+      if (!c) return one('checkOther', 'act', { time: reserveEnd });
+      const why = counterProblem(x, pair, now);
+      if (why) return one('badLock', 'bad', { why });
+      return one('lockQu', 'act', { until: c.timelock, time: reserveEnd });
+    }
+    if (x.state === STATE.locked) {
+      if (x.lock && now >= x.lock.timelock) return one('takeBackQu', 'act');
+      return one('waitClaim', 'wait', { time: x.lock?.timelock ?? null });
+    }
+    // Filled: the buyer claimed the QU and so revealed the secret for the USDT.
+    if (c?.state === LOCK.open) return now < c.timelock ? one('claimOther', 'act', { time: c.timelock }) : one('lateOther', 'bad');
+    if (c?.state === LOCK.claimed) return one('doneSell', 'done');
+    return one('doneQu', 'done');
+  }
+
+  if (x.state === STATE.filled) return one('doneBuy', 'done');
+  if (x.state === STATE.reserved) {
+    if (x.hashlock === ZeroHash) return late ? one('expired', 'bad') : one('confirm', 'act', { time: reserveEnd });
+    if (late) {
+      const b = back();
+      return { parts: b ? [{ key: 'expired' }, b] : [{ key: 'expired' }], tone: b?.act ? 'act' : 'bad' };
+    }
+    if (x.counterLockId === ZeroHash) return one('lockOther', 'act', { time: reserveEnd });
+    return one('waitSellerLock', 'wait', { time: reserveEnd });
+  }
+  // Locked: the QU waits for the buyer.
+  if (x.lock && now >= x.lock.timelock) return ended('lateQu', 'bad');
+  return one('claimQu', 'act', { time: x.lock?.timelock ?? null });
+}

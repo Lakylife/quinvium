@@ -91,3 +91,15 @@ export function amountInput(value, { decimals = 18, lang = 'en' } = {}) {
   const p = amountParts(value, { decimals, fraction: decimals, fixed: false, lang });
   return `${p.whole.replace(/[^\d]/g, '')}${p.fraction}`;
 }
+
+/**
+ * A price per 1 QU for people: four decimals from 1 up, below 1 four significant digits (0.05, 0.001234), always at
+ * least two decimals. Cut, never rounded up, like other amounts.
+ */
+export function formatPrice(price, { decimals = 18, lang = 'en' } = {}) {
+  const p = BigInt(price ?? 0);
+  const zeros = Math.max(0, decimals - p.toString().length);   // zeros right after the decimal point
+  const fraction = p >= 10n ** BigInt(decimals) ? 4 : Math.min(decimals, zeros + 4);
+  const parts = amountParts(p, { decimals, fraction, fixed: false, lang });
+  return `${parts.whole}${sep(lang).decimal}${parts.fraction.slice(1).padEnd(2, '0')}`;
+}

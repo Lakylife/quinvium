@@ -361,4 +361,79 @@ export default {
   'This node has another genesis block, so it is not the Quinvium network.': 'このノードはジェネシスブロックが異なるため、Quinvium ネットワークではありません。',
   'The node refused the request.': 'ノードがリクエストを拒否しました。',
   'The node does not answer.': 'ノードが応答しません。',
+
+  // The P2P market
+  'The {symbol} is back.': '{symbol} は戻ってきました。',
+  'Take back your {other} {symbol} in the Quinvium Explorer.': 'Quinvium Explorer で {other} {symbol} を取り戻してください。',
+  'Your {other} {symbol} is locked until {until}; then you take it back.': '{other} {symbol} は {until} までロックされています。その後、取り戻せます。',
+  'The trade did not finish and the reservation is released.': '取引は完了せず、予約は解除されました。',
+  'The trade did not finish; the {coin} is back in your wallet.': '取引は完了しませんでした。{coin} はウォレットに戻りました。',
+  'The trade did not finish; the {coin} went back to the seller.': '取引は完了しませんでした。{coin} は売り手に戻りました。',
+  'The reservation has expired. Anyone can release it in the Quinvium Explorer, and the offer gets its amount back.':
+    '予約の期限が切れました。Quinvium Explorer で誰でも解除でき、解除するとオファーの数量が元に戻ります。',
+  'Waiting for the buyer to confirm the trade (until {time}).': '買い手が取引を確認するのを待っています（{time} まで）。',
+  'Waiting for the buyer to lock {other} {symbol} for you (until {time}). The {coin} stays in your wallet until then.':
+    '買い手があなたのために {other} {symbol} をロックするのを待っています（{time} まで）。それまで {coin} はウォレットに残ります。',
+  'The buyer has locked {symbol} for you. Check it and lock the {coin} in the Quinvium Explorer by {time}.':
+    '買い手があなたのために {symbol} をロックしました。内容を確認し、{time} までに Quinvium Explorer で {coin} をロックしてください。',
+  'The buyer’s {symbol} lock does not match ({why}). Do not lock the {coin}.': '買い手の {symbol} のロックが一致しません（{why}）。{coin} をロックしないでください。',
+  'The buyer has locked {other} {symbol} for you until {until}. Lock {qu} {coin} in the Quinvium Explorer by {time}.':
+    '買い手があなたのために {other} {symbol} を {until} までロックしました。{time} までに Quinvium Explorer で {qu} {coin} をロックしてください。',
+  'The buyer did not claim the {coin}. Take it back in the Quinvium Explorer.': '買い手は {coin} を受け取りませんでした。Quinvium Explorer で取り戻してください。',
+  'Waiting for the buyer to claim the {coin} (until {time}). That reveals the secret for your {symbol}.':
+    '買い手が {coin} を受け取るのを待っています（{time} まで）。受け取りによって、あなたの {symbol} のシークレットが公開されます。',
+  'The buyer has claimed the {coin}. Claim {other} {symbol} in the Quinvium Explorer by {time}.':
+    '買い手が {coin} を受け取りました。{time} までに Quinvium Explorer で {other} {symbol} を受け取ってください。',
+  'The time to claim the {symbol} is over.': '{symbol} の受け取り期限が過ぎました。',
+  'Done, {other} {symbol} is in your wallet on {network}.': '完了しました。{other} {symbol} は {network} 上のウォレットにあります。',
+  'The buyer has claimed the {coin}.': '買い手が {coin} を受け取りました。',
+  'Done, {qu} {coin} is in your wallet.': '完了しました。{qu} {coin} はウォレットにあります。',
+  'Someone took your buy offer. Confirm the trade in the Quinvium Explorer by {time}.': 'あなたの買いオファーが受け入れられました。{time} までに Quinvium Explorer で取引を確認してください。',
+  'Lock {other} {symbol} on {network} in the Quinvium Explorer by {time}. The seller gets it only if you get the {coin}.':
+    '{time} までに Quinvium Explorer で {network} 上の {other} {symbol} をロックしてください。売り手がそれを受け取れるのは、あなたが {coin} を受け取った場合だけです。',
+  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
+    '売り手が {coin} をロックするのを待っています（{time} まで）。ロックされなければ、{symbol} はあなたに戻ります。',
+  'The time to claim the {coin} is over; it goes back to the seller.': '{coin} の受け取り期限が過ぎました。売り手に戻ります。',
+  'The seller has locked the {coin}. Claim it in the Quinvium Explorer by {time}.': '売り手が {coin} をロックしました。{time} までに Quinvium Explorer で受け取ってください。',
+  'lock not found': 'ロックが見つかりません',
+  'another recipient': '受取人が異なります',
+  'another token': 'トークンが異なります',
+  'smaller amount': '金額が不足しています',
+  'another secret': 'シークレットが異なります',
+  'deadline too short': '期限が短すぎます',
+  'Trade in Quinvium Explorer': 'Quinvium Explorer で取引',
+  'P2P exchange is not running on this network yet.': 'このネットワークでは P2P 交換はまだ利用できません。',
+  'People swap {coin} for {symbol} directly from their wallets. They set the price themselves and only contracts hold the coins, never an operator.':
+    '人々はウォレットから直接 {coin} と {symbol} を交換します。価格は各自が決め、コインを預かるのはコントラクトだけで、運営者が預かることはありません。',
+  'No completed trade yet.': '完了した取引はまだありません。',
+  '{change} in 24 h': '24 時間で {change}',
+  'Price of the last trade': '直近の取引価格',
+  '24 h range': '24 時間の値幅',
+  '24 h volume': '24 時間の出来高',
+  'Open offers': '公開中のオファー',
+  'Offers': 'オファー',
+  'Trades': '取引',
+  'My trades': '自分の取引',
+  'Offers to sell': '売りオファー',
+  'Offers to buy': '買いオファー',
+  'No open offer.': '公開中のオファーはありません。',
+  'How a swap works': '交換のしくみ',
+  'Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.':
+    '売り手と買い手はそれぞれ自分で価格を決めます。オファーを受けるのは特定の人で、自動的にマッチングされることはありません。',
+  'The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.':
+    '買い手が {network} 上で {symbol} をロックし、続いて売り手が Quinvium 上で {coin} をロックします。どちらも同じシークレットのハッシュで保護されます。',
+  'The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.':
+    '買い手はシークレットを使って {coin} を受け取り、それによってシークレットが公開されます。売り手はそれを使って {symbol} を受け取ります。どちらかが完了しなければ、期限後にコインは元に戻ります。',
+  'Completed trades': '完了した取引',
+  'Yours': '自分のオファー',
+  'Minimum {amount} {coin}': '最小 {amount} {coin}',
+  'Until {date}': '{date} まで',
+  'Trades are made in the Quinvium Explorer. Finish each step in the browser where you started the trade: only that browser keeps the trade’s secret key.':
+    '取引は Quinvium Explorer で行います。各ステップは取引を始めたブラウザで完了してください。取引の秘密鍵はそのブラウザにしか保存されていません。',
+  'You sell {qu} {coin} for {other} {symbol}': '{qu} {coin} を {other} {symbol} で売却',
+  'You buy {qu} {coin} for {other} {symbol}': '{qu} {coin} を {other} {symbol} で購入',
+  'No trades yet.': '取引はまだありません。',
+  'My offers': '自分のオファー',
+  'Sell': '売り',
+  'Buy': '買い',
 };

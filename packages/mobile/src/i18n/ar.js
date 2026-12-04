@@ -372,4 +372,80 @@ export default {
   'This node has another genesis block, so it is not the Quinvium network.': 'لهذه العقدة كتلة تكوين مختلفة، فهي ليست شبكة Quinvium.',
   'The node refused the request.': 'رفضت العقدة الطلب.',
   'The node does not answer.': 'العقدة لا تستجيب.',
+
+  // The P2P market
+  'The {symbol} is back.': 'استعدت {symbol}.',
+  'Take back your {other} {symbol} in the Quinvium Explorer.': 'استرد {other} {symbol} في Quinvium Explorer.',
+  'Your {other} {symbol} is locked until {until}; then you take it back.': '{other} {symbol} مقفلة حتى {until}، وبعدها تستردها.',
+  'The trade did not finish and the reservation is released.': 'لم تكتمل الصفقة وأُلغي الحجز.',
+  'The trade did not finish; the {coin} is back in your wallet.': 'لم تكتمل الصفقة، وعادت {coin} إلى محفظتك.',
+  'The trade did not finish; the {coin} went back to the seller.': 'لم تكتمل الصفقة، وعادت {coin} إلى البائع.',
+  'The reservation has expired. Anyone can release it in the Quinvium Explorer, and the offer gets its amount back.':
+    'انتهت صلاحية الحجز. يمكن لأي شخص تحريره في Quinvium Explorer، فيستعيد العرض كميته.',
+  'Waiting for the buyer to confirm the trade (until {time}).': 'بانتظار تأكيد المشتري للصفقة (حتى {time}).',
+  'Waiting for the buyer to lock {other} {symbol} for you (until {time}). The {coin} stays in your wallet until then.':
+    'بانتظار أن يقفل المشتري {other} {symbol} لك (حتى {time}). وحتى ذلك الحين تبقى {coin} في محفظتك.',
+  'The buyer has locked {symbol} for you. Check it and lock the {coin} in the Quinvium Explorer by {time}.':
+    'أقفل المشتري {symbol} لك. تحقق من القفل وأقفل {coin} في Quinvium Explorer قبل {time}.',
+  'The buyer’s {symbol} lock does not match ({why}). Do not lock the {coin}.': 'قفل {symbol} من المشتري غير مطابق ({why}). لا تقفل {coin}.',
+  'The buyer has locked {other} {symbol} for you until {until}. Lock {qu} {coin} in the Quinvium Explorer by {time}.':
+    'أقفل المشتري {other} {symbol} لك حتى {until}. أقفل {qu} {coin} في Quinvium Explorer قبل {time}.',
+  'The buyer did not claim the {coin}. Take it back in the Quinvium Explorer.': 'لم يستلم المشتري {coin}. استردها في Quinvium Explorer.',
+  'Waiting for the buyer to claim the {coin} (until {time}). That reveals the secret for your {symbol}.':
+    'بانتظار أن يستلم المشتري {coin} (حتى {time}). وبذلك يكشف السر الذي تستلم به {symbol}.',
+  'The buyer has claimed the {coin}. Claim {other} {symbol} in the Quinvium Explorer by {time}.':
+    'استلم المشتري {coin}. استلم {other} {symbol} في Quinvium Explorer قبل {time}.',
+  'The time to claim the {symbol} is over.': 'انتهت مهلة استلام {symbol}.',
+  'Done, {other} {symbol} is in your wallet on {network}.': 'تم، أصبحت {other} {symbol} في محفظتك على {network}.',
+  'The buyer has claimed the {coin}.': 'استلم المشتري {coin}.',
+  'Done, {qu} {coin} is in your wallet.': 'تم، أصبحت {qu} {coin} في محفظتك.',
+  'Someone took your buy offer. Confirm the trade in the Quinvium Explorer by {time}.':
+    'قبل شخص ما عرض الشراء الخاص بك. أكّد الصفقة في Quinvium Explorer قبل {time}.',
+  'Lock {other} {symbol} on {network} in the Quinvium Explorer by {time}. The seller gets it only if you get the {coin}.':
+    'أقفل {other} {symbol} على {network} في Quinvium Explorer قبل {time}. لا يحصل عليها البائع إلا إذا حصلت أنت على {coin}.',
+  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
+    'بانتظار أن يقفل البائع {coin} (حتى {time}). وإن لم يفعل، تعود إليك {symbol}.',
+  'The time to claim the {coin} is over; it goes back to the seller.': 'انتهت مهلة استلام {coin}، وستعود إلى البائع.',
+  'The seller has locked the {coin}. Claim it in the Quinvium Explorer by {time}.': 'أقفل البائع {coin}. استلمها في Quinvium Explorer قبل {time}.',
+  'lock not found': 'لم يُعثر على القفل',
+  'another recipient': 'مستلم آخر',
+  'another token': 'رمز آخر',
+  'smaller amount': 'مبلغ أقل',
+  'another secret': 'سر آخر',
+  'deadline too short': 'المهلة قصيرة جدًا',
+  'Trade in Quinvium Explorer': 'التداول في Quinvium Explorer',
+  'P2P exchange is not running on this network yet.': 'لا يعمل التبادل P2P على هذه الشبكة بعد.',
+  'People swap {coin} for {symbol} directly from their wallets. They set the price themselves and only contracts hold the coins, never an operator.':
+    'يتبادل الناس {coin} مقابل {symbol} مباشرة من محافظهم. يحددون السعر بأنفسهم، ولا تحتفظ بالعملات إلا العقود، لا أي جهة مشغّلة.',
+  'No completed trade yet.': 'لا توجد صفقات مكتملة بعد.',
+  '{change} in 24 h': '{change} خلال 24 ساعة',
+  'Price of the last trade': 'سعر آخر صفقة',
+  '24 h range': 'نطاق 24 ساعة',
+  '24 h volume': 'حجم 24 ساعة',
+  'Open offers': 'العروض المفتوحة',
+  'Offers': 'العروض',
+  'Trades': 'الصفقات',
+  'My trades': 'صفقاتي',
+  'Offers to sell': 'عروض البيع',
+  'Offers to buy': 'عروض الشراء',
+  'No open offer.': 'لا توجد عروض مفتوحة.',
+  'How a swap works': 'كيف يتم التبادل',
+  'Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.':
+    'يحدد البائعون والمشترون أسعارهم بأنفسهم. يقبل العرضَ شخص بعينه، ولا تتم أي مطابقة تلقائية.',
+  'The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.':
+    'يقفل المشتري {symbol} على {network}، ثم يقفل البائع {coin} على Quinvium، وكلاهما بتجزئة السر نفسه.',
+  'The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.':
+    'يستلم المشتري {coin} بالسر فيكشفه بذلك. ويستخدمه البائع لاستلام {symbol}. وإذا لم يكمل أحد الطرفين، تعود العملات بعد انتهاء المهلة.',
+  'Completed trades': 'الصفقات المكتملة',
+  'Yours': 'عرضك',
+  'Minimum {amount} {coin}': 'الحد الأدنى {amount} {coin}',
+  'Until {date}': 'حتى {date}',
+  'Trades are made in the Quinvium Explorer. Finish each step in the browser where you started the trade: only that browser keeps the trade’s secret key.':
+    'تتم الصفقات في Quinvium Explorer. أكمل كل خطوة في المتصفح الذي بدأت فيه الصفقة: فهذا المتصفح وحده يحتفظ بالمفتاح السري للصفقة.',
+  'You sell {qu} {coin} for {other} {symbol}': 'تبيع {qu} {coin} مقابل {other} {symbol}',
+  'You buy {qu} {coin} for {other} {symbol}': 'تشتري {qu} {coin} مقابل {other} {symbol}',
+  'No trades yet.': 'لا توجد صفقات بعد.',
+  'My offers': 'عروضي',
+  'Sell': 'بيع',
+  'Buy': 'شراء',
 };

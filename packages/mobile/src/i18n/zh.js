@@ -357,4 +357,77 @@ export default {
   'This node has another genesis block, so it is not the Quinvium network.': '此节点的创世区块不同，因此不是 Quinvium 网络。',
   'The node refused the request.': '节点拒绝了请求。',
   'The node does not answer.': '节点没有响应。',
+
+  // The P2P market
+  'The {symbol} is back.': '{symbol} 已退回。',
+  'Take back your {other} {symbol} in the Quinvium Explorer.': '请在 Quinvium Explorer 中取回您的 {other} {symbol}。',
+  'Your {other} {symbol} is locked until {until}; then you take it back.': '您的 {other} {symbol} 锁定至 {until}，之后即可取回。',
+  'The trade did not finish and the reservation is released.': '交易未完成，预留已释放。',
+  'The trade did not finish; the {coin} is back in your wallet.': '交易未完成，{coin} 已退回您的钱包。',
+  'The trade did not finish; the {coin} went back to the seller.': '交易未完成，{coin} 已退回卖方。',
+  'The reservation has expired. Anyone can release it in the Quinvium Explorer, and the offer gets its amount back.':
+    '预留已过期。任何人都可以在 Quinvium Explorer 中释放它，挂单随之恢复原有数量。',
+  'Waiting for the buyer to confirm the trade (until {time}).': '正在等待买方确认交易（截至 {time}）。',
+  'Waiting for the buyer to lock {other} {symbol} for you (until {time}). The {coin} stays in your wallet until then.':
+    '正在等待买方为您锁定 {other} {symbol}（截至 {time}）。在此之前，{coin} 仍留在您的钱包中。',
+  'The buyer has locked {symbol} for you. Check it and lock the {coin} in the Quinvium Explorer by {time}.':
+    '买方已为您锁定 {symbol}。请核对，并在 {time} 前于 Quinvium Explorer 中锁定 {coin}。',
+  'The buyer’s {symbol} lock does not match ({why}). Do not lock the {coin}.': '买方的 {symbol} 锁定不符（{why}）。请勿锁定 {coin}。',
+  'The buyer has locked {other} {symbol} for you until {until}. Lock {qu} {coin} in the Quinvium Explorer by {time}.':
+    '买方已为您锁定 {other} {symbol}，至 {until}。请在 {time} 前于 Quinvium Explorer 中锁定 {qu} {coin}。',
+  'The buyer did not claim the {coin}. Take it back in the Quinvium Explorer.': '买方没有领取 {coin}。请在 Quinvium Explorer 中取回。',
+  'Waiting for the buyer to claim the {coin} (until {time}). That reveals the secret for your {symbol}.':
+    '正在等待买方领取 {coin}（截至 {time}）。领取时会公开您领取 {symbol} 所需的秘密值。',
+  'The buyer has claimed the {coin}. Claim {other} {symbol} in the Quinvium Explorer by {time}.':
+    '买方已领取 {coin}。请在 {time} 前于 Quinvium Explorer 中领取 {other} {symbol}。',
+  'The time to claim the {symbol} is over.': '领取 {symbol} 的期限已过。',
+  'Done, {other} {symbol} is in your wallet on {network}.': '完成，{other} {symbol} 已在您 {network} 上的钱包中。',
+  'The buyer has claimed the {coin}.': '买方已领取 {coin}。',
+  'Done, {qu} {coin} is in your wallet.': '完成，{qu} {coin} 已在您的钱包中。',
+  'Someone took your buy offer. Confirm the trade in the Quinvium Explorer by {time}.': '有人接受了您的买单。请在 {time} 前于 Quinvium Explorer 中确认交易。',
+  'Lock {other} {symbol} on {network} in the Quinvium Explorer by {time}. The seller gets it only if you get the {coin}.':
+    '请在 {time} 前于 Quinvium Explorer 中锁定 {network} 上的 {other} {symbol}。只有您收到 {coin}，卖方才能拿到这笔款项。',
+  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.': '正在等待卖方锁定 {coin}（截至 {time}）。如果卖方没有锁定，您的 {symbol} 将退回。',
+  'The time to claim the {coin} is over; it goes back to the seller.': '领取 {coin} 的期限已过，将退回卖方。',
+  'The seller has locked the {coin}. Claim it in the Quinvium Explorer by {time}.': '卖方已锁定 {coin}。请在 {time} 前于 Quinvium Explorer 中领取。',
+  'lock not found': '未找到锁定',
+  'another recipient': '收款方不同',
+  'another token': '代币不同',
+  'smaller amount': '金额不足',
+  'another secret': '秘密值不同',
+  'deadline too short': '期限太短',
+  'Trade in Quinvium Explorer': '在 Quinvium Explorer 中交易',
+  'P2P exchange is not running on this network yet.': '此网络上尚未开通 P2P 兑换。',
+  'People swap {coin} for {symbol} directly from their wallets. They set the price themselves and only contracts hold the coins, never an operator.':
+    '人们直接从自己的钱包用 {coin} 兑换 {symbol}。价格由他们自己设定，币只由合约托管，绝不经过任何运营方。',
+  'No completed trade yet.': '尚无已完成的交易。',
+  '{change} in 24 h': '24 小时 {change}',
+  'Price of the last trade': '最近一笔成交价',
+  '24 h range': '24 小时价格区间',
+  '24 h volume': '24 小时成交量',
+  'Open offers': '有效挂单',
+  'Offers': '挂单',
+  'Trades': '成交',
+  'My trades': '我的交易',
+  'Offers to sell': '卖单',
+  'Offers to buy': '买单',
+  'No open offer.': '暂无有效挂单。',
+  'How a swap works': '兑换如何进行',
+  'Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.': '卖方和买方各自设定价格。挂单由具体的人接单，不会自动撮合。',
+  'The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.':
+    '买方在 {network} 上锁定 {symbol}，随后卖方在 Quinvium 上锁定 {coin}，两者都使用同一秘密值的哈希。',
+  'The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.':
+    '买方用秘密值领取 {coin}，从而将其公开。卖方再用它领取 {symbol}。如果有一方没有完成，币会在期限过后退回。',
+  'Completed trades': '已完成的交易',
+  'Yours': '我的',
+  'Minimum {amount} {coin}': '最低 {amount} {coin}',
+  'Until {date}': '截至 {date}',
+  'Trades are made in the Quinvium Explorer. Finish each step in the browser where you started the trade: only that browser keeps the trade’s secret key.':
+    '交易在 Quinvium Explorer 中进行。请在发起交易的浏览器中完成每一步：只有该浏览器保存着这笔交易的密钥。',
+  'You sell {qu} {coin} for {other} {symbol}': '您以 {other} {symbol} 出售 {qu} {coin}',
+  'You buy {qu} {coin} for {other} {symbol}': '您以 {other} {symbol} 购买 {qu} {coin}',
+  'No trades yet.': '暂无交易。',
+  'My offers': '我的挂单',
+  'Sell': '卖出',
+  'Buy': '买入',
 };

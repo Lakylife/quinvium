@@ -1,5 +1,5 @@
 // Home: the account, the balance with Send / Receive / Scan, the latest blocks, and activity or assets.
-// A block opens its detail, an asset its own screen; the activity shows ten rows at a time.
+// A block opens its detail, an asset its own screen; the activity shows ten rows at a time. P2P opens the market.
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { amountParts, formatAmount } from '../core/amounts.js';
 import { tokenBalances } from '../core/chain.js';
 import { groupNumber, shortAddress } from '../core/format.js';
+import { marketOf } from '../core/p2p.js';
 import { useSettings, useT, useTheme } from '../state/settings.js';
 import { accountName, useWallet } from '../state/wallet.js';
 import { brand, font } from '../theme/index.js';
@@ -57,6 +58,7 @@ function BalancePane() {
         <Action primary icon="send" label={t('Send')} onPress={() => router.push('/send')} />
         <Action icon="receive" label={t('Receive')} onPress={() => router.push('/receive')} />
         <Action icon="scan" label={t('Scan')} onPress={() => router.push('/scan')} />
+        {marketOf(w.network.chainId) ? <Action icon="swap" label="P2P" onPress={() => router.push('/p2p')} /> : null}
       </View>
     </View>
   );

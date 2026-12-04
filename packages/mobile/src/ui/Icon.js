@@ -33,6 +33,7 @@ const ICONS = {
   flash: <Path d="M13 2 3 14h9l-1 8 10-12h-9z" />,
   block: <Path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7zM3.5 7 12 11.5 20.5 7M12 11.5v10" />,
   globe: <><Circle cx="12" cy="12" r="9" /><Path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></>,
+  swap: <Path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4" />,
 };
 
 export function Icon({ name, size = 22, color = '#000', strokeWidth = 2, style }) {
