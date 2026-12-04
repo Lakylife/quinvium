@@ -347,7 +347,8 @@ export default {
   'Add': '追加',
   'Node added': 'ノードを追加しました',
   'Running the Quinvium app with “Share node publicly” on? Its address works here too.': '「ノードを公開して共有」をオンにした Quinvium アプリをお使いですか？そのアドレスはここでも使えます。',
-  'Community nodes are used only when the network’s own node does not answer.': 'コミュニティのノードは、ネットワーク自身のノードが応答しないときだけ使われます。',
+  'The wallet prefers the node with the newest Quinvium release. A community node is used when the network’s own node does not answer, or when it runs a newer release and shows the same blocks.':
+    'ウォレットは Quinvium の最新バージョンを動かすノードを優先します。コミュニティのノードは、ネットワーク自身のノードが応答しないとき、またはより新しいバージョンで同じブロックを示すときに使われます。',
   'Use only your own node, for example the Quinvium app on your computer with “Share node publicly” on. The wallet then asks no other node.':
     '自分のノードだけを使います。たとえば「ノードを公開して共有」をオンにしたパソコンの Quinvium アプリです。ほかのノードには問い合わせません。',
   'Use this node': 'このノードを使う',
@@ -436,4 +437,47 @@ export default {
   'My offers': '自分のオファー',
   'Sell': '売り',
   'Buy': '買い',
+
+  // About Quinvium and the wallet
+  'About Quinvium': 'Quinvium について',
+  'About the wallet': 'ウォレットについて',
+  'A programmable proof-of-work blockchain mined on graphics cards.': 'グラフィックカードでマイニングされる、プログラム可能なプルーフ・オブ・ワークのブロックチェーンです。',
+  'Miners make a block about every 15 seconds with the Ethash algorithm on ordinary graphics cards. Smart contracts and tools made for Ethereum work without changes.':
+    'マイナーは一般的なグラフィックカードと Ethash アルゴリズムで、約 15 秒ごとにブロックを作ります。Ethereum 向けのスマートコントラクトやツールはそのまま動きます。',
+  'Quinvium has no owner and no company behind it. There was no premine, presale or team share: every QU comes from block rewards. A rule changes only when the people who run nodes and mine choose to install a release with it.':
+    'Quinvium には所有者も、背後にいる企業もありません。プレマイン、プレセール、チームへの割り当てはなく、すべての QU はブロック報酬から生まれます。ルールが変わるのは、ノードを運営しマイニングする人々が、その変更を含むバージョンを自らインストールしたときだけです。',
+  'Launched': '開始日',
+  'Chain ID': 'Chain ID',
+  'Block time': 'ブロック時間',
+  'About {n} s': '約 {n} 秒',
+  'Halving': '半減期',
+  'Every {n} blocks': '{n} ブロックごと',
+  'Supply cap': '発行上限',
+  'Premine': 'プレマイン',
+  'None': 'なし',
+  'Mining': 'マイニング',
+  'Ethash, graphics cards': 'Ethash、グラフィックカード',
+  'Smart contracts': 'スマートコントラクト',
+  'Right now': '現在',
+  'Latest block': '最新のブロック',
+  'Node': 'ノード',
+  'Node version': 'ノードのバージョン',
+  'Newest release': '最新バージョン',
+  'The network is young and no independent audit has been done yet.': 'このネットワークはまだ新しく、独立した監査はまだ行われていません。',
+  'Links': 'リンク',
+  'Website': 'ウェブサイト',
+  'Whitepaper': 'ホワイトペーパー',
+  'Quinvium Explorer': 'Quinvium Explorer',
+  'Source code': 'ソースコード',
+  'Version {v}': 'バージョン {v}',
+  'A wallet for Quinvium on iOS and Android. It does not mine and has no server of its own: it reads the chain from public Quinvium nodes and prefers the one with the newest release.':
+    'iOS と Android 向けの Quinvium ウォレットです。マイニングはせず、独自のサーバーもありません。公開されている Quinvium ノードからチェーンを読み取り、最新バージョンのノードを優先します。',
+  'Your recovery phrase and keys stay in this phone’s secure storage (Keychain on iOS, Keystore on Android), and every payment is signed here. The same phrase opens the same accounts in the Quinvium app and the browser extension.':
+    'リカバリーフレーズと鍵は、このスマートフォンの安全なストレージ（iOS は Keychain、Android は Keystore）に保管され、すべての支払いはここで署名されます。同じフレーズで、Quinvium アプリとブラウザ拡張機能の同じアカウントが開きます。',
+  'There is no sign-up, analytics or tracking. The nodes the wallet reads from see your IP address and the addresses it asks about.':
+    '登録、分析、トラッキングは一切ありません。ウォレットが読み取るノードには、あなたの IP アドレスと問い合わせたアドレスが見えます。',
+  'Details': '詳細',
+  'Account path': 'アカウントのパス',
+  'License': 'ライセンス',
+  'Report a problem': '問題を報告',
 };

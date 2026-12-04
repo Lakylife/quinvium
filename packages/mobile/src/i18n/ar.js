@@ -358,7 +358,8 @@ export default {
   'Node added': 'أُضيفت العقدة',
   'Running the Quinvium app with “Share node publicly” on? Its address works here too.':
     'هل تشغّل تطبيق Quinvium مع تفعيل «مشاركة العقدة علنًا»؟ عنوانه يعمل هنا أيضًا.',
-  'Community nodes are used only when the network’s own node does not answer.': 'لا تُستخدم العقد المجتمعية إلا عندما لا تستجيب عقدة الشبكة نفسها.',
+  'The wallet prefers the node with the newest Quinvium release. A community node is used when the network’s own node does not answer, or when it runs a newer release and shows the same blocks.':
+    'تفضّل المحفظة العقدة التي تشغّل أحدث إصدار من Quinvium. تُستخدم العقدة المجتمعية عندما لا تستجيب عقدة الشبكة نفسها، أو عندما تشغّل إصدارًا أحدث وتُظهر الكتل نفسها.',
   'Use only your own node, for example the Quinvium app on your computer with “Share node publicly” on. The wallet then asks no other node.':
     'استخدم عقدتك فقط، مثل تطبيق Quinvium على حاسوبك مع تفعيل «مشاركة العقدة علنًا». لن تسأل المحفظة حينها أي عقدة أخرى.',
   'Use this node': 'استخدام هذه العقدة',
@@ -448,4 +449,47 @@ export default {
   'My offers': 'عروضي',
   'Sell': 'بيع',
   'Buy': 'شراء',
+
+  // About Quinvium and the wallet
+  'About Quinvium': 'حول Quinvium',
+  'About the wallet': 'حول المحفظة',
+  'A programmable proof-of-work blockchain mined on graphics cards.': 'سلسلة كتل قابلة للبرمجة تعمل بإثبات العمل وتُعدَّن ببطاقات الرسوميات.',
+  'Miners make a block about every 15 seconds with the Ethash algorithm on ordinary graphics cards. Smart contracts and tools made for Ethereum work without changes.':
+    'ينشئ المعدّنون كتلة كل 15 ثانية تقريبًا بخوارزمية Ethash على بطاقات رسوميات عادية. وتعمل العقود الذكية والأدوات المصممة لـ Ethereum دون تغيير.',
+  'Quinvium has no owner and no company behind it. There was no premine, presale or team share: every QU comes from block rewards. A rule changes only when the people who run nodes and mine choose to install a release with it.':
+    'ليس لـ Quinvium مالك ولا تقف وراءه أي شركة. لم يكن هناك تعدين مسبق ولا بيع مسبق ولا حصة للفريق: كل QU يأتي من مكافآت الكتل. لا تتغير أي قاعدة إلا عندما يختار من يشغّلون العقد ويعدّنون تثبيت إصدار يتضمنها.',
+  'Launched': 'تاريخ الإطلاق',
+  'Chain ID': 'Chain ID',
+  'Block time': 'زمن الكتلة',
+  'About {n} s': 'نحو {n} ث',
+  'Halving': 'التنصيف',
+  'Every {n} blocks': 'كل {n} كتلة',
+  'Supply cap': 'الحد الأقصى للمعروض',
+  'Premine': 'التعدين المسبق',
+  'None': 'لا يوجد',
+  'Mining': 'التعدين',
+  'Ethash, graphics cards': 'Ethash، بطاقات الرسوميات',
+  'Smart contracts': 'العقود الذكية',
+  'Right now': 'الآن',
+  'Latest block': 'أحدث كتلة',
+  'Node': 'العقدة',
+  'Node version': 'إصدار العقدة',
+  'Newest release': 'أحدث إصدار',
+  'The network is young and no independent audit has been done yet.': 'الشبكة حديثة ولم يُجرَ لها تدقيق مستقل بعد.',
+  'Links': 'روابط',
+  'Website': 'الموقع',
+  'Whitepaper': 'الورقة البيضاء',
+  'Quinvium Explorer': 'Quinvium Explorer',
+  'Source code': 'الشيفرة المصدرية',
+  'Version {v}': 'الإصدار {v}',
+  'A wallet for Quinvium on iOS and Android. It does not mine and has no server of its own: it reads the chain from public Quinvium nodes and prefers the one with the newest release.':
+    'محفظة لـ Quinvium على iOS وAndroid. لا تعدّن وليس لها خادم خاص: تقرأ السلسلة من عقد Quinvium العامة وتفضّل العقدة ذات أحدث إصدار.',
+  'Your recovery phrase and keys stay in this phone’s secure storage (Keychain on iOS, Keystore on Android), and every payment is signed here. The same phrase opens the same accounts in the Quinvium app and the browser extension.':
+    'تبقى عبارة الاسترداد والمفاتيح في التخزين الآمن لهذا الهاتف (Keychain على iOS وKeystore على Android)، وتُوقَّع كل دفعة هنا. وتفتح العبارة نفسها الحسابات نفسها في تطبيق Quinvium وإضافة المتصفح.',
+  'There is no sign-up, analytics or tracking. The nodes the wallet reads from see your IP address and the addresses it asks about.':
+    'لا تسجيل ولا تحليلات ولا تتبّع. ترى العقد التي تقرأ منها المحفظة عنوان IP الخاص بك والعناوين التي تستعلم عنها.',
+  'Details': 'التفاصيل',
+  'Account path': 'مسار الحسابات',
+  'License': 'الترخيص',
+  'Report a problem': 'الإبلاغ عن مشكلة',
 };

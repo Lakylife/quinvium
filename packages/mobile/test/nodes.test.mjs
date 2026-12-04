@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkNode, createNodePool } from '../src/core/nodes.js';
+import { checkNode, compareVersions, createNodePool, versionOf } from '../src/core/nodes.js';
 import { NETWORKS } from '../src/core/networks.js';
 import { fakeNetwork, memoryStore } from './fake-chain.mjs';
 
@@ -135,4 +135,61 @@ test('a community node added by hand is checked first and then remembered', asyn
   // The network's own node still comes first.
   assert.equal(pool.status().current, OWN);
   assert.equal(pool.status().report.find((r) => r.url === A).state, 'ok');
+});
+
+test('versions of the node software', () => {
+  assert.equal(versionOf('quintium-node/2.17.0'), '2.17.0');
+  assert.equal(versionOf('Geth/v1.14.0-stable/linux'), '1.14.0');
+  assert.equal(versionOf('quintium-node'), null);
+  assert.equal(versionOf(null), null);
+  assert.ok(compareVersions('2.17.0', '2.16.2') > 0);
+  assert.ok(compareVersions('2.9.0', '2.10.0') < 0);
+  assert.equal(compareVersions('2.17.0', '2.17.0'), 0);
+});
+
+const LIST = 'https://quinvium.com/nodes.json';
+const listed = (release) => ({ lists: { [LIST]: { 52401: [], release, updated: 'x' } } });
+
+test('a community node with a newer release than the network\'s node is used', async () => {
+  const f = fakeNetwork({ [OWN]: { height: 500, version: '2.16.2' }, [A]: { height: 500, version: '2.17.0' }, [B]: { height: 500, version: '2.16.2' } }, listed('2.17.0'));
+  const pool = createNodePool({ network: net, fetch: f.fetch, store: memoryStore({ [KEY]: [B, A] }), now });
+  assert.equal(await pool.pick(), A);
+  const s = pool.status();
+  assert.equal(s.used.version, '2.17.0');
+  assert.equal(s.release, '2.17.0');
+  assert.equal(s.report.find((r) => r.url === OWN).version, '2.16.2');
+});
+
+test('the network\'s node stays first when it runs the newest release too', async () => {
+  const f = fakeNetwork({ [OWN]: { height: 500, version: '2.17.0' }, [A]: { height: 502, version: '2.17.0' } }, listed('2.17.0'));
+  const pool = createNodePool({ network: net, fetch: f.fetch, store: memoryStore({ [KEY]: [A] }), now });
+  assert.equal(await pool.pick(), OWN);
+});
+
+test('a version above the newest release does not count', async () => {
+  const f = fakeNetwork({ [OWN]: { height: 500, version: '2.16.2' }, [A]: { height: 500, version: '9.9.9' } }, listed('2.17.0'));
+  const pool = createNodePool({ network: net, fetch: f.fetch, store: memoryStore({ [KEY]: [A] }), now });
+  assert.equal(await pool.pick(), OWN);
+});
+
+test('without a known newest release, the network\'s node stays first', async () => {
+  const f = fakeNetwork({ [OWN]: { height: 500, version: '2.16.2' }, [A]: { height: 500, version: '2.17.0' } });
+  const pool = createNodePool({ network: net, fetch: f.fetch, store: memoryStore({ [KEY]: [A] }), now });
+  assert.equal(await pool.pick(), OWN);
+});
+
+test('a newer community node must show the same blocks as the network\'s node and keep up with it', async () => {
+  const nodes = { [OWN]: { height: 500, version: '2.16.2', branch: 'aa' }, [A]: { height: 500, version: '2.17.0', branch: 'bb' }, [B]: { height: 490, version: '2.17.0' } };
+  const f = fakeNetwork(nodes, listed('2.17.0'));
+  const pool = createNodePool({ network: net, fetch: f.fetch, store: memoryStore({ [KEY]: [A, B] }), now });
+  assert.equal(await pool.pick(), OWN);
+  const states = Object.fromEntries(pool.status().report.map((r) => [r.url, r.state]));
+  assert.equal(states[A], 'other-branch');
+  assert.equal(states[B], 'behind');
+});
+
+test('with the network\'s node down, the community node with the newest release is used', async () => {
+  const f = fakeNetwork({ [OWN]: { down: true }, [A]: { height: 500, version: '2.16.2' }, [B]: { height: 500, version: '2.17.0' }, [C]: { height: 500, version: '7.0.0' } }, listed('2.17.0'));
+  const pool = createNodePool({ network: net, fetch: f.fetch, store: memoryStore({ [KEY]: [A, C, B] }), now });
+  assert.equal(await pool.pick(), B);
 });

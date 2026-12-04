@@ -343,7 +343,8 @@ export default {
   'Add': '添加',
   'Node added': '已添加节点',
   'Running the Quinvium app with “Share node publicly” on? Its address works here too.': '您运行的 Quinvium 应用开启了“公开共享节点”吗？它的地址在这里也能用。',
-  'Community nodes are used only when the network’s own node does not answer.': '仅当网络自己的节点无响应时才使用社区节点。',
+  'The wallet prefers the node with the newest Quinvium release. A community node is used when the network’s own node does not answer, or when it runs a newer release and shows the same blocks.':
+    '钱包优先使用运行最新 Quinvium 版本的节点。当网络自己的节点无响应，或社区节点运行更新的版本且显示相同的区块时，才会使用社区节点。',
   'Use only your own node, for example the Quinvium app on your computer with “Share node publicly” on. The wallet then asks no other node.':
     '只使用您自己的节点，例如电脑上开启了“公开共享节点”的 Quinvium 应用。钱包将不再询问其他节点。',
   'Use this node': '使用此节点',
@@ -430,4 +431,47 @@ export default {
   'My offers': '我的挂单',
   'Sell': '卖出',
   'Buy': '买入',
+
+  // About Quinvium and the wallet
+  'About Quinvium': '关于 Quinvium',
+  'About the wallet': '关于钱包',
+  'A programmable proof-of-work blockchain mined on graphics cards.': '一条可编程的工作量证明区块链，使用显卡挖矿。',
+  'Miners make a block about every 15 seconds with the Ethash algorithm on ordinary graphics cards. Smart contracts and tools made for Ethereum work without changes.':
+    '矿工使用普通显卡和 Ethash 算法，大约每 15 秒产生一个区块。为以太坊编写的智能合约和工具无需修改即可使用。',
+  'Quinvium has no owner and no company behind it. There was no premine, presale or team share: every QU comes from block rewards. A rule changes only when the people who run nodes and mine choose to install a release with it.':
+    'Quinvium 没有所有者，背后也没有任何公司。没有预挖、预售或团队份额：每一个 QU 都来自区块奖励。只有当运行节点和挖矿的人自行选择安装包含某项规则变更的版本时，该规则才会改变。',
+  'Launched': '上线时间',
+  'Chain ID': 'Chain ID',
+  'Block time': '出块时间',
+  'About {n} s': '约 {n} 秒',
+  'Halving': '减半',
+  'Every {n} blocks': '每 {n} 个区块',
+  'Supply cap': '供应上限',
+  'Premine': '预挖',
+  'None': '无',
+  'Mining': '挖矿',
+  'Ethash, graphics cards': 'Ethash，显卡',
+  'Smart contracts': '智能合约',
+  'Right now': '当前',
+  'Latest block': '最新区块',
+  'Node': '节点',
+  'Node version': '节点版本',
+  'Newest release': '最新版本',
+  'The network is young and no independent audit has been done yet.': '该网络还很年轻，尚未进行独立审计。',
+  'Links': '链接',
+  'Website': '网站',
+  'Whitepaper': '白皮书',
+  'Quinvium Explorer': 'Quinvium Explorer',
+  'Source code': '源代码',
+  'Version {v}': '版本 {v}',
+  'A wallet for Quinvium on iOS and Android. It does not mine and has no server of its own: it reads the chain from public Quinvium nodes and prefers the one with the newest release.':
+    '适用于 iOS 和 Android 的 Quinvium 钱包。它不挖矿，也没有自己的服务器：它从公共 Quinvium 节点读取链上数据，并优先使用版本最新的节点。',
+  'Your recovery phrase and keys stay in this phone’s secure storage (Keychain on iOS, Keystore on Android), and every payment is signed here. The same phrase opens the same accounts in the Quinvium app and the browser extension.':
+    '您的助记词和密钥保存在这部手机的安全存储中（iOS 为 Keychain，Android 为 Keystore），每笔付款都在这里签名。同一组助记词可以在 Quinvium 应用和浏览器扩展中打开相同的账户。',
+  'There is no sign-up, analytics or tracking. The nodes the wallet reads from see your IP address and the addresses it asks about.':
+    '无需注册，没有分析或跟踪。钱包读取数据的节点可以看到您的 IP 地址以及它查询的地址。',
+  'Details': '详细信息',
+  'Account path': '账户路径',
+  'License': '许可证',
+  'Report a problem': '报告问题',
 };

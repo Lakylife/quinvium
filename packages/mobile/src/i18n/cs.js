@@ -354,7 +354,8 @@ export default {
   'Add': 'Přidat',
   'Node added': 'Uzel přidán',
   'Running the Quinvium app with “Share node publicly” on? Its address works here too.': 'Máte aplikaci Quinvium se zapnutým „Sdílet uzel veřejně“? Její adresa funguje i tady.',
-  'Community nodes are used only when the network’s own node does not answer.': 'Komunitní uzly se použijí, jen když neodpovídá vlastní uzel sítě.',
+  'The wallet prefers the node with the newest Quinvium release. A community node is used when the network’s own node does not answer, or when it runs a newer release and shows the same blocks.':
+    'Peněženka dává přednost uzlu s nejnovější verzí Quinvia. Komunitní uzel se použije, když vlastní uzel sítě neodpovídá, nebo když má novější verzi a ukazuje stejné bloky.',
   'Use only your own node, for example the Quinvium app on your computer with “Share node publicly” on. The wallet then asks no other node.':
     'Používat jen váš vlastní uzel, například aplikaci Quinvium v počítači se zapnutým „Sdílet uzel veřejně“. Peněženka se pak neptá žádného jiného uzlu.',
   'Use this node': 'Použít tento uzel',
@@ -444,4 +445,47 @@ export default {
   'My offers': 'Moje nabídky',
   'Sell': 'Prodej',
   'Buy': 'Nákup',
+
+  // About Quinvium and the wallet
+  'About Quinvium': 'O Quinviu',
+  'About the wallet': 'O peněžence',
+  'A programmable proof-of-work blockchain mined on graphics cards.': 'Programovatelný blockchain s důkazem prací, který se těží na grafických kartách.',
+  'Miners make a block about every 15 seconds with the Ethash algorithm on ordinary graphics cards. Smart contracts and tools made for Ethereum work without changes.':
+    'Těžaři vytvoří blok zhruba každých 15 sekund algoritmem Ethash na běžných grafických kartách. Chytré kontrakty a nástroje pro Ethereum fungují beze změn.',
+  'Quinvium has no owner and no company behind it. There was no premine, presale or team share: every QU comes from block rewards. A rule changes only when the people who run nodes and mine choose to install a release with it.':
+    'Quinvium nemá vlastníka a nestojí za ním žádná firma. Nebyl žádný premine, předprodej ani podíl pro tým: každé QU vzniká z odměn za bloky. Pravidlo se změní, jen když se lidé, kteří provozují uzly a těží, sami rozhodnou nainstalovat verzi, která ho obsahuje.',
+  'Launched': 'Spuštěno',
+  'Chain ID': 'Chain ID',
+  'Block time': 'Doba bloku',
+  'About {n} s': 'Zhruba {n} s',
+  'Halving': 'Půlení odměny',
+  'Every {n} blocks': 'Každých {n} bloků',
+  'Supply cap': 'Maximální zásoba',
+  'Premine': 'Premine',
+  'None': 'Žádný',
+  'Mining': 'Těžba',
+  'Ethash, graphics cards': 'Ethash, grafické karty',
+  'Smart contracts': 'Chytré kontrakty',
+  'Right now': 'Právě teď',
+  'Latest block': 'Poslední blok',
+  'Node': 'Uzel',
+  'Node version': 'Verze uzlu',
+  'Newest release': 'Nejnovější verze',
+  'The network is young and no independent audit has been done yet.': 'Síť je mladá a nezávislý audit zatím neproběhl.',
+  'Links': 'Odkazy',
+  'Website': 'Web',
+  'Whitepaper': 'Whitepaper',
+  'Quinvium Explorer': 'Quinvium Explorer',
+  'Source code': 'Zdrojový kód',
+  'Version {v}': 'Verze {v}',
+  'A wallet for Quinvium on iOS and Android. It does not mine and has no server of its own: it reads the chain from public Quinvium nodes and prefers the one with the newest release.':
+    'Peněženka pro Quinvium na iOS a Androidu. Netěží a nemá žádný vlastní server: řetězec čte z veřejných uzlů Quinvia a dává přednost tomu s nejnovější verzí.',
+  'Your recovery phrase and keys stay in this phone’s secure storage (Keychain on iOS, Keystore on Android), and every payment is signed here. The same phrase opens the same accounts in the Quinvium app and the browser extension.':
+    'Obnovovací fráze a klíče zůstávají v zabezpečeném úložišti tohoto telefonu (Keychain v iOS, Keystore v Androidu) a každá platba se podepisuje tady. Stejná fráze otevře stejné účty v aplikaci Quinvium i v rozšíření prohlížeče.',
+  'There is no sign-up, analytics or tracking. The nodes the wallet reads from see your IP address and the addresses it asks about.':
+    'Žádná registrace, analytika ani sledování. Uzly, ze kterých peněženka čte, vidí vaši IP adresu a adresy, na které se ptá.',
+  'Details': 'Podrobnosti',
+  'Account path': 'Cesta k účtům',
+  'License': 'Licence',
+  'Report a problem': 'Nahlásit problém',
 };

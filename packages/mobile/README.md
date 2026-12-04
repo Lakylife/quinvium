@@ -25,7 +25,10 @@ extension, so a phrase restored here shows the same accounts in the same order.
   done in the Quinvium Explorer (P2P), which keeps the buyer's secret in the browser; the wallet opens it. The buyer's
   USDT lock is read from BNB Chain's public endpoints.
 - More accounts from the same phrase, with names kept on the phone.
-- Nodes: the network's node first and community nodes when it does not answer, or only a node of your own.
+- Nodes: the node with the newest Quinvium release first, then the network's node; community nodes when it does not
+  answer or runs an older release, or only a node of your own.
+- About: what Quinvium is, its rules (chain ID, block time, reward, halving, supply cap), the latest block and the node
+  in use with its version, and what this wallet is (keys, nodes, privacy, license).
 - English (default), Czech, German, Spanish, French, Japanese, Chinese and Arabic; light and dark look, amounts as QU or
   with the Quinvium sign. The layout stays left to right in Arabic too.
 
@@ -41,9 +44,12 @@ extension, so a phrase restored here shows the same accounts in the same order.
 - Screens with the recovery phrase or a private key block screenshots and screen recording. The phrase is never copied
   to the clipboard.
 - A reinstalled app starts empty (the iOS Keychain would otherwise keep the old wallet).
-- A node is used only when it shows chain ID 52401 and the Quinvium genesis block. Community nodes are used only when the
-  network's own node does not answer, and a node on another branch than the others is skipped. A node can at worst refuse
-  a payment or show wrong data: signing happens on the phone.
+- A node is used only when it shows chain ID 52401 and the Quinvium genesis block. The node with the newest release comes
+  first (`web3_clientVersion`, counted only up to the newest release named in the website's `nodes.json`). While the
+  network's own node answers, a community node replaces it only when it runs a newer release, shows the same settled
+  block and is not behind it; otherwise community nodes are used only when the network's own node does not answer, and a
+  node on another branch than the others is skipped. A node can at worst refuse a payment or show wrong data: signing
+  happens on the phone.
 
 ## Try it on a phone
 

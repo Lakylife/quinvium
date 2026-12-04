@@ -10,13 +10,12 @@ import { shortAddress } from '../core/format.js';
 import { checkRecipient, estimateGas, GAS_TRANSFER, maxSendable } from '../core/transfer.js';
 import { useSettings, useT, useTheme } from '../state/settings.js';
 import { useWallet } from '../state/wallet.js';
-import { brand } from '../theme/index.js';
 import { CoinText, Unit } from '../ui/Coin.js';
 import { Button, Field, IconButton } from '../ui/Controls.js';
 import { Icon } from '../ui/Icon.js';
+import { Tile } from '../ui/Logo.js';
 import { Screen } from '../ui/Screen.js';
 import { Sheet } from '../ui/Sheet.js';
-import { Hex } from '../ui/Shapes.js';
 import { sendError, waitLabel } from '../ui/messages.js';
 import { Label, T } from '../ui/Text.js';
 
@@ -144,7 +143,7 @@ export default function Send() {
     <Screen title={t('Send')} overlay={overlay} footer={<Button title={t('Review')} disabled={!ready} onPress={() => { setError(null); setReview(true); }} />}>
       <View style={{ paddingHorizontal: 20, paddingTop: 6, gap: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: c.panel }}>
-          <Hex size={36} color={brand.pane}><T kind="display" weight={600} size={15} color={brand.honey}>Q</T></Hex>
+          <Tile size={36} />
           <View style={{ flex: 1 }}>
             <Unit symbol={symbol} size={15} kind="sans" />
             <T size={12} dim>{w.network.name}</T>

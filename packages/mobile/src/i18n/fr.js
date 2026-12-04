@@ -369,8 +369,8 @@ export default {
   'Node added': 'Nœud ajouté',
   'Running the Quinvium app with “Share node publicly” on? Its address works here too.':
     'Vous utilisez l’app Quinvium avec «\u00a0Partager le nœud publiquement\u00a0» activé\u202f? Son adresse fonctionne aussi ici.',
-  'Community nodes are used only when the network’s own node does not answer.':
-    'Les nœuds communautaires ne sont utilisés que lorsque le nœud du réseau ne répond pas.',
+  'The wallet prefers the node with the newest Quinvium release. A community node is used when the network’s own node does not answer, or when it runs a newer release and shows the same blocks.':
+    'Le portefeuille privilégie le nœud qui a la version la plus récente de Quinvium. Un nœud communautaire est utilisé lorsque le nœud du réseau ne répond pas, ou lorsqu’il a une version plus récente et montre les mêmes blocs.',
   'Use only your own node, for example the Quinvium app on your computer with “Share node publicly” on. The wallet then asks no other node.':
     'N’utiliser que votre propre nœud, par exemple l’app Quinvium sur votre ordinateur avec «\u00a0Partager le nœud publiquement\u00a0» activé. Le portefeuille n’interroge alors aucun autre nœud.',
   'Use this node': 'Utiliser ce nœud',
@@ -463,4 +463,47 @@ export default {
   'My offers': 'Mes offres',
   'Sell': 'Vente',
   'Buy': 'Achat',
+
+  // About Quinvium and the wallet
+  'About Quinvium': 'À propos de Quinvium',
+  'About the wallet': 'À propos du portefeuille',
+  'A programmable proof-of-work blockchain mined on graphics cards.': 'Une blockchain programmable à preuve de travail, minée sur des cartes graphiques.',
+  'Miners make a block about every 15 seconds with the Ethash algorithm on ordinary graphics cards. Smart contracts and tools made for Ethereum work without changes.':
+    'Les mineurs produisent un bloc environ toutes les 15 secondes avec l’algorithme Ethash sur des cartes graphiques ordinaires. Les contrats intelligents et les outils conçus pour Ethereum fonctionnent sans modification.',
+  'Quinvium has no owner and no company behind it. There was no premine, presale or team share: every QU comes from block rewards. A rule changes only when the people who run nodes and mine choose to install a release with it.':
+    'Quinvium n’a ni propriétaire ni entreprise derrière lui. Il n’y a eu ni premine, ni prévente, ni part pour une équipe\u00a0: chaque QU provient des récompenses de bloc. Une règle ne change que lorsque les personnes qui font tourner des nœuds et minent choisissent d’installer une version qui la contient.',
+  'Launched': 'Lancement',
+  'Chain ID': 'Chain ID',
+  'Block time': 'Temps de bloc',
+  'About {n} s': 'Environ {n} s',
+  'Halving': 'Halving',
+  'Every {n} blocks': 'Tous les {n} blocs',
+  'Supply cap': 'Offre maximale',
+  'Premine': 'Premine',
+  'None': 'Aucun',
+  'Mining': 'Minage',
+  'Ethash, graphics cards': 'Ethash, cartes graphiques',
+  'Smart contracts': 'Contrats intelligents',
+  'Right now': 'En ce moment',
+  'Latest block': 'Dernier bloc',
+  'Node': 'Nœud',
+  'Node version': 'Version du nœud',
+  'Newest release': 'Dernière version',
+  'The network is young and no independent audit has been done yet.': 'Le réseau est jeune et aucun audit indépendant n’a encore été réalisé.',
+  'Links': 'Liens',
+  'Website': 'Site web',
+  'Whitepaper': 'Livre blanc',
+  'Quinvium Explorer': 'Quinvium Explorer',
+  'Source code': 'Code source',
+  'Version {v}': 'Version {v}',
+  'A wallet for Quinvium on iOS and Android. It does not mine and has no server of its own: it reads the chain from public Quinvium nodes and prefers the one with the newest release.':
+    'Un portefeuille pour Quinvium sur iOS et Android. Il ne mine pas et n’a pas de serveur à lui\u00a0: il lit la chaîne depuis des nœuds publics Quinvium et privilégie celui qui a la version la plus récente.',
+  'Your recovery phrase and keys stay in this phone’s secure storage (Keychain on iOS, Keystore on Android), and every payment is signed here. The same phrase opens the same accounts in the Quinvium app and the browser extension.':
+    'Votre phrase de récupération et vos clés restent dans le stockage sécurisé de ce téléphone (Keychain sur iOS, Keystore sur Android), et chaque paiement est signé ici. La même phrase ouvre les mêmes comptes dans l’app Quinvium et dans l’extension du navigateur.',
+  'There is no sign-up, analytics or tracking. The nodes the wallet reads from see your IP address and the addresses it asks about.':
+    'Pas d’inscription, pas d’analyse ni de suivi. Les nœuds que lit le portefeuille voient votre adresse IP et les adresses qu’il consulte.',
+  'Details': 'Détails',
+  'Account path': 'Chemin des comptes',
+  'License': 'Licence',
+  'Report a problem': 'Signaler un problème',
 };

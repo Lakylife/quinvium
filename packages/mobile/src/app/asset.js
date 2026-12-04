@@ -10,10 +10,10 @@ import { groupNumber, shortAddress } from '../core/format.js';
 import { explorerAddress, explorerToken } from '../core/networks.js';
 import { useSettings, useT, useTheme } from '../state/settings.js';
 import { useWallet } from '../state/wallet.js';
-import { brand } from '../theme/index.js';
 import { ActivityList, useEndReached } from '../ui/ActivityList.js';
 import { Unit } from '../ui/Coin.js';
 import { Button, Group, IconButton, Note, Row } from '../ui/Controls.js';
+import { Tile } from '../ui/Logo.js';
 import { Screen } from '../ui/Screen.js';
 import { Hex } from '../ui/Shapes.js';
 import { T } from '../ui/Text.js';
@@ -25,12 +25,12 @@ export default function Asset() {
   return typeof token === 'string' && ADDRESS.test(token) ? <TokenAsset token={token} /> : <CoinAsset />;
 }
 
-/** The big balance under the asset's hexagon. */
-function Hero({ mark, markColor, hexColor, amount, symbol, sub }) {
+/** The big balance under the asset's mark: the Quinvium tile for the coin, a hexagon with a letter for a token. */
+function Hero({ icon, mark, hexColor, amount, symbol, sub }) {
   const { c } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: 8, paddingTop: 10, paddingHorizontal: 20 }}>
-      <Hex size={64} height={60} color={hexColor}><T kind="display" weight={600} size={24} color={markColor}>{mark}</T></Hex>
+      {icon ?? <Hex size={64} height={60} color={hexColor}><T kind="display" weight={600} size={24}>{mark}</T></Hex>}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
         <T kind="display" weight={600} size={38} style={{ letterSpacing: -1.5 }} adjustsFontSizeToFit numberOfLines={1}>{amount}</T>
         {symbol ? <Unit symbol={symbol} size={18} color={c.accent} kind="display" /> : null}
@@ -74,7 +74,7 @@ function CoinAsset() {
       onScroll={onScroll}
       footer={address ? <Button kind="secondary" title={t('View in Quinvium Explorer')} icon="external" onPress={() => Linking.openURL(explorerAddress(w.network, address))} /> : null}
     >
-      <Hero mark="Q" markColor={brand.honey} hexColor={brand.pane} amount={balance !== null ? formatAmount(balance, { lang }) : '—'} symbol={symbol} sub={`${w.network.name} · ${w.network.label}`} />
+      <Hero icon={<Tile size={64} />} amount={balance !== null ? formatAmount(balance, { lang }) : '—'} symbol={symbol} sub={`${w.network.name} · ${w.network.label}`} />
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 18, marginHorizontal: 20 }}>
         <Button icon="send" title={t('Send')} height={52} style={{ flex: 1 }} onPress={() => router.push('/send')} />
         <Button kind="secondary" icon="receive" title={t('Receive')} height={52} style={{ flex: 1 }} onPress={() => router.push('/receive')} />

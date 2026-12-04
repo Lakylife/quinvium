@@ -101,6 +101,8 @@ export default function Settings() {
       </Group>
 
       <Group label={t('About')}>
+        <Row title={t('About Quinvium')} chevron onPress={() => router.push('/about?part=network')} />
+        <Row title={t('About the wallet')} chevron onPress={() => router.push('/about?part=wallet')} />
         <Row title={t('Version')} value={Constants.expoConfig?.version ?? '1.1.0'} />
         <Row title={t('Open source code')} value="GitHub" chevron last onPress={() => Linking.openURL('https://github.com/Lakylife/quinvium')} />
       </Group>

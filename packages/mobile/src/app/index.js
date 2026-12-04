@@ -17,6 +17,7 @@ import { IconButton } from '../ui/Controls.js';
 import { Icon } from '../ui/Icon.js';
 import { useStatusBar } from '../ui/Screen.js';
 import { Avatar, BlockShape, Dot, Hex } from '../ui/Shapes.js';
+import { Tile } from '../ui/Logo.js';
 import { Label, T } from '../ui/Text.js';
 
 function Action({ icon, label, onPress, primary }) {
@@ -141,7 +142,7 @@ function Assets() {
   );
   return (
     <View style={{ paddingTop: 6 }}>
-      {row('coin', <Hex size={38} color={brand.pane}><T kind="display" weight={600} size={15} color={brand.honey}>Q</T></Hex>, w.network.symbol, w.network.name,
+      {row('coin', <Tile size={38} />, w.network.symbol, w.network.name,
         <T kind="mono" weight={600} size={13.5}>{w.data.balance !== null ? formatAmount(w.data.balance, { lang: settings.lang }) : '—'}</T>,
         () => router.push('/asset'))}
       {(tokens ?? []).map((tk) => row(tk.token, <Hex size={38} color={c.panel}><T kind="display" weight={600} size={14}>{tk.symbol.slice(0, 1)}</T></Hex>, tk.symbol,
