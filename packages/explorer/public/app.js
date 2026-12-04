@@ -5644,8 +5644,10 @@
         x.signed = calls.find((c) => (c.name === 'reportCounterLockFor' && String(c.args[0]) === String(x.id) && x.tr.counterLockId === ZERO)
           || (c.name === 'claimFor' && c.args[0] === x.tr.lockId && x.tr.state === P2P_STATE.locked)) ?? null;
       }
-      mineState.incoming = calls.filter((c) => c.name === 'takeFor' && myOffers.has(String(c.args[1])))
-        .map((c) => ({ ...c, quAmount: c.args[2], fee: c.args[5] }));
+      // A node drops a sent call only at its next check, so a take that already made a trade is skipped here.
+      const takes = calls.filter((c) => c.name === 'takeFor' && myOffers.has(String(c.args[1])));
+      const fresh = await Promise.all(takes.map((c) => ex.tradeByHashlock(c.args[4]).then((id) => id === 0n, () => false)));
+      mineState.incoming = takes.filter((_, i) => fresh[i]).map((c) => ({ ...c, quAmount: c.args[2], fee: c.args[5] }));
       mineState.offers = (await Promise.all(offerIds.map(async (id) => ({ id: Number(id), o: await offer(id) }))))
         .filter((x) => x.o.open && mine(x.o.counterChainId, x.o.counterToken));
     }

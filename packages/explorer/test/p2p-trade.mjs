@@ -189,7 +189,10 @@ try {
     const fee = await B.provider.getFeeData();
     const price = fee.maxFeePerGas ?? fee.gasPrice;
     const bnb = await B.provider.getBalance(seller.address);
-    await B.ok(B.connect(seller).sendTransaction({ to: admin.address, value: bnb - 21000n * price - 1000n, gasLimit: 21000n, maxFeePerGas: price, maxPriorityFeePerGas: 0n }));
+    // The node may answer "known" when the transaction reached it twice while blocks keep coming; it is in either way.
+    await B.ok(B.connect(seller).sendTransaction({ to: admin.address, value: bnb - 21000n * price - 1000n, gasLimit: 21000n, maxFeePerGas: price, maxPriorityFeePerGas: 0n }))
+      .catch((e) => { if (!/known/.test(e.message)) throw e; });
+    for (let i = 0; i < 100 && await B.provider.getBalance(seller.address) > 10n ** 15n; i += 1) await new Promise((r) => { setTimeout(r, 200); });
     await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
     await waitText(S.page, /Na poplatek za síť BNB Chain potřebujete asi/, 30000);
     assert.equal(await usdt.balanceOf(seller.address), 0n);
