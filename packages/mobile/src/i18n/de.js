@@ -461,6 +461,10 @@ export default {
     'Gehandelt wird im Quinvium Explorer. Schließen Sie jeden Schritt in dem Browser ab, in dem Sie den Handel begonnen haben: Nur dieser Browser bewahrt den geheimen Schlüssel des Handels auf.',
   'You sell {qu} {coin} for {other} {symbol}': 'Sie verkaufen {qu} {coin} für {other} {symbol}',
   'You buy {qu} {coin} for {other} {symbol}': 'Sie kaufen {qu} {coin} für {other} {symbol}',
+  'The buyer has no {coin} for the fee and signed their next step. Send it for them in the Quinvium Explorer; you get {fee} {coin}.':
+    'Der Käufer hat keine {coin} für die Gebühr und hat seinen nächsten Schritt signiert. Senden Sie ihn im Quinvium Explorer für ihn; Sie erhalten {fee} {coin}.',
+  'A buyer with no {coin} for the fee wants {qu} {coin} from your offer and signed it. Send their step in the Quinvium Explorer by {time}; when the trade completes you get {fee} {coin}.':
+    'Ein Käufer ohne {coin} für die Gebühr möchte {qu} {coin} aus Ihrem Angebot und hat signiert. Senden Sie seinen Schritt im Quinvium Explorer bis {time}; wenn der Handel abgeschlossen ist, erhalten Sie {fee} {coin}.',
   'No trades yet.': 'Noch keine Trades.',
   'My offers': 'Meine Angebote',
   'Sell': 'Verkauf',

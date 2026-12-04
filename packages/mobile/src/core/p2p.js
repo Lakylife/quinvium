@@ -59,6 +59,24 @@ export const EXCHANGE = new Interface([
   'event TradeFilled(uint256 indexed id, uint256 indexed offerId, uint64 counterChainId, address counterToken, uint256 quAmount, uint256 counterAmount)',
 ]);
 
+/** Steps a buyer with no QU signed and handed to the nodes (quinvium_signedCalls); the seller sends them in the Explorer. */
+export const SIGNED = new Interface([
+  'function takeFor(address taker, uint256 offerId, uint256 quAmount, address takerCounterAddress, bytes32 hashlock, uint256 fee, uint256 deadline, bytes signature)',
+  'function reportCounterLockFor(uint256 id, bytes32 counterLockId, uint256 fee, uint256 deadline, bytes signature)',
+  'function claimFor(bytes32 lockId, bytes32 secret, uint256 fee, uint256 deadline, bytes signature)',
+]);
+
+/** The signed steps waiting at the node for this exchange, decoded; none when the node is older and does not know them. */
+export async function readSigned(call, exchange) {
+  const list = await call('quinvium_signedCalls', [exchange]).catch(() => []);
+  return (Array.isArray(list) ? list : []).map((c) => {
+    try {
+      const d = SIGNED.parseTransaction({ data: c.data });
+      return { name: d.name, args: d.args, fee: d.args.fee, deadline: Number(c.deadline) };
+    } catch { return null; }
+  }).filter(Boolean);
+}
+
 async function view(call, to, name, args = []) {
   const out = await call('eth_call', [{ to, data: EXCHANGE.encodeFunctionData(name, args) }, 'latest']);
   return EXCHANGE.decodeFunctionResult(name, out);
@@ -201,7 +219,19 @@ export async function readMine(call, market, me, { remote } = {}) {
     };
   }));
   const mine = await Promise.all(offerIds.map((id) => offer(id)));
-  return { trades: trades.filter(Boolean), offers: mine.filter((o) => o.open && ofPair(o, pair)) };
+  const open = mine.filter((o) => o.open && ofPair(o, pair));
+  // Buyers' signed steps that wait for this account as the seller: a take of its offer, a report or claim of its trade.
+  const signed = await readSigned(call, exchange);
+  const list = trades.filter(Boolean);
+  for (const x of list) {
+    if (!x.iSell) continue;
+    x.signed = signed.find((c) => (c.name === 'reportCounterLockFor' && Number(c.args.id) === x.id && x.counterLockId === ZeroHash)
+      || (c.name === 'claimFor' && c.args.lockId === x.lockId && x.state === STATE.locked)) ?? null;
+  }
+  const offerIds2 = new Set(open.filter((o) => o.sells).map((o) => o.id));
+  const takes = signed.filter((c) => c.name === 'takeFor' && offerIds2.has(Number(c.args.offerId)))
+    .map((c) => ({ offerId: Number(c.args.offerId), qu: c.args.quAmount, fee: c.fee, deadline: c.deadline }));
+  return { trades: list, offers: open, takes };
 }
 
 /** What is wrong with the buyer's USDT lock, or null when it matches the trade (the Explorer's check before locking QU). */
@@ -247,6 +277,7 @@ export function tradeStep(x, pair, now = Date.now() / 1000) {
     if (x.state === STATE.reserved) {
       if (late) return one('expired', 'bad');
       if (x.hashlock === ZeroHash) return one('waitConfirm', 'wait', { time: reserveEnd });
+      if (x.counterLockId === ZeroHash && x.signed) return one('relayStep', 'act', { fee: x.signed.fee });
       if (x.counterLockId === ZeroHash) return one('waitOther', 'wait', { time: reserveEnd });
       if (!c) return one('checkOther', 'act', { time: reserveEnd });
       const why = counterProblem(x, pair, now);
@@ -255,6 +286,7 @@ export function tradeStep(x, pair, now = Date.now() / 1000) {
     }
     if (x.state === STATE.locked) {
       if (x.lock && now >= x.lock.timelock) return one('takeBackQu', 'act');
+      if (x.signed) return one('relayStep', 'act', { fee: x.signed.fee });
       return one('waitClaim', 'wait', { time: x.lock?.timelock ?? null });
     }
     // Filled: the buyer claimed the QU and so revealed the secret for the USDT.

@@ -433,6 +433,10 @@ export default {
     '取引は Quinvium Explorer で行います。各ステップは取引を始めたブラウザで完了してください。取引の秘密鍵はそのブラウザにしか保存されていません。',
   'You sell {qu} {coin} for {other} {symbol}': '{qu} {coin} を {other} {symbol} で売却',
   'You buy {qu} {coin} for {other} {symbol}': '{qu} {coin} を {other} {symbol} で購入',
+  'The buyer has no {coin} for the fee and signed their next step. Send it for them in the Quinvium Explorer; you get {fee} {coin}.':
+    '買い手は手数料用の {coin} を持たず、次の手順に署名しました。Quinvium Explorer で代わりに送信してください。{fee} {coin} を受け取ります。',
+  'A buyer with no {coin} for the fee wants {qu} {coin} from your offer and signed it. Send their step in the Quinvium Explorer by {time}; when the trade completes you get {fee} {coin}.':
+    '手数料用の {coin} を持たない買い手が、あなたの注文から {qu} {coin} を求めて署名しました。{time} までに Quinvium Explorer でこの手順を送信してください。取引が完了すると {fee} {coin} を受け取ります。',
   'No trades yet.': '取引はまだありません。',
   'My offers': '自分のオファー',
   'Sell': '売り',

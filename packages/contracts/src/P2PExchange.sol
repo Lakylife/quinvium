@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {AtomicSwap} from "./AtomicSwap.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
 /// @title P2P offers of QU for a coin on another chain, settled by atomic swaps
 /// @notice The order book holds no coins: it lists offers and follows each trade. QU waits in this
@@ -11,6 +12,10 @@ import {AtomicSwap} from "./AtomicSwap.sol";
 ///
 ///         The buyer of QU always creates the secret and locks the other coin first with the longer
 ///         deadline; the seller locks QU after seeing it, with the shorter deadline.
+///
+///         A buyer who has no QU yet can sign the Quinvium steps (take, reportCounterLock, claim) with EIP-712
+///         instead of sending them. Anyone may send a signed step, usually the seller; the sender gets the fee the
+///         buyer signed out of the QU the buyer claims. If the trade never fills, nobody pays the sender anything.
 contract P2PExchange is AtomicSwap {
     enum TradeState {
         None,
@@ -101,6 +106,33 @@ contract P2PExchange is AtomicSwap {
     error InvalidTrade();
     error NotAllowed();
     error HashlockUsed();
+    error BadSignature();
+    error SignatureExpired();
+    error FeeTooHigh();
+
+    /// One sender of a buyer's signed step and what the buyer agreed to give them when the trade fills.
+    struct RelayFee {
+        address relayer;
+        uint256 amount;
+    }
+
+    bytes32 private constant DOMAIN_TYPEHASH =
+        keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
+    bytes32 private constant NAME_HASH = keccak256("Quinvium P2P");
+    bytes32 private constant VERSION_HASH = keccak256("1");
+    bytes32 public constant TAKE_TYPEHASH = keccak256(
+        "Take(uint256 offerId,uint256 quAmount,address takerCounterAddress,bytes32 hashlock,uint256 fee,uint256 deadline)"
+    );
+    bytes32 public constant REPORT_TYPEHASH =
+        keccak256("ReportCounterLock(uint256 tradeId,bytes32 counterLockId,uint256 fee,uint256 deadline)");
+    bytes32 public constant CLAIM_TYPEHASH = keccak256("Claim(bytes32 lockId,uint256 fee,uint256 deadline)");
+
+    mapping(uint256 => RelayFee[]) private relayFees;
+    /// Fees a relayer could not be paid directly (a contract that refused the coins); it takes them with withdrawRelayFees().
+    mapping(address => uint256) public relayFeesOwed;
+
+    event RelayFeeAdded(uint256 indexed id, address indexed relayer, uint256 amount);
+    event RelayFeePaid(uint256 indexed id, address indexed relayer, uint256 amount);
 
     function postOffer(
         bool makerSellsQU,
@@ -164,10 +196,41 @@ contract P2PExchange is AtomicSwap {
         external
         returns (uint256 id)
     {
+        return _take(msg.sender, offerId, quAmount, takerCounterAddress, hashlock);
+    }
+
+    /// @notice Sends a buyer's signed take of a sell offer. The buyer gets the QU minus `fee`, which goes to the sender
+    ///         when the trade fills.
+    function takeFor(
+        address taker,
+        uint256 offerId,
+        uint256 quAmount,
+        address takerCounterAddress,
+        bytes32 hashlock,
+        uint256 fee,
+        uint256 deadline,
+        bytes calldata signature
+    ) external returns (uint256 id) {
+        _checkSigned(
+            taker,
+            keccak256(abi.encode(TAKE_TYPEHASH, offerId, quAmount, takerCounterAddress, hashlock, fee, deadline)),
+            deadline,
+            signature
+        );
+        // Only a buyer of QU signs a take: a seller must lock QU later and needs coins for that anyway.
+        if (hashlock == bytes32(0)) revert InvalidTrade();
+        id = _take(taker, offerId, quAmount, takerCounterAddress, hashlock);
+        _addFee(id, fee);
+    }
+
+    function _take(address taker, uint256 offerId, uint256 quAmount, address takerCounterAddress, bytes32 hashlock)
+        private
+        returns (uint256 id)
+    {
         Offer storage o = offers[offerId];
         if (!o.open || block.timestamp >= o.expiresAt) revert OfferClosed();
         if (
-            msg.sender == o.maker || takerCounterAddress == address(0) || quAmount == 0 || quAmount > o.remaining
+            taker == o.maker || takerCounterAddress == address(0) || quAmount == 0 || quAmount > o.remaining
                 || (quAmount < o.minAmount && quAmount != o.remaining)
         ) revert InvalidTrade();
         uint256 counterAmount = (quAmount * o.price) / 1e18;
@@ -177,10 +240,10 @@ contract P2PExchange is AtomicSwap {
 
         o.remaining -= quAmount;
         id = ++tradeCount;
-        trades[id] = Trade(offerId, msg.sender, takerCounterAddress, uint64(block.timestamp), TradeState.Reserved, quAmount, counterAmount, bytes32(0), bytes32(0), bytes32(0));
-        tradesOf[msg.sender].push(id);
+        trades[id] = Trade(offerId, taker, takerCounterAddress, uint64(block.timestamp), TradeState.Reserved, quAmount, counterAmount, bytes32(0), bytes32(0), bytes32(0));
+        tradesOf[taker].push(id);
         tradesOf[o.maker].push(id);
-        emit TradeOpened(id, offerId, msg.sender, quAmount, counterAmount);
+        emit TradeOpened(id, offerId, taker, quAmount, counterAmount);
         if (takerBuys) _commit(id, hashlock);
     }
 
@@ -196,12 +259,78 @@ contract P2PExchange is AtomicSwap {
     /// @notice The buyer tells where their lock on the other chain is. It proves nothing by itself: the seller's app
     ///         reads that lock on the other chain and checks amount, token, recipient, hash and deadline before locking QU.
     function reportCounterLock(uint256 id, bytes32 counterLockId) external {
-        Trade storage t = trades[id];
-        if (t.state != TradeState.Reserved || t.hashlock == bytes32(0) || counterLockId == bytes32(0)) revert InvalidTrade();
         (, address buyer) = partiesOf(id);
         if (msg.sender != buyer) revert NotAllowed();
+        _report(id, counterLockId);
+    }
+
+    /// @notice Sends the buyer's signed report of their lock on the other chain. A signed report is accepted only
+    ///         while no lock is reported yet, so an old signature cannot replace a newer report.
+    function reportCounterLockFor(uint256 id, bytes32 counterLockId, uint256 fee, uint256 deadline, bytes calldata signature)
+        external
+    {
+        (, address buyer) = partiesOf(id);
+        _checkSigned(buyer, keccak256(abi.encode(REPORT_TYPEHASH, id, counterLockId, fee, deadline)), deadline, signature);
+        if (trades[id].counterLockId != bytes32(0)) revert InvalidTrade();
+        _report(id, counterLockId);
+        _addFee(id, fee);
+    }
+
+    function _report(uint256 id, bytes32 counterLockId) private {
+        Trade storage t = trades[id];
+        if (t.state != TradeState.Reserved || t.hashlock == bytes32(0) || counterLockId == bytes32(0)) revert InvalidTrade();
         t.counterLockId = counterLockId;
         emit CounterLocked(id, counterLockId);
+    }
+
+    /// @notice Claims the QU of a trade with the buyer's secret and their signature of the fee for the sender.
+    ///         A plain claim() works too and costs the buyer no extra fee; fees for earlier signed steps are paid either way.
+    function claimFor(bytes32 lockId_, bytes32 secret, uint256 fee, uint256 deadline, bytes calldata signature)
+        external
+        nonReentrant
+    {
+        Lock memory l = getLock(lockId_);
+        uint256 id = tradeByHashlock[l.hashlock];
+        if (id == 0 || trades[id].lockId != lockId_) revert InvalidTrade();
+        _checkSigned(l.recipient, keccak256(abi.encode(CLAIM_TYPEHASH, lockId_, fee, deadline)), deadline, signature);
+        _addFee(id, fee);
+        _claim(lockId_, secret);
+    }
+
+    /// @notice Who sent the buyer's signed steps of a trade and what each gets when it fills.
+    function relayFeesOf(uint256 id) external view returns (RelayFee[] memory) {
+        return relayFees[id];
+    }
+
+    function withdrawRelayFees() external nonReentrant {
+        uint256 amount = relayFeesOwed[msg.sender];
+        relayFeesOwed[msg.sender] = 0;
+        (bool ok, ) = msg.sender.call{value: amount}("");
+        if (!ok) revert TransferFailed();
+    }
+
+    /// @notice The EIP-712 domain the buyer signs in: name "Quinvium P2P", version "1", this chain and this contract.
+    function domainSeparator() public view returns (bytes32) {
+        return keccak256(abi.encode(DOMAIN_TYPEHASH, NAME_HASH, VERSION_HASH, block.chainid, address(this)));
+    }
+
+    // No immutables: the Explorer checks this contract's code against a hash of the compiled code.
+    function _checkSigned(address signer, bytes32 structHash, uint256 deadline, bytes calldata signature) private view {
+        if (block.timestamp > deadline) revert SignatureExpired();
+        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", domainSeparator(), structHash));
+        (address got, ECDSA.RecoverError err, ) = ECDSA.tryRecover(digest, signature);
+        if (err != ECDSA.RecoverError.NoError || got != signer || signer == address(0)) revert BadSignature();
+    }
+
+    /// The buyer must keep part of the QU: all fees of a trade together stay below its amount.
+    function _addFee(uint256 id, uint256 fee) private {
+        if (fee == 0) return;
+        RelayFee[] storage list = relayFees[id];
+        uint256 total = fee;
+        for (uint256 i = 0; i < list.length; i++) total += list[i].amount;
+        if (total >= trades[id].quAmount) revert FeeTooHigh();
+        list.push(RelayFee(msg.sender, fee));
+        emit RelayFeeAdded(id, msg.sender, fee);
     }
 
     /// @notice The seller did not lock QU in time: anyone may give the amount back to the offer.
@@ -291,6 +420,20 @@ contract P2PExchange is AtomicSwap {
         t.state = TradeState.Filled;
         Offer storage o = offers[t.offerId];
         emit TradeFilled(id, t.offerId, o.counterChainId, o.counterToken, t.quAmount, t.counterAmount);
+    }
+
+    function _claimFees(bytes32 lockId_, Lock storage l) internal override returns (uint256 total) {
+        uint256 id = tradeByHashlock[l.hashlock];
+        if (id == 0 || trades[id].lockId != lockId_) return 0;
+        RelayFee[] storage list = relayFees[id];
+        for (uint256 i = 0; i < list.length; i++) {
+            RelayFee storage f = list[i];
+            total += f.amount;
+            // A relayer that refuses the coins must not block the buyer's claim: it takes them later.
+            (bool ok, ) = f.relayer.call{value: f.amount, gas: 30_000}("");
+            if (!ok) relayFeesOwed[f.relayer] += f.amount;
+            emit RelayFeePaid(id, f.relayer, f.amount);
+        }
     }
 
     function _afterRefund(bytes32 lockId_, Lock storage l) internal override {

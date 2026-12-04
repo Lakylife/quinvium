@@ -9,6 +9,8 @@ import { WEI, makeChain } from '../../bridge/test/helpers/chains.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const [seller, buyer, admin] = Array.from({ length: 3 }, () => ethers.Wallet.createRandom());
+// A buyer with USDT and BNB but not a single QU: they only sign the Quinvium steps and the seller sends them.
+const poor = ethers.Wallet.createRandom();
 const A = makeChain(52414n, 'aether', [seller, buyer, admin], { staticDir: join(here, '..', 'public') });
 const B = makeChain(52415n, 'bnb', [seller, buyer, admin]);
 const USD = 10n ** 18n;
@@ -44,6 +46,8 @@ try {
   const usdt = await B.deploy('StableToken', admin, 'Tether USD', 'USDT', 18, admin.address);
   await B.ok(usdt.configureMinter(admin.address, 10n ** 30n));
   await B.ok(usdt.mint(buyer.address, 100n * USD));
+  await B.ok(usdt.mint(poor.address, 100n * USD));
+  await B.ok(B.connect(admin).sendTransaction({ to: poor.address, value: ethers.parseEther('1') }));
   const deployments = {
     [A.id]: { p2pExchange: ex.target, p2pPairs: [{ chainId: Number(B.id), network: 'BNB Chain', token: usdt.target, symbol: 'USDT', decimals: 18, swap: swapB.target, rpc: `http://127.0.0.1:${B.node.rpc.port}`, currency: { name: 'BNB', symbol: 'BNB', decimals: 18 } }] },
   };
@@ -72,6 +76,11 @@ try {
         case 'eth_requestAccounts': return { result: [w.address] };
         case 'eth_chainId': return { result: ethers.toQuantity(active) };
         case 'wallet_switchEthereumChain': active = BigInt(params[0].chainId); return { result: null };
+        case 'eth_signTypedData_v4': {
+          const { domain, types, message } = JSON.parse(params[1]);
+          delete types.EIP712Domain;
+          return { result: await w.signTypedData(domain, types, message) };
+        }
         case 'eth_sendTransaction': {
           const { from: _from, gas, ...tx } = params[0];
           try {
@@ -219,6 +228,45 @@ try {
     await button(S.page, 'Uvolnit rezervaci').click({ timeout: 30000 });
     await waitText(S.page, /rezervace je uvolněná/, 30000);
     if (shots) await K.page.screenshot({ path: join(shots, 'p2p-buyer.png'), fullPage: true });
+  });
+
+  const P = await open('kupující bez QU', poor);
+  await step('a buyer with no QU signs the take and the seller sends it for them', async () => {
+    assert.equal(await A.provider.getBalance(poor.address), 0n);
+    await P.page.locator('.book.asks tbody tr.pick').first().click();
+    const dialog = P.page.locator('.p2p-take');
+    await dialog.getByText(/Nemáte d?QU na poplatek/).waitFor({ timeout: 30000 });
+    await dialog.locator('[name=amount]').fill('200');
+    await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 30000 });
+    await waitText(P.page, /Váš podpis čeká, až ho prodávající odešle/);
+    await S.page.reload();
+    await waitText(S.page, /Kupující bez d?QU na poplatek přijal vaši nabídku/, 30000);
+    await button(S.page, 'Odeslat za kupujícího').click();
+    await waitText(P.page, /Krok 2 ze 3/, 30000);
+  });
+
+  await step('the buyer locks USDT and signs the report; the seller records it and locks QU', async () => {
+    await button(P.page, 'Zamknout USDT').click({ timeout: 30000 });
+    await waitText(P.page, /Zámek USDT je podepsaný/, 60000);
+    await waitText(S.page, /Zapište to za něj/, 30000);
+    await button(S.page, 'Odeslat za kupujícího').click();
+    await waitText(S.page, /Kupující zamkl 1 USDT pro vás/, 30000);
+    await button(S.page, /Zamknout d?QU/).click();
+    await waitText(S.page, /Čeká se, až kupující vyzvedne d?QU/, 30000);
+  });
+
+  await step('the buyer signs the claim; the seller sends it, gets the fees and claims the USDT', async () => {
+    await button(P.page, /Vyzvednout d?QU/).click({ timeout: 30000 });
+    await waitText(P.page, /je podepsané a čeká, až ho někdo odešle/, 30000);
+    await waitText(S.page, /Kupující podepsal vyzvednutí/, 30000);
+    await button(S.page, 'Odeslat za kupujícího').click();
+    await waitText(S.page, /Kupující vyzvedl d?QU/, 30000);
+    const got = await A.provider.getBalance(poor.address);
+    assert.ok(got > 199n * WEI && got < 200n * WEI, `the buyer got ${ethers.formatEther(got)} QU`);
+    await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
+    await waitText(S.page, /Hotovo, 1 USDT je ve vaší peněžence/, 60000);
+    await waitText(P.page, /Hotovo, 200 d?QU je ve vaší peněžence/, 30000);
   });
 
   await step('the seller cancels the offer', async () => {

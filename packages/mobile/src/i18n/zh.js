@@ -427,6 +427,10 @@ export default {
     '交易在 Quinvium Explorer 中进行。请在发起交易的浏览器中完成每一步：只有该浏览器保存着这笔交易的密钥。',
   'You sell {qu} {coin} for {other} {symbol}': '您以 {other} {symbol} 出售 {qu} {coin}',
   'You buy {qu} {coin} for {other} {symbol}': '您以 {other} {symbol} 购买 {qu} {coin}',
+  'The buyer has no {coin} for the fee and signed their next step. Send it for them in the Quinvium Explorer; you get {fee} {coin}.':
+    '买家没有用于手续费的 {coin}，已签名下一步。请在 Quinvium Explorer 中代为发送；您将获得 {fee} {coin}。',
+  'A buyer with no {coin} for the fee wants {qu} {coin} from your offer and signed it. Send their step in the Quinvium Explorer by {time}; when the trade completes you get {fee} {coin}.':
+    '一位没有 {coin} 手续费的买家想从您的报价购买 {qu} {coin} 并已签名。请在 {time} 前于 Quinvium Explorer 中发送这一步；交易完成后您将获得 {fee} {coin}。',
   'No trades yet.': '暂无交易。',
   'My offers': '我的挂单',
   'Sell': '卖出',

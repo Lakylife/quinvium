@@ -56,7 +56,9 @@ const TX_SYNC_INTERVAL = 1_000;
 // Capabilities in HELLO. Only a node that supports hash announcements gets them; older ones keep getting full transactions and blocks.
 export const FEATURE_ANNOUNCE = 1;
 export const FEATURE_PUBLIC_NODES = 2;
-const FEATURES = FEATURE_ANNOUNCE | FEATURE_PUBLIC_NODES;
+export const FEATURE_SIGNED_CALLS = 4;
+const FEATURES = FEATURE_ANNOUNCE | FEATURE_PUBLIC_NODES | FEATURE_SIGNED_CALLS;
+const MAX_SIGNED_CALLS = 64;        // calls in one message
 const MAX_ANNOUNCE = 1024;          // hashes in one announcement
 const MAX_TXS_BYTES = 8 * 1024 * 1024;
 const REQUEST_TTL_MS = 5_000;       // how long to wait for a requested transaction before another peer may offer it
@@ -521,6 +523,7 @@ export class Network extends EventEmitter {
       case MSG.GET_TXS: return this._onGetTxs(peer, b);
       case MSG.NEW_BLOCK_HASH: return this._onBlockHash(peer, b);
       case MSG.PUBLIC_NODES: return this._onPublicNodes(peer, b);
+      case MSG.SIGNED_CALLS: return this._onSignedCalls(peer, b);
       case MSG.GET_PEERS: {
         // Verified and unverified: a seed node does not connect by itself, yet it must relay addresses of the nodes that found it.
         // Fakes do no harm this way: the receiver keeps them aside and gives them only a small share of outbound connections.
@@ -547,6 +550,29 @@ export class Network extends EventEmitter {
     }
     this.emit('public-nodes', decoded, peer);
     return undefined;
+  }
+
+  /** A P2P buyer's signed calls from a peer: [[to, data], ...]. Checking them is up to watch/signed-calls.js. */
+  _onSignedCalls(peer, b) {
+    const list = b[0];
+    if (!Array.isArray(list) || list.length > MAX_SIGNED_CALLS) return peer.misbehave(10, 'invalid signed calls');
+    const calls = [];
+    for (const item of list) {
+      if (!Array.isArray(item) || item.length !== 2 || item.some((x) => !(x instanceof Uint8Array))) continue;
+      calls.push({ to: item[0], data: item[1] });
+    }
+    if (calls.length) this.emit('signed-calls', calls, peer);
+    return undefined;
+  }
+
+  /** Passes signed calls on to every peer that understands them (or only to `only`), except the one they came from. */
+  sendSignedCalls(calls, { only = null, except = null } = {}) {
+    for (let i = 0; i < calls.length; i += MAX_SIGNED_CALLS) {
+      const payload = [calls.slice(i, i + MAX_SIGNED_CALLS).map((c) => [c.to, c.data])];
+      for (const p of only ? [only] : this.peers) {
+        if (p !== except && p.ready && p.features & FEATURE_SIGNED_CALLS) p.send(MSG.SIGNED_CALLS, payload);
+      }
+    }
   }
 
   /** Sends signed public RPC addresses to every peer that understands them (or only to `only`). */
