@@ -1,10 +1,25 @@
 // Amounts as people type and read them. Values are always integers in base units (wei); text is only for people.
 
+// How each language of the app writes numbers. Digits are always 0–9, Arabic too (as in the extension: ar-u-nu-latn).
+const NBSP = '\u00a0';
+const NNBSP = '\u202f';
 const SEPARATORS = {
   en: { group: ',', decimal: '.' },
-  cs: { group: ' ', decimal: ',' },
+  cs: { group: NBSP, decimal: ',' },
+  de: { group: '.', decimal: ',' },
+  es: { group: '.', decimal: ',' },
+  fr: { group: NNBSP, decimal: ',' },
+  ja: { group: ',', decimal: '.' },
+  zh: { group: ',', decimal: '.' },
+  ar: { group: ',', decimal: '.' },
 };
 const sep = (lang) => SEPARATORS[lang] ?? SEPARATORS.en;
+
+/** The thousands and decimal separators of a language: { group, decimal }. */
+export const separators = sep;
+
+/** An amount from a payment request or a QR code ("1.5") as the language writes it in a field ("1,5"). */
+export const localDecimal = (text, lang) => String(text).replace('.', sep(lang).decimal);
 
 /**
  * Text typed by the user to base units, or null when it is not an amount.
@@ -75,4 +90,16 @@ export function formatFee(value, { decimals = 18, digits = 2, lang = 'en' } = {}
 export function amountInput(value, { decimals = 18, lang = 'en' } = {}) {
   const p = amountParts(value, { decimals, fraction: decimals, fixed: false, lang });
   return `${p.whole.replace(/[^\d]/g, '')}${p.fraction}`;
+}
+
+/**
+ * A price per 1 QU for people: four decimals from 1 up, below 1 four significant digits (0.05, 0.001234), always at
+ * least two decimals. Cut, never rounded up, like other amounts.
+ */
+export function formatPrice(price, { decimals = 18, lang = 'en' } = {}) {
+  const p = BigInt(price ?? 0);
+  const zeros = Math.max(0, decimals - p.toString().length);   // zeros right after the decimal point
+  const fraction = p >= 10n ** BigInt(decimals) ? 4 : Math.min(decimals, zeros + 4);
+  const parts = amountParts(p, { decimals, fraction, fixed: false, lang });
+  return `${parts.whole}${sep(lang).decimal}${parts.fraction.slice(1).padEnd(2, '0')}`;
 }

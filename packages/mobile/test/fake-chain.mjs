@@ -30,6 +30,7 @@ export function fakeNetwork(nodes, { lists = {} } = {}) {
         return reply({ number: req.params[0], hash: `0x${(n.branch ?? 'aa').repeat(32).slice(0, 64)}` });
       }
       case 'quinvium_publicNodes': return reply(n.publicNodes ?? []);
+      case 'web3_clientVersion': return n.version ? reply(`quintium-node/${n.version}`) : fail('the method web3_clientVersion does not exist/is not available', -32601);
       default: return fail(`the method ${req.method} does not exist/is not available`, -32601);
     }
   }

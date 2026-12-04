@@ -37,3 +37,5 @@ export const networkOf = (chainId) => NETWORKS[chainId] ?? NETWORKS[MAINNET];
 
 export const explorerTx = (net, hash) => `${net.explorer}/tx/${hash}`;
 export const explorerAddress = (net, address) => `${net.explorer}/address/${address}`;
+export const explorerBlock = (net, number) => `${net.explorer}/block/${number}`;
+export const explorerToken = (net, token) => `${net.explorer}/token/${token}`;
