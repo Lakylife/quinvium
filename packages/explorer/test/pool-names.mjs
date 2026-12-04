@@ -65,7 +65,7 @@ try {
     await page.goto(`${RPC}/pools/new`);
     await page.waitForSelector('#pool-names-deploy', { timeout: 30000 });
     await page.click('#pool-names-deploy');
-    await page.waitForFunction(() => /Confirmed in block/.test(document.getElementById('pool-names-out')?.textContent ?? ''), null, { timeout: 60000 });
+    await page.waitForFunction(() => /Transaction confirmed/.test(document.getElementById('pool-names-out')?.textContent ?? ''), null, { timeout: 60000 });
     namesAddress = await page.$eval('#pool-names-out a.hash', (a) => a.textContent.trim());
     const code = await provider.getCode(namesAddress);
     const hash = Buffer.from(await crypto.subtle.digest('SHA-256', ethers.getBytes(code))).toString('hex');
@@ -97,7 +97,7 @@ try {
     await page.fill('#name-form input[name=display]', 'Shiny Pool');
     await page.fill('#name-form input[name=website]', 'https://shiny.example');
     await page.click('#name-save');
-    await page.waitForFunction(() => /Confirmed in block/.test(document.getElementById('name-out')?.textContent ?? ''), null, { timeout: 60000 });
+    await page.waitForFunction(() => /Transaction confirmed/.test(document.getElementById('name-out')?.textContent ?? ''), null, { timeout: 60000 });
     assert.equal(await provider.getBalance(namesAddress), before + 10n * 10n ** 18n, 'the fee is locked in the registry');
   });
 

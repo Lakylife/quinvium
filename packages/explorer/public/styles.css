@@ -433,6 +433,34 @@ details.tool-card .tool-output { margin-top: 12px; }
 .tool-card .tool-done { margin: 0 0 10px; color: var(--success); font-size: 13.5px; }
 .tool-card .tool-done a { color: var(--accent); font-weight: 400; }
 .tool-card .tool-note { margin: 10px 0 0; color: var(--text-3); font-size: 13px; }
+/* A sent transaction under its button: a honeycomb cell with the state, a title, a line of text and a link to the transaction. */
+.tool-output.txn-out { padding: 0; background: none; font-family: var(--sans); font-size: 13.5px; line-height: 1.5; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+.txn-out > .txn + * { margin-top: 12px; }
+.txn { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); color: var(--text-2); text-align: start; }
+.txn.done { background: var(--success-soft); }
+.txn.fail { background: var(--danger-soft); }
+.txn-icon { display: grid; width: 28px; height: 30px; flex: none; place-items: center; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); background: var(--brand); color: #101215; }
+.txn.done .txn-icon { background: var(--success); color: var(--on-success); }
+.txn.fail .txn-icon { background: var(--danger); color: var(--on-danger); }
+.txn-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.txn-spin { width: 13px; height: 13px; border-radius: 50%; background: conic-gradient(currentColor 0 270deg, transparent 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.2px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.2px), #000 calc(100% - 2px)); animation: txnSpin .8s linear infinite; }
+@keyframes txnSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .txn-spin { animation: none; } }
+.txn-body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.txn-body strong { color: var(--text); font-weight: 600; }
+.txn.done .txn-body strong { color: var(--success); }
+.txn.fail .txn-body strong { color: var(--danger); }
+.txn-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; color: var(--text-3); font: 12px var(--mono); }
+.txn-meta a { color: var(--accent); font-family: var(--sans); font-size: 13px; font-weight: 600; }
+.txn-meta a:hover { color: var(--accent-hover); text-decoration: underline; }
+.txn-hash { color: var(--text-3); font: 400 12px var(--mono); }
+.txn-body > button { align-self: flex-start; margin-top: 6px; }
+body.embedded.hive .txn { padding: 14px 16px; border-radius: 14px; }
+body.embedded.hive .txn-icon { background: var(--honey); }
+body.embedded.hive .txn.done .txn-icon { background: var(--success); }
+body.embedded.hive .txn.fail .txn-icon { background: var(--danger); }
+body.embedded.hive .txn-body strong { font-family: var(--display); letter-spacing: -.01em; }
+body.embedded.hive .tool-output.txn-out { border-radius: 0; font-size: 13.5px; }
 .tool-result { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 6px 18px; margin: 0; }
 .tool-result dt { color: var(--text-3); }
 .tool-result dd { margin: 0; min-width: 0; color: var(--text); overflow-wrap: anywhere; }

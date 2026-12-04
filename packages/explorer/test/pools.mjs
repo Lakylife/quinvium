@@ -113,7 +113,7 @@ try {
     assert.ok(await page.locator('#op-form').count(), 'provozovatel vidí svou část');
     await page.locator('#op-form input[name="url"]').fill('http://192.168.1.51:8547');
     await page.locator('#op-url').click();
-    await page.getByText('Potvrzeno v bloku').waitFor({ timeout: 20000 });
+    await page.getByText('Transakce potvrzena').waitFor({ timeout: 20000 });
     const c = new ethers.Contract(pool, ['function url() view returns (string)'], provider);
     assert.equal(await c.url(), 'http://192.168.1.51:8547');
   });

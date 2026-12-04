@@ -154,7 +154,7 @@ try {
     assert.equal(await c.locator('[data-task].active').textContent(), 'Zapsat', 'první úkol je zápis');
     assert.equal(await c.locator('input[name=author]').isVisible(), false, 'úkol ukáže jen svá pole');
     await fails(c, 'write', {}, /Vyplňte pole: Dokument/);
-    assert.match(await act(c, 'write', { hash: 'Kupní smlouva 2026', note: 'Originál' }), /Potvrzeno v bloku/);
+    assert.match(await act(c, 'write', { hash: 'Kupní smlouva 2026', note: 'Originál' }), /Transakce potvrzena/);
     assert.equal(await value(c, 'author'), buyer.address, 'adresa zápisu je doplněná pro ověření');
     const shown = await read(c);
     assert.match(shown, /Platné/);

@@ -37,7 +37,7 @@
       'mine.sub': 'Těžař dostane odměnu 4 QU za blok a všechny poplatky z transakcí v bloku.', 'b.reward': 'Odměna za blok', 'b.baseFees': 'Základní poplatky', 'b.tips': 'Dýška', 'b.total': 'Těžař celkem', 'mine.own': 'Vlastní Quinvium Miner (Windows, macOS, Linux)',
       'mine.other': 'Běžné Windows minery přes Stratum', 'mine.note': 'Těžit lze na libovolný uzel. Účet ani registrace nejsou potřeba, stačí adresa peněženky.',
       'mine.yourAddr': 'VAŠE_ADRESA', 'apps.sub': 'Hotové kontrakty sítě Quinvium pro různé obory. Čtení je zdarma, zápis podepisuje vaše peněženka.',
-      'tool.read': 'Ověřit', 'tool.write': 'Zapsat do řetězce', 'tool.file': 'Nebo vyberte soubor (zůstává ve vašem počítači)', 'tool.sent': 'Transakce odeslána', 'tool.done': 'Potvrzeno v bloku', 'tool.missing': 'Vyplňte pole', 'tool.failed': 'Transakce v bloku selhala', 'tool.nameStep1': 'Krok 1 ze 2: podepište závazek', 'tool.nameStep2': 'Čekám na ochrannou lhůtu, zbývá', 'tool.nameStep3': 'Krok 2 ze 2: podepište registraci', 'tool.namePrimary': 'Poslední krok: podepište, aby se jméno ukazovalo místo vaší adresy', 'tool.nameResume': 'Pokračuji v rozdělané registraci, závazek už je v řetězci.', 'tool.namePending': 'Registrace jména {name} není dokončená: krok 1 je v řetězci, krok 2 chybí. Klikněte na Dokončit registraci a podepište ho (závazek platí 24 hodin od odeslání).', 'tool.nameFinished': 'Jméno se teď ukazuje místo vaší adresy.', 'prof.currency': 'Měna', 'prof.symbol': 'symbol Quinvia', 'prof.avatar': 'Profilový obrázek (NFT)', 'prof.deploy1': '1. Nasadit Quinvium Avatars', 'prof.deploy2': '2. Nasadit Profily', 'prof.mintHint': 'Vyberte ikonu a barvu, vyrazte z nich vlastní NFT Quinvium Avatar jen za poplatek do sítě a nastavte ho jako profilový obrázek. Ukazuje se jen, dokud NFT patří vaší adrese.', 'prof.mint': 'Vyrazit avatar (krok 1 ze 2)', 'prof.use': 'Nastavit jako profilový obrázek', 'prof.minted': 'Avatar je vyražený. Teď ho nastavte jako profilový obrázek (krok 2 ze 2).', 'prof.removed': 'Profilový obrázek je odebraný.', 'prof.other': 'Použít jiné NFT, které vlastníte', 'prof.nft': 'Adresa kontraktu NFT', 'prof.tokenId': 'Číslo tokenu', 'prof.otherNote': 'Obrázek cizího NFT se ukáže, jen když je uložený přímo v řetězci. Obrázky z cizích serverů Explorer nenačítá, aby nikdo nesledoval, kdo stránku prohlíží.', 'prof.badNft': 'Zadejte adresu kontraktu a číslo tokenu.', 'prof.tag': 'Identita · Peněženky', 'prof.title': 'Profil', 'prof.desc': 'Profilový obrázek u vaší adresy a jména .qu a zobrazení měny.', 'prof.none': 'Kontrakty Quinvium Avatars a Profily na této síti ještě nejsou. Kdokoli je může nasadit dvěma transakcemi: nemají správce ani poplatky.', 'prof.badCode': 'Kód na nastavených adresách neodpovídá zveřejněným kontraktům, profilové obrázky se proto nepoužijí.', 'prof.source': 'Kód je přesně packages/contracts/dist/artifacts.json z repozitáře na GitHubu. Otisky SHA-256 si můžete porovnat před podpisem.', 'prof.address': 'Adresa kontraktu', 'prof.deployed': 'Kontrakt je nasazený. Adresy obou kontraktů se zapíšou do Exploreru při další aktualizaci, potom si profilový obrázek může nastavit každý.', 'prof.icon': 'Ikona', 'prof.color': 'Barva', 'prof.clear': 'Odebrat ikonu', 'prof.saved': 'Profilový obrázek je nastavený.', 'net.nodes': 'Kdo poskytuje data', 'net.keepAlive': 'Tato stránka čte řetězec z uzlů, které provozují lidé. Spusťte aplikaci Quinvium a zapněte Sdílet uzel veřejně: Váš uzel pak obslouží Explorer, web i peněženky, když hlavní servery nejedou.', 'net.communityCount': 'Známé uzly komunity: {n}', 'net.communityLive': 'Uzly komunity, které teď odpovídají: {n} z {total}', 'net.ownNode': 'Vlastní uzel (adresa RPC)', 'net.ownHint': 'Explorer pak čte nejdřív z Vašeho uzlu, třeba https://uzel.example.org nebo http://127.0.0.1:8545. Uzel musí být ve stejné síti (Chain ID a genesis se ověří). Uloží se jen v tomto prohlížeči.', 'net.ownSave': 'Použít můj uzel', 'net.ownReset': 'Zpět na výchozí uzly', 'net.ownBad': 'Na této adrese neodpovídá uzel této sítě.', 'pool.overview': 'Přehled', 'pool.relayer': 'Účet serveru poolu', 'pool.relayerNote': 'Gas za podíly a výplaty mu pool vrací z vytěžených odměn, nejvýš 1 % příjmu poolu.', 'pool.gasRefunded': 'Gas zaplacený poolem', 'pool.setRelayer': 'Změnit účet serveru', 'pools.fRelayer': 'Účet serveru poolu (gas mu pool vrací z vytěžených odměn)', 'pools.relayerHint': 'Účet, jehož klíč je na serveru poolu. Prázdné pole znamená vaši adresu. Změnit ho jde i později.', 'pools.v2Title': 'Pooly, které si gas platí z odměn', 'pools.v2Missing': 'Factory poolů, které serveru vrací gas z vytěžených odměn, na této síti ještě není. Kdokoli ji může nasadit jednou transakcí: nemá správce ani poplatky. Do té doby vznikají pooly v původní factory a gas platí server sám.', 'pools.v2Deploy': 'Nasadit factory poolů (verze 2)', 'pools.v2Deployed': 'Factory je nasazená. Její adresa se zapíše do Exploreru při další aktualizaci, potom si nové pooly budou gas serveru platit z vytěžených odměn.', 'pool.charts': 'Grafy', 'pool.c.blocks': 'Vytěžené bloky', 'pool.c.share': 'Podíl na síti', 'pool.c.rate': 'Výkon poolu (odhad)', 'pool.c.miners': 'Aktivní těžaři', 'pool.c.shares': 'Přijaté podíly', 'pool.c.payouts': 'Výplaty těžařům', 'pool.c.paid': 'Vyplaceno těžařům', 'pool.c.income': 'Příjem z bloků', 'pool.c.every': 'Výplata průměrně každých', 'pool.c.capped': 'Počítá se nejvýše 5 000 posledních výplat', 'pool.c.unavailable': 'Uzel, ze kterého Explorer čte, grafy poolu zatím neumí. Zobrazí se po aktualizaci uzlu.', 'miners.status': 'Stav', 'miners.mining': 'Těží', 'miners.idle': 'Netěží', 'miners.inPool': 'Těží v poolu', 'miners.poolOn': 'Za poslední hodinu poslal podíly do poolu {pool}', 'miners.soloOn': 'Poslední blok je v obvyklém rozestupu tohoto těžaře', 'miners.soloOff': 'Od posledního bloku uplynulo mnohem déle, než je u tohoto těžaře obvyklé', 'src.tab': 'Kód', 'src.title': 'Ověřit zdrojový kód kontraktu', 'src.sub': 'Zdrojový kód se přeloží ve vašem prohlížeči oficiálním překladačem Solidity a porovná s kódem v řetězci. Nic se neposílá na server.', 'src.address': 'Adresa kontraktu', 'src.compiler': 'Překladač', 'src.optimizer': 'Optimalizace', 'src.runs': 'Počet běhů optimalizace', 'src.evm': 'Verze EVM', 'src.evmDefault': 'Výchozí podle překladače', 'src.source': 'Zdrojový kód Solidity (jeden soubor)', 'src.files': 'Nebo vyberte soubory .sol nebo Standard JSON input (zůstanou ve vašem počítači)', 'src.check': 'Přeložit a porovnat', 'src.loading': 'Stahuji překladač {v} a překládám…', 'src.exact': 'Zdrojový kód přesně odpovídá kódu v řetězci: {name}', 'src.partial': 'Zdrojový kód odpovídá kódu v řetězci, liší se jen metadata (komentáře nebo názvy souborů): {name}', 'src.noMatch': 'Žádný kontrakt z tohoto zdroje neodpovídá kódu v řetězci. Zkontrolujte verzi překladače, optimalizaci a verzi EVM.', 'src.errors': 'Překladač hlásí chyby', 'src.libraries': 'Kontrakty s propojenými knihovnami zatím nejsou podporované.', 'src.publish': 'Zveřejnit zdrojový kód v řetězci', 'src.published': 'Zdrojový kód je zveřejněný. Každý si ho teď může ověřit na stránce kontraktu.', 'src.noRegistry': 'Kontrakt Zdrojové kódy na této síti ještě není. Kdokoli ho může nasadit jednou transakcí: nemá správce ani poplatky.', 'src.deploy': 'Nasadit kontrakt Zdrojové kódy', 'src.deployed': 'Kontrakt je nasazený. Jeho adresa se zapíše do Exploreru při další aktualizaci, potom půjde zdrojové kódy zveřejňovat.', 'src.none': 'Zdrojový kód tohoto kontraktu zatím nikdo nezveřejnil.', 'src.verifyLink': 'Ověřit a zveřejnit zdrojový kód', 'src.available': 'Zveřejněné zdrojové kódy: {n}. Prohlížeč je ověří oficiálním překladačem (stažení asi 10 MB).', 'src.checkNow': 'Ověřit zdrojový kód', 'src.verified': 'Ověřeno ve vašem prohlížeči', 'src.notVerified': 'Žádný ze zveřejněných zdrojových kódů neodpovídá kódu v řetězci.', 'src.publisher': 'Zveřejnil', 'src.settings': 'Nastavení', 'src.abi': 'ABI', 'nav.verify': 'Ověřit kontrakt', 'net.peersTitle': 'Připojené uzly', 'net.behind': '{n} bloků pozadu', 'net.readsFrom': 'Tato stránka čte z', 'net.srcMain': 'uzel sítě', 'net.srcCommunity': 'uzel komunity', 'net.srcOwn': 'Váš uzel', 'net.srcLocal': 'uzel na Vašem počítači', 'net.communityOnline': 'Uzly komunity online', 'net.communityOf': '{n} z {total}', 'net.communityNote': 'sdílené z aplikace Quinvium', 'net.keepTitle': 'Udržte síť online', 'net.keepShort': 'Zapněte v aplikaci Sdílet uzel veřejně. Když servery nejedou, Váš uzel obslouží Explorer, web i peněženky.', 'net.getApp': 'Stáhnout aplikaci', 'net.ownSummary': 'Použít vlastní uzel', 'sig.checked': 'Prověřené bloky', 'sig.count': 'Návrhy se signálem', 'x.top': 'Zobrazeno prvních {n}. Jakoukoli další adresu najdete hledáním.', 'rich.find': 'Najít adresu', 'tx.waitPrev': 'Čeká se na předchozí transakci…', 'tx.waitPrevNote': 'Stejná transakce už čeká na vytěžení: {hash}. Tlačítko se odemkne, až bude v bloku.', 'x.topAny': 'Zobrazeno prvních {n}. Další najdete hledáním nebo filtry.', 'net.community': 'Hlavní uzel neodpovídá, data teď poskytuje uzel komunity {host}, ověřený sítí.', 'coin.text': 'Měnu ukazovat jako QU', 'coin.symbol': 'Měnu ukazovat symbolem Quinvia', 'tool.nameReady': 'Krok 1 je v řetězci a ochranná lhůta uplynula. Klikněte na Dokončit registraci a potvrďte krok 2 v peněžence.', 'tool.nameFinish': 'Dokončit registraci (krok 2 ze 3)', 'addr.names': 'Jména .qu', 'addr.namesHint': 'Jméno zatím není hlavní, proto se místo adresy neukazuje.', 'addr.setPrimary': 'Nastavit jako hlavní jméno', 'net.title': 'Síť a uzly', 'net.rpcLan': 'RPC v domácí síti', 'net.rpcPublic': 'RPC z internetu', 'net.rpcPublicFwd': 'RPC z internetu (po přesměrování)', 'net.rpcOnlyHere': 'Uzel přijímá jen tento počítač. Sdílení se zapíná v aplikaci Quinvium v části Uzel, Spojení a přístup.', 'net.rpcHint': 'Do peněženky v telefonu zadejte RPC z domácí sítě, nebo z internetu, když je telefon na mobilních datech.', 'charts.time': 'Čas bloku (s)', 'charts.diff': 'Obtížnost', 'charts.rate': 'Odhad výkonu (H/s)', 'home.hideShares': 'Skrýt podíly poolu', 'home.showShares': 'Ukázat podíly poolu', 'home.noOtherTxs': 'Mezi posledními 100 transakcemi jsou jen podíly poolu.', 'nf.title': 'Stránka nenalezena', 'nf.body': 'Tato adresa v Exploreru neexistuje. Zkuste hledání nebo se vraťte na úvod.', 'nf.home': 'Zpět na úvod', 'nav.soon': 'brzy', 'net.local': 'Hlavní uzel neodpovídá, data teď poskytuje uzel na Vašem počítači.',
+      'tool.read': 'Ověřit', 'tool.write': 'Zapsat do řetězce', 'tool.file': 'Nebo vyberte soubor (zůstává ve vašem počítači)', 'tool.sent': 'Transakce odeslána', 'txn.wait': 'Čeká na potvrzení v bloku.', 'txn.done': 'Transakce potvrzena', 'txn.block': 'Blok #{block}', 'txn.failed': 'Transakce selhala', 'txn.notSent': 'Transakce nebyla odeslána', 'txn.view': 'Zobrazit transakci', 'tool.done': 'Potvrzeno v bloku', 'tool.missing': 'Vyplňte pole', 'tool.failed': 'Transakce v bloku selhala', 'tool.nameStep1': 'Krok 1 ze 2: podepište závazek', 'tool.nameStep2': 'Čekám na ochrannou lhůtu, zbývá', 'tool.nameStep3': 'Krok 2 ze 2: podepište registraci', 'tool.namePrimary': 'Poslední krok: podepište, aby se jméno ukazovalo místo vaší adresy', 'tool.nameResume': 'Pokračuji v rozdělané registraci, závazek už je v řetězci.', 'tool.namePending': 'Registrace jména {name} není dokončená: krok 1 je v řetězci, krok 2 chybí. Klikněte na Dokončit registraci a podepište ho (závazek platí 24 hodin od odeslání).', 'tool.nameFinished': 'Jméno se teď ukazuje místo vaší adresy.', 'prof.currency': 'Měna', 'prof.symbol': 'symbol Quinvia', 'prof.avatar': 'Profilový obrázek (NFT)', 'prof.deploy1': '1. Nasadit Quinvium Avatars', 'prof.deploy2': '2. Nasadit Profily', 'prof.mintHint': 'Vyberte ikonu a barvu, vyrazte z nich vlastní NFT Quinvium Avatar jen za poplatek do sítě a nastavte ho jako profilový obrázek. Ukazuje se jen, dokud NFT patří vaší adrese.', 'prof.mint': 'Vyrazit avatar (krok 1 ze 2)', 'prof.use': 'Nastavit jako profilový obrázek', 'prof.minted': 'Avatar je vyražený. Teď ho nastavte jako profilový obrázek (krok 2 ze 2).', 'prof.removed': 'Profilový obrázek je odebraný.', 'prof.other': 'Použít jiné NFT, které vlastníte', 'prof.nft': 'Adresa kontraktu NFT', 'prof.tokenId': 'Číslo tokenu', 'prof.otherNote': 'Obrázek cizího NFT se ukáže, jen když je uložený přímo v řetězci. Obrázky z cizích serverů Explorer nenačítá, aby nikdo nesledoval, kdo stránku prohlíží.', 'prof.badNft': 'Zadejte adresu kontraktu a číslo tokenu.', 'prof.tag': 'Identita · Peněženky', 'prof.title': 'Profil', 'prof.desc': 'Profilový obrázek u vaší adresy a jména .qu a zobrazení měny.', 'prof.none': 'Kontrakty Quinvium Avatars a Profily na této síti ještě nejsou. Kdokoli je může nasadit dvěma transakcemi: nemají správce ani poplatky.', 'prof.badCode': 'Kód na nastavených adresách neodpovídá zveřejněným kontraktům, profilové obrázky se proto nepoužijí.', 'prof.source': 'Kód je přesně packages/contracts/dist/artifacts.json z repozitáře na GitHubu. Otisky SHA-256 si můžete porovnat před podpisem.', 'prof.address': 'Adresa kontraktu', 'prof.deployed': 'Kontrakt je nasazený. Adresy obou kontraktů se zapíšou do Exploreru při další aktualizaci, potom si profilový obrázek může nastavit každý.', 'prof.icon': 'Ikona', 'prof.color': 'Barva', 'prof.clear': 'Odebrat ikonu', 'prof.saved': 'Profilový obrázek je nastavený.', 'net.nodes': 'Kdo poskytuje data', 'net.keepAlive': 'Tato stránka čte řetězec z uzlů, které provozují lidé. Spusťte aplikaci Quinvium a zapněte Sdílet uzel veřejně: Váš uzel pak obslouží Explorer, web i peněženky, když hlavní servery nejedou.', 'net.communityCount': 'Známé uzly komunity: {n}', 'net.communityLive': 'Uzly komunity, které teď odpovídají: {n} z {total}', 'net.ownNode': 'Vlastní uzel (adresa RPC)', 'net.ownHint': 'Explorer pak čte nejdřív z Vašeho uzlu, třeba https://uzel.example.org nebo http://127.0.0.1:8545. Uzel musí být ve stejné síti (Chain ID a genesis se ověří). Uloží se jen v tomto prohlížeči.', 'net.ownSave': 'Použít můj uzel', 'net.ownReset': 'Zpět na výchozí uzly', 'net.ownBad': 'Na této adrese neodpovídá uzel této sítě.', 'pool.overview': 'Přehled', 'pool.relayer': 'Účet serveru poolu', 'pool.relayerNote': 'Gas za podíly a výplaty mu pool vrací z vytěžených odměn, nejvýš 1 % příjmu poolu.', 'pool.gasRefunded': 'Gas zaplacený poolem', 'pool.setRelayer': 'Změnit účet serveru', 'pools.fRelayer': 'Účet serveru poolu (gas mu pool vrací z vytěžených odměn)', 'pools.relayerHint': 'Účet, jehož klíč je na serveru poolu. Prázdné pole znamená vaši adresu. Změnit ho jde i později.', 'pools.v2Title': 'Pooly, které si gas platí z odměn', 'pools.v2Missing': 'Factory poolů, které serveru vrací gas z vytěžených odměn, na této síti ještě není. Kdokoli ji může nasadit jednou transakcí: nemá správce ani poplatky. Do té doby vznikají pooly v původní factory a gas platí server sám.', 'pools.v2Deploy': 'Nasadit factory poolů (verze 2)', 'pools.v2Deployed': 'Factory je nasazená. Její adresa se zapíše do Exploreru při další aktualizaci, potom si nové pooly budou gas serveru platit z vytěžených odměn.', 'pool.charts': 'Grafy', 'pool.c.blocks': 'Vytěžené bloky', 'pool.c.share': 'Podíl na síti', 'pool.c.rate': 'Výkon poolu (odhad)', 'pool.c.miners': 'Aktivní těžaři', 'pool.c.shares': 'Přijaté podíly', 'pool.c.payouts': 'Výplaty těžařům', 'pool.c.paid': 'Vyplaceno těžařům', 'pool.c.income': 'Příjem z bloků', 'pool.c.every': 'Výplata průměrně každých', 'pool.c.capped': 'Počítá se nejvýše 5 000 posledních výplat', 'pool.c.unavailable': 'Uzel, ze kterého Explorer čte, grafy poolu zatím neumí. Zobrazí se po aktualizaci uzlu.', 'miners.status': 'Stav', 'miners.mining': 'Těží', 'miners.idle': 'Netěží', 'miners.inPool': 'Těží v poolu', 'miners.poolOn': 'Za poslední hodinu poslal podíly do poolu {pool}', 'miners.soloOn': 'Poslední blok je v obvyklém rozestupu tohoto těžaře', 'miners.soloOff': 'Od posledního bloku uplynulo mnohem déle, než je u tohoto těžaře obvyklé', 'src.tab': 'Kód', 'src.title': 'Ověřit zdrojový kód kontraktu', 'src.sub': 'Zdrojový kód se přeloží ve vašem prohlížeči oficiálním překladačem Solidity a porovná s kódem v řetězci. Nic se neposílá na server.', 'src.address': 'Adresa kontraktu', 'src.compiler': 'Překladač', 'src.optimizer': 'Optimalizace', 'src.runs': 'Počet běhů optimalizace', 'src.evm': 'Verze EVM', 'src.evmDefault': 'Výchozí podle překladače', 'src.source': 'Zdrojový kód Solidity (jeden soubor)', 'src.files': 'Nebo vyberte soubory .sol nebo Standard JSON input (zůstanou ve vašem počítači)', 'src.check': 'Přeložit a porovnat', 'src.loading': 'Stahuji překladač {v} a překládám…', 'src.exact': 'Zdrojový kód přesně odpovídá kódu v řetězci: {name}', 'src.partial': 'Zdrojový kód odpovídá kódu v řetězci, liší se jen metadata (komentáře nebo názvy souborů): {name}', 'src.noMatch': 'Žádný kontrakt z tohoto zdroje neodpovídá kódu v řetězci. Zkontrolujte verzi překladače, optimalizaci a verzi EVM.', 'src.errors': 'Překladač hlásí chyby', 'src.libraries': 'Kontrakty s propojenými knihovnami zatím nejsou podporované.', 'src.publish': 'Zveřejnit zdrojový kód v řetězci', 'src.published': 'Zdrojový kód je zveřejněný. Každý si ho teď může ověřit na stránce kontraktu.', 'src.noRegistry': 'Kontrakt Zdrojové kódy na této síti ještě není. Kdokoli ho může nasadit jednou transakcí: nemá správce ani poplatky.', 'src.deploy': 'Nasadit kontrakt Zdrojové kódy', 'src.deployed': 'Kontrakt je nasazený. Jeho adresa se zapíše do Exploreru při další aktualizaci, potom půjde zdrojové kódy zveřejňovat.', 'src.none': 'Zdrojový kód tohoto kontraktu zatím nikdo nezveřejnil.', 'src.verifyLink': 'Ověřit a zveřejnit zdrojový kód', 'src.available': 'Zveřejněné zdrojové kódy: {n}. Prohlížeč je ověří oficiálním překladačem (stažení asi 10 MB).', 'src.checkNow': 'Ověřit zdrojový kód', 'src.verified': 'Ověřeno ve vašem prohlížeči', 'src.notVerified': 'Žádný ze zveřejněných zdrojových kódů neodpovídá kódu v řetězci.', 'src.publisher': 'Zveřejnil', 'src.settings': 'Nastavení', 'src.abi': 'ABI', 'nav.verify': 'Ověřit kontrakt', 'net.peersTitle': 'Připojené uzly', 'net.behind': '{n} bloků pozadu', 'net.readsFrom': 'Tato stránka čte z', 'net.srcMain': 'uzel sítě', 'net.srcCommunity': 'uzel komunity', 'net.srcOwn': 'Váš uzel', 'net.srcLocal': 'uzel na Vašem počítači', 'net.communityOnline': 'Uzly komunity online', 'net.communityOf': '{n} z {total}', 'net.communityNote': 'sdílené z aplikace Quinvium', 'net.keepTitle': 'Udržte síť online', 'net.keepShort': 'Zapněte v aplikaci Sdílet uzel veřejně. Když servery nejedou, Váš uzel obslouží Explorer, web i peněženky.', 'net.getApp': 'Stáhnout aplikaci', 'net.ownSummary': 'Použít vlastní uzel', 'sig.checked': 'Prověřené bloky', 'sig.count': 'Návrhy se signálem', 'x.top': 'Zobrazeno prvních {n}. Jakoukoli další adresu najdete hledáním.', 'rich.find': 'Najít adresu', 'tx.waitPrev': 'Čeká se na předchozí transakci…', 'tx.waitPrevNote': 'Stejná transakce už čeká na vytěžení. Tlačítko se odemkne, až bude v bloku.', 'x.topAny': 'Zobrazeno prvních {n}. Další najdete hledáním nebo filtry.', 'net.community': 'Hlavní uzel neodpovídá, data teď poskytuje uzel komunity {host}, ověřený sítí.', 'coin.text': 'Měnu ukazovat jako QU', 'coin.symbol': 'Měnu ukazovat symbolem Quinvia', 'tool.nameReady': 'Krok 1 je v řetězci a ochranná lhůta uplynula. Klikněte na Dokončit registraci a potvrďte krok 2 v peněžence.', 'tool.nameFinish': 'Dokončit registraci (krok 2 ze 3)', 'addr.names': 'Jména .qu', 'addr.namesHint': 'Jméno zatím není hlavní, proto se místo adresy neukazuje.', 'addr.setPrimary': 'Nastavit jako hlavní jméno', 'net.title': 'Síť a uzly', 'net.rpcLan': 'RPC v domácí síti', 'net.rpcPublic': 'RPC z internetu', 'net.rpcPublicFwd': 'RPC z internetu (po přesměrování)', 'net.rpcOnlyHere': 'Uzel přijímá jen tento počítač. Sdílení se zapíná v aplikaci Quinvium v části Uzel, Spojení a přístup.', 'net.rpcHint': 'Do peněženky v telefonu zadejte RPC z domácí sítě, nebo z internetu, když je telefon na mobilních datech.', 'charts.time': 'Čas bloku (s)', 'charts.diff': 'Obtížnost', 'charts.rate': 'Odhad výkonu (H/s)', 'home.hideShares': 'Skrýt podíly poolu', 'home.showShares': 'Ukázat podíly poolu', 'home.noOtherTxs': 'Mezi posledními 100 transakcemi jsou jen podíly poolu.', 'nf.title': 'Stránka nenalezena', 'nf.body': 'Tato adresa v Exploreru neexistuje. Zkuste hledání nebo se vraťte na úvod.', 'nf.home': 'Zpět na úvod', 'nav.soon': 'brzy', 'net.local': 'Hlavní uzel neodpovídá, data teď poskytuje uzel na Vašem počítači.',
       'rich.sub': 'Adresy podle zůstatku', 'mem.sub': 'Transakce čekající na vytěžení', 'search.none': 'Nic nenalezeno pro',
       'swap.allTrades': 'Všechny směny →', 'swap.mine': 'Moje likvidita', 'swap.searchPair': 'Hledat dvojici', 'swap.linked': 'Částky jsou svázané kurzem poolu', 'swap.linkedRate': 'Svázáno kurzem poolu: 1 {a} = {rate} {b}', 'swap.newPoolRate': 'Nový pool: poměr částek určí počáteční kurz', 'swap.addMore': 'Přidat', 'swap.withdrawPart': 'Vybrat část', 'swap.youGet': 'Dostanete zpět asi {a} a {b}.', 'swap.everything': 'vše', 'swap.pickPart': 'Vyberte, kolik chcete vybrat.', 'swap.showMore': 'Zobrazit dalších {n} (celkem {total})', 'swap.noMatch': 'Hledání neodpovídá žádná dvojice.', 'bridge.step1': 'Uzamčení', 'bridge.step2': 'Potvrzení', 'bridge.step3': 'Připsání', 'bridge.how2n': 'Nezávislí validátoři počkají, až je převod v řetězci dost hluboko, a podepíšou ho. Potřeba je {threshold} z {count} podpisů.',
       'pool.verified': 'Server ověřen', 'pool.verifiedNote': 'Server na této adrese potvrdil, že těží pro tento pool.', 'pool.unverified': 'Server neověřen', 'pool.unverifiedNote': 'Server na této adrese neodpověděl na dotaz, pro který pool těží. Může běžet jiný program; než začnete těžit, ověřte provozovatele.', 'pool.mismatch': 'Server patří jinému poolu', 'pool.mismatchNote': 'Server na této adrese těží pro jiný pool ({other}). Netěžte přes něj: vaše práce by šla jinam.', 'pool.urlChanged': 'Adresa serveru změněna {ago}.', 'pool.majority': 'Tento pool vytěžil za 24 h víc než polovinu bloků sítě ({share}). Jeden server pak rozhoduje o pořadí transakcí a síť je zranitelnější. Zvažte menší pool nebo sólo těžbu.', 'pool.contractName': 'Název v kontraktu: {name}', 'pool.website': 'Web', 'pool.displayName': 'Zobrazovaný název', 'pool.setName': 'Uložit zobrazovaný název ({fee})', 'pool.nameNote': 'Poplatek zůstane navždy zamčený v registru, nikdo ho nedostane. Název jde změnit jednou za 30 dní a musí být jedinečný.', 'pool.nameNext': 'Další změna je možná od {date}.', 'pool.nameRule': 'Název musí mít 3 až 32 znaků: písmena bez diakritiky, číslice, mezera, tečka, pomlčka a podtržítko, bez mezery na začátku a konci a bez dvou mezer za sebou.', 'pools.namesTitle': 'Zobrazované názvy poolů', 'pools.namesMissing': 'Registr zobrazovaných názvů poolů na této síti ještě není. Kdokoli ho může nasadit jednou transakcí: nemá správce a jeho poplatky v něm zůstávají zamčené.', 'pools.namesDeploy': 'Nasadit registr názvů poolů', 'pools.namesDeployed': 'Registr je nasazený. Jeho adresa se zapíše do Exploreru při další aktualizaci, potom si provozovatelé poolů budou moci nastavit zobrazované názvy.', 'pools.online': 'Server zveřejněný', 'pools.noServerShort': 'Bez serveru', 'pools.idle': 'Nečinný 48 h', 'pools.hidden': 'Skryto poolů bez serveru nebo bez činnosti za posledních 48 hodin: {n}.', 'pools.hiddenShown': 'Zobrazeny jsou i pooly bez serveru nebo nečinné 48 hodin ({n}).', 'pools.showHidden': 'Zobrazit je', 'pools.hideIdle': 'Skrýt je', 'pool.asic': 'ASIC a jiné', 'pool.viaApp': 'V aplikaci Quinvium otevřete Těžba → Kam těžíte, najděte tento pool v seznamu a vyberte ho. Těžba pak poběží na vaši peněženku.', 'pool.asicUrl': 'Adresa poolu', 'pool.asicWorker': 'Pracovník (worker)', 'pool.password': 'Heslo', 'pool.loginNote': 'adresa peněženky pro výplaty, za tečkou název zařízení', 'pool.passwordNote': 'libovolné, pool ho nepoužívá', 'pool.algo': 'Algoritmus', 'pool.algoNote': 'standardní Ethash přes EthereumStratum/1.0.0 i ETHPROXY', 'pool.payout': 'Výplaty', 'pool.payoutNote': 'automaticky z kontraktu, PPLNS za posledních {n} min, poplatek provozovatele {fee}', 'pool.software': 'Program', 'pool.connectNote': 'Těžit jde přes server, který provozovatel zveřejnil. Odměny drží kontrakt: provozovatel si vezme jen poplatek a výplatu může každý těžař vybrat i sám tlačítkem Vybrat.', 'pool.share24': 'Podíl na blocích za 24 h', 'pool.blocks24': '{n} bloků za 24 h', 'pool.findMiner': 'Najít těžaře podle adresy', 'pool.minersTotal': 'celkem {n} těžařů', 'pool.minerNotFound': 'Tato adresa v okně poolu neposlala žádný podíl.', 'pool.allMiners': '← Všichni těžaři', 'pool.createdTitle': 'Pool je založený. Co dál:', 'pools.otherPools': 'Ostatní pooly', 'pools.otherCount': 'dalších poolů: {n}', 'pools.all': 'Všechny pooly ({n})', 'pools.find': 'Hledat pool podle jména nebo adresy', 'pools.minersCol': 'Těžaři', 'pools.createdCol': 'Založen', 'pools.noMatch': 'Hledání „{q}“ neodpovídá žádný pool.',
@@ -85,7 +85,7 @@
       'mine.sub': 'The miner gets a 4 QU block reward plus all transaction fees in the block.', 'b.reward': 'Block reward', 'b.baseFees': 'Base fees', 'b.tips': 'Tips', 'b.total': 'Miner total', 'mine.own': 'Quinvium Miner (Windows, macOS, Linux)',
       'mine.other': 'Common Windows miners via Stratum', 'mine.note': 'Mine on any node. No account needed, just your wallet address.',
       'mine.yourAddr': 'YOUR_ADDRESS', 'apps.sub': 'Ready-made Quinvium contracts for many industries. Reading is free, writing is signed by your wallet.',
-      'tool.read': 'Verify', 'tool.write': 'Write to chain', 'tool.file': 'Or choose a file (stays on your computer)', 'tool.sent': 'Transaction sent', 'tool.done': 'Confirmed in block', 'tool.missing': 'Fill in', 'tool.failed': 'The transaction failed in the block', 'tool.nameStep1': 'Step 1 of 2: sign the commitment', 'tool.nameStep2': 'Waiting for the protection period, left', 'tool.nameStep3': 'Step 2 of 2: sign the registration', 'tool.namePrimary': 'Last step: sign so the name is shown instead of your address', 'tool.nameResume': 'Continuing an unfinished registration; the commitment is already on chain.', 'tool.namePending': 'The registration of {name} is not finished: step 1 is on chain, step 2 is missing. Click Finish registration and sign it (the commitment is valid for 24 hours after it was sent).', 'tool.nameFinished': 'The name is now shown instead of your address.', 'prof.currency': 'Currency', 'prof.symbol': 'Quinvium symbol', 'prof.avatar': 'Profile picture (NFT)', 'prof.deploy1': '1. Deploy Quinvium Avatars', 'prof.deploy2': '2. Deploy Profiles', 'prof.mintHint': 'Choose an icon and a colour, mint your own Quinvium Avatar NFT for the network fee only and set it as your profile picture. It shows only while the NFT belongs to your address.', 'prof.mint': 'Mint avatar (step 1 of 2)', 'prof.use': 'Set as profile picture', 'prof.minted': 'The avatar is minted. Now set it as your profile picture (step 2 of 2).', 'prof.removed': 'The profile picture is removed.', 'prof.other': 'Use another NFT you own', 'prof.nft': 'NFT contract address', 'prof.tokenId': 'Token number', 'prof.otherNote': 'A foreign NFT picture shows only when it is stored on chain. The Explorer loads no images from foreign servers, so nobody can track who views the page.', 'prof.badNft': 'Enter the contract address and the token number.', 'prof.tag': 'Identity · Wallets', 'prof.title': 'Profile', 'prof.desc': 'The profile picture next to your address and .qu name, and how the currency is shown.', 'prof.none': 'The Quinvium Avatars and Profiles contracts are not on this network yet. Anyone can deploy them with two transactions: they have no owner and no fees.', 'prof.badCode': 'The code at the configured addresses does not match the published contracts, so profile pictures are not used.', 'prof.source': 'The code is exactly packages/contracts/dist/artifacts.json from the GitHub repository. You can compare the SHA-256 hashes before signing.', 'prof.address': 'Contract address', 'prof.deployed': 'The contract is deployed. The addresses of both contracts go into the Explorer with the next update; then everyone can set a profile picture.', 'prof.icon': 'Icon', 'prof.color': 'Colour', 'prof.clear': 'Remove icon', 'prof.saved': 'The profile picture is set.', 'net.nodes': 'Who serves the data', 'net.keepAlive': 'This page reads the chain from nodes that people run. Run the Quinvium app and turn on Share node publicly: your node then serves the Explorer, the website and wallets when the main servers are down.', 'net.communityCount': 'Known community nodes: {n}', 'net.communityLive': 'Community nodes answering now: {n} of {total}', 'net.ownNode': 'Your own node (RPC address)', 'net.ownHint': 'The Explorer then reads from your node first, for example https://node.example.org or http://127.0.0.1:8545. The node must be on the same network (the chain ID and genesis are checked). It is saved only in this browser.', 'net.ownSave': 'Use my node', 'net.ownReset': 'Back to the default nodes', 'net.ownBad': 'No node of this network answers at this address.', 'pool.overview': 'Overview', 'pool.relayer': 'Pool server account', 'pool.relayerNote': 'The pool pays back its gas for shares and payouts from mined rewards, at most 1 % of the pool’s income.', 'pool.gasRefunded': 'Gas paid by the pool', 'pool.setRelayer': 'Change server account', 'pools.fRelayer': 'Pool server account (the pool pays back its gas from mined rewards)', 'pools.relayerHint': 'The account whose key is on the pool server. Empty means your own address. It can be changed later.', 'pools.v2Title': 'Pools that pay their gas from rewards', 'pools.v2Missing': 'The pool factory whose pools pay back their server gas from mined rewards is not on this network yet. Anyone can deploy it with one transaction: it has no owner and no fees. Until then new pools use the original factory and the server pays its own gas.', 'pools.v2Deploy': 'Deploy the pool factory (version 2)', 'pools.v2Deployed': 'The factory is deployed. Its address goes into the Explorer with the next update; then new pools pay their server gas from mined rewards.', 'pool.charts': 'Charts', 'pool.c.blocks': 'Blocks mined', 'pool.c.share': 'Share of the network', 'pool.c.rate': 'Pool hashrate (estimate)', 'pool.c.miners': 'Active miners', 'pool.c.shares': 'Accepted shares', 'pool.c.payouts': 'Payouts to miners', 'pool.c.paid': 'Paid to miners', 'pool.c.income': 'Block income', 'pool.c.every': 'Average time between payouts', 'pool.c.capped': 'Counts at most the last 5,000 payouts', 'pool.c.unavailable': 'The node this Explorer reads from cannot show pool charts yet. They appear once the node is updated.', 'miners.status': 'Status', 'miners.mining': 'Mining', 'miners.idle': 'Idle', 'miners.inPool': 'Mining in a pool', 'miners.poolOn': 'Sent shares to {pool} in the last hour', 'miners.soloOn': 'The latest block is within this miner’s usual gap between blocks', 'miners.soloOff': 'Much longer than usual for this miner since its latest block', 'src.tab': 'Code', 'src.title': 'Verify contract source', 'src.sub': 'The source is compiled in your browser with the official Solidity compiler and compared with the code on chain. Nothing is uploaded to a server.', 'src.address': 'Contract address', 'src.compiler': 'Compiler', 'src.optimizer': 'Optimizer', 'src.runs': 'Optimizer runs', 'src.evm': 'EVM version', 'src.evmDefault': 'Compiler default', 'src.source': 'Solidity source (one file)', 'src.files': 'Or choose .sol files or a Standard JSON input (they stay on your computer)', 'src.check': 'Compile and compare', 'src.loading': 'Downloading the compiler {v} and compiling…', 'src.exact': 'The source matches the code on chain exactly: {name}', 'src.partial': 'The source matches the code on chain; only the metadata (comments or file names) differs: {name}', 'src.noMatch': 'No contract from this source matches the code on chain. Check the compiler version, the optimizer and the EVM version.', 'src.errors': 'The compiler reported errors', 'src.libraries': 'Contracts with linked libraries are not supported yet.', 'src.publish': 'Publish the source on chain', 'src.published': 'The source is published. Everyone can now check it on the contract page.', 'src.noRegistry': 'The Source registry contract is not on this network yet. Anyone can deploy it with one transaction: it has no owner and no fees.', 'src.deploy': 'Deploy the Source registry', 'src.deployed': 'The contract is deployed. Its address goes into the Explorer with the next update; then sources can be published.', 'src.none': 'The source of this contract has not been published.', 'src.verifyLink': 'Verify and publish the source', 'src.available': 'Published sources: {n}. Your browser checks them with the official compiler (a download of about 10 MB).', 'src.checkNow': 'Check the source', 'src.verified': 'Verified in your browser', 'src.notVerified': 'None of the published sources matches the code on chain.', 'src.publisher': 'Published by', 'src.settings': 'Settings', 'src.abi': 'ABI', 'nav.verify': 'Verify contract', 'net.peersTitle': 'Connected nodes', 'net.behind': '{n} blocks behind', 'net.readsFrom': 'This page reads from', 'net.srcMain': 'the network’s node', 'net.srcCommunity': 'a community node', 'net.srcOwn': 'your node', 'net.srcLocal': 'the node on your computer', 'net.communityOnline': 'Community nodes online', 'net.communityOf': '{n} of {total}', 'net.communityNote': 'shared from the Quinvium app', 'net.keepTitle': 'Keep it online', 'net.keepShort': 'Turn on Share node publicly in the app. When the servers are down, your node serves the Explorer, the website and wallets.', 'net.getApp': 'Get the app', 'net.ownSummary': 'Use your own node', 'sig.checked': 'Blocks checked', 'sig.count': 'Proposals signalled', 'x.top': 'Showing the top {n}. Find any other address with the search.', 'rich.find': 'Find an address', 'tx.waitPrev': 'Waiting for the previous transaction…', 'tx.waitPrevNote': 'The same transaction is already waiting to be mined: {hash}. The button unlocks once it is in a block.', 'x.topAny': 'Showing the first {n}. Use the search or the filters to find the rest.', 'net.community': 'The main node does not answer; data now comes from the community node {host}, verified by the network.', 'coin.text': 'Show the currency as QU', 'coin.symbol': 'Show the currency as the Quinvium symbol', 'tool.nameReady': 'Step 1 is on chain and the protection period is over. Click Finish registration and confirm step 2 in your wallet.', 'tool.nameFinish': 'Finish registration (step 2 of 3)', 'addr.names': '.qu names', 'addr.namesHint': 'The name is not primary yet, so it is not shown instead of the address.', 'addr.setPrimary': 'Set as primary name', 'net.title': 'Network', 'net.rpcLan': 'RPC on the home network', 'net.rpcPublic': 'RPC from the internet', 'net.rpcPublicFwd': 'RPC from the internet (after forwarding)', 'net.rpcOnlyHere': 'The node accepts only this computer. Turn on sharing in the Quinvium app under Node, Connections and access.', 'net.rpcHint': 'In a phone wallet, enter the home network RPC, or the internet RPC when the phone is on mobile data.', 'charts.time': 'Block time (s)', 'charts.diff': 'Difficulty', 'charts.rate': 'Estimated hashrate (H/s)', 'home.hideShares': 'Hide pool shares', 'home.showShares': 'Show pool shares', 'home.noOtherTxs': 'The latest 100 transactions are all pool shares.', 'nf.title': 'Page not found', 'nf.body': 'This address does not exist in the Explorer. Try the search or go back to the home page.', 'nf.home': 'Back to the home page', 'nav.soon': 'soon', 'net.local': 'The main node does not answer; data now comes from the node on your computer.',
+      'tool.read': 'Verify', 'tool.write': 'Write to chain', 'tool.file': 'Or choose a file (stays on your computer)', 'tool.sent': 'Transaction sent', 'txn.wait': 'Waiting for confirmation in a block.', 'txn.done': 'Transaction confirmed', 'txn.block': 'Block #{block}', 'txn.failed': 'Transaction failed', 'txn.notSent': 'Transaction not sent', 'txn.view': 'View transaction', 'tool.done': 'Confirmed in block', 'tool.missing': 'Fill in', 'tool.failed': 'The transaction failed in the block', 'tool.nameStep1': 'Step 1 of 2: sign the commitment', 'tool.nameStep2': 'Waiting for the protection period, left', 'tool.nameStep3': 'Step 2 of 2: sign the registration', 'tool.namePrimary': 'Last step: sign so the name is shown instead of your address', 'tool.nameResume': 'Continuing an unfinished registration; the commitment is already on chain.', 'tool.namePending': 'The registration of {name} is not finished: step 1 is on chain, step 2 is missing. Click Finish registration and sign it (the commitment is valid for 24 hours after it was sent).', 'tool.nameFinished': 'The name is now shown instead of your address.', 'prof.currency': 'Currency', 'prof.symbol': 'Quinvium symbol', 'prof.avatar': 'Profile picture (NFT)', 'prof.deploy1': '1. Deploy Quinvium Avatars', 'prof.deploy2': '2. Deploy Profiles', 'prof.mintHint': 'Choose an icon and a colour, mint your own Quinvium Avatar NFT for the network fee only and set it as your profile picture. It shows only while the NFT belongs to your address.', 'prof.mint': 'Mint avatar (step 1 of 2)', 'prof.use': 'Set as profile picture', 'prof.minted': 'The avatar is minted. Now set it as your profile picture (step 2 of 2).', 'prof.removed': 'The profile picture is removed.', 'prof.other': 'Use another NFT you own', 'prof.nft': 'NFT contract address', 'prof.tokenId': 'Token number', 'prof.otherNote': 'A foreign NFT picture shows only when it is stored on chain. The Explorer loads no images from foreign servers, so nobody can track who views the page.', 'prof.badNft': 'Enter the contract address and the token number.', 'prof.tag': 'Identity · Wallets', 'prof.title': 'Profile', 'prof.desc': 'The profile picture next to your address and .qu name, and how the currency is shown.', 'prof.none': 'The Quinvium Avatars and Profiles contracts are not on this network yet. Anyone can deploy them with two transactions: they have no owner and no fees.', 'prof.badCode': 'The code at the configured addresses does not match the published contracts, so profile pictures are not used.', 'prof.source': 'The code is exactly packages/contracts/dist/artifacts.json from the GitHub repository. You can compare the SHA-256 hashes before signing.', 'prof.address': 'Contract address', 'prof.deployed': 'The contract is deployed. The addresses of both contracts go into the Explorer with the next update; then everyone can set a profile picture.', 'prof.icon': 'Icon', 'prof.color': 'Colour', 'prof.clear': 'Remove icon', 'prof.saved': 'The profile picture is set.', 'net.nodes': 'Who serves the data', 'net.keepAlive': 'This page reads the chain from nodes that people run. Run the Quinvium app and turn on Share node publicly: your node then serves the Explorer, the website and wallets when the main servers are down.', 'net.communityCount': 'Known community nodes: {n}', 'net.communityLive': 'Community nodes answering now: {n} of {total}', 'net.ownNode': 'Your own node (RPC address)', 'net.ownHint': 'The Explorer then reads from your node first, for example https://node.example.org or http://127.0.0.1:8545. The node must be on the same network (the chain ID and genesis are checked). It is saved only in this browser.', 'net.ownSave': 'Use my node', 'net.ownReset': 'Back to the default nodes', 'net.ownBad': 'No node of this network answers at this address.', 'pool.overview': 'Overview', 'pool.relayer': 'Pool server account', 'pool.relayerNote': 'The pool pays back its gas for shares and payouts from mined rewards, at most 1 % of the pool’s income.', 'pool.gasRefunded': 'Gas paid by the pool', 'pool.setRelayer': 'Change server account', 'pools.fRelayer': 'Pool server account (the pool pays back its gas from mined rewards)', 'pools.relayerHint': 'The account whose key is on the pool server. Empty means your own address. It can be changed later.', 'pools.v2Title': 'Pools that pay their gas from rewards', 'pools.v2Missing': 'The pool factory whose pools pay back their server gas from mined rewards is not on this network yet. Anyone can deploy it with one transaction: it has no owner and no fees. Until then new pools use the original factory and the server pays its own gas.', 'pools.v2Deploy': 'Deploy the pool factory (version 2)', 'pools.v2Deployed': 'The factory is deployed. Its address goes into the Explorer with the next update; then new pools pay their server gas from mined rewards.', 'pool.charts': 'Charts', 'pool.c.blocks': 'Blocks mined', 'pool.c.share': 'Share of the network', 'pool.c.rate': 'Pool hashrate (estimate)', 'pool.c.miners': 'Active miners', 'pool.c.shares': 'Accepted shares', 'pool.c.payouts': 'Payouts to miners', 'pool.c.paid': 'Paid to miners', 'pool.c.income': 'Block income', 'pool.c.every': 'Average time between payouts', 'pool.c.capped': 'Counts at most the last 5,000 payouts', 'pool.c.unavailable': 'The node this Explorer reads from cannot show pool charts yet. They appear once the node is updated.', 'miners.status': 'Status', 'miners.mining': 'Mining', 'miners.idle': 'Idle', 'miners.inPool': 'Mining in a pool', 'miners.poolOn': 'Sent shares to {pool} in the last hour', 'miners.soloOn': 'The latest block is within this miner’s usual gap between blocks', 'miners.soloOff': 'Much longer than usual for this miner since its latest block', 'src.tab': 'Code', 'src.title': 'Verify contract source', 'src.sub': 'The source is compiled in your browser with the official Solidity compiler and compared with the code on chain. Nothing is uploaded to a server.', 'src.address': 'Contract address', 'src.compiler': 'Compiler', 'src.optimizer': 'Optimizer', 'src.runs': 'Optimizer runs', 'src.evm': 'EVM version', 'src.evmDefault': 'Compiler default', 'src.source': 'Solidity source (one file)', 'src.files': 'Or choose .sol files or a Standard JSON input (they stay on your computer)', 'src.check': 'Compile and compare', 'src.loading': 'Downloading the compiler {v} and compiling…', 'src.exact': 'The source matches the code on chain exactly: {name}', 'src.partial': 'The source matches the code on chain; only the metadata (comments or file names) differs: {name}', 'src.noMatch': 'No contract from this source matches the code on chain. Check the compiler version, the optimizer and the EVM version.', 'src.errors': 'The compiler reported errors', 'src.libraries': 'Contracts with linked libraries are not supported yet.', 'src.publish': 'Publish the source on chain', 'src.published': 'The source is published. Everyone can now check it on the contract page.', 'src.noRegistry': 'The Source registry contract is not on this network yet. Anyone can deploy it with one transaction: it has no owner and no fees.', 'src.deploy': 'Deploy the Source registry', 'src.deployed': 'The contract is deployed. Its address goes into the Explorer with the next update; then sources can be published.', 'src.none': 'The source of this contract has not been published.', 'src.verifyLink': 'Verify and publish the source', 'src.available': 'Published sources: {n}. Your browser checks them with the official compiler (a download of about 10 MB).', 'src.checkNow': 'Check the source', 'src.verified': 'Verified in your browser', 'src.notVerified': 'None of the published sources matches the code on chain.', 'src.publisher': 'Published by', 'src.settings': 'Settings', 'src.abi': 'ABI', 'nav.verify': 'Verify contract', 'net.peersTitle': 'Connected nodes', 'net.behind': '{n} blocks behind', 'net.readsFrom': 'This page reads from', 'net.srcMain': 'the network’s node', 'net.srcCommunity': 'a community node', 'net.srcOwn': 'your node', 'net.srcLocal': 'the node on your computer', 'net.communityOnline': 'Community nodes online', 'net.communityOf': '{n} of {total}', 'net.communityNote': 'shared from the Quinvium app', 'net.keepTitle': 'Keep it online', 'net.keepShort': 'Turn on Share node publicly in the app. When the servers are down, your node serves the Explorer, the website and wallets.', 'net.getApp': 'Get the app', 'net.ownSummary': 'Use your own node', 'sig.checked': 'Blocks checked', 'sig.count': 'Proposals signalled', 'x.top': 'Showing the top {n}. Find any other address with the search.', 'rich.find': 'Find an address', 'tx.waitPrev': 'Waiting for the previous transaction…', 'tx.waitPrevNote': 'The same transaction is already waiting to be mined. The button unlocks once it is in a block.', 'x.topAny': 'Showing the first {n}. Use the search or the filters to find the rest.', 'net.community': 'The main node does not answer; data now comes from the community node {host}, verified by the network.', 'coin.text': 'Show the currency as QU', 'coin.symbol': 'Show the currency as the Quinvium symbol', 'tool.nameReady': 'Step 1 is on chain and the protection period is over. Click Finish registration and confirm step 2 in your wallet.', 'tool.nameFinish': 'Finish registration (step 2 of 3)', 'addr.names': '.qu names', 'addr.namesHint': 'The name is not primary yet, so it is not shown instead of the address.', 'addr.setPrimary': 'Set as primary name', 'net.title': 'Network', 'net.rpcLan': 'RPC on the home network', 'net.rpcPublic': 'RPC from the internet', 'net.rpcPublicFwd': 'RPC from the internet (after forwarding)', 'net.rpcOnlyHere': 'The node accepts only this computer. Turn on sharing in the Quinvium app under Node, Connections and access.', 'net.rpcHint': 'In a phone wallet, enter the home network RPC, or the internet RPC when the phone is on mobile data.', 'charts.time': 'Block time (s)', 'charts.diff': 'Difficulty', 'charts.rate': 'Estimated hashrate (H/s)', 'home.hideShares': 'Hide pool shares', 'home.showShares': 'Show pool shares', 'home.noOtherTxs': 'The latest 100 transactions are all pool shares.', 'nf.title': 'Page not found', 'nf.body': 'This address does not exist in the Explorer. Try the search or go back to the home page.', 'nf.home': 'Back to the home page', 'nav.soon': 'soon', 'net.local': 'The main node does not answer; data now comes from the node on your computer.',
       'rich.sub': 'Addresses by balance', 'mem.sub': 'Transactions waiting to be mined', 'search.none': 'Nothing found for',
       'swap.allTrades': 'All swaps →', 'swap.mine': 'My liquidity', 'swap.searchPair': 'Search pair', 'swap.linked': 'The amounts are linked by the pool rate', 'swap.linkedRate': 'Linked by the pool rate: 1 {a} = {rate} {b}', 'swap.newPoolRate': 'New pool: the ratio of the amounts sets the starting rate', 'swap.addMore': 'Add more', 'swap.withdrawPart': 'Withdraw', 'swap.youGet': 'You get back about {a} and {b}.', 'swap.everything': 'all', 'swap.pickPart': 'Choose how much to withdraw.', 'swap.showMore': 'Show {n} more ({total} in total)', 'swap.noMatch': 'No pair matches the search.', 'bridge.step1': 'Lock', 'bridge.step2': 'Confirm', 'bridge.step3': 'Receive', 'bridge.how2n': 'Independent validators wait until the transfer is deep enough in the chain and sign it. {threshold} of {count} signatures are needed.',
       'pool.verified': 'Server verified', 'pool.verifiedNote': 'The server at this address confirmed that it mines for this pool.', 'pool.unverified': 'Server not verified', 'pool.unverifiedNote': 'The server at this address did not say which pool it mines for. It may run other software; check the operator before you mine.', 'pool.mismatch': 'Server belongs to another pool', 'pool.mismatchNote': 'The server at this address mines for another pool ({other}). Do not mine through it: your work would go elsewhere.', 'pool.urlChanged': 'Server address changed {ago}.', 'pool.majority': 'This pool mined more than half of the network’s blocks in 24 h ({share}). One server then decides the order of transactions and the network is more vulnerable. Consider a smaller pool or solo mining.', 'pool.contractName': 'Name in the contract: {name}', 'pool.website': 'Website', 'pool.displayName': 'Display name', 'pool.setName': 'Save display name ({fee})', 'pool.nameNote': 'The fee stays locked in the registry forever; nobody receives it. The name can change once every 30 days and must be unique.', 'pool.nameNext': 'The next change is possible from {date}.', 'pool.nameRule': 'The name needs 3 to 32 characters: letters without accents, digits, space, dot, dash and underscore, no space at the start or end and no two spaces in a row.', 'pools.namesTitle': 'Pool display names', 'pools.namesMissing': 'The registry of pool display names is not on this network yet. Anyone can deploy it with one transaction: it has no owner, and its fees stay locked in it.', 'pools.namesDeploy': 'Deploy the pool name registry', 'pools.namesDeployed': 'The registry is deployed. Its address goes into the Explorer with the next update; then pool operators can set display names.', 'pools.online': 'Server published', 'pools.noServerShort': 'No server', 'pools.idle': 'Idle 48 h', 'pools.hidden': 'Pools without a server or without activity in the last 48 hours are hidden: {n}.', 'pools.hiddenShown': 'Pools without a server or idle for 48 hours are shown too ({n}).', 'pools.showHidden': 'Show them', 'pools.hideIdle': 'Hide them', 'pool.asic': 'ASIC and others', 'pool.viaApp': 'In the Quinvium app open Mining → Where you mine, find this pool in the list and choose it. Mining then runs for your wallet.', 'pool.asicUrl': 'Pool URL', 'pool.asicWorker': 'Worker', 'pool.password': 'Password', 'pool.loginNote': 'your payout wallet address, then a dot and a device name', 'pool.passwordNote': 'anything, the pool ignores it', 'pool.algo': 'Algorithm', 'pool.algoNote': 'standard Ethash over EthereumStratum/1.0.0 or ETHPROXY', 'pool.payout': 'Payouts', 'pool.payoutNote': 'automatic from the contract, PPLNS over the last {n} min, operator fee {fee}', 'pool.software': 'Software', 'pool.connectNote': 'Mining goes through the server the operator published. The contract holds the rewards: the operator only takes the fee, and every miner can also withdraw on their own with the Withdraw button.', 'pool.share24': 'Block share in 24 h', 'pool.blocks24': '{n} blocks in 24 h', 'pool.findMiner': 'Find a miner by address', 'pool.minersTotal': '{n} miners in total', 'pool.minerNotFound': 'This address sent no share in the pool window.', 'pool.allMiners': '← All miners', 'pool.createdTitle': 'Your pool is created. What next:', 'pools.otherPools': 'Other pools', 'pools.otherCount': '{n} more pools', 'pools.all': 'All pools ({n})', 'pools.find': 'Search pools by name or address', 'pools.minersCol': 'Miners', 'pools.createdCol': 'Created', 'pools.noMatch': 'No pool matches “{q}”.',
@@ -2076,16 +2076,16 @@
             const b = $('src-deploy');
             const o = $('src-deploy-out');
             b.disabled = true;
-            o.className = 'tool-output rich';
+            o.className = 'tool-output hidden';
+            let tx = null;
             try {
               const c = await new ethers.ContractFactory(contracts.SourceRegistry.abi, contracts.SourceRegistry.bytecode, await signer()).deploy();
-              const tx = c.deploymentTransaction();
-              o.textContent = `${t('tool.sent')}: ${tx.hash}`;
+              tx = c.deploymentTransaction();
+              showTx(o, 'sent', { tx });
               const r = await provider().waitForTransaction(tx.hash);
               if (!r?.status || !r.contractAddress) throw new Error(t('tool.failed'));
-              o.innerHTML = `<p class="tool-done"><strong>${t('tool.done')} #${r.blockNumber}</strong></p><dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd><a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl><p class="tool-note">${esc(t('src.deployed'))}</p>`;
-              o.className = 'tool-output rich good';
-            } catch (err) { o.textContent = errorText(err); o.className = 'tool-output bad'; } finally { b.disabled = false; }
+              showTx(o, 'done', { tx, block: r.blockNumber, note: t('src.deployed') }, `<dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd><a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl>`);
+            } catch (err) { showTxError(o, err, tx); } finally { b.disabled = false; }
           };
           return;
         }
@@ -2610,6 +2610,34 @@
     return e.shortMessage ?? e.message;
   }
 
+  // ------------------------------------------------------------- transaction notices
+  // Under a button that sends a transaction: sent and waiting, confirmed or failed, with a link to the transaction instead of a bare hash.
+  const TXN_ICONS = {
+    sent: '<span class="txn-spin"></span>',
+    done: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    fail: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  };
+  /** tx is the sent transaction or its hash. A transaction on another chain (Bridge, P2P) gets no link: this Explorer does not have it. */
+  function txNotice(state, { tx = null, block = null, title = '', note = '' } = {}) {
+    const hash = typeof tx === 'string' ? tx : tx?.hash ?? null;
+    const here = tx?.chainId == null || !stats || Number(tx.chainId) === Number(stats.chainId);
+    const head = title || (state === 'sent' ? t('tool.sent') : state === 'done' ? t('txn.done') : hash ? t('txn.failed') : t('txn.notSent'));
+    const text = note || (state === 'sent' ? t('txn.wait') : '');
+    const meta = [
+      block != null && here && `<span>${esc(fill('txn.block', { block: num(block) }))}</span>`,
+      hash && here && `<a href="/tx/${esc(hash)}">${esc(t('txn.view'))} <span class="txn-hash">${esc(short(hash, 6))}</span> →</a>`,
+    ].filter(Boolean).join('');
+    return `<div class="txn ${state}" role="${state === 'fail' ? 'alert' : 'status'}"><span class="txn-icon" aria-hidden="true">${TXN_ICONS[state]}</span>
+      <div class="txn-body"><strong>${esc(head)}</strong>${text ? `<span>${esc(text)}</span>` : ''}${meta ? `<span class="txn-meta">${meta}</span>` : ''}</div></div>`;
+  }
+  /** Shows the notice in a button's output box; extra is HTML below it, such as the address of a new contract. */
+  function showTx(out, state, opts = {}, extra = '') {
+    out.innerHTML = txNotice(state, opts) + extra;
+    out.className = `tool-output txn-out ${{ done: 'good', fail: 'bad' }[state] ?? ''}`;
+  }
+  /** A failure: the error is the note, the transaction (when it was sent) stays linked. */
+  const showTxError = (out, e, tx = null) => showTx(out, 'fail', { tx: tx ?? e?.receipt?.hash ?? null, note: errorText(e) });
+
   /**
    * Name registration has two steps so it cannot be front-run: a commitment, and a minute later the registration itself.
    * The random salt of the commitment is kept in this browser until the registration is confirmed (it is not sensitive: the commitment
@@ -3090,6 +3118,7 @@
           return;
         }
         go.disabled = true;
+        let tx = null;
         try {
           if (task.read) {
             show(resultHtml(await task.read(v)));
@@ -3097,16 +3126,16 @@
           }
           const s = await signer();
           if (go.dataset.finish) v.finish = true;
-          const tx = await task.run(v, s, (text) => show(esc(text)));
+          tx = await task.run(v, s, (text) => show(esc(text)));
           delete go.dataset.finish;
-          show(esc(`${t('tool.sent')}: ${tx.hash}`));
+          showTx(out, 'sent', { tx });
           const r = await tx.wait();
           if (!r.status) throw new Error(t('tool.failed'));
           const result = task.done?.(receiptEvents(r, tool.abi), v, await s.getAddress()) ?? {};
           if (tx.primarySet) result.note = { cs: t('tool.nameFinished'), en: t('tool.nameFinished') };
           for (const [name, value] of Object.entries(result.fill ?? {})) if (form.elements[name]) form.elements[name].value = value;
           if (tool.key === 'names' && account) { nameCache.delete(account.toLowerCase()); renderWallet(); }
-          show(`<p class="tool-done"><strong>${t('tool.done')} #${r.blockNumber}</strong> · <a class="hash" href="/tx/${esc(tx.hash)}">${esc(short(tx.hash, 10))}</a></p>${result.lines ? resultHtml(result.lines) : ''}${result.note ? `<p class="tool-note">${esc(pick(result.note))}</p>` : ''}`, 'good');
+          showTx(out, 'done', { tx, block: r.blockNumber }, `${result.lines ? resultHtml(result.lines) : ''}${result.note ? `<p class="tool-note">${esc(pick(result.note))}</p>` : ''}`);
         } catch (e) {
           if (e.nextStep) {
             go.dataset.finish = '1';
@@ -3114,7 +3143,8 @@
             show(esc(e.message));
             return;
           }
-          show(esc(e.missing ? `${t('tool.missing')}: ${withCoin(pick(tool.fields[e.missing] ?? L(e.missing, e.missing)))}` : errorText(e)), 'bad');
+          if (e.missing) show(esc(`${t('tool.missing')}: ${withCoin(pick(tool.fields[e.missing] ?? L(e.missing, e.missing)))}`), 'bad');
+          else showTxError(out, e, tx);
         } finally { go.disabled = false; }
       });
     });
@@ -3148,17 +3178,17 @@
       body.querySelectorAll('[data-deploy]').forEach((b) => {
         b.onclick = async () => {
           b.disabled = true;
+          let tx = null;
           try {
             const s = await signer();
             const name = b.dataset.deploy;
             const c = await new ethers.ContractFactory(contracts[name].abi, contracts[name].bytecode, s).deploy();
-            const tx = c.deploymentTransaction();
-            show(esc(`${t('tool.sent')}: ${tx.hash}`));
+            tx = c.deploymentTransaction();
+            showTx(out, 'sent', { tx });
             const r = await provider().waitForTransaction(tx.hash);
             if (!r?.status || !r.contractAddress) throw new Error(t('tool.failed'));
-            show(`<p class="tool-done"><strong>${t('tool.done')} #${r.blockNumber}</strong> · ${esc(name)} · <a class="hash" href="/tx/${esc(tx.hash)}">${esc(short(tx.hash, 10))}</a></p>
-              <dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd><a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl><p class="tool-note">${esc(t('prof.deployed'))}</p>`, 'good');
-          } catch (err) { show(esc(errorText(err)), 'bad'); } finally { b.disabled = false; }
+            showTx(out, 'done', { tx, block: r.blockNumber, note: t('prof.deployed') }, `<dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd>${esc(name)} · <a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl>`);
+          } catch (err) { showTxError(out, err, tx); } finally { b.disabled = false; }
         };
       });
       return;
@@ -3207,17 +3237,18 @@
       $('profile-nft').addEventListener('submit', async (e) => {
         e.preventDefault();
         const f = e.target.elements;
+        let tx = null;
         try {
           if (!ethers.isAddress(f.nft.value.trim()) || !/^\d+$/.test(f.id.value.trim())) throw new Error(t('prof.badNft'));
           const s = await signer();
-          const tx = await prof(s).setAvatar(f.nft.value.trim(), BigInt(f.id.value.trim()));
-          show(esc(`${t('tool.sent')}: ${tx.hash}`));
+          tx = await prof(s).setAvatar(f.nft.value.trim(), BigInt(f.id.value.trim()));
+          showTx(out, 'sent', { tx });
           const r = await tx.wait();
           if (!r.status) throw new Error(t('tool.failed'));
           refresh();
-          show(esc(t('prof.saved')), 'good');
+          showTx(out, 'done', { tx, block: r.blockNumber, note: t('prof.saved') });
           setTimeout(() => profileTool(card), 300);
-        } catch (err) { show(esc(errorText(err)), 'bad'); }
+        } catch (err) { showTxError(out, err, tx); }
       });
     };
     draw();
@@ -3335,8 +3366,7 @@
     button.disabled = true;
     button.dataset.locked = '1';
     button.textContent = t('tx.waitPrev');
-    out.textContent = fill('tx.waitPrevNote', { hash });
-    out.className = 'tool-output';
+    showTx(out, 'sent', { tx: hash, note: t('tx.waitPrevNote') });
     const timer = setInterval(async () => {
       if (!button.isConnected) { clearInterval(timer); return; }
       if (await pendingCall(once, account)) return;
@@ -3345,28 +3375,29 @@
     }, 5000);
     return true;
   }
+  /** done(receipt) returns the text under "confirmed", or text and a button for the next step; nothing keeps the plain notice. */
   function txButton(button, out, send, done, once = null) {
-    const show = (text, cls = '') => { out.textContent = text; out.className = `tool-output ${cls}`; };
     if (once) lockWhilePending(button, out, once).catch(() => {});
     button.addEventListener('click', async () => {
       if (button.disabled) return;
       button.disabled = true;
       out.className = 'tool-output hidden';
       let key = null;
+      let tx = null;
       try {
         const s = await signer();
         if (once && await pendingCall(once, await s.getAddress())) { await lockWhilePending(button, out, once); return; }
-        const tx = await send(s);
+        tx = await send(s);
         if (once) { key = pendingKey(once, tx.from); store.set(key, tx.hash); button.textContent = t('tx.waitPrev'); }
-        show(`${t('tool.sent')}: ${tx.hash}`);
+        showTx(out, 'sent', { tx });
         const r = await tx.wait();
         if (key) store.del(key);
         if (!r.status) throw new Error(t('tool.failed'));
         // The result is text, or text and a button for the next step, for example adding a token to the wallet.
         const result = await done(r);
-        show(typeof result === 'string' ? result : result.text, 'good');
-        if (result?.node) out.append(' ', result.node);
-      } catch (e) { show(errorText(e), 'bad'); } finally {
+        showTx(out, 'done', { tx, block: r.blockNumber, note: typeof result === 'string' ? result : result?.text ?? '' });
+        if (result?.node) out.querySelector('.txn-body').append(result.node);
+      } catch (e) { showTxError(out, e, tx); } finally {
         // After a sent one-off call the page is redrawn with the new amounts; until then the button stays locked.
         if (key && once?.after) once.after(); else if (!button.dataset.locked) button.disabled = false;
       }
@@ -3565,16 +3596,16 @@
         const b = $('pool-v2-deploy');
         const o = $('pool-v2-out');
         b.disabled = true;
-        o.className = 'tool-output rich';
+        o.className = 'tool-output hidden';
+        let tx = null;
         try {
           const c = await new ethers.ContractFactory(contracts.PoolFactory2.abi, contracts.PoolFactory2.bytecode, await signer()).deploy();
-          const tx = c.deploymentTransaction();
-          o.textContent = `${t('tool.sent')}: ${tx.hash}`;
+          tx = c.deploymentTransaction();
+          showTx(o, 'sent', { tx });
           const r = await provider().waitForTransaction(tx.hash);
           if (!r?.status || !r.contractAddress) throw new Error(t('tool.failed'));
-          o.innerHTML = `<p class="tool-done"><strong>${t('tool.done')} #${r.blockNumber}</strong></p><dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd><a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl><p class="tool-note">${esc(t('pools.v2Deployed'))}</p>`;
-          o.className = 'tool-output rich good';
-        } catch (err) { o.textContent = errorText(err); o.className = 'tool-output bad'; } finally { b.disabled = false; }
+          showTx(o, 'done', { tx, block: r.blockNumber, note: t('pools.v2Deployed') }, `<dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd><a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl>`);
+        } catch (err) { showTxError(o, err, tx); } finally { b.disabled = false; }
       };
     }
     if ($('pool-names-deploy')) {
@@ -3582,16 +3613,16 @@
         const b = $('pool-names-deploy');
         const o = $('pool-names-out');
         b.disabled = true;
-        o.className = 'tool-output rich';
+        o.className = 'tool-output hidden';
+        let tx = null;
         try {
           const c = await new ethers.ContractFactory(contracts.PoolNames.abi, contracts.PoolNames.bytecode, await signer()).deploy();
-          const tx = c.deploymentTransaction();
-          o.textContent = `${t('tool.sent')}: ${tx.hash}`;
+          tx = c.deploymentTransaction();
+          showTx(o, 'sent', { tx });
           const r = await provider().waitForTransaction(tx.hash);
           if (!r?.status || !r.contractAddress) throw new Error(t('tool.failed'));
-          o.innerHTML = `<p class="tool-done"><strong>${t('tool.done')} #${r.blockNumber}</strong></p><dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd><a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl><p class="tool-note">${esc(t('pools.namesDeployed'))}</p>`;
-          o.className = 'tool-output rich good';
-        } catch (err) { o.textContent = errorText(err); o.className = 'tool-output bad'; } finally { b.disabled = false; }
+          showTx(o, 'done', { tx, block: r.blockNumber, note: t('pools.namesDeployed') }, `<dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd><a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl>`);
+        } catch (err) { showTxError(o, err, tx); } finally { b.disabled = false; }
       };
     }
     txButton($('pool-create'), $('pool-out'), (s) => {
@@ -3920,11 +3951,11 @@
       } catch (e) { out.textContent = errorText(e); out.className = 'tool-output bad'; }
     };
     const poolCall = (name) => ({ to: address, selector: c.interface.getFunction(name).selector, after: () => { if (route().name === 'pool') setTimeout(render, 1500); } });
-    txButton($('miner-claim'), out, (s) => poolContract(address, s).claim(minerAddress()), async (r) => `${t('tool.done')} #${r.blockNumber}`, poolCall('claim'));
+    txButton($('miner-claim'), out, (s) => poolContract(address, s).claim(minerAddress()), () => '', poolCall('claim'));
     if (search) $('pool-miners')?.scrollIntoView({ block: 'start' });
     if (isOperator) {
-      txButton($('op-url'), $('op-out'), (s) => poolContract(address, s).setUrl($('op-form').elements.url.value.trim()), async (r) => `${t('tool.done')} #${r.blockNumber}`);
-      txButton($('op-fee'), $('op-out'), (s) => poolContract(address, s).withdrawFee(), async (r) => `${t('tool.done')} #${r.blockNumber}`, poolCall('withdrawFee'));
+      txButton($('op-url'), $('op-out'), (s) => poolContract(address, s).setUrl($('op-form').elements.url.value.trim()), () => '');
+      txButton($('op-fee'), $('op-out'), (s) => poolContract(address, s).withdrawFee(), () => '', poolCall('withdrawFee'));
       if (nameRules && !nameLocked) {
         txButton($('name-save'), $('name-out'), async (s) => {
           const f = $('name-form').elements;
@@ -3933,14 +3964,14 @@
           if (!validDisplayName(name)) throw new Error(t('pool.nameRule'));
           if (!validWebsite(website)) throw new Error(errorText({ revert: { name: 'InvalidWebsite' } }));
           return poolNamesContract(nameRegistry, s).setName(await poolFactoryOf(version), address, name, website, { value: nameRules[0] });
-        }, async (r) => { setTimeout(() => { if (route().name === 'pool') render(); }, 1500); return `${t('tool.done')} #${r.blockNumber}`; });
+        }, () => { setTimeout(() => { if (route().name === 'pool') render(); }, 1500); return ''; });
       }
       if (relayer) {
         txButton($('op-relayer'), $('op-out'), (s) => {
           const a = $('op-form').elements.relayer.value.trim() || ethers.ZeroAddress;
           if (!ethers.isAddress(a)) throw new Error(t('pool.relayer'));
           return poolContract(address, s).setRelayer(a);
-        }, async (r) => `${t('tool.done')} #${r.blockNumber}`);
+        }, () => '');
       }
     }
   }
@@ -4443,16 +4474,17 @@
         fields.innerHTML = `<p class="market-note">${esc(fill('bridge.depositHelp', { n: net.confirmations, symbol: asset.symbol }))}</p><button type="button" class="primary-btn swap-go" id="bridge-go">${t('bridge.getAddress')}</button><div id="bridge-deposit"></div>`;
         $('bridge-go').addEventListener('click', async (e) => {
           e.target.disabled = true;
+          let tx = null;
           try {
             const s = await signer();
             const me = await s.getAddress();
-            const tx = await at('BridgeGateway', d.gateway, s).requestBitcoinDeposit(me);
-            show(`${t('tool.sent')}: ${tx.hash}`);
-            await tx.wait();
-            out.className = 'tool-output hidden';
+            tx = await at('BridgeGateway', d.gateway, s).requestBitcoinDeposit(me);
+            showTx(out, 'sent', { tx });
+            const r = await tx.wait();
+            showTx(out, 'done', { tx, block: r?.blockNumber });
             const address = depositAddress(net, me);
             $('bridge-deposit').innerHTML = `<h2>${t('bridge.deposit')}</h2><div class="qr-box">${qrTag(`bitcoin:${address}`)}</div><p class="hash" id="bridge-address">${esc(address)}</p>`;
-          } catch (err) { show(errorText(err), 'bad'); e.target.disabled = false; }
+          } catch (err) { showTxError(out, err, tx); e.target.disabled = false; }
         });
         return;
       }
@@ -4491,7 +4523,7 @@
           const tx = await gateway.send(asset.remoteToken, amount, stats.chainId, target, native ? { value: amount } : {});
           // The wallet returns to the main network only after confirmation, otherwise waiting for the block would be interrupted by a network change.
           const receipt = await tx.wait();
-          return { hash: tx.hash, wait: async () => receipt };
+          return { hash: tx.hash, chainId: tx.chainId, wait: async () => receipt };
         } finally {
           await switchChain(stats.chainId).catch(() => {});
         }
@@ -5214,16 +5246,16 @@
         b.onclick = async () => {
           const o = $('p2p-deploy-out');
           b.disabled = true;
-          o.className = 'tool-output rich';
+          o.className = 'tool-output hidden';
+          let tx = null;
           try {
             const c = await new ethers.ContractFactory(contracts.P2PExchange.abi, contracts.P2PExchange.bytecode, await signer()).deploy();
-            const tx = c.deploymentTransaction();
-            o.textContent = `${t('tool.sent')}: ${tx.hash}`;
+            tx = c.deploymentTransaction();
+            showTx(o, 'sent', { tx });
             const r = await provider().waitForTransaction(tx.hash);
             if (!r?.status || !r.contractAddress) throw new Error(t('tool.failed'));
-            o.innerHTML = `<p class="tool-done"><strong>${t('tool.done')} #${r.blockNumber}</strong></p><dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd><a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl><p class="tool-note">${esc(t('p2p.deployed'))}</p>`;
-            o.className = 'tool-output rich good';
-          } catch (err) { o.textContent = errorText(err); o.className = 'tool-output bad'; } finally { b.disabled = false; }
+            showTx(o, 'done', { tx, block: r.blockNumber, note: t('p2p.deployed') }, `<dl class="tool-result"><dt>${esc(t('prof.address'))}</dt><dd><a class="hash" href="/address/${esc(r.contractAddress)}">${esc(r.contractAddress)}</a></dd></dl>`);
+          } catch (err) { showTxError(o, err, tx); } finally { b.disabled = false; }
         };
       }
       return;
@@ -5404,9 +5436,10 @@
     const chainNow = async (p) => (await p.getBlock('latest')).timestamp;
     const salt = () => ethers.hexlify(ethers.randomBytes(32));
     const mined = async (progress, tx) => {
-      progress(`${t('tool.sent')}: ${tx.hash}`);
+      progress({ tx });
       const r = await tx.wait();
       if (!r.status) throw new Error(t('tool.failed'));
+      progress({ tx, r });
       return r;
     };
     const onQuinvium = async (progress, call) => {
@@ -5611,7 +5644,14 @@
     /** Runs one step; the output under the button shows the progress, then the list is read again. */
     async function runStep(button, fn) {
       const out = button.parentElement.querySelector('.tool-output');
-      const show = (text, cls = '') => { out.textContent = text; out.className = `tool-output ${cls}`; };
+      // A step shows text, or { tx } while its transaction waits and { tx, r } once it is in a block; a closing text joins the last notice.
+      let waiting = null;
+      let last = null;
+      const show = (text, cls = '') => {
+        if (text?.tx) { waiting = text.r ? null : text.tx; last = text.r ? text : null; showTx(out, text.r ? 'done' : 'sent', { tx: text.tx, block: text.r?.blockNumber }); return; }
+        if (cls === 'good' && last) { showTx(out, 'done', { tx: last.tx, block: last.r.blockNumber, note: text }); return; }
+        out.textContent = text; out.className = `tool-output ${cls}`;
+      };
       button.disabled = true;
       mineState.busy = true;
       try {
@@ -5619,7 +5659,7 @@
         mineState.busy = false;
         return true;
       } catch (e) {
-        show(errorText(e), 'bad');
+        showTxError(out, e, waiting);
         button.disabled = false;
         return false;
       } finally {
