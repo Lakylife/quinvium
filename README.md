@@ -48,6 +48,7 @@ Machine-readable parameters: [`networks/mainnet.json`](networks/mainnet.json), [
 | [`packages/explorer`](packages/explorer) | Block explorer with the network apps and developer docs |
 | [`packages/desktop`](packages/desktop) | Desktop app for Windows and macOS: wallet, node, mining, pools, Swap and Bridge |
 | [`packages/extension`](packages/extension) | Quinvium Wallet for Chrome |
+| [`packages/mobile`](packages/mobile) | Quinvium Wallet for iOS and Android (a wallet, no mining) |
 | [`packages/cli`](packages/cli) | `quinvium` command line for wallets, transfers, apps, pools and mining |
 | [`packages/bridge`](packages/bridge) | Bridge validators for EVM chains and Bitcoin (not deployed) |
 | [`packages/website`](packages/website) | The quinvium.com website |
@@ -105,6 +106,7 @@ node packages/explorer/test/e2e.mjs
 node packages/explorer/test/pages.mjs
 node packages/explorer/test/docs.mjs
 node packages/extension/test/e2e.mjs
+(cd packages/mobile && npm ci && npm test)
 node packages/desktop/test/e2e.mjs
 node --test packages/desktop/test/updater.test.cjs
 cargo test --release --manifest-path packages/miner/Cargo.toml

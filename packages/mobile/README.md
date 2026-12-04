@@ -1,0 +1,87 @@
+# Quinvium Wallet for iOS and Android
+
+A wallet for Quinvium on the phone: create or restore a wallet, send and receive QU, see tokens and activity. It does not
+mine. One codebase for iPhone and Android, written with React Native and [Expo](https://expo.dev).
+
+The wallet uses the same recovery phrase and the same accounts (`m/44'/60'/0'/0/n`) as the Quinvium app and the browser
+extension, so a phrase restored here shows the same accounts in the same order.
+
+## What it does
+
+- A new wallet with a 24-word recovery phrase, a check of three words, and a 6-digit PIN.
+- Restore from a recovery phrase (12–24 words) or from one private key.
+- Send QU with three fee levels (slow, normal, fast), a review before signing, and Face ID, fingerprint or the PIN to
+  confirm. A payment that waits too long can be sped up or cancelled.
+- Receive with a QR code and the address in groups of four characters; scan QR codes and `quinvium:` / `ethereum:`
+  payment links.
+- Activity: payments, token transfers, pool payouts and mining rewards per day; tokens with their contract address.
+- More accounts from the same phrase, with names kept on the phone.
+- Nodes: the network's node first and community nodes when it does not answer, or only a node of your own.
+- English (default) and Czech, light and dark look, amounts as QU or with the Quinvium sign.
+
+## Security
+
+- Keys never leave the phone. The recovery phrase and keys are in the iOS Keychain or the Android Keystore
+  (`expo-secure-store`, readable only while the phone is unlocked, never in a backup or on another phone). Android
+  backups of the app are turned off.
+- The PIN is stored only as a salted PBKDF2-SHA256 hash. After five wrong PINs the wallet waits (30 s up to 1 hour).
+- Face ID or fingerprint is optional and the PIN always works.
+- The wallet locks after leaving the app (at once up to 1 hour, 5 minutes by default) and covers its screen in the app
+  switcher.
+- Screens with the recovery phrase or a private key block screenshots and screen recording. The phrase is never copied
+  to the clipboard.
+- A reinstalled app starts empty (the iOS Keychain would otherwise keep the old wallet).
+- A node is used only when it shows chain ID 52401 and the Quinvium genesis block. Community nodes are used only when the
+  network's own node does not answer, and a node on another branch than the others is skipped. A node can at worst refuse
+  a payment or show wrong data: signing happens on the phone.
+
+## Try it on a phone
+
+You need Node.js 22 or newer on the computer.
+
+```bash
+cd packages/mobile
+npm ci
+npx expo start
+```
+
+Then, depending on the phone:
+
+- **Expo Go**, the quickest way. It needs Expo Go for SDK 58: from the App Store or Google Play once the store version
+  supports SDK 58, or for Android straight from [expo.dev/go](https://expo.dev/go). Scan the QR code from the terminal
+  with the Camera app on an iPhone, or in Expo Go on Android. The phone and the computer must be on the same Wi-Fi;
+  otherwise start with `npx expo start --tunnel`.
+- **iOS Simulator** on a Mac: press `i` in the terminal and Expo installs the right Expo Go in the simulator.
+- **The wallet itself** on a connected phone: `npx expo run:ios --device` (macOS with Xcode; a free Apple ID is enough
+  for your own iPhone, Xcode then has to install the app again after 7 days) or `npx expo run:android --device`.
+
+Expo Go is for trying the app. It runs every Expo project in one shared app, so keep only small amounts in a wallet made
+there. Face ID works only in the wallet's own build; in Expo Go the PIN works, and the fingerprint on Android.
+
+## Publishing
+
+The native projects are generated from `app.json` and are not kept in the repository. Publishing needs a developer
+account in each store: the Apple Developer Program (99 USD a year; the App Store accepts wallets only from accounts of
+organizations) and Google Play (25 USD once). The app identifier is `com.quinvium.wallet` on both platforms. Signing
+keys never go into the repository.
+
+## Tests
+
+```bash
+npm test         # wallet, amounts, payment links, fees, PIN, QR codes, nodes, transfers, activity, translations
+npm run bundle   # builds the iOS and Android bundles, so a broken import shows up before a release
+```
+
+The wallet logic in `src/core` has no React in it and is tested with Node against fake nodes (`test/fake-chain.mjs`).
+The test vectors are the public Hardhat test accounts.
+
+## Code
+
+| Folder | What is in it |
+|---|---|
+| `src/core` | Wallet logic: phrase and accounts, amounts, payment links, fees, transfers, activity, node choice, PIN, QR codes |
+| `src/platform` | Secure storage, storage, Face ID / fingerprint, random numbers, screen privacy |
+| `src/state` | Settings and the wallet of this phone (React context) |
+| `src/app` | Screens ([Expo Router](https://docs.expo.dev/router/introduction/)); which ones exist depends on whether there is a wallet and whether it is locked |
+| `src/ui` | Components of the Hive look: hexagons, buttons, the PIN pad, the QR code |
+| `src/i18n` | Translations. Texts are English in the code; `cs.js` has Czech and the tests fail when a text has no translation |
