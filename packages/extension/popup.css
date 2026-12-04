@@ -129,6 +129,16 @@ button.icon:hover { background: var(--card-2); color: var(--text); }
 .done-screen button { width: 100%; max-width: 280px; }
 .done-mark { display: grid; width: 56px; height: 56px; place-items: center; border-radius: 50%; background: var(--panel); color: var(--ok); }
 .done-mark svg { width: 34px; height: 34px; }
+.done-mark.bad { color: var(--bad); }
+/* The state of a sent payment: a pill that pulses while it waits and turns green or red once the network decides. */
+.tx-state { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--panel); color: var(--dim); font-size: 13px; font-weight: 600; }
+.tx-state i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--accent); }
+.tx-state.ok { color: var(--ok); }
+.tx-state.ok i { background: var(--ok); }
+.tx-state.failed, .tx-state.dropped { background: var(--bad-soft); color: var(--bad); }
+.tx-state.failed i, .tx-state.dropped i { background: var(--bad); }
+@media (prefers-reduced-motion: no-preference) { .tx-state.pending i { animation: tx-wait 1s ease-in-out infinite alternate; } }
+@keyframes tx-wait { to { opacity: .3; } }
 
 /* Approvals and fees */
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; }

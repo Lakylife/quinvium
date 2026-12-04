@@ -66,7 +66,7 @@ try {
     await page.waitForSelector('#pool-v2-deploy', { timeout: 30000 });
     assert.equal(await page.$('input[name=relayer]'), null);
     await page.click('#pool-v2-deploy');
-    await page.waitForFunction(() => /Confirmed in block/.test(document.getElementById('pool-v2-out')?.textContent ?? ''), null, { timeout: 60000 });
+    await page.waitForFunction(() => /Transaction confirmed/.test(document.getElementById('pool-v2-out')?.textContent ?? ''), null, { timeout: 60000 });
     factoryAddress = await page.$eval('#pool-v2-out a.hash', (a) => a.textContent.trim());
     const code = await provider.getCode(factoryAddress);
     const hash = Buffer.from(await crypto.subtle.digest('SHA-256', ethers.getBytes(code))).toString('hex');
@@ -95,7 +95,7 @@ try {
     const other = ethers.Wallet.createRandom().address;
     await page.fill('#op-form input[name=relayer]', other);
     await page.click('#op-relayer');
-    await page.waitForFunction(() => /Confirmed in block/.test(document.getElementById('op-out')?.textContent ?? ''), null, { timeout: 60000 });
+    await page.waitForFunction(() => /Transaction confirmed/.test(document.getElementById('op-out')?.textContent ?? ''), null, { timeout: 60000 });
     assert.equal(await new ethers.Contract(pool, artifacts.AetherPool2.abi, provider).relayer(), other);
   });
 

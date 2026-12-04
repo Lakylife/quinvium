@@ -834,11 +834,25 @@ async function reviewPayment(o, draft, asset) {
   });
 }
 
+/** After sending: the state of the payment instead of its hash. It follows the transaction until it is in a block or the screen is left. */
+const SENT_POLL_MS = 3000;
 function sentScreen(o, hash) {
   render(`<div class="done-screen"><span class="done-mark">${ICONS.check}</span><h1>${_('Payment sent')}</h1><p>${_('It will appear on the receiving address once the network confirms it.')}</p>
-    <span class="mono" id="done">${esc(short(hash))}</span><button class="primary" id="finish">${_('Done')}</button>${window.openExplorer ? `<button id="view-tx">${_('View in Explorer')}</button>` : ''}</div>`);
+    <span class="tx-state pending" id="tx-state" role="status"><i></i><span>${_('Waiting for confirmation')}</span></span><button class="primary" id="finish">${_('Done')}</button>${canOpenExplorer(o) ? `<button id="view-tx">${_('View in Explorer')}</button>` : ''}</div>`);
+  const box = $('#tx-state');
   on('#finish', main);
-  on('#view-tx', () => window.openExplorer(`/tx/${hash}`));
+  on('#view-tx', () => openInExplorer(o, `/tx/${hash}`));
+  const watch = async () => {
+    const d = await call('txDetail', { hash }).catch(() => null);
+    if (!box.isConnected) return;
+    const status = d?.status ?? 'pending';
+    if (status === 'pending') { setTimeout(watch, SENT_POLL_MS); return; }
+    box.className = `tx-state ${status}`;
+    box.lastElementChild.textContent = status === 'ok' ? (d.blockNumber !== null ? _('Confirmed in block {n}', { n: decimal(String(d.blockNumber)) }) : _('Confirmed'))
+      : status === 'failed' ? _('Failed') : _('Did not go through');
+    if (status !== 'ok') $('.done-mark')?.classList.add('bad');
+  };
+  setTimeout(watch, SENT_POLL_MS);
 }
 
 /** A secret is shown only after entering the password and disappears again by itself. */
