@@ -5,9 +5,12 @@
 // Every listed node must answer with the expected chain ID and genesis block, be near the best head and agree with the
 // majority on a settled block. Visitors check chain ID and genesis again before use.
 // The script never fails the deploy: without any answer it keeps the previous list.
+// The file also names the newest release (packages/website/src/downloads.json). Clients prefer the node with the newest
+// release and count a node's version (web3_clientVersion) only up to this one, so a node cannot win by claiming a version
+// that does not exist. The list puts nodes with the newest release first.
 //
 // Usage: node ops/pages/nodes.mjs --chain 52401 --genesis 0x… --rpc https://rpc.quinvium.com --previous https://quinvium.com/nodes.json --out _site/nodes.json
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 const { values: o } = parseArgs({ options: { chain: { type: 'string' }, genesis: { type: 'string' }, rpc: { type: 'string', multiple: true }, previous: { type: 'string', multiple: true }, out: { type: 'string' } } });
@@ -16,6 +19,11 @@ const genesis = String(o.genesis ?? '').toLowerCase();
 const NODE_URL = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const MAX = 16;
 const clean = (list) => (Array.isArray(list) ? list : []).map((n) => String(n?.url ?? n ?? '').toLowerCase()).filter((u) => NODE_URL.test(u));
+const versionOf = (client) => { const m = /(\d{1,4})\.(\d{1,4})\.(\d{1,4})/.exec(String(client ?? '')); return m ? `${+m[1]}.${+m[2]}.${+m[3]}` : null; };
+const compareVersions = (a, b) => { const x = a.split('.').map(Number); const y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+const release = (() => {
+  try { return versionOf(JSON.parse(readFileSync(new URL('../../packages/website/src/downloads.json', import.meta.url), 'utf8')).version); } catch { return null; }
+})();
 
 async function post(url, method, params = []) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(8000) });
@@ -48,7 +56,12 @@ const MAX_LAG = 20n;
 const SETTLED = 6n;
 const heads = (await Promise.all([...found].slice(0, 48).map(async (url) => {
   if (!(await onChain(url))) return null;
-  try { return { url, head: BigInt(await post(url, 'eth_blockNumber')) }; } catch { return null; }
+  try {
+    const [head, client] = await Promise.all([post(url, 'eth_blockNumber'), post(url, 'web3_clientVersion').catch(() => null)]);
+    const version = versionOf(client);
+    // A version above the newest release does not exist yet: it counts as unknown.
+    return { url, head: BigInt(head), version: version && release && compareVersions(version, release) <= 0 ? version : null };
+  } catch { return null; }
 }))).filter(Boolean);
 const best = heads.reduce((m, n) => (n.head > m ? n.head : m), 0n);
 const near = heads.filter((n) => n.head + MAX_LAG >= best);
@@ -58,8 +71,10 @@ const votes = new Map();
 hashes.forEach((h) => { if (h) votes.set(h, (votes.get(h) ?? 0) + 1); });
 const [winner, count] = [...votes].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
 const tie = [...votes.values()].filter((v) => v === count).length > 1;   // no majority: nobody is dropped for the settled block
-const nodes = near.filter((n, i) => hashes[i] && (tie || hashes[i] === winner)).sort((a, b) => (b.head > a.head ? 1 : -1)).map((n) => n.url).slice(0, MAX);
+// The newest release first, then the highest block.
+const newer = (a, b) => (a.version && b.version ? compareVersions(b.version, a.version) : (b.version ? 1 : 0) - (a.version ? 1 : 0));
+const nodes = near.filter((n, i) => hashes[i] && (tie || hashes[i] === winner)).sort((a, b) => newer(a, b) || (b.head > a.head ? 1 : b.head < a.head ? -1 : 0)).map((n) => n.url).slice(0, MAX);
 // A node that does not answer right now may be back soon; while nothing answers, the previous list stays.
 const list = nodes.length ? nodes : [...new Set(previous)].slice(0, MAX);
-writeFileSync(o.out, `${JSON.stringify({ [chainId]: list, updated: new Date().toISOString() }, null, 1)}\n`);
-console.log(`nodes.json: ${list.length} node(s) for chain ${chainId}${nodes.length ? '' : ' (kept from the previous deploy)'}`);
+writeFileSync(o.out, `${JSON.stringify({ [chainId]: list, ...(release ? { release } : {}), updated: new Date().toISOString() }, null, 1)}\n`);
+console.log(`nodes.json: ${list.length} node(s) for chain ${chainId}${nodes.length ? '' : ' (kept from the previous deploy)'}${release ? `, newest release ${release}` : ''}`);

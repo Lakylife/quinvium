@@ -56,7 +56,7 @@ try {
     // The live connection is down too, as with a server that is off.
     await page.routeWebSocket(/.*/, (ws) => ws.close());
     await page.route('**/nodes.json', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ 52403: [GOOD] }) }));
-    await page.route('**/config.js', (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${OWN}'], expect: { chainId: 52403, genesis: '${genesis}' } };` }));
+    await page.route(/\/config\.js(\?|$)/, (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${OWN}'], expect: { chainId: 52403, genesis: '${genesis}' } };` }));
     return page;
   }
   const shown = (page) => page.waitForFunction(() => /#\d/.test(document.getElementById('footer-status')?.textContent ?? '') && document.querySelector('#app a[href^="/block/"]'), null, { timeout: 60_000 });

@@ -45,7 +45,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // Operator settings: an unavailable node and two running ones. The page itself loads from node A.
-  await page.route('**/config.js', (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${DEAD}', '${b.url}', '${a.url}'] };` }));
+  await page.route(/\/config\.js(\?|$)/, (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${DEAD}', '${b.url}', '${a.url}'] };` }));
   let chosen;
   await step('an unavailable node is skipped and the node with the highest block is chosen', async () => {
     const [ha, hb] = [await height(a.url), await height(b.url)];
@@ -63,7 +63,7 @@ try {
     for (const mirror of ['http://mirror-one.test', 'http://mirror-two.test']) {
       await p2.route(`${mirror}/**`, (route) => route.fetch({ url: a.url }).then((response) => route.fulfill({ response })).catch(() => {}));
     }
-    await p2.route('**/config.js', (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${b.url}', 'http://mirror-one.test', 'http://mirror-two.test'] };` }));
+    await p2.route(/\/config\.js(\?|$)/, (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${b.url}', 'http://mirror-one.test', 'http://mirror-two.test'] };` }));
     await waitFor(async () => (await height(a.url)) >= 8 && (await height(b.url)) >= 8, 60000);
     await p2.goto(`${a.url}/blocks`);
     await p2.waitForFunction(() => /#\d/.test(document.getElementById('footer-status')?.textContent ?? ''), null, { timeout: 20000 });
@@ -84,7 +84,7 @@ try {
     });
     // A community node of this chain (node A behind an https name).
     await p3.route('https://good.community.test/**', (route) => route.fetch({ url: a.url }).then((response) => route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } })).catch(() => {}));
-    await p3.route('**/config.js', (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${DEAD}'], expect: { chainId: 52403, genesis: '${genesis}' } };` }));
+    await p3.route(/\/config\.js(\?|$)/, (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${DEAD}'], expect: { chainId: 52403, genesis: '${genesis}' } };` }));
     await p3.route('**/nodes.json', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ 52403: ['https://other-chain.community.test', 'https://good.community.test'] }) }));
     await p3.goto(`${a.url}/blocks`);
     await p3.waitForFunction(() => /#\d/.test(document.getElementById('footer-status')?.textContent ?? ''), null, { timeout: 30000 });
@@ -95,8 +95,9 @@ try {
   await step('the Network page sets the visitor\'s own node only after checking its chain', async () => {
     const genesis = await fetch(a.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getBlockByNumber', params: ['0x0', false] }) }).then((r) => r.json()).then((d) => d.result.hash);
     const p4 = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await p4.route('**/config.js', (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${a.url}'], expect: { chainId: 52403, genesis: '${genesis}' } };` }));
+    await p4.route(/\/config\.js(\?|$)/, (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${a.url}'], expect: { chainId: 52403, genesis: '${genesis}' } };` }));
     await p4.goto(`${a.url}/network`);
+    await p4.click('details.own-node summary');
     await p4.waitForSelector('#own-node', { timeout: 30000 });
     await p4.fill('#own-node input[name=url]', DEAD);
     await p4.click('#own-node button[type=submit]');
@@ -118,9 +119,9 @@ try {
       // The network's nodes behind https names: a page on the internet reaches 127.0.0.1 only through the local network permission.
       await p.route('https://own.test/**', (route) => route.fetch({ url: b.url }).then((response) => route.fulfill({ response })).catch(() => {}));
       await p.route('https://down.test/**', (route) => route.abort());
-      await p.route('http://127.0.0.1:8547/**', (route) => { asked.push(route.request().url()); return route.fetch({ url: a.url }).then((response) => route.fulfill({ response })); });
+      await p.route('http://127.0.0.1:8547/**', (route) => { asked.push(route.request().url()); return route.fetch({ url: a.url }).then((response) => route.fulfill({ response })).catch(() => {}); });
       await p.route('**/nodes.json', (route) => route.fulfill({ status: 404, body: '' }));
-      await p.route('**/config.js', (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${rpc}'], expect: { chainId: 52403, genesis: '${genesis}' } };` }));
+      await p.route(/\/config\.js(\?|$)/, (route) => route.fulfill({ contentType: 'application/javascript', body: `window.AETHER_CONFIG = { walletConnectProjectId: '', rpc: ['${rpc}'], expect: { chainId: 52403, genesis: '${genesis}' } };` }));
       await p.goto('https://explorer.test/blocks');
       await p.waitForFunction(() => /#\d/.test(document.getElementById('footer-status')?.textContent ?? ''), null, { timeout: 30000 });
       return { p, asked };

@@ -313,10 +313,29 @@
   const post = (url, method, params = []) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(NODE_PROBE_MS) })
     .then((r) => r.json()).then((d) => d.result);
 
+  // The release a node runs (web3_clientVersion, such as "quintium-node/2.17.0"). The node with the newest release is
+  // preferred; a version counts only up to the newest release named in nodes.json, so a node cannot win by claiming a
+  // version that does not exist. Asked again every ten minutes.
+  const versionOf = (client) => { const m = /(\d{1,4})\.(\d{1,4})\.(\d{1,4})/.exec(String(client ?? '')); return m ? `${+m[1]}.${+m[2]}.${+m[3]}` : null; };
+  const compareVersions = (a, b) => { const x = a.split('.').map(Number); const y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+  const newestVersion = (list) => list.filter(Boolean).reduce((top, v) => (!top || compareVersions(v, top) > 0 ? v : top), null);
+  let release = null;
+  const versionSeen = new Map();
+  async function nodeVersion(url) {
+    const seen = versionSeen.get(url);
+    if (seen && Date.now() - seen.at < 600_000) return seen.v;
+    const v = await post(url, 'web3_clientVersion').then(versionOf, () => null);
+    versionSeen.set(url, { v, at: Date.now() });
+    return v;
+  }
+
   /**
-   * Takes the node with the highest block from the list. The current one stays while it answers and is not behind.
+   * Takes a node from the list: the newest release first, then the network's own nodes, then the highest block. The current
+   * one stays while it is among the best and not behind.
    * Nodes are also compared with each other: each one is asked for its block a few blocks below the lowest head.
    * A node whose block differs from the majority follows another branch (or lies); the Explorer does not use it and says so.
+   * While a network's own node answers, a community node is used only when it runs a newer release than the network's nodes,
+   * shows the same block as they do and is not behind them.
    * With `skipDead` nodes that just failed are not asked again, so the switch does not wait for them.
    */
   function pickNode(skipDead = false) {
@@ -324,45 +343,65 @@
     if (LIST.length < 2 && !LOCAL.length) return Promise.resolve(false);
     picking ??= (async () => {
       const probe = async (url) => (!(skipDead && isDead(url)) && (await sameChain(url)) ? post(url, 'eth_blockNumber').then((h) => Number(BigInt(h))).catch(() => -1) : -1);
-      const heights = await Promise.all(LIST.map(probe));
+      // The block of each node and, once it answers on the right chain, the release it runs.
+      const look = async (url) => { const h = await probe(url); return [h, h >= 0 ? await nodeVersion(url) : null]; };
+      const seen = await Promise.all(LIST.map(look));
+      const heights = seen.map(([h]) => h);
+      const versions = seen.map(([, v]) => v);
       heights.forEach((h, i) => { if (h >= 0) setDead(LIST[i], false); });
       // None of the network's own nodes answers: from now on the visitor's own node is a candidate too.
       if (!localWanted && LOCAL.length && !LIST.some((url, i) => heights[i] >= 0 && NODES.includes(url))) {
         localWanted = true;
         LIST = [...LIST, ...LOCAL];
-        heights.push(...await Promise.all(LOCAL.map(probe)));
+        for (const [h, v] of await Promise.all(LOCAL.map(look))) { heights.push(h); versions.push(v); }
       }
       // Community nodes never vote against the network's own nodes: anyone can announce several of them, and a majority
       // of announced nodes must not be able to declare the network's own node an outlier. They count only among themselves,
       // when none of the network's own nodes answers.
       const ownAlive = LIST.some((url, i) => heights[i] >= 0 && NODES.includes(url));
       const voters = (i) => heights[i] >= 0 && (!ownAlive || NODES.includes(LIST[i]));
+      // Without a known newest release, no community node counts as newer than the network's own one.
+      const cap = release ?? newestVersion(versions.filter((_, i) => voters(i) && NODES.includes(LIST[i])));
+      const ver = (i) => (versions[i] && cap && compareVersions(versions[i], cap) <= 0 ? versions[i] : null);
+      const ownTop = newestVersion(LIST.map((url, i) => (heights[i] >= 0 && NODES.includes(url) ? ver(i) : null)));
+      // Community nodes with a newer release than the network's own nodes: checked against them below. Not while the
+      // visitor uses a node they chose on the Network page.
+      const newer = (i) => !userNode && ownAlive && heights[i] >= 0 && !NODES.includes(LIST[i]) && ownTop && ver(i) && compareVersions(ver(i), ownTop) > 0;
       const alive = heights.filter((h, i) => voters(i));
       const settled = alive.length ? Math.min(...alive) - SETTLED : -1;
       let outliers = [];
-      if (alive.length >= 2 && settled >= 1) {
-        const hashes = await Promise.all(LIST.map((url, i) => (!voters(i) ? null : post(url, 'eth_getBlockByNumber', [`0x${settled.toString(16)}`, false]).then((b) => b?.hash ?? null).catch(() => null))));
+      const sameAsOwn = new Set();
+      if (LIST.filter((_, i) => voters(i) || newer(i)).length >= 2 && settled >= 1) {
+        const hashes = await Promise.all(LIST.map((url, i) => (!voters(i) && !newer(i) ? null : post(url, 'eth_getBlockByNumber', [`0x${settled.toString(16)}`, false]).then((b) => b?.hash ?? null).catch(() => null))));
         const votes = new Map();
-        for (const h of hashes) if (h) votes.set(h, (votes.get(h) ?? 0) + 1);
+        hashes.forEach((h, i) => { if (h && voters(i)) votes.set(h, (votes.get(h) ?? 0) + 1); });
         const [top, count] = [...votes.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
         // Only a real majority decides. Two nodes against each other: both stay, the page warns.
         const majority = count * 2 > [...votes.values()].reduce((x, y) => x + y, 0) ? top : null;
-        outliers = LIST.filter((_, i) => hashes[i] && (majority ? hashes[i] !== majority : votes.size > 1));
-        nodeCheck = { checked: votes.size ? [...votes.values()].reduce((x, y) => x + y, 0) : 0, height: settled, outliers, majority: !!majority };
+        outliers = LIST.filter((_, i) => voters(i) && hashes[i] && (majority ? hashes[i] !== majority : votes.size > 1));
+        if (majority) LIST.forEach((url, i) => { if (newer(i) && hashes[i] === majority) sameAsOwn.add(url); });
+        nodeCheck = { checked: votes.size ? [...votes.values()].reduce((x, y) => x + y, 0) : 0, height: settled, outliers, majority: !!majority, warned: nodeCheck.warned };
         if (outliers.length && !nodeCheck.warned) { nodeCheck.warned = true; toast(esc(fill('watch.explorerNodes', { list: outliers.map((u) => new URL(u).host).join(', ') }))); }
       }
       const usable = (i) => heights[i] >= 0 && !(nodeCheck.majority && outliers.includes(LIST[i]));
-      // The network's own nodes first; community nodes only when none of them answers.
+      // The network's own nodes, and the community nodes with a newer release that showed the same block and keep up with
+      // them; community nodes alone only when none of the network's nodes answers.
       const own = (i) => usable(i) && NODES.includes(LIST[i]);
-      const pool = LIST.some((_, i) => own(i)) ? own : usable;
+      const ownAny = LIST.some((_, i) => own(i));
+      const ownBest = Math.max(-1, ...heights.filter((_, i) => own(i)));
+      const allowed = ownAny ? (i) => own(i) || (usable(i) && sameAsOwn.has(LIST[i]) && heights[i] >= ownBest - MAX_BEHIND) : usable;
+      // Of those, the newest release; at the same release the network's own nodes first.
+      const top = newestVersion(LIST.map((_, i) => (allowed(i) ? ver(i) : null)));
+      const newest = (i) => allowed(i) && (!top || ver(i) === top);
+      const pool = LIST.some((_, i) => newest(i) && NODES.includes(LIST[i])) ? (i) => newest(i) && NODES.includes(LIST[i]) : newest;
       const best = Math.max(-1, ...heights.filter((_, i) => pool(i)));
       const index = LIST.indexOf(rpcBase);
       const here = index >= 0 && pool(index) ? heights[index] : -1;
       if (best < 0 || (here >= 0 && best - here <= MAX_BEHIND)) return false;
       rpcBase = LIST[heights.findIndex((h, i) => h === best && pool(i))];
-      // Only the network's own nodes are remembered; a community node is a stopgap for this visit.
+      // Only the network's own nodes are remembered; a community node is used for this visit.
       if (NODES.includes(rpcBase)) store.set('aether.rpc', rpcBase);
-      if (!NODES.includes(rpcBase)) toast(esc(isLocal(rpcBase) ? t('net.local') : fill('net.community', { host: new URL(rpcBase).host })));
+      else if (!ownAny) toast(esc(isLocal(rpcBase) ? t('net.local') : fill('net.community', { host: new URL(rpcBase).host })));
       live();
       return true;
     })().finally(() => { picking = null; });
@@ -496,6 +535,7 @@
     if (!EXPECT) return true;
     try {
       const d = await (await fetch('/nodes.json', { signal: AbortSignal.timeout(4000) })).json();
+      release = versionOf(d?.release) ?? release;
       const urls = (Array.isArray(d?.[EXPECT.chainId]) ? d[EXPECT.chainId] : []).map(String).filter((u) => COMMUNITY_URL.test(u));
       siteNodes = urls.slice(0, 16);
       community = [...new Set([...community, ...siteNodes])].slice(0, 16);
