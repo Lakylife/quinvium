@@ -1,7 +1,7 @@
-// One movement of the account: status, amount, addresses, fee and block, with a link to the Explorer.
-// A payment sent from this phone that waits too long can be sped up or cancelled.
+// One movement of the account (or any transaction, opened from a block): status, amount, addresses, fee and block, with
+// a link to the Explorer. A payment sent from this phone that waits too long can be sped up or cancelled.
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, View } from 'react-native';
 import { formatAmount, formatExact, formatFee } from '../../core/amounts.js';
@@ -70,6 +70,8 @@ export default function Movement() {
   const from = row?.from ?? tx?.from ?? local?.from ?? null;
   const to = row?.to ?? tx?.to ?? local?.to ?? null;
   const own = !!from && from.toLowerCase() === me;
+  // A transaction of someone else, opened from a block: no sign before the amount, no "Sent" or "Received".
+  const foreign = !row && !own && !(!!to && to.toLowerCase() === me);
   const status = receipt ? (Number(receipt.status) === 1 ? 'ok' : 'failed')
     : row?.status && row.status !== 'ok' ? row.status
       : local?.dropped ? 'dropped' : local?.replacedBy ? 'replaced'
@@ -84,8 +86,8 @@ export default function Movement() {
   const d = row ? describeRow(row, t, lang) : null;
   const title = row?.kind === 'payout' ? t('Pool payout') : row?.kind === 'mining' ? t('Mining rewards')
     : status === 'pending' ? t('Sending') : status === 'failed' ? t('Failed') : status === 'dropped' ? t('Not sent') : status === 'replaced' ? t('Replaced')
-      : own ? t('Sent') : t('Received');
-  const amountText = d ? d.amount : `${own ? '−' : '+'}${formatAmount(value ?? 0n, { lang })}`;
+      : foreign ? t('Transaction') : own ? t('Sent') : t('Received');
+  const amountText = d ? d.amount : `${foreign ? '' : own ? '−' : '+'}${formatAmount(value ?? 0n, { lang })}`;
   const amountSymbol = d ? d.symbol || symbol : symbol;
   const fee = receipt && own ? BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice ?? receipt.gasPrice ?? 0) : null;
   const maxFee = !receipt && (local || tx) && own ? BigInt(local?.gasLimit ?? tx?.gas ?? 0) * BigInt(local?.maxFeePerGas ?? tx?.maxFeePerGas ?? 0) : null;
@@ -145,7 +147,7 @@ export default function Movement() {
     >
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 14, paddingHorizontal: 20, paddingBottom: 6 }}>
         <Hex size={64} height={60} color={c.panel}>
-          <Icon name={status === 'pending' ? 'clock' : status !== 'ok' && status ? 'close' : own && !row?.in ? 'send' : 'receive'} size={26} color={c.text} />
+          <Icon name={status === 'pending' ? 'clock' : status !== 'ok' && status ? 'close' : (own && !row?.in) || foreign ? 'send' : 'receive'} size={26} color={c.text} />
         </Hex>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <T kind="display" weight={600} size={38} style={{ letterSpacing: -1.5 }} adjustsFontSizeToFit numberOfLines={1}>{amountText}</T>
@@ -170,7 +172,14 @@ export default function Movement() {
           </>
         )}
         {own && (fee !== null || maxFee) ? <Line label={t('Network fee')} value={fee !== null ? `${formatExact(fee, { lang })} ${symbol}` : `≤ ${formatFee(maxFee, { lang })} ${symbol}`} /> : null}
-        {row?.kind !== 'mining' ? <Line label={t('Block')} value={blockNumber !== null && status !== 'pending' ? `#${groupNumber(blockNumber, lang)}` : '—'} last={!hash} /> : null}
+        {row?.kind !== 'mining' ? (
+          <Line
+            label={t('Block')}
+            value={blockNumber !== null && status !== 'pending' ? `#${groupNumber(blockNumber, lang)}` : '—'}
+            onPress={blockNumber !== null && status !== 'pending' ? () => router.push(`/block/${blockNumber}`) : undefined}
+            last={!hash}
+          />
+        ) : null}
         {hash ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 50 }}>
             <T size={13.5} dim>{t('Transaction')}</T>
@@ -200,12 +209,17 @@ export default function Movement() {
   );
 }
 
-function Line({ label, value, last }) {
+function Line({ label, value, last, onPress }) {
   const { c } = useTheme();
-  return (
+  const body = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 50, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
       <T size={13.5} dim>{label}</T>
-      <T kind="mono" weight={500} size={13} lines={1} style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}>
+        <T kind="mono" weight={500} size={13} lines={1} style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T>
+        {onPress ? <Icon name="chevronRight" size={15} color={c.dim} /> : null}
+      </View>
     </View>
   );
+  if (!onPress) return body;
+  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label} ${value}`} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>{body}</Pressable>;
 }

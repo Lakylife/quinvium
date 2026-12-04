@@ -2,8 +2,11 @@
 // when that one does not answer, the public nodes people share from the Quinvium app ("Share node publicly").
 // The policy is the same as in the Explorer (packages/explorer/public/app.js):
 //   - a node is used only when it shows the right chain ID and the network's genesis block,
-//   - the network's own nodes come first; community nodes only when none of them answers, because anyone can announce
-//     community nodes and a crowd of them must not outvote the network's node,
+//   - the node with the newest Quinvium release comes first (web3_clientVersion). A version counts only up to the newest
+//     release named in nodes.json, so a node cannot win by claiming a version that does not exist,
+//   - otherwise the network's own nodes come first. A community node replaces them only when it runs a newer release and
+//     shows the same settled block as they do, or when none of them answers: anyone can announce community nodes, and a
+//     crowd of them must not outvote the network's node,
 //   - nodes that answer are compared on a settled block; a node on another branch than the majority is skipped,
 //   - a node more than a few blocks behind the best one is not used.
 // Signing never leaves the phone, so a node can at worst refuse a transaction or show wrong data.
@@ -24,6 +27,22 @@ const MAX_COMMUNITY = 16;             // remembered community nodes
 const MAX_PROBED = 10;                // community nodes asked in one comparison
 
 export const hostOf = (url) => String(url ?? '').replace(/^[a-z]+:\/\//i, '').replace(/[/?#].*$/, '');
+
+/** The release a node runs, from web3_clientVersion such as "quintium-node/2.17.0": "2.17.0", or null. */
+export function versionOf(client) {
+  const m = /(\d{1,4})\.(\d{1,4})\.(\d{1,4})/.exec(String(client ?? ''));
+  return m ? `${Number(m[1])}.${Number(m[2])}.${Number(m[3])}` : null;
+}
+
+/** Compares two versions such as "2.17.0": negative when a is older, positive when newer, 0 when the same. */
+export function compareVersions(a, b) {
+  const x = String(a).split('.').map(Number);
+  const y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+}
+
+const newest = (versions) => versions.filter(Boolean).reduce((top, v) => (!top || compareVersions(v, top) > 0 ? v : top), null);
 
 const cleanList = (list) => (Array.isArray(list) ? list : [])
   .map((n) => String(n?.url ?? n ?? '').toLowerCase())
@@ -49,6 +68,7 @@ export function createNodePool({ network, fetch: fetchFn, store, custom = null, 
   let checkedAt = 0;
   let listsAt = -Infinity;
   let picking = null;
+  let release = null;    // the newest release, from nodes.json
 
   const isDead = (url) => (dead.get(url) ?? 0) > now();
 
@@ -62,19 +82,26 @@ export function createNodePool({ network, fetch: fetchFn, store, custom = null, 
     await store.set(KEY, [...new Set([...fresh, ...(await remembered())])].slice(0, MAX_COMMUNITY));
   }
 
-  /** nodes.json published with the website and the Explorer: works even when every node we know is down. */
+  /**
+   * nodes.json published with the website and the Explorer: works even when every node we know is down, and names the
+   * newest release (ops/pages/nodes.mjs).
+   */
   async function loadLists() {
     if (now() - listsAt < RECHECK_MS) return;
     listsAt = now();
     await Promise.all(network.lists.map(async (url) => {
+      let timer;
       try {
         const res = await Promise.race([
           fetchFn(url, { headers: { Accept: 'application/json' } }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), PROBE_MS)),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), PROBE_MS); }),
         ]);
         const data = await res.json();
+        release = newest([release, versionOf(data?.release)]);
         await remember(data?.[chainId]);
-      } catch { /* the site is down or the list is not published there */ }
+      } catch { /* the site is down or the list is not published there */ } finally {
+        clearTimeout(timer);
+      }
     }));
   }
 
@@ -88,10 +115,12 @@ export function createNodePool({ network, fetch: fetchFn, store, custom = null, 
   async function probe(url, kind) {
     const started = now();
     try {
-      const [id, genesis, head] = await Promise.all([
+      const [id, genesis, head, client] = await Promise.all([
         post(fetchFn, url, 'eth_chainId', [], PROBE_MS),
         verified.has(url) ? null : post(fetchFn, url, 'eth_getBlockByNumber', ['0x0', false], PROBE_MS),
         post(fetchFn, url, 'eth_blockNumber', [], PROBE_MS),
+        // Which release the node runs; a node that does not say is still used, only never as the newest one.
+        post(fetchFn, url, 'web3_clientVersion', [], PROBE_MS).catch(() => null),
       ]);
       const ms = Math.max(1, now() - started);
       if (BigInt(id) !== BigInt(chainId)) return { url, kind, state: 'wrong-chain' };
@@ -100,29 +129,57 @@ export function createNodePool({ network, fetch: fetchFn, store, custom = null, 
         verified.add(url);
       }
       dead.delete(url);
-      return { url, kind, state: 'ok', height: Number(BigInt(head)), ms };
+      return { url, kind, state: 'ok', height: Number(BigInt(head)), ms, version: versionOf(client) };
     } catch (e) {
       return { url, kind, state: e?.answered ? 'refused' : 'down' };
     }
   }
 
-  /** Nodes that answer are compared on a settled block. Only a real majority decides which branch is right. */
+  /**
+   * Nodes that answer are compared on a settled block. While a network's own node answers, its block is the reference
+   * and every community node is checked against it (sameBranch); otherwise only a real majority of the community nodes
+   * decides which branch is right.
+   */
   async function compare(results) {
     const alive = results.filter((r) => r.state === 'ok');
-    const ownAlive = alive.some((r) => r.kind === 'own');
-    const voters = alive.filter((r) => !ownAlive || r.kind === 'own');
-    if (voters.length < 2) return;
+    const ownAlive = alive.filter((r) => r.kind === 'own');
+    const voters = ownAlive.length ? ownAlive : alive;
+    if (alive.length < 2) return;
     const settled = Math.min(...voters.map((r) => r.height)) - SETTLED;
     if (settled < 1) return;
     const tag = `0x${settled.toString(16)}`;
-    const hashes = await Promise.all(voters.map((r) => post(fetchFn, r.url, 'eth_getBlockByNumber', [tag, false], PROBE_MS)
+    const hashes = await Promise.all(alive.map((r) => post(fetchFn, r.url, 'eth_getBlockByNumber', [tag, false], PROBE_MS)
       .then((b) => (b?.hash ? String(b.hash).toLowerCase() : null), () => null)));
     const votes = new Map();
-    for (const h of hashes) if (h) votes.set(h, (votes.get(h) ?? 0) + 1);
+    alive.forEach((r, i) => { if (hashes[i] && voters.includes(r)) votes.set(hashes[i], (votes.get(hashes[i]) ?? 0) + 1); });
     const total = [...votes.values()].reduce((a, b) => a + b, 0);
     const [top, count] = [...votes.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
-    if (count * 2 <= total) return;
-    voters.forEach((r, i) => { if (hashes[i] && hashes[i] !== top) r.state = 'other-branch'; });
+    // A single network's node is a reference by itself; among several nodes only a real majority decides.
+    if (!top || (count * 2 <= total)) return;
+    alive.forEach((r, i) => {
+      if (hashes[i] === top) r.sameBranch = true;
+      else if (hashes[i]) r.state = 'other-branch';
+    });
+  }
+
+  /**
+   * The node to use among those that answer, are on the right branch and not behind: the newest release first, then
+   * the network's own node, the one in use, the fastest. While a network's own node answers, a community node competes
+   * only when it runs a newer release than the network's nodes and showed the same settled block.
+   */
+  function choose(fresh) {
+    const own = fresh.filter((r) => r.kind === 'own');
+    // Without a known newest release, no community node counts as newer than the network's own one.
+    const cap = release ?? newest(own.map((r) => r.version));
+    const ver = (r) => (r.version && cap && compareVersions(r.version, cap) <= 0 ? r.version : null);
+    const ownTop = newest(own.map(ver));
+    const pool = !own.length ? fresh
+      : [...own, ...fresh.filter((r) => r.kind !== 'own' && r.sameBranch && ver(r) && ownTop && compareVersions(ver(r), ownTop) > 0)];
+    const top = newest(pool.map(ver));
+    const best = top ? pool.filter((r) => ver(r) === top) : pool;
+    const owned = best.filter((r) => r.kind === 'own');
+    const among = owned.length ? owned : best;
+    return among.find((r) => r.url === current) ?? [...among].sort((a, b) => a.ms - b.ms)[0] ?? null;
   }
 
   async function compareAll(skipDead) {
@@ -134,11 +191,13 @@ export function createNodePool({ network, fetch: fetchFn, store, custom = null, 
       return current;
     }
     const ask = (url, kind) => (skipDead && isDead(url) ? { url, kind, state: 'down' } : probe(url, kind));
+    // The published lists are read at most every ten minutes, alongside the nodes: they name the newest release too.
+    const lists = loadLists();
     let community = (await remembered()).filter((u) => !own.includes(u)).slice(0, MAX_PROBED);
     const results = await Promise.all([...own.map((u) => ask(u, 'own')), ...community.map((u) => ask(u, 'community'))]);
-    // Nothing answers, or no community node is known yet: read the published lists too.
+    await lists;
+    // Nothing answers, or no community node is known yet: ask the nodes from the published lists too.
     if (!results.some((r) => r.state === 'ok') || !community.length) {
-      await loadLists();
       const more = (await remembered()).filter((u) => !own.includes(u) && !community.includes(u)).slice(0, MAX_PROBED);
       community = [...community, ...more];
       results.push(...await Promise.all(more.map((u) => ask(u, 'community'))));
@@ -146,11 +205,10 @@ export function createNodePool({ network, fetch: fetchFn, store, custom = null, 
     await compare(results);
     const usable = results.filter((r) => r.state === 'ok');
     const ownUsable = usable.filter((r) => r.kind === 'own');
-    const pool = ownUsable.length ? ownUsable : usable;
-    const best = Math.max(-1, ...pool.map((r) => r.height));
+    // The best block comes from the network's own nodes while one answers, so a community node cannot push them aside.
+    const best = Math.max(-1, ...(ownUsable.length ? ownUsable : usable).map((r) => r.height));
     for (const r of usable) if (r.height < best - MAX_BEHIND) r.state = 'behind';
-    const fresh = pool.filter((r) => r.state === 'ok');
-    const chosen = fresh.find((r) => r.url === current) ?? [...fresh].sort((a, b) => a.ms - b.ms)[0] ?? null;
+    const chosen = choose(usable.filter((r) => r.state === 'ok'));
     current = chosen?.url ?? null;
     const rank = (r) => (r.url === current ? 0 : r.state === 'ok' ? 1 : r.state === 'behind' ? 2 : 3);
     report = results.sort((a, b) => rank(a) - rank(b) || (a.ms ?? 1e9) - (b.ms ?? 1e9));
@@ -199,6 +257,7 @@ export function createNodePool({ network, fetch: fetchFn, store, custom = null, 
       report: report.map((r) => ({ ...r })),
       found: report.filter((r) => r.state === 'ok' || r.state === 'behind').length,
       checkedAt,
+      release,
     };
   }
 
@@ -209,8 +268,8 @@ export function createNodePool({ network, fetch: fetchFn, store, custom = null, 
 
   /**
    * A community node the user adds by hand. It must pass the same checks as any other; then it is remembered and the
-   * nodes are compared again. Like every community node, it is used only when none of the network's nodes answers.
-   * Returns null when it was added, or the reason why not.
+   * nodes are compared again. Like every community node, it is used when none of the network's nodes answers, or when
+   * it runs a newer release than they do. Returns null when it was added, or the reason why not.
    */
   async function add(url) {
     const u = String(url ?? '').trim().toLowerCase().replace(/\/+$/, '');

@@ -37,6 +37,9 @@ function stateText(t, r, best, lang) {
   }
 }
 
+/** The release a node runs, after its state: "Block 120 · 80 ms · v2.17.0". */
+const withVersion = (text, r) => (r?.version ? `${text} · v${r.version}` : text);
+
 function dotColor(c, state) {
   if (state === 'ok') return c.ok;
   if (state === 'behind' || state === 'down') return c.warn;
@@ -62,7 +65,7 @@ function InUse({ status, custom }) {
       <Dot size={9} color={used ? c.ok : status?.checkedAt ? c.bad : c.warn} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <T kind="mono" weight={500} size={12.5} lines={1}>{host}</T>
-        <T size={12} dim>{sub}</T>
+        <T size={12} dim>{withVersion(sub, used)}</T>
       </View>
       {used ? <Icon name="check" size={18} strokeWidth={2.4} color={c.accent} /> : null}
     </View>
@@ -165,7 +168,7 @@ export default function Nodes() {
                 <Dot size={9} color={dotColor(c, r.state)} />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <T kind="mono" weight={500} size={12.5} lines={1}>{hostOf(r.url)}</T>
-                  <T size={12} dim>{r.kind === 'own' ? `${t('Network node')} · ${stateText(t, r, best, settings.lang)}` : stateText(t, r, best, settings.lang)}</T>
+                  <T size={12} dim>{withVersion(r.kind === 'own' ? `${t('Network node')} · ${stateText(t, r, best, settings.lang)}` : stateText(t, r, best, settings.lang), r)}</T>
                 </View>
               </View>
             )) : (
@@ -197,7 +200,7 @@ export default function Nodes() {
             {t('Running the Quinvium app with “Share node publicly” on? Its address works here too.')}
           </T>
           <T size={12} dim style={{ marginHorizontal: 24, marginTop: 6, lineHeight: 18 }}>
-            {t('Community nodes are used only when the network’s own node does not answer.')}
+            {t('The wallet prefers the node with the newest Quinvium release. A community node is used when the network’s own node does not answer, or when it runs a newer release and shows the same blocks.')}
           </T>
         </>
       ) : (

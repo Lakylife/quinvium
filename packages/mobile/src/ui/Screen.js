@@ -32,14 +32,15 @@ export function Header({ title, right, onBack, step, color }) {
  * @param {object} p
  * @param {boolean} [p.scroll] content scrolls
  * @param {React.ReactNode} [p.footer] stays at the bottom above the keyboard (the main button)
+ * @param {Function} [p.onScroll] for a list that shows more when scrolled to the end (useEndReached)
  */
-export function Screen({ title, header = true, step, right, onBack, scroll = true, footer, children, bg, contentStyle, refreshControl, overlay }) {
+export function Screen({ title, header = true, step, right, onBack, scroll = true, footer, children, bg, contentStyle, refreshControl, overlay, onScroll }) {
   const { c, dark } = useTheme();
   const insets = useSafeAreaInsets();
   useStatusBar(dark ? 'light' : 'dark');
   const Body = scroll ? ScrollView : View;
   const bodyProps = scroll
-    ? { contentContainerStyle: [{ paddingBottom: 24 }, contentStyle], keyboardShouldPersistTaps: 'handled', refreshControl }
+    ? { contentContainerStyle: [{ paddingBottom: 24 }, contentStyle], keyboardShouldPersistTaps: 'handled', refreshControl, onScroll, scrollEventThrottle: onScroll ? 250 : undefined }
     : { style: [{ flex: 1 }, contentStyle] };
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: bg ?? c.bg }}>

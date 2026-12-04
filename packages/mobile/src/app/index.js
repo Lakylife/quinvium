@@ -1,20 +1,23 @@
 // Home: the account, the balance with Send / Receive / Scan, the latest blocks, and activity or assets.
+// A block opens its detail, an asset its own screen; the activity shows ten rows at a time. P2P opens the market.
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { amountParts, formatAmount } from '../core/amounts.js';
 import { tokenBalances } from '../core/chain.js';
-import { dayKey, formatDate, groupNumber, shortAddress } from '../core/format.js';
+import { groupNumber, shortAddress } from '../core/format.js';
+import { marketOf } from '../core/p2p.js';
 import { useSettings, useT, useTheme } from '../state/settings.js';
 import { accountName, useWallet } from '../state/wallet.js';
 import { brand, font } from '../theme/index.js';
-import { CoinText, Unit } from '../ui/Coin.js';
+import { ActivityList, useEndReached } from '../ui/ActivityList.js';
+import { Unit } from '../ui/Coin.js';
 import { IconButton } from '../ui/Controls.js';
-import { describeRow } from '../ui/describe.js';
 import { Icon } from '../ui/Icon.js';
 import { useStatusBar } from '../ui/Screen.js';
 import { Avatar, BlockShape, Dot, Hex } from '../ui/Shapes.js';
+import { Tile } from '../ui/Logo.js';
 import { Label, T } from '../ui/Text.js';
 
 function Action({ icon, label, onPress, primary }) {
@@ -56,6 +59,7 @@ function BalancePane() {
         <Action primary icon="send" label={t('Send')} onPress={() => router.push('/send')} />
         <Action icon="receive" label={t('Receive')} onPress={() => router.push('/receive')} />
         <Action icon="scan" label={t('Scan')} onPress={() => router.push('/scan')} />
+        {marketOf(w.network.chainId) ? <Action icon="swap" label="P2P" onPress={() => router.push('/p2p')} /> : null}
       </View>
     </View>
   );
@@ -76,7 +80,9 @@ function Blocks() {
   return (
     <View style={{ paddingTop: 16, paddingHorizontal: 20 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Label>{t('Latest blocks')}</Label>
+        <Pressable onPress={blocks[0] ? () => router.push(`/block/${blocks[0].number}`) : undefined} disabled={!blocks[0]} accessibilityRole="button" hitSlop={8} style={{ minHeight: 24, justifyContent: 'center' }}>
+          <Label>{t('Latest blocks')}</Label>
+        </Pressable>
         <Pressable onPress={() => router.push('/nodes')} accessibilityRole="button" hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 24 }}>
           <Dot color={synced ? c.ok : s?.checkedAt ? c.bad : brand.pending} />
           <T size={12} dim>{statusText}</T>
@@ -87,7 +93,14 @@ function Blocks() {
           const b = blocks[i];
           const fresh = i === 0 && !!b;
           return (
-            <View key={b?.number ?? `empty${i}`} style={{ width: blockWidth, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable
+              key={b?.number ?? `empty${i}`}
+              onPress={b ? () => router.push(`/block/${b.number}`) : undefined}
+              disabled={!b}
+              accessibilityRole={b ? 'button' : undefined}
+              accessibilityLabel={b ? t('Block #{n}', { n: groupNumber(b.number, settings.lang) }) : undefined}
+              style={({ pressed }) => ({ width: blockWidth, height: 36, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+            >
               <BlockShape width={blockWidth} color={fresh ? brand.honey : c.panel} />
               {b ? (
                 <>
@@ -95,65 +108,10 @@ function Blocks() {
                   <T kind="mono" weight={500} size={9.5} color={fresh ? brand.ink : c.dim}>{t('{n} tx', { n: b.txs })}</T>
                 </>
               ) : null}
-            </View>
+            </Pressable>
           );
         })}
       </View>
-    </View>
-  );
-}
-
-function ActivityRow({ row }) {
-  const t = useT();
-  const { c } = useTheme();
-  const { settings } = useSettings();
-  const d = describeRow(row, t, settings.lang);
-  const color = d.kind === 'in' ? c.accent : d.kind === 'out' ? c.text : c.dim;
-  const icon = d.kind === 'in' ? 'receive' : d.kind === 'out' ? 'send' : d.kind === 'pending' ? 'clock' : 'close';
-  return (
-    <Pressable
-      onPress={() => router.push(`/tx/${encodeURIComponent(row.id)}`)}
-      accessibilityRole="button"
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderBottomWidth: 1, borderBottomColor: c.line, opacity: pressed ? 0.6 : 1 })}
-    >
-      <Hex size={38} color={c.panel}><Icon name={icon} size={18} color={color} /></Hex>
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <T weight={600} size={14.5} lines={1}>{d.title}</T>
-        <T kind="mono" size={11.5} dim lines={1}>{d.sub}</T>
-      </View>
-      {d.amount ? <CoinText amount={d.amount} symbol={d.symbol} color={color} /> : null}
-    </Pressable>
-  );
-}
-
-function Activity() {
-  const w = useWallet();
-  const t = useT();
-  const { settings } = useSettings();
-  const feed = w.data.feed;
-  if (!feed) {
-    return <T size={13.5} dim style={{ paddingTop: 18 }}>{w.data.online === false ? t('No Quinvium node answers right now. The wallet keeps trying.') : t('Loading activity…')}</T>;
-  }
-  if (!feed.items.length) {
-    return <T size={13.5} dim style={{ paddingTop: 18, lineHeight: 20 }}>{t('No activity yet. Payments to this account show up here.')}</T>;
-  }
-  const groups = [];
-  for (const r of feed.items) {
-    const key = dayKey(r.time);
-    let g = groups.at(-1);
-    if (!g || g.key !== key) groups.push((g = { key, rows: [] }));
-    g.rows.push(r);
-  }
-  const label = (key) => (key === 'today' ? t('Today') : key === 'yesterday' ? t('Yesterday') : formatDate(Number(key.slice(2)), settings.lang));
-  return (
-    <View>
-      {groups.map((g) => (
-        <View key={g.key}>
-          <Label style={{ paddingTop: 14, paddingBottom: 2 }}>{label(g.key)}</Label>
-          {g.rows.map((r) => <ActivityRow key={r.id} row={r} />)}
-        </View>
-      ))}
-      {!feed.indexed ? <T size={12.5} dim style={{ paddingTop: 14, lineHeight: 18 }}>{t('This node keeps no index of addresses, so only payments sent from this phone are listed.')}</T> : null}
     </View>
   );
 }
@@ -172,23 +130,25 @@ function Assets() {
     return () => { gone = true; };
   }, [address, w.call, w.data.at]);
   const row = (key, icon, title, sub, amount, onPress) => (
-    <Pressable key={key} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderBottomWidth: 1, borderBottomColor: c.line }}>
+    <Pressable key={key} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderBottomWidth: 1, borderBottomColor: c.line, opacity: pressed ? 0.6 : 1 })}>
       {icon}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <T weight={600} size={14.5}>{title}</T>
         <T kind="mono" size={11.5} dim lines={1}>{sub}</T>
       </View>
       {amount}
+      {onPress ? <Icon name="chevronRight" size={16} color={c.dim} /> : null}
     </Pressable>
   );
   return (
     <View style={{ paddingTop: 6 }}>
-      {row('coin', <Hex size={38} color={brand.pane}><T kind="display" weight={600} size={15} color={brand.honey}>Q</T></Hex>, w.network.symbol, w.network.name,
-        <T kind="mono" weight={600} size={13.5}>{w.data.balance !== null ? formatAmount(w.data.balance, { lang: settings.lang }) : '—'}</T>)}
+      {row('coin', <Tile size={38} />, w.network.symbol, w.network.name,
+        <T kind="mono" weight={600} size={13.5}>{w.data.balance !== null ? formatAmount(w.data.balance, { lang: settings.lang }) : '—'}</T>,
+        () => router.push('/asset'))}
       {(tokens ?? []).map((tk) => row(tk.token, <Hex size={38} color={c.panel}><T kind="display" weight={600} size={14}>{tk.symbol.slice(0, 1)}</T></Hex>, tk.symbol,
         t('Token · {address}', { address: shortAddress(tk.token) }),
         <T kind="mono" weight={600} size={13.5}>{formatAmount(tk.balance, { decimals: tk.decimals, fraction: Math.min(4, tk.decimals), lang: settings.lang })}</T>,
-        () => Linking.openURL(`${w.network.explorer}/token/${tk.token}`)))}
+        () => router.push(`/asset?token=${tk.token}`)))}
       {tokens === null ? <T size={12.5} dim style={{ paddingTop: 12 }}>{t('Looking for tokens…')}</T> : null}
       <T size={12.5} dim style={{ paddingTop: 14, lineHeight: 18 }}>{t('Anyone can create a token with any name. Check the contract address before you trust a token.')}</T>
     </View>
@@ -203,6 +163,9 @@ export default function Home() {
   useStatusBar(dark ? 'light' : 'dark');
   const [tab, setTab] = useState('activity');
   const [pulling, setPulling] = useState(false);
+  const list = useRef(null);
+  // Scrolling to the end of the activity shows the next ten rows.
+  const onScroll = useEndReached(() => list.current?.more(), tab === 'activity');
   const acc = w.account;
   const onRefresh = useCallback(async () => {
     setPulling(true);
@@ -229,6 +192,8 @@ export default function Home() {
       </View>
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        onScroll={onScroll}
+        scrollEventThrottle={250}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={c.dim} />}
       >
         <BalancePane />
@@ -240,7 +205,7 @@ export default function Home() {
             </Pressable>
           ))}
         </View>
-        <View style={{ paddingHorizontal: 20 }}>{tab === 'activity' ? <Activity /> : <Assets />}</View>
+        <View style={{ paddingHorizontal: 20 }}>{tab === 'activity' ? <ActivityList ref={list} /> : <Assets />}</View>
       </ScrollView>
     </View>
   );

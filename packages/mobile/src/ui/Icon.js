@@ -6,7 +6,8 @@ const ICONS = {
   chevronDown: <Path d="m6 9 6 6 6-6" />,
   chevronRight: <Path d="m9 18 6-6-6-6" />,
   scan: <Path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" />,
-  settings: <><Circle cx="12" cy="12" r="3" /><Path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" /></>,
+  // A gear with six teeth (drawn for this app): tips on a circle of radius 10, roots on 7.5.
+  settings: <><Path d="M9.81 4.83L10.09 2.18A10 10 0 0 1 13.91 2.18L14.19 4.83A7.5 7.5 0 0 1 17.11 6.51L19.55 5.44A10 10 0 0 1 21.46 8.74L19.31 10.31A7.5 7.5 0 0 1 19.31 13.69L21.46 15.26A10 10 0 0 1 19.55 18.56L17.11 17.49A7.5 7.5 0 0 1 14.19 19.17L13.91 21.82A10 10 0 0 1 10.09 21.82L9.81 19.17A7.5 7.5 0 0 1 6.89 17.49L4.45 18.56A10 10 0 0 1 2.54 15.26L4.69 13.69A7.5 7.5 0 0 1 4.69 10.31L2.54 8.74A10 10 0 0 1 4.45 5.44L6.89 6.51A7.5 7.5 0 0 1 9.81 4.83Z" /><Circle cx="12" cy="12" r="3" /></>,
   send: <Path d="M7 17 17 7M8 7h9v9" />,
   receive: <Path d="M17 7 7 17M16 17H7V8" />,
   clock: <><Circle cx="12" cy="12" r="9" /><Path d="M12 7v5l3 2" /></>,
@@ -30,6 +31,9 @@ const ICONS = {
   trash: <Path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />,
   node: <><Rect x="3" y="4" width="18" height="7" rx="1.5" /><Rect x="3" y="13" width="18" height="7" rx="1.5" /><Path d="M7 7.5h.01M7 16.5h.01" /></>,
   flash: <Path d="M13 2 3 14h9l-1 8 10-12h-9z" />,
+  block: <Path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7zM3.5 7 12 11.5 20.5 7M12 11.5v10" />,
+  globe: <><Circle cx="12" cy="12" r="9" /><Path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></>,
+  swap: <Path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4" />,
 };
 
 export function Icon({ name, size = 22, color = '#000', strokeWidth = 2, style }) {

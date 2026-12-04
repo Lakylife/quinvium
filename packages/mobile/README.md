@@ -14,10 +14,23 @@ extension, so a phrase restored here shows the same accounts in the same order.
   confirm. A payment that waits too long can be sped up or cancelled.
 - Receive with a QR code and the address in groups of four characters; scan QR codes and `quinvium:` / `ethereum:`
   payment links.
-- Activity: payments, token transfers, pool payouts and mining rewards per day; tokens with their contract address.
+- Activity: payments, token transfers, pool payouts and mining rewards per day, ten at a time ("Show more" or scrolling
+  to the end shows the next ten).
+- The coin and each token have their own page: balance, totals from the node's index, and their activity. A token shows
+  its contract address and decimals.
+- The latest blocks open a block page: miner, reward, fees, space used and the block's transactions, with the previous
+  and next block.
+- The P2P market of QU for USDT on BNB Chain, read only: the last price and the last 24 hours, the open offers to sell
+  and to buy, completed trades, and the account's own trades with the next step and its open offers. Trading itself is
+  done in the Quinvium Explorer (P2P), which keeps the buyer's secret in the browser; the wallet opens it. The buyer's
+  USDT lock is read from BNB Chain's public endpoints.
 - More accounts from the same phrase, with names kept on the phone.
-- Nodes: the network's node first and community nodes when it does not answer, or only a node of your own.
-- English (default) and Czech, light and dark look, amounts as QU or with the Quinvium sign.
+- Nodes: the node with the newest Quinvium release first, then the network's node; community nodes when it does not
+  answer or runs an older release, or only a node of your own.
+- About: what Quinvium is, its rules (chain ID, block time, reward, halving, supply cap), the latest block and the node
+  in use with its version, and what this wallet is (keys, nodes, privacy, license).
+- English (default), Czech, German, Spanish, French, Japanese, Chinese and Arabic; light and dark look, amounts as QU or
+  with the Quinvium sign. The layout stays left to right in Arabic too.
 
 ## Security
 
@@ -31,9 +44,12 @@ extension, so a phrase restored here shows the same accounts in the same order.
 - Screens with the recovery phrase or a private key block screenshots and screen recording. The phrase is never copied
   to the clipboard.
 - A reinstalled app starts empty (the iOS Keychain would otherwise keep the old wallet).
-- A node is used only when it shows chain ID 52401 and the Quinvium genesis block. Community nodes are used only when the
-  network's own node does not answer, and a node on another branch than the others is skipped. A node can at worst refuse
-  a payment or show wrong data: signing happens on the phone.
+- A node is used only when it shows chain ID 52401 and the Quinvium genesis block. The node with the newest release comes
+  first (`web3_clientVersion`, counted only up to the newest release named in the website's `nodes.json`). While the
+  network's own node answers, a community node replaces it only when it runs a newer release, shows the same settled
+  block and is not behind it; otherwise community nodes are used only when the network's own node does not answer, and a
+  node on another branch than the others is skipped. A node can at worst refuse a payment or show wrong data: signing
+  happens on the phone.
 
 ## Try it on a phone
 
@@ -68,7 +84,7 @@ keys never go into the repository.
 ## Tests
 
 ```bash
-npm test         # wallet, amounts, payment links, fees, PIN, QR codes, nodes, transfers, activity, translations
+npm test         # wallet, amounts, dates, payment links, fees, PIN, QR codes, nodes, blocks, transfers, activity, P2P, translations
 npm run bundle   # builds the iOS and Android bundles, so a broken import shows up before a release
 ```
 
@@ -79,9 +95,9 @@ The test vectors are the public Hardhat test accounts.
 
 | Folder | What is in it |
 |---|---|
-| `src/core` | Wallet logic: phrase and accounts, amounts, payment links, fees, transfers, activity, node choice, PIN, QR codes |
+| `src/core` | Wallet logic: phrase and accounts, amounts, payment links, fees, transfers, activity, the P2P market, node choice, PIN, QR codes |
 | `src/platform` | Secure storage, storage, Face ID / fingerprint, random numbers, screen privacy |
 | `src/state` | Settings and the wallet of this phone (React context) |
 | `src/app` | Screens ([Expo Router](https://docs.expo.dev/router/introduction/)); which ones exist depends on whether there is a wallet and whether it is locked |
 | `src/ui` | Components of the Hive look: hexagons, buttons, the PIN pad, the QR code |
-| `src/i18n` | Translations. Texts are English in the code; `cs.js` has Czech and the tests fail when a text has no translation |
+| `src/i18n` | Translations. Texts are English in the code; each language has a file (`cs.js`, `de.js`…) and the tests fail when a text has no translation |

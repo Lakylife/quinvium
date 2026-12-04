@@ -12,7 +12,7 @@ import { networkOf } from '../core/networks.js';
 import { createNodePool } from '../core/nodes.js';
 import { accountAt, addressOfKey, cleanKey, normalizePhrase, rootFromPhrase } from '../core/wallet.js';
 import { pinMatches, pinRecord, waitAfter } from '../core/pin.js';
-import { activityFeed } from '../core/activity.js';
+import { activityFeed, moreActivity } from '../core/activity.js';
 import { recentBlocks, usedAccounts } from '../core/chain.js';
 import { feeEstimates } from '../core/fees.js';
 import { broadcast, prepareTransfer, record, replacement, signTransfer } from '../core/transfer.js';
@@ -289,22 +289,39 @@ export function WalletProvider({ children }) {
   const viewKey = `${account?.address ?? ''}|${network.chainId}|${custom ?? ''}`;
   const viewRef = useRef(viewKey);
   viewRef.current = viewKey;
+  // The pages of activity read so far, for the account and network on screen. Reading them is queued, so a refresh and
+  // "Show more" never overwrite each other's pages.
+  const pagesRef = useRef({ key: '', pages: null });
+  const feedQueue = useRef(Promise.resolve());
+  const runFeed = useCallback((fn) => {
+    const run = feedQueue.current.then(fn, fn);
+    feedQueue.current = run.catch(() => {});
+    return run;
+  }, []);
+  const tz = () => -new Date().getTimezoneOffset() * 60;
+  const keepStatus = useCallback(async (feed) => {
+    const done = new Map(feed.sent.filter((a) => a.done).map((a) => [a.hash, a]));
+    if (done.size) await changeSent((list) => list.map((a) => (done.has(a.hash) && !a.done ? { ...a, ...done.get(a.hash) } : a)));
+  }, []);
+
   const refresh = useCallback(async () => {
     if (statusRef.current !== 'ready' || !account || inFlight.current === viewKey) return;
     const key = viewKey;
     inFlight.current = key;
     try {
       const address = account.address;
-      const [balance, blocks] = await Promise.all([
+      const [balance, blocks, feed] = await Promise.all([
         call('eth_getBalance', [address, 'latest']).then((v) => BigInt(v)).catch(() => null),
         recentBlocks(call, 5).catch(() => null),
+        runFeed(async () => {
+          const pages = pagesRef.current.key === key ? pagesRef.current.pages : undefined;
+          const sent = await store.get('wallet.sent', []);
+          const f = await activityFeed({ call, net: network, address, sent, tz: tz(), pages });
+          if (viewRef.current === key) pagesRef.current = { key, pages: f.pages };
+          return f;
+        }).catch(() => null),
       ]);
-      const sent = await store.get('wallet.sent', []);
-      const feed = await activityFeed({ call, net: network, address, sent, tz: -new Date().getTimezoneOffset() * 60 }).catch(() => null);
-      if (feed) {
-        const done = new Map(feed.sent.filter((a) => a.done).map((a) => [a.hash, a]));
-        if (done.size) await changeSent((list) => list.map((a) => (done.has(a.hash) && !a.done ? { ...a, ...done.get(a.hash) } : a)));
-      }
+      if (feed) await keepStatus(feed);
       // The user may have switched the account or the network meanwhile.
       if (viewRef.current !== key) return;
       setData((d) => ({
@@ -317,7 +334,25 @@ export function WalletProvider({ children }) {
     } finally {
       if (inFlight.current === key) inFlight.current = null;
     }
-  }, [account, call, network, viewKey]);
+  }, [account, call, network, viewKey, runFeed, keepStatus]);
+
+  /** Reads older activity ("Show more"). Resolves to the new list, or null when nothing could be read. */
+  const loadMore = useCallback(async () => {
+    if (statusRef.current !== 'ready' || !account) return null;
+    const key = viewKey;
+    const feed = await runFeed(async () => {
+      const pages = pagesRef.current.key === key ? pagesRef.current.pages : null;
+      if (!pages) return null;
+      const sent = await store.get('wallet.sent', []);
+      const f = await moreActivity({ call, net: network, address: account.address, sent, tz: tz(), pages });
+      if (viewRef.current === key) pagesRef.current = { key, pages: f.pages };
+      return f;
+    }).catch(() => null);
+    if (!feed || viewRef.current !== key) return null;
+    await keepStatus(feed);
+    setData((d) => ({ ...d, feed }));
+    return feed;
+  }, [account, call, network, viewKey, runFeed, keepStatus]);
 
   // A new account or network starts from an empty screen.
   useEffect(() => {
@@ -368,12 +403,12 @@ export function WalletProvider({ children }) {
 
   const value = useMemo(() => ({
     status, network, call, pool, nodeStatus, accounts, selected, account, hasPhrase: !!meta?.hasPhrase, bioKind, appState,
-    data, refresh, prompt, answerPrompt, toastText, toast,
+    data, refresh, loadMore, prompt, answerPrompt, toastText, toast,
     setDraft, getDraft, finishSetup, checkPin, unlock, unlockWithBiometrics, lock, wipe, authenticate,
     selectAccount, addAccount, renameAccount, send, replace, sentList, revealSecrets,
     setScan: (v) => { scan.current = v; },
     takeScan: () => { const v = scan.current; scan.current = null; return v; },
-  }), [status, network, call, pool, nodeStatus, accounts, selected, account, meta, bioKind, appState, data, refresh, prompt, answerPrompt,
+  }), [status, network, call, pool, nodeStatus, accounts, selected, account, meta, bioKind, appState, data, refresh, loadMore, prompt, answerPrompt,
     toastText, toast, setDraft, getDraft, finishSetup, checkPin, unlock, unlockWithBiometrics, lock, wipe, authenticate, selectAccount,
     addAccount, renameAccount, send, replace, sentList, revealSecrets]);
 
