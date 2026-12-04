@@ -1,4 +1,5 @@
-// Small helpers for showing addresses, people and times.
+// Small helpers for showing addresses, people, times and numbers in the language of the app.
+import { separators } from './amounts.js';
 
 export const shortAddress = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '');
 export const shortHash = (h) => (h ? `${h.slice(0, 6)}…${h.slice(-4)}` : '');
@@ -19,15 +20,30 @@ export function avatarColors(address) {
   return [`hsl(${h1}, 55%, 52%)`, `hsl(${h2}, 55%, 40%)`];
 }
 
+// Dates as each language of the app writes them, with digits 0–9 and a 24-hour clock.
 const MONTHS = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'],
+  fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+  ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
 };
 const two = (n) => String(n).padStart(2, '0');
+const DATES = {
+  en: (d, m, y) => `${d} ${MONTHS.en[m]} ${y}`,
+  cs: (d, m, y) => `${d}. ${m + 1}. ${y}`,
+  de: (d, m, y) => `${two(d)}.${two(m + 1)}.${y}`,
+  es: (d, m, y) => `${d} ${MONTHS.es[m]} ${y}`,
+  fr: (d, m, y) => `${d} ${MONTHS.fr[m]} ${y}`,
+  ja: (d, m, y) => `${y}年${m + 1}月${d}日`,
+  zh: (d, m, y) => `${y}年${m + 1}月${d}日`,
+  ar: (d, m, y) => `${d} ${MONTHS.ar[m]} ${y}`,
+};
+// Between the date and the time.
+const JOIN = { en: ', ', cs: ' ', de: ', ', es: ', ', fr: ', ', ja: ' ', zh: ' ', ar: '، ' };
 
 export function formatDate(ms, lang = 'en') {
   const d = new Date(ms);
-  if (lang === 'cs') return `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
-  return `${d.getDate()} ${MONTHS.en[d.getMonth()]} ${d.getFullYear()}`;
+  return (DATES[lang] ?? DATES.en)(d.getDate(), d.getMonth(), d.getFullYear());
 }
 
 export function formatTime(ms) {
@@ -35,7 +51,7 @@ export function formatTime(ms) {
   return `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
-export const formatDateTime = (ms, lang = 'en') => `${formatDate(ms, lang)}${lang === 'cs' ? ' ' : ', '}${formatTime(ms)}`;
+export const formatDateTime = (ms, lang = 'en') => `${formatDate(ms, lang)}${JOIN[lang] ?? JOIN.en}${formatTime(ms)}`;
 
 /** today, yesterday or a date: the heading of a group in the activity list. */
 export function dayKey(ms, now = Date.now()) {
@@ -50,4 +66,15 @@ export function dayKey(ms, now = Date.now()) {
   return `d:${start(ms)}`;
 }
 
-export const groupNumber = (n, lang = 'en') => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'cs' ? ' ' : ',');
+export const groupNumber = (n, lang = 'en') => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, separators(lang).group);
+
+// Languages that put a space before the percent sign (a non-breaking one, so the sign never starts a line).
+const PERCENT_SPACE = { cs: '\u00a0', de: '\u00a0', es: '\u00a0', fr: '\u202f' };
+
+/** A share between 0 and 1 as a percentage with one decimal: 12.3% or 12,3 %. Above 0, it is never shown as 0. */
+export function formatPercent(share, lang = 'en') {
+  const tenths = Math.round(Math.max(0, share) * 1000);
+  const { decimal } = separators(lang);
+  const text = share > 0 && tenths === 0 ? `<0${decimal}1` : `${Math.floor(tenths / 10)}${tenths % 10 ? `${decimal}${tenths % 10}` : ''}`;
+  return `${text}${PERCENT_SPACE[lang] ?? ''}%`;
+}

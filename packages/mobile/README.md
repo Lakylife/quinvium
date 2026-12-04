@@ -14,10 +14,16 @@ extension, so a phrase restored here shows the same accounts in the same order.
   confirm. A payment that waits too long can be sped up or cancelled.
 - Receive with a QR code and the address in groups of four characters; scan QR codes and `quinvium:` / `ethereum:`
   payment links.
-- Activity: payments, token transfers, pool payouts and mining rewards per day; tokens with their contract address.
+- Activity: payments, token transfers, pool payouts and mining rewards per day, ten at a time ("Show more" or scrolling
+  to the end shows the next ten).
+- The coin and each token have their own page: balance, totals from the node's index, and their activity. A token shows
+  its contract address and decimals.
+- The latest blocks open a block page: miner, reward, fees, space used and the block's transactions, with the previous
+  and next block.
 - More accounts from the same phrase, with names kept on the phone.
 - Nodes: the network's node first and community nodes when it does not answer, or only a node of your own.
-- English (default) and Czech, light and dark look, amounts as QU or with the Quinvium sign.
+- English (default), Czech, German, Spanish, French, Japanese, Chinese and Arabic; light and dark look, amounts as QU or
+  with the Quinvium sign. The layout stays left to right in Arabic too.
 
 ## Security
 
@@ -68,7 +74,7 @@ keys never go into the repository.
 ## Tests
 
 ```bash
-npm test         # wallet, amounts, payment links, fees, PIN, QR codes, nodes, transfers, activity, translations
+npm test         # wallet, amounts, dates, payment links, fees, PIN, QR codes, nodes, blocks, transfers, activity, translations
 npm run bundle   # builds the iOS and Android bundles, so a broken import shows up before a release
 ```
 
@@ -84,4 +90,4 @@ The test vectors are the public Hardhat test accounts.
 | `src/state` | Settings and the wallet of this phone (React context) |
 | `src/app` | Screens ([Expo Router](https://docs.expo.dev/router/introduction/)); which ones exist depends on whether there is a wallet and whether it is locked |
 | `src/ui` | Components of the Hive look: hexagons, buttons, the PIN pad, the QR code |
-| `src/i18n` | Translations. Texts are English in the code; `cs.js` has Czech and the tests fail when a text has no translation |
+| `src/i18n` | Translations. Texts are English in the code; each language has a file (`cs.js`, `de.js`…) and the tests fail when a text has no translation |

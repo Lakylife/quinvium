@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RpcError } from '../src/core/jsonrpc.js';
-import { activityFeed, recentRecipients, rowKind, withStatus } from '../src/core/activity.js';
+import { activityFeed, emptyPages, moreActivity, refreshPages, recentRecipients, rowKind, withStatus } from '../src/core/activity.js';
 
 const ME = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
 const OTHER = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
@@ -87,4 +87,67 @@ test('other networks and other accounts stay out of the list', async () => {
   const feed = await activityFeed({ call, net, address: ME, sent });
   assert.deepEqual(feed.items, []);
   assert.equal(feed.sent.length, 2);
+});
+
+function pagedChain({ txs = [], transfers = [], payouts = [], mined = [] }) {
+  const page = (list, limit, offset) => ({ total: list.length, items: list.slice(offset, offset + limit) });
+  return chain({
+    aether_txs: ([f]) => page(txs, f.limit, f.offset ?? 0),
+    aether_addressTransfers: ([, limit, offset]) => page(transfers, limit, offset),
+    aether_poolPayouts: ([, limit, offset]) => page(payouts, limit, offset),
+    aether_minedByDay: ([, f]) => ({ items: mined.filter((d) => d.age < f.days) }),
+    aether_pools: { items: [] },
+    eth_call: () => { throw new RpcError('no token'); },
+  });
+}
+const tx = (n, time) => ({ hash: `0x${n.toString(16).padStart(4, '0')}`, from: OTHER.toLowerCase(), to: ME.toLowerCase(), value: '1', status: '0x1', timestamp: time, blockNumber: time, nonce: n, input: '0x' });
+
+test('the list goes down to where every source is complete, and Show more reads the next pages', async () => {
+  const txs = Array.from({ length: 75 }, (_, i) => tx(i, 1000 - i));
+  const transfers = [990, 950, 900].map((time, i) => ({ hash: `0xt${i}`, token: '0x00000000000000000000000000000000000000aa', from: OTHER, to: ME, value: '5', timestamp: time, number: time }));
+  const { call, asked } = pagedChain({ txs, transfers });
+  let feed = await activityFeed({ call, net, address: ME, sent: [] });
+  assert.equal(feed.items.length, 31);   // 30 payments down to 971 and the token transfer at 990
+  assert.equal(feed.more, true);
+  assert.equal(feed.items.at(-1).time, 971_000);
+  feed = await moreActivity({ call, net, address: ME, sent: [], pages: feed.pages });
+  assert.equal(feed.items.length, 62);
+  assert.ok(asked.some(([m, p]) => m === 'aether_txs' && p[0].offset === 30));
+  assert.ok(!asked.some(([m, p]) => m === 'aether_addressTransfers' && p[2] > 0), 'a source read to its end is not read again');
+  feed = await moreActivity({ call, net, address: ME, sent: [], pages: feed.pages });
+  assert.equal(feed.items.length, 78);
+  assert.equal(feed.more, false);
+  const times = feed.items.map((r) => r.time);
+  assert.deepEqual(times, [...times].sort((a, b) => b - a));
+  // A refresh keeps the older pages and adds what is new on top.
+  txs.unshift(tx(999, 2000));
+  feed = await activityFeed({ call, net, address: ME, sent: [], pages: feed.pages });
+  assert.equal(feed.items.length, 79);
+  assert.equal(feed.more, false);
+});
+
+test('when a refresh does not reach the pages read before, the list starts again from the new page', async () => {
+  const old = Array.from({ length: 10 }, (_, i) => tx(i, 100 - i));
+  let { call } = pagedChain({ txs: old });
+  let pages = await refreshPages(call, ME, emptyPages());
+  assert.equal(pages.txs.length, 10);
+  assert.equal(pages.done.txs, true);
+  const many = [...Array.from({ length: 40 }, (_, i) => tx(500 + i, 3000 - i)), ...old];
+  ({ call } = pagedChain({ txs: many }));
+  pages = await refreshPages(call, ME, pages);
+  assert.equal(pages.txs.length, 30);
+  assert.equal(pages.done.txs, false);
+  assert.equal(pages.txs.at(-1).timestamp, 2971);
+});
+
+test('a miner gets more days of mining rewards with Show more, up to 31', async () => {
+  const mined = [{ start: 0, time: 10, blocks: 1, income: '1', first: 1, last: 1, age: 3 }, { start: 86400, time: 86410, blocks: 2, income: '2', first: 2, last: 3, age: 10 }];
+  const { call, asked } = pagedChain({ mined });
+  let feed = await activityFeed({ call, net, address: ME, sent: [] });
+  assert.equal(feed.items.filter((r) => r.kind === 'mining').length, 1);
+  assert.equal(feed.more, true);
+  for (let i = 0; i < 4; i++) feed = await moreActivity({ call, net, address: ME, sent: [], pages: feed.pages });
+  assert.equal(feed.items.filter((r) => r.kind === 'mining').length, 2);
+  assert.deepEqual(asked.filter(([m]) => m === 'aether_minedByDay').map(([, p]) => p[1].days), [7, 14, 21, 28, 31]);
+  assert.equal(feed.more, false);
 });

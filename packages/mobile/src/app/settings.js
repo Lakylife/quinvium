@@ -2,7 +2,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { shortAddress } from '../core/format.js';
 import { MAINNET, TESTNET } from '../core/networks.js';
 import { biometricCheck } from '../platform/biometrics.js';
@@ -24,6 +24,10 @@ export default function Settings() {
   const { c } = useTheme();
   const { settings, update } = useSettings();
   const [lockSheet, setLockSheet] = useState(false);
+  const [langSheet, setLangSheet] = useState(false);
+  const language = LANGUAGES.find((l) => l.code === settings.lang) ?? LANGUAGES[0];
+  // Each language named in the current one, under its own name in the list.
+  const inLanguage = { en: t('English'), cs: t('Czech'), de: t('German'), es: t('Spanish'), fr: t('French'), ja: t('Japanese'), zh: t('Chinese'), ar: t('Arabic') };
   const bioName = w.bioKind === 'face' ? t('Face ID') : w.bioKind ? t('Fingerprint') : null;
   const node = w.nodeStatus;
   const custom = settings.nodes?.[w.network.chainId]?.mode === 'custom';
@@ -83,9 +87,7 @@ export default function Settings() {
         <Row title={t('Theme')}>
           <Segments value={settings.theme} onChange={(v) => update({ theme: v })} options={[{ value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }, { value: 'auto', label: t('Auto') }]} />
         </Row>
-        <Row title={t('Language')}>
-          <Segments value={settings.lang} onChange={(v) => update({ lang: v })} options={LANGUAGES.map((l) => ({ value: l.code, label: l.name }))} />
-        </Row>
+        <Row title={t('Language')} value={language.name} chevron onPress={() => setLangSheet(true)} />
         <Row title={t('Amounts')} last>
           <Segments
             value={settings.coin}
@@ -99,11 +101,32 @@ export default function Settings() {
       </Group>
 
       <Group label={t('About')}>
-        <Row title={t('Version')} value={Constants.expoConfig?.version ?? '1.0.0'} />
+        <Row title={t('Version')} value={Constants.expoConfig?.version ?? '1.1.0'} />
         <Row title={t('Open source code')} value="GitHub" chevron last onPress={() => Linking.openURL('https://github.com/Lakylife/quinvium')} />
       </Group>
 
       <Button kind="danger" title={t('Remove the wallet from this phone')} icon="trash" onPress={remove} style={{ marginTop: 24, marginHorizontal: 20 }} height={52} />
+
+      <Sheet visible={langSheet} onClose={() => setLangSheet(false)} title={t('Language')}>
+        <ScrollView style={{ marginTop: 6 }} bounces={false}>
+          {LANGUAGES.map((l, i) => (
+            <Pressable
+              key={l.code}
+              onPress={() => { update({ lang: l.code }); setLangSheet(false); }}
+              accessibilityRole="button"
+              accessibilityLabel={l.name}
+              accessibilityState={{ selected: settings.lang === l.code }}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 54, borderBottomWidth: i === LANGUAGES.length - 1 ? 0 : 1, borderBottomColor: c.line, opacity: pressed ? 0.6 : 1 })}
+            >
+              <View style={{ gap: 1 }}>
+                <T size={15} weight={settings.lang === l.code ? 600 : 400}>{l.name}</T>
+                {l.code !== settings.lang ? <T size={12} dim>{inLanguage[l.code]}</T> : null}
+              </View>
+              {settings.lang === l.code ? <Icon name="check" size={20} color={c.accent} /> : null}
+            </Pressable>
+          ))}
+        </ScrollView>
+      </Sheet>
 
       <Sheet visible={lockSheet} onClose={() => setLockSheet(false)} title={t('Auto-lock')}>
         <T size={13.5} dim style={{ marginTop: 6, marginBottom: 8, lineHeight: 20 }}>{t('How long the wallet stays open when you leave the app.')}</T>

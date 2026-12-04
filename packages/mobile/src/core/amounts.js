@@ -1,10 +1,25 @@
 // Amounts as people type and read them. Values are always integers in base units (wei); text is only for people.
 
+// How each language of the app writes numbers. Digits are always 0–9, Arabic too (as in the extension: ar-u-nu-latn).
+const NBSP = '\u00a0';
+const NNBSP = '\u202f';
 const SEPARATORS = {
   en: { group: ',', decimal: '.' },
-  cs: { group: ' ', decimal: ',' },
+  cs: { group: NBSP, decimal: ',' },
+  de: { group: '.', decimal: ',' },
+  es: { group: '.', decimal: ',' },
+  fr: { group: NNBSP, decimal: ',' },
+  ja: { group: ',', decimal: '.' },
+  zh: { group: ',', decimal: '.' },
+  ar: { group: ',', decimal: '.' },
 };
 const sep = (lang) => SEPARATORS[lang] ?? SEPARATORS.en;
+
+/** The thousands and decimal separators of a language: { group, decimal }. */
+export const separators = sep;
+
+/** An amount from a payment request or a QR code ("1.5") as the language writes it in a field ("1,5"). */
+export const localDecimal = (text, lang) => String(text).replace('.', sep(lang).decimal);
 
 /**
  * Text typed by the user to base units, or null when it is not an amount.

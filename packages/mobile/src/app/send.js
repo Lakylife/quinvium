@@ -4,7 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { recentRecipients } from '../core/activity.js';
-import { amountInput, formatAmount, formatExact, formatFee, parseAmount } from '../core/amounts.js';
+import { amountInput, formatAmount, formatExact, formatFee, localDecimal, parseAmount } from '../core/amounts.js';
 import { feeEstimates, HIGH_FEE, TIERS, tierCost } from '../core/fees.js';
 import { shortAddress } from '../core/format.js';
 import { checkRecipient, estimateGas, GAS_TRANSFER, maxSendable } from '../core/transfer.js';
@@ -28,7 +28,7 @@ export default function Send() {
   const lang = settings.lang;
   const params = useLocalSearchParams();
   const [to, setTo] = useState(typeof params.to === 'string' ? params.to : '');
-  const [amountText, setAmountText] = useState(typeof params.amount === 'string' ? params.amount.replace('.', lang === 'cs' ? ',' : '.') : '');
+  const [amountText, setAmountText] = useState(typeof params.amount === 'string' ? localDecimal(params.amount, lang) : '');
   const [tier, setTier] = useState('normal');
   const [fees, setFees] = useState(null);
   const [feeError, setFeeError] = useState(null);
@@ -46,7 +46,7 @@ export default function Send() {
     const s = w.takeScan();
     if (s) {
       setTo(s.to);
-      if (s.amount) setAmountText(s.amount.replace('.', lang === 'cs' ? ',' : '.'));
+      if (s.amount) setAmountText(localDecimal(s.amount, lang));
     }
   }, [w, lang]));
 

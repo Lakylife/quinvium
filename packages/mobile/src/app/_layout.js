@@ -77,6 +77,8 @@ function App({ fontsReady }) {
           <Stack.Screen name="receive" />
           <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="tx/[id]" />
+          <Stack.Screen name="asset" />
+          <Stack.Screen name="block/[n]" />
           <Stack.Screen name="accounts" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="settings" />
           <Stack.Screen name="nodes" />
