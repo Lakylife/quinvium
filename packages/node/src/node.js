@@ -23,6 +23,7 @@ import { pruneChain } from './core/prune.js';
 import { defaultPowThreads } from './core/pow.js';
 import { ChainWatch } from './watch/peers.js';
 import { PublicNodes } from './watch/public-nodes.js';
+import { SignedCalls } from './watch/signed-calls.js';
 import { SITES, SiteWatch, hashFolder } from './watch/site.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -122,6 +123,24 @@ export class AetherNode extends EventEmitter {
       this.network.sendPublicNodes(this.publicNodes.outgoing());
     }, 10 * 60_000);
     this.publicNodesTimer.unref?.();
+    // Signed steps of P2P buyers without QU: checked on the newest state, kept until their deadline, passed on to peers.
+    this.signedCalls = new SignedCalls({
+      // The contract checks deadlines against block time, so the pool does too.
+      now: () => Number(this.chain.head.timestamp) * 1000,
+      simulate: async (to, data) => {
+        const params = { to: toHex(to), data: toHex(data) };
+        if (this.vm) await this.vm.run('call', this.chain.head, params);
+        else await ethCall(this.chain, this.chain.head, params);
+      },
+    });
+    this.network.on('signed-calls', async (calls, peer) => {
+      const fresh = [];
+      for (const c of calls) {
+        try { if (await this.signedCalls.add(c.to, c.data)) fresh.push(c); } catch { /* expired or already sent: not passed on */ }
+      }
+      if (fresh.length) this.network.sendSignedCalls(fresh, { except: peer });
+    });
+    this.network.on('peer-connected', (peer) => this.network.sendSignedCalls(this.signedCalls.all(), { only: peer }));
     const sites = o.siteCheck === false || process.env.AETHER_NO_SITE_CHECK === '1' ? null : (o.sites ?? SITES[network.name] ?? null);
     if (sites) {
       this.siteWatch = new SiteWatch({ sites, release: releaseHashes(o.staticDir), log: this.log, ...o.siteWatchOptions });
@@ -248,6 +267,7 @@ export class AetherNode extends EventEmitter {
     this.siteWatch?.stop();
     this.chainWatch?.stop();
     clearInterval(this.publicNodesTimer);
+    this.signedCalls?.stop();
     this.timers?.forEach(clearInterval);
     this.pool?.stop();
     await this.stratum?.stop();

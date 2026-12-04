@@ -13,6 +13,8 @@ export const MSG = Object.freeze({
   NEW_TX_HASHES: 12, GET_TXS: 13, TXS: 14, NEW_BLOCK_HASH: 15,
   // Signed addresses of public RPC nodes (watch/public-nodes.js). Sent only to peers with FEATURE_PUBLIC_NODES.
   PUBLIC_NODES: 16,
+  // A P2P buyer's signed calls (watch/signed-calls.js). Sent only to peers with FEATURE_SIGNED_CALLS.
+  SIGNED_CALLS: 17,
 });
 
 export const MAX_FRAME = 12 * 1024 * 1024;

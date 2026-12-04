@@ -236,3 +236,121 @@ test('each address can read its own offers and trades, newest first', async () =
   assert.ok(!older.includes(tradeId));
   assert.equal((await ex.userTrades(mallory.address, ethers.MaxUint256, 10n))[1], 0n);
 });
+
+// A buyer with no QU signs the Quinvium steps; the seller (or anyone) sends them and gets the signed fee from the buyer's QU.
+const TYPES = {
+  Take: [
+    { name: 'offerId', type: 'uint256' }, { name: 'quAmount', type: 'uint256' }, { name: 'takerCounterAddress', type: 'address' },
+    { name: 'hashlock', type: 'bytes32' }, { name: 'fee', type: 'uint256' }, { name: 'deadline', type: 'uint256' },
+  ],
+  ReportCounterLock: [
+    { name: 'tradeId', type: 'uint256' }, { name: 'counterLockId', type: 'bytes32' }, { name: 'fee', type: 'uint256' }, { name: 'deadline', type: 'uint256' },
+  ],
+  Claim: [{ name: 'lockId', type: 'bytes32' }, { name: 'fee', type: 'uint256' }, { name: 'deadline', type: 'uint256' }],
+};
+const sign = (w, type, value) => w.signTypedData({ name: 'Quinvium P2P', version: '1', chainId: Q.id, verifyingContract: ex.target }, { [type]: TYPES[type] }, value);
+
+test('a buyer with no QU only signs: the seller sends take, report and claim and gets the fees from the QU', async () => {
+  const poor = ethers.Wallet.createRandom();
+  await B.ok(B.connect(admin).sendTransaction({ to: poor.address, value: WEI }));
+  await B.ok(usdt.mint(poor.address, 100n * USDT));
+  await B.ok(usdt.connect(B.connect(poor)).approve(swapB.target, ethers.MaxUint256));
+  assert.equal(await Q.provider.getBalance(poor.address), 0n);
+
+  const offerId = await postSellOffer(2000n * WEI); // half stays on offer, so a replayed take fails on the hash, not the amount
+  const s = secret();
+  const deadline = now(Q) + HOUR;
+  const fee = WEI / 100n;
+  const take = { offerId, quAmount: 1000n * WEI, takerCounterAddress: poor.address, hashlock: s.hash, fee, deadline };
+  const takeSig = await sign(poor, 'Take', take);
+  const takeArgs = [poor.address, offerId, take.quAmount, poor.address, s.hash, fee, deadline];
+
+  // Someone else's signature, a changed fee or an old signature do not pass.
+  await reverts(asQ(seller).takeFor.staticCall(...takeArgs, await sign(mallory, 'Take', take)), 'BadSignature');
+  await reverts(asQ(seller).takeFor.staticCall(poor.address, offerId, take.quAmount, poor.address, s.hash, 2n * fee, deadline, takeSig), 'BadSignature');
+  const big = { ...take, fee: 1000n * WEI };
+  await reverts(asQ(seller).takeFor.staticCall(poor.address, offerId, take.quAmount, poor.address, s.hash, big.fee, deadline, await sign(poor, 'Take', big)), 'FeeTooHigh');
+
+  const taken = await Q.ok(asQ(seller).takeFor(...takeArgs, takeSig));
+  const tradeId = event(taken, ex, 'TradeOpened').args.id;
+  assert.equal((await ex.getTrade(tradeId)).taker, poor.address);
+  const [sellerSide, buyerSide] = await ex.partiesOf(tradeId);
+  assert.equal(sellerSide, seller.address);
+  assert.equal(buyerSide, poor.address);
+  await reverts(asQ(mallory).takeFor.staticCall(...takeArgs, takeSig), 'HashlockUsed');
+
+  const usdtId = event(await B.ok(asB(poor).lock(seller.address, usdt.target, 5n * USDT, s.hash, now(B) + 12 * HOUR, ethers.ZeroHash)), swapB, 'Locked').args.id;
+  const report = { tradeId, counterLockId: usdtId, fee, deadline };
+  const reportSig = await sign(poor, 'ReportCounterLock', report);
+  await Q.ok(asQ(mallory).reportCounterLockFor(tradeId, usdtId, fee, deadline, reportSig)); // anyone may send it
+  assert.equal((await ex.getTrade(tradeId)).counterLockId, usdtId);
+  await reverts(asQ(mallory).reportCounterLockFor.staticCall(tradeId, usdtId, fee, deadline, reportSig), 'InvalidTrade');
+
+  const quId = event(await Q.ok(asQ(seller).lock(poor.address, ethers.ZeroAddress, 1000n * WEI, s.hash, now(Q) + 6 * HOUR, ethers.ZeroHash, { value: 1000n * WEI })), ex, 'Locked').args.id;
+  const claimDeadline = now(Q) + HOUR;
+  const claimSig = await sign(poor, "Claim", { lockId: quId, fee, deadline: claimDeadline });
+  const sellerBefore = await Q.provider.getBalance(seller.address);
+  const malloryBefore = await Q.provider.getBalance(mallory.address);
+  const claim = await Q.ok(asQ(seller).claimFor(quId, s.secret, fee, claimDeadline, claimSig));
+  assert.ok(event(claim, ex, 'TradeFilled'));
+  assert.equal(await Q.provider.getBalance(poor.address), 1000n * WEI - 3n * fee, 'the buyer pays the three fees out of the QU, nothing else');
+  assert.equal(await Q.provider.getBalance(mallory.address) - malloryBefore, fee);
+  const gas = claim.gasUsed * claim.gasPrice;
+  assert.equal(await Q.provider.getBalance(seller.address) - sellerBefore + gas, 2n * fee);
+  assert.deepEqual((await ex.relayFeesOf(tradeId)).map((f) => [f.relayer, f.amount]), [[seller.address, fee], [mallory.address, fee], [seller.address, fee]]);
+
+  // The seller claims USDT with the secret revealed on Quinvium.
+  await B.ok(asB(seller).claim(usdtId, await ex.revealed(s.hash)));
+});
+
+test('a plain claim by anyone still pays the fees of earlier signed steps; expired signatures do not pass', async () => {
+  const poor = ethers.Wallet.createRandom();
+  const offerId = await postSellOffer(500n * WEI);
+  const s = secret();
+  const fee = WEI;
+  const deadline = now(Q) + HOUR;
+  const take = { offerId, quAmount: 500n * WEI, takerCounterAddress: poor.address, hashlock: s.hash, fee, deadline };
+  const sig = await sign(poor, 'Take', take);
+  const tradeId = event(await Q.ok(asQ(mallory).takeFor(poor.address, offerId, take.quAmount, poor.address, s.hash, fee, deadline, sig)), ex, 'TradeOpened').args.id;
+
+  const late = { tradeId, counterLockId: ethers.id('x'), fee, deadline: now(Q) + 60 };
+  const lateSig = await sign(poor, 'ReportCounterLock', late);
+  await Q.mine(120);
+  await reverts(asQ(seller).reportCounterLockFor.staticCall(tradeId, late.counterLockId, fee, late.deadline, lateSig), 'SignatureExpired');
+  // A take signed for a buy offer is refused: there the taker sells QU and has to own it.
+  await reverts(asQ(seller).takeFor.staticCall(poor.address, offerId, take.quAmount, poor.address, ethers.ZeroHash, fee, deadline,
+    await sign(poor, 'Take', { ...take, hashlock: ethers.ZeroHash })), 'InvalidTrade');
+
+  const quId = event(await Q.ok(asQ(seller).lock(poor.address, ethers.ZeroAddress, 500n * WEI, s.hash, now(Q) + 6 * HOUR, ethers.ZeroHash, { value: 500n * WEI })), ex, 'Locked').args.id;
+  const before = await Q.provider.getBalance(mallory.address);
+  await Q.ok(asQ(seller).claim(quId, s.secret));
+  assert.equal(await Q.provider.getBalance(poor.address), 499n * WEI);
+  assert.equal(await Q.provider.getBalance(mallory.address) - before, fee);
+  assert.equal((await ex.getTrade(tradeId)).state, State.Filled);
+});
+
+test('nodes carry the signed steps: the buyer hands a call to a node, the seller reads it there and sends it', async () => {
+  const poor = ethers.Wallet.createRandom();
+  const offerId = await postSellOffer(700n * WEI);
+  const s = secret();
+  const fee = WEI / 10n;
+  const deadline = now(Q) + HOUR;
+  const take = { offerId, quAmount: 700n * WEI, takerCounterAddress: poor.address, hashlock: s.hash, fee, deadline };
+  const data = ex.interface.encodeFunctionData('takeFor', [poor.address, offerId, take.quAmount, poor.address, s.hash, fee, deadline, await sign(poor, 'Take', take)]);
+
+  // A node refuses what is not one of the three calls or would revert now.
+  await assert.rejects(Q.provider.send('quinvium_sendSignedCall', [{ to: ex.target, data: ex.interface.encodeFunctionData('cancelOffer', [offerId]) }]));
+  const forged = ex.interface.encodeFunctionData('takeFor', [poor.address, offerId, take.quAmount, poor.address, s.hash, fee, deadline, await sign(mallory, 'Take', take)]);
+  await assert.rejects(Q.provider.send('quinvium_sendSignedCall', [{ to: ex.target, data: forged }]));
+
+  const key = await Q.provider.send('quinvium_sendSignedCall', [{ to: ex.target, data }]);
+  assert.match(key, /^0x[0-9a-f]{64}$/);
+  assert.equal(await Q.provider.send('quinvium_sendSignedCall', [{ to: ex.target, data }]), null, 'a known call is not added twice');
+  const waiting = await Q.provider.send('quinvium_signedCalls', [ex.target]);
+  assert.equal(waiting.length, 1);
+  assert.equal(waiting[0].data, data);
+  assert.equal(waiting[0].deadline, deadline);
+
+  const r = await Q.ok(Q.connect(seller).sendTransaction({ to: waiting[0].to, data: waiting[0].data }));
+  assert.equal((await ex.getTrade(event(r, ex, 'TradeOpened').args.id)).taker, poor.address);
+});

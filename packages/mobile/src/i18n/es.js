@@ -458,6 +458,10 @@ export default {
     'Las operaciones se hacen en Quinvium Explorer. Complete cada paso en el navegador donde inició la operación: solo ese navegador guarda la clave secreta de la operación.',
   'You sell {qu} {coin} for {other} {symbol}': 'Vende {qu} {coin} por {other} {symbol}',
   'You buy {qu} {coin} for {other} {symbol}': 'Compra {qu} {coin} por {other} {symbol}',
+  'The buyer has no {coin} for the fee and signed their next step. Send it for them in the Quinvium Explorer; you get {fee} {coin}.':
+    'El comprador no tiene {coin} para la comisión y firmó su siguiente paso. Envíelo por él en Quinvium Explorer; recibirá {fee} {coin}.',
+  'A buyer with no {coin} for the fee wants {qu} {coin} from your offer and signed it. Send their step in the Quinvium Explorer by {time}; when the trade completes you get {fee} {coin}.':
+    'Un comprador sin {coin} para la comisión quiere {qu} {coin} de su oferta y lo firmó. Envíe su paso en Quinvium Explorer antes de {time}; cuando la operación termine recibirá {fee} {coin}.',
   'No trades yet.': 'Aún no hay operaciones.',
   'My offers': 'Mis ofertas',
   'Sell': 'Venta',

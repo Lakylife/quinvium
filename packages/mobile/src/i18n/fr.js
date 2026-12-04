@@ -459,6 +459,10 @@ export default {
     'Les échanges se font dans Quinvium Explorer. Terminez chaque étape dans le navigateur où vous avez commencé l’échange\u00a0: seul ce navigateur garde la clé secrète de l’échange.',
   'You sell {qu} {coin} for {other} {symbol}': 'Vous vendez {qu} {coin} contre {other} {symbol}',
   'You buy {qu} {coin} for {other} {symbol}': 'Vous achetez {qu} {coin} contre {other} {symbol}',
+  'The buyer has no {coin} for the fee and signed their next step. Send it for them in the Quinvium Explorer; you get {fee} {coin}.':
+    'L’acheteur n’a pas de {coin} pour les frais et a signé sa prochaine étape. Envoyez-la pour lui dans Quinvium Explorer ; vous recevez {fee} {coin}.',
+  'A buyer with no {coin} for the fee wants {qu} {coin} from your offer and signed it. Send their step in the Quinvium Explorer by {time}; when the trade completes you get {fee} {coin}.':
+    'Un acheteur sans {coin} pour les frais veut {qu} {coin} de votre offre et l’a signé. Envoyez son étape dans Quinvium Explorer avant {time} ; quand l’échange aboutit vous recevez {fee} {coin}.',
   'No trades yet.': 'Aucun échange pour l’instant.',
   'My offers': 'Mes offres',
   'Sell': 'Vente',
