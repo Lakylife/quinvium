@@ -73,6 +73,29 @@ try {
 } finally {
   await app.close().catch(() => {});
 }
+
+// A start at login (--hidden, as the login item passes it): no window shows, the node still starts and the tray opens the window.
+const hiddenApp = await electron.launch({
+  executablePath: process.env.QUINVIUM_APP ?? electronPath, args: process.env.QUINVIUM_APP ? ['--hidden'] : [join(here, '..'), '--hidden'],
+  env: { ...process.env, AETHER_NO_SEEDS: '1', AETHER_USER_DATA: userData, AETHER_SHELL_PROFILE: join(userData, 'zshrc'), AETHER_LAN_PORT: '30690', AETHER_P2P_PORT: '30691', AETHER_RPC_PORT: String(RPC_PORT), AETHER_STRATUM_PORT: '13396' },
+});
+try {
+  await hiddenApp.firstWindow();
+  await step('a start at login stays in the menu bar and still starts the node', async () => {
+    await until(rpcAlive);
+    assert.equal(await hiddenApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), false);
+    const settings = JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8'));
+    assert.equal(settings.startAtLoginSet, undefined, 'tests never register a login item');
+  });
+  await step('Open Quinvium shows the window of a start at login', async () => {
+    await hiddenApp.evaluate(({ app: a }) => a.emit('second-instance'));
+    await until(() => hiddenApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), 10000);
+  });
+  await hiddenApp.evaluate(({ app: a }) => a.quit());
+  await until(async () => !(await rpcAlive()), 20000);
+} finally {
+  await hiddenApp.close().catch(() => {});
+}
 writeFileSync(join(userData, 'done'), '');
 console.log(failed ? `SOUHRN: ${failed} selhalo` : 'Vše prošlo.');
 process.exit(failed ? 1 : 0);

@@ -625,9 +625,30 @@ app.on('web-contents-created', (_, contents) => {
   });
 });
 
+// Started by the system at login: the node starts in the background and only the menu bar / tray icon shows.
+// Windows passes the --hidden argument of the login item; macOS tells it through wasOpenedAtLogin.
+let firstWindow = true;
+const LOGIN_ARGS = ['--hidden'];
+let hiddenSince = 0;   // macOS sends 'activate' while launching too; that one must not open the window of a login start
+const setStartAtLogin = (on) => app.setLoginItemSettings({ openAtLogin: on, args: LOGIN_ARGS });
+/**
+ * The installed app keeps the node with the network from the first start: it starts at login, hidden in the menu bar.
+ * Applied once, so a user who turns it off in the tray menu keeps it off. Tests and runs from the sources never register.
+ */
+function startAtLoginByDefault() {
+  if (!packaged || TEST_RPC_PORT || process.env.AETHER_USER_DATA || loadSettings().startAtLoginSet) return;
+  try { setStartAtLogin(true); } catch { /* a system without login items: the app still runs, only not at login */ }
+  saveSettings({ startAtLoginSet: true });
+}
+
 function createWindow() {
   nativeTheme.themeSource = 'system';
+  const hidden = firstWindow && !!tray && (process.argv.includes('--hidden') || (process.platform === 'darwin' && app.getLoginItemSettings().wasOpenedAtLogin === true));
+  firstWindow = false;
+  if (hidden) hiddenSince = Date.now();
+  if (hidden && process.platform === 'darwin') app.dock?.hide();
   win = new BrowserWindow({
+    show: !hidden,
     width: 1180, height: 780, minWidth: 900, minHeight: 620, title: 'Quinvium', backgroundColor: nativeTheme.shouldUseDarkColors ? '#0c0f15' : '#f7f6f2', autoHideMenuBar: true,
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: true },
@@ -798,7 +819,7 @@ function trayMenu() {
       : { label: T('Spustit těžbu', 'Start mining'), enabled: !!node.proc && !!last?.address, click: () => { try { startMiner(last); } catch { showWindow(); } } },
     { label: T('Otevřít Quinvium', 'Open Quinvium'), click: showWindow },
     { type: 'separator' },
-    { label: T('Spouštět po přihlášení', 'Start at login'), type: 'checkbox', checked: !!login.openAtLogin, click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }) },
+    { label: T('Spouštět po přihlášení', 'Start at login'), type: 'checkbox', checked: !!login.openAtLogin, click: (item) => setStartAtLogin(item.checked) },
     { label: T('Ukončit Quinvium', 'Quit Quinvium'), click: () => app.quit() },
   ]);
 }
@@ -1038,9 +1059,9 @@ const confirmHealthy = () => {
 };
 setTimeout(confirmHealthy, HEALTHY_MS);
 
-app.whenReady().then(() => { createWindow(); createTray(); refreshCli(); });
+app.whenReady().then(() => { createTray(); createWindow(); startAtLoginByDefault(); refreshCli(); });
 app.on('second-instance', showWindow);
-app.on('activate', showWindow);
+app.on('activate', () => { if (Date.now() - hiddenSince > 5000) showWindow(); });
 // Without the tray (tests) closing the last window ends the app as before.
 app.on('window-all-closed', () => { if (!tray) app.quit(); });
 let quitting = false;
