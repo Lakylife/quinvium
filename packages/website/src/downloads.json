@@ -1,65 +1,65 @@
 {
- "version": "2.17.0",
+ "version": "2.18.0",
  "items": [
   {
-   "file": "Quinvium-2.17.0-macOS-x64.zip",
+   "file": "Quinvium-2.18.0-macOS-x64.zip",
    "title": "Quinvium app",
    "platform": "macOS 13+, Intel (Apple Silicon via Rosetta)",
    "icon": "cube",
    "desc": "Wallet, full node, GPU mining, Explorer and Swap in one app.",
    "note": null,
    "size": "125.9 MB",
-   "sha256": "d3a5645fabf8227efba697a231dc341350db6fa7a02e0427c7cfbdcc0c3eb97d"
+   "sha256": "9f58ce5966e6ffd8be6b195d03b651d40335d53edf805a3868459d8a3fffce8e"
   },
   {
-   "file": "Quinvium-2.17.0-Windows-x64.exe",
+   "file": "Quinvium-2.18.0-Windows-x64.exe",
    "title": "Quinvium app",
    "platform": "Windows 10/11, 64-bit, installer",
    "icon": "cube",
    "desc": "Wallet, full node, GPU mining, Explorer and Swap in one app.",
    "note": null,
    "size": "122.4 MB",
-   "sha256": "2a391879aedab536a62f342c59741b5e90fc058ea3d3df4e77c2f892bd87590a"
+   "sha256": "c7bc2cdba8a6974fb847c592d7c48acbd21475ad00dcd5dcba04cce8d18435d1"
   },
   {
-   "file": "Quinvium-2.17.0-Windows-x64.zip",
+   "file": "Quinvium-2.18.0-Windows-x64.zip",
    "title": "Quinvium app, portable",
    "platform": "Windows 10/11, 64-bit, no install",
    "icon": "cube",
    "desc": "The same app as a zip, runs without installing.",
    "note": null,
    "size": "153.8 MB",
-   "sha256": "8dbc4b1e3a1d4954d422c3888c580876a665c34c46bf119ac1922577ea95e1f4"
+   "sha256": "1581a7fbdd4b8230d374bfa612ec869e0eb53e1c34a549ffe97540682fc88fcf"
   },
   {
-   "file": "Quinvium-Node-Miner-2.17.0-Windows-x64.zip",
+   "file": "Quinvium-Node-Miner-2.18.0-Windows-x64.zip",
    "title": "Node and miner",
    "platform": "Windows 10/11, 64-bit, command line",
    "icon": "chip",
    "desc": "The node as a single program and quintium-miner for the GPU, without the app.",
    "note": null,
    "size": "40.7 MB",
-   "sha256": "0f81ca4a3e40fff6eccbd7762d6f89da15ff2be0f4901649900ea2f1e1fbdc86"
+   "sha256": "a541f84d92a5d6187ee493f40f5e9e1991b567db0d671bbc5210a6d07dc9d1dc"
   },
   {
-   "file": "Quinvium-Node-2.17.0.tar.gz",
+   "file": "Quinvium-Node-2.18.0.tar.gz",
    "title": "Node",
    "platform": "Linux, macOS, any system with Node.js 24",
    "icon": "code",
    "desc": "The full node from source with the Explorer. See README.txt inside.",
    "note": null,
    "size": "1.1 MB",
-   "sha256": "562f03f70e263e9d1a76295202cf68f3ec175b07a452888510aaffb4fa01b751"
+   "sha256": "e4506c2503b7e8248335ce8de50b9c75bb38fa6a8926b36d845a3fb1cb4446e8"
   },
   {
-   "file": "Quinvium-Wallet-Chrome-2.17.0.zip",
+   "file": "Quinvium-Wallet-Chrome-2.18.0.zip",
    "title": "Wallet for Chrome",
    "platform": "Chrome, Edge, Brave",
    "icon": "globe",
    "desc": "A browser wallet for Quinvium apps. Install with Load unpacked, steps below.",
    "note": null,
-   "size": "351 kB",
-   "sha256": "3069c637081026b408ac3a219f95a1f82827e7953420210348f286ec10f83c24"
+   "size": "352 kB",
+   "sha256": "ec28dd8e69bfc40ea70e99d975fdea8e3bdb22b73ececff1268277a518d36933"
   }
  ]
 }
