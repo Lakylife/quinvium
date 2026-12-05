@@ -3,7 +3,7 @@
     "profiles": "0x70538F7040B2ce1eDC2FB91144e9fD67452EeA19",
     "avatars": "0x0ADcCf762A0a57c0Dd16a661bf624A478e7677C3",
     "poolFactory2": "0x0c381536835836Fb1AFFEc95BA9121d388E5D90c",
-    "p2pExchange": "0x0e6C033bc271FEf6c93B2Ad7c0766306beE01AeE",
+    "p2pExchange": "0x1A10198C5306941d6ae1D7Cc976e5c4645c753e6",
     "p2pPairs": [
       {
         "chainId": 56,
