@@ -1,7 +1,7 @@
 {
   "name": "aether-desktop",
   "productName": "Quinvium",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "description": "Quinvium: wallet, full node and GPU mining",
   "author": "Quinvium",
   "main": "src/bootstrap.cjs",

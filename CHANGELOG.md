@@ -1,10 +1,17 @@
 # Changelog
 
-## Unreleased
+## 2.18.0 (5 December 2026)
 
 - P2P exchange: a buyer who has no QU yet can buy. Taking an offer, recording the USDT lock and claiming the QU cost a Quinvium fee, so a new buyer with 0 QU could not trade. Now their wallet only signs these steps (EIP-712, nothing is paid), any Quinvium node checks the signed step, keeps it until its deadline and passes it to the other nodes, and the seller's Explorer page sends it as the seller's own transaction. The seller gets the fee the buyer signed (about twice the network fee) out of the QU the buyer receives, only when the trade completes. New contract version P2PExchange (`takeFor`, `reportCounterLockFor`, `claimFor`); the Explorer keeps working with the current contract until the new one is deployed. Nodes: RPC `quinvium_sendSignedCall` and `quinvium_signedCalls` and a new P2P message for capable peers. The mobile wallet tells a seller when a buyer's signed step waits. No consensus change.
-
 - Pool server: payouts go to the miners owed the most. The server paid at most 24 miners per round and always took the first 24 in the order they joined, so in a busy pool those were owed the minimum again every 5 minutes and a miner who joined later was never paid by the server (two miners of the official pool were owed over 900 QU each). Their coins were never lost: Withdraw on the pool page always paid them. No consensus change.
+
+- Explorer and wallet: under every button that sends a transaction a notice says sent, confirmed (with the block) or failed (with the reason), with a link to the transaction, instead of a bare hash (#148). No consensus change.
+- Explorer: reads from the node with the newest release first (#147). No consensus change.
+- Mobile: Quinvium Wallet for iOS and Android, a wallet without mining, with asset and block pages, eight languages and a read-only P2P overview (#145, #146). No consensus change.
+- Pools: the official Quinvium Pool ends on 12 December 2026; the website and docs point miners to community pools, and the Explorer hides pools without a server or idle for 48 hours (#143, #144). No consensus change.
+- Node: faster catch-up, and the app stays responsive while its node syncs (#142). No consensus change.
+- P2P: the page checks the BNB for the fee on BNB Chain before lock, claim and refund, and says how much is needed (#141); the announcer posts new offers and completed trades to their own Telegram topic (#140). No consensus change.
+- Website: privacy page (#138). Security: ws 8.23.1 in the node and updated build dependencies (#139). No consensus change.
 
 ## 2.17.0 (3 December 2026)
 
