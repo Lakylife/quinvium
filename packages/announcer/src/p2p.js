@@ -5,7 +5,7 @@
 // and at most P2P_PER_DAY P2P messages a day. Nothing here talks to the network except readP2P.
 
 /** P2PExchange on mainnet (deployments.json "p2pExchange"); P2P_EXCHANGE overrides it, P2P_EXCHANGE=off turns the feed off. */
-export const P2P_EXCHANGE = '0x0e6C033bc271FEf6c93B2Ad7c0766306beE01AeE';
+export const P2P_EXCHANGE = '0x1A10198C5306941d6ae1D7Cc976e5c4645c753e6';
 /** keccak256 of the event signatures in packages/contracts/src/P2PExchange.sol. */
 export const OFFER_POSTED = '0xd10a42efcd6a199171d7a28f3bef512472ec63a344a7bcc682ad6746f89996fc';
 export const TRADE_FILLED = '0x6799cf1b406eef2d2625255836f27b7d590d61da3b04d637d3d214f243a08efe';

@@ -9,7 +9,7 @@ import { post } from './jsonrpc.js';
 /** P2PExchange and the pair it trades, as in the Explorer's deployments.json. Testnet has no P2P market. */
 export const MARKETS = {
   [MAINNET]: {
-    exchange: '0x0e6C033bc271FEf6c93B2Ad7c0766306beE01AeE',
+    exchange: '0x1A10198C5306941d6ae1D7Cc976e5c4645c753e6',
     pair: {
       chainId: 56,
       network: 'BNB Chain',
