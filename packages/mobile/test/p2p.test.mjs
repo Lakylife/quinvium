@@ -280,3 +280,26 @@ test('where a purchase stands and what the buyer does next, with the buyer\'s ow
   assert.deepEqual(keys(step({ iSell: false, state: STATE.failed, counter: lock({ timelock: NOW - 1 }) })), ['act', 'failedBuyer', 'otherTakeBack']);
   assert.deepEqual(keys(step({ iSell: false, state: STATE.released })), ['off', 'released']);
 });
+
+test('signed steps of buyers without QU wait for this account as the seller', async () => {
+  const { SIGNED } = await import('../src/core/p2p.js');
+  const offers = { 1: offer({ maker: ME }), 4: offer({ maker: ME }) };
+  // ME made the sell offer, so ME is the seller of trade 12.
+  const trades = { 12: trade({ offerId: 1, taker: OTHER, state: STATE.locked, lockId: H(5), counterLockId: H(6) }) };
+  const base = contracts({ offers, trades, userTrades: [12], userOffers: [4], locks: { [H(5)]: lock({ sender: ME, recipient: OTHER, token: '0x0000000000000000000000000000000000000000', amount: 20n * E18, timelock: NOW + 6 * HOUR }) } });
+  const sig = `0x${'11'.repeat(65)}`;
+  const signed = [
+    { data: SIGNED.encodeFunctionData('claimFor', [H(5), H(8), 3n * E18 / 1000n, NOW + HOUR, sig]), deadline: NOW + HOUR },
+    { data: SIGNED.encodeFunctionData('takeFor', [OTHER, 4n, 50n * E18, OTHER, H(9), E18 / 100n, NOW + HOUR, sig]), deadline: NOW + HOUR },
+    { data: '0xdeadbeef', deadline: NOW + HOUR },
+  ];
+  const call = (method, params) => (method === 'quinvium_signedCalls' ? Promise.resolve(signed) : base(method, params));
+  const mine = await readMine(call, market, ME);
+  const [x] = mine.trades;
+  assert.equal(x.signed.name, 'claimFor');
+  assert.deepEqual(tradeStep(x, pair, NOW), { parts: [{ key: 'relayStep', fee: 3n * E18 / 1000n }], tone: 'act' });
+  assert.deepEqual(mine.takes.map((t) => [t.offerId, t.qu, t.fee]), [[4, 50n * E18, E18 / 100n]]);
+  // An older node does not know the method: nothing waits, nothing breaks.
+  const old = await readMine(base, market, ME);
+  assert.deepEqual(old.takes, []);
+});

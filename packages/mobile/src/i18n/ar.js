@@ -445,6 +445,10 @@ export default {
     'تتم الصفقات في Quinvium Explorer. أكمل كل خطوة في المتصفح الذي بدأت فيه الصفقة: فهذا المتصفح وحده يحتفظ بالمفتاح السري للصفقة.',
   'You sell {qu} {coin} for {other} {symbol}': 'تبيع {qu} {coin} مقابل {other} {symbol}',
   'You buy {qu} {coin} for {other} {symbol}': 'تشتري {qu} {coin} مقابل {other} {symbol}',
+  'The buyer has no {coin} for the fee and signed their next step. Send it for them in the Quinvium Explorer; you get {fee} {coin}.':
+    'لا يملك المشتري {coin} للرسوم ووقّع خطوته التالية. أرسلها نيابةً عنه في Quinvium Explorer؛ ستحصل على {fee} {coin}.',
+  'A buyer with no {coin} for the fee wants {qu} {coin} from your offer and signed it. Send their step in the Quinvium Explorer by {time}; when the trade completes you get {fee} {coin}.':
+    'يريد مشترٍ لا يملك {coin} للرسوم {qu} {coin} من عرضك ووقّع ذلك. أرسل خطوته في Quinvium Explorer قبل {time}؛ وعند اكتمال الصفقة تحصل على {fee} {coin}.',
   'No trades yet.': 'لا توجد صفقات بعد.',
   'My offers': 'عروضي',
   'Sell': 'بيع',

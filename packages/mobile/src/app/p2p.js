@@ -46,6 +46,7 @@ function stepTexts(t) {
     waitSellerLock: (v) => t('Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.', v),
     lateQu: (v) => t('The time to claim the {coin} is over; it goes back to the seller.', v),
     claimQu: (v) => t('The seller has locked the {coin}. Claim it in the Quinvium Explorer by {time}.', v),
+    relayStep: (v) => t('The buyer has no {coin} for the fee and signed their next step. Send it for them in the Quinvium Explorer; you get {fee} {coin}.', v),
   };
 }
 
@@ -299,10 +300,18 @@ function Mine({ mine, pair, coin, price, other }) {
         </T>
       </View>
       <Heading>{t('My trades')}</Heading>
+      {(mine.takes ?? []).map((x, i) => (
+        <View key={`take${i}`} style={{ flexDirection: 'row', gap: 8, marginTop: 10, padding: 16, borderRadius: 18, backgroundColor: c.panel }}>
+          <Dot color={c.accent} size={8} style={{ marginTop: 6 }} />
+          <T size={13.5} style={{ flex: 1, lineHeight: 19.5 }}>
+            {t('A buyer with no {coin} for the fee wants {qu} {coin} from your offer and signed it. Send their step in the Quinvium Explorer by {time}; when the trade completes you get {fee} {coin}.', { coin, qu: formatAmount(x.qu, { lang }), fee: formatAmount(x.fee, { lang }), time: when(x.deadline) })}
+          </T>
+        </View>
+      ))}
       {mine.trades.length ? mine.trades.map((x) => {
         const s = tradeStep(x, pair, now);
         const v = { coin, symbol: pair.symbol, network: pair.network, qu: formatAmount(x.qu, { lang }), other: other(x.other) };
-        const text = s.parts.map((p) => steps[p.key]({ ...v, time: when(p.time), until: when(p.until), why: why[p.why] ?? '' })).join(' ');
+        const text = s.parts.map((p) => steps[p.key]({ ...v, time: when(p.time), until: when(p.until), why: why[p.why] ?? '', fee: p.fee !== undefined ? formatAmount(p.fee, { lang }) : '' })).join(' ');
         return (
           <View key={x.id} style={{ gap: 8, marginTop: 10, padding: 16, borderRadius: 18, backgroundColor: c.panel }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>

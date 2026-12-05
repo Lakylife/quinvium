@@ -993,6 +993,29 @@ export function createMethods(node) {
      * do the public website and Explorer match GitHub and the release. Peers are named by their key, never by IP address.
      */
     aether_watch: () => ({ chain: node.chainWatch?.summary() ?? null, sites: node.siteWatch?.summary() ?? null }),
+    /**
+     * A P2P buyer's signed step (P2PExchange.takeFor, reportCounterLockFor or claimFor) from a wallet that has no QU to send it.
+     * The node runs it on the newest state, keeps it until its deadline and passes it on to peers. Returns its key.
+     */
+    aether_sendSignedCall: async ([c]) => {
+      if (!node.signedCalls) throw new RpcError(-32000, 'not available');
+      let to; let data;
+      try { to = hexAddress(c?.to).bytes; data = fromHex(c?.data ?? ''); } catch { throw new RpcError(-32602, 'invalid call'); }
+      let key;
+      try { key = await node.signedCalls.add(to, data); } catch (e) {
+        if (e instanceof RpcCallError) throw new RpcError(3, e.message, e.data);
+        throw new RpcError(-32000, e.message);
+      }
+      if (key) node.network?.sendSignedCalls([{ to, data }]);
+      return key ?? null;
+    },
+    /** Signed P2P steps waiting for a sender, for one contract: [{ to, data, deadline }], newest first. */
+    aether_signedCalls: ([to]) => {
+      if (!node.signedCalls) return [];
+      let bytes = null;
+      if (to) { try { bytes = hexAddress(to).bytes; } catch { throw new RpcError(-32602, 'invalid address'); } }
+      return node.signedCalls.list(bytes);
+    },
     // Public RPC nodes of the community that this node has checked itself (watch/public-nodes.js). Addresses only, never IPs.
     aether_publicNodes: () => node.publicNodes?.list() ?? [],
     // The app's "Share node publicly": the https address of this node's tunnel, or null to stop. Only this computer and its network.

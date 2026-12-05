@@ -92,6 +92,10 @@ contract AtomicSwap is ReentrancyGuard {
 
     /// @notice Anyone may call it (a watcher, a relayer); the coins always go to the recipient.
     function claim(bytes32 id, bytes32 secret) external nonReentrant {
+        _claim(id, secret);
+    }
+
+    function _claim(bytes32 id, bytes32 secret) internal {
         Lock storage l = locks[id];
         if (l.state != State.Locked) revert WrongState();
         if (block.timestamp >= l.timelock) revert Expired();
@@ -100,7 +104,7 @@ contract AtomicSwap is ReentrancyGuard {
         revealed[l.hashlock] = secret;
         emit Claimed(id, l.hashlock, secret);
         _afterClaim(id, l);
-        _pay(l.token, l.recipient, l.amount);
+        _pay(l.token, l.recipient, l.amount - _claimFees(id, l));
     }
 
     /// @notice After the deadline anyone may return the coins to the sender.
@@ -114,7 +118,7 @@ contract AtomicSwap is ReentrancyGuard {
         _pay(l.token, l.sender, l.amount);
     }
 
-    function getLock(bytes32 id) external view returns (Lock memory) {
+    function getLock(bytes32 id) public view returns (Lock memory) {
         return locks[id];
     }
 
@@ -143,4 +147,6 @@ contract AtomicSwap is ReentrancyGuard {
     function _afterLock(bytes32 id, Lock storage l) internal virtual {}
     function _afterClaim(bytes32 id, Lock storage l) internal virtual {}
     function _afterRefund(bytes32 id, Lock storage l) internal virtual {}
+    /// Part of a claimed lock that went to those who sent the recipient's signed steps; already paid by the hook.
+    function _claimFees(bytes32 id, Lock storage l) internal virtual returns (uint256) {}
 }

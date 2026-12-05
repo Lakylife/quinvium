@@ -457,3 +457,21 @@ test('a dial that times out frees its outbound slot, so a node never stays witho
   }
   assert.equal(sockets.length, 12);
 });
+
+test('signed P2P calls spread to peers that understand them, also to a peer connected later', async () => {
+  const a = await node(); const b = await node({}, [a.addr()]);
+  assert.ok(await until(() => a.net.peerCount === 1 && b.net.peerCount === 1));
+  const got = [];
+  b.net.on('signed-calls', (calls) => got.push(...calls));
+  const call = { to: new Uint8Array(20).fill(1), data: new Uint8Array([1, 2, 3]) };
+  a.net.sendSignedCalls([call]);
+  assert.ok(await until(() => got.length === 1));
+  assert.deepEqual(Buffer.from(got[0].data), Buffer.from(call.data));
+  const c = await node({}, [a.addr()]);
+  const later = [];
+  c.net.on('signed-calls', (calls) => later.push(...calls));
+  assert.ok(await until(() => c.net.peerCount === 1));
+  a.net.sendSignedCalls([call], { only: [...a.net.peers].find((p) => p.listenPort === c.net.port) ?? [...a.net.peers].at(-1) });
+  assert.ok(await until(() => later.length === 1));
+  await stopAll(a, b, c);
+});

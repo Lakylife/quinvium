@@ -441,6 +441,10 @@ export default {
     'Obchoduje se v Quinvium Exploreru. Každý krok dokončete v prohlížeči, kde jste obchod začali: jen ten má tajný klíč obchodu.',
   'You sell {qu} {coin} for {other} {symbol}': 'Prodáváte {qu} {coin} za {other} {symbol}',
   'You buy {qu} {coin} for {other} {symbol}': 'Kupujete {qu} {coin} za {other} {symbol}',
+  'The buyer has no {coin} for the fee and signed their next step. Send it for them in the Quinvium Explorer; you get {fee} {coin}.':
+    'Kupující nemá {coin} na poplatek a svůj další krok podepsal. Odešlete ho za něj v Quinvium Exploreru; dostanete {fee} {coin}.',
+  'A buyer with no {coin} for the fee wants {qu} {coin} from your offer and signed it. Send their step in the Quinvium Explorer by {time}; when the trade completes you get {fee} {coin}.':
+    'Kupující bez {coin} na poplatek chce {qu} {coin} z vaší nabídky a podepsal to. Odešlete jeho krok v Quinvium Exploreru do {time}; až obchod proběhne, dostanete {fee} {coin}.',
   'No trades yet.': 'Zatím žádný obchod.',
   'My offers': 'Moje nabídky',
   'Sell': 'Prodej',
