@@ -1,0 +1,6 @@
+1d5c22c2c541dbbd0c8e8c9578c5c834d395bd861fb3daf95c172fc70f74deb5  Quinvium-2.18.1-Windows-x64.exe
+704ba3ea9a61d62f3dcc7602ef30d0d17d3c5b2cd2ad2798f231be22555c2e20  Quinvium-2.18.1-Windows-x64.zip
+a37c95b0845600c52bb2a88e7cb32fc012f346020cbbf3e3dde8b60dd2c28fa8  Quinvium-2.18.1-macOS-x64.zip
+152d041aa25366571b09faf9d01f47a95dc9e9578297374b1e5ccb708b7617e2  Quinvium-Node-2.18.1.tar.gz
+c1da0ca7eb64ab10d4b9391f8642c4d3a4dfb1d71e839de50ac571440f0cc07a  Quinvium-Node-Miner-2.18.1-Windows-x64.zip
+a1984d80ff6132af316432487b0267210948581168b10cbe5bc32ff1534da9c5  Quinvium-Wallet-Chrome-2.18.1.zip
