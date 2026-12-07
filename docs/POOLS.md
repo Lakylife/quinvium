@@ -21,7 +21,7 @@ Pools are created through the network's **PoolFactory** at `0xae00…000c` (part
    quintium-miner --address YOUR_ADDRESS --node https://pool.example.org --pool 0xPOOL --worker rig1
    ```
 
-   In the Quinvium app choose the pool under Mining; the app's miner needs a pool that runs the Quinvium pool server (step 2 under *For operators*). Other Ethash miners (including ASICs) connect to the pool server over Stratum, for example Kobold Pool at `stratum+tcp://qu.koboldpool.com:3780`.
+   In the Quinvium app choose the pool under Mining; the app's miner needs a pool that runs the Quinvium pool server (step 2 under *For operators*). Other Ethash miners (including ASICs) connect to the pool server over Stratum, for example Kobold Pool at `stratum+tcp://qu.koboldpool.com:3781`.
 3. Earnings accumulate in the contract. Withdraw them in the app, on the pool page in the Explorer, or with `quinvium pool claim 0xPOOL`. Payouts the operator triggers go straight to your address.
 
 ## For operators
@@ -92,7 +92,7 @@ The official Quinvium Pool server shuts down on 12 December 2026. Mine in a comm
 
 | Pool | Contract | Stratum | Fee |
 | --- | --- | --- | --- |
-| Kobold Pool | `0x9b6424f43effce985f90dc996b7f3714dec57e5e` | `stratum+tcp://qu.koboldpool.com:3780` | 0 % |
+| Kobold Pool | `0x9b6424f43effce985f90dc996b7f3714dec57e5e` | `stratum+tcp://qu.koboldpool.com:3781` | 0 % |
 
 The user name is your address with a device name (`0xYOUR_ADDRESS.rig1`), any password works. Kobold Pool accepts Stratum miners only (ASICs and Ethash GPU miners): its server does not provide the Quinvium pool API (`aether_poolWork`), so the miner built into the Quinvium app cannot mine there and would fall back to solo. Until a community pool runs the Quinvium pool server, the app mines solo.
 

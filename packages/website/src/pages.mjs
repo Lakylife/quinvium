@@ -376,7 +376,7 @@ quintium-miner --address YOUR_ADDRESS --node http://127.0.0.1:8545</code></pre>
   <h2>${L('Sólo, nebo pool', 'Solo or pool')}</h2>
   <div class="cards c2">
     ${card('cube', L('Sólo', 'Solo'), L('Celý blok i poplatky dostanete vy, ale s jednou kartou mezi bloky může uplynout dlouhá doba.', 'You get the whole block and its fees, but with one card there can be a long wait between blocks.'))}
-    ${card('users', L('Pool v kontraktu', 'Contract pool'), L('Továrna poolů je přímo v síti. Pool sčítá podíly těžařů a kontrakt vyplácí odměny podle nich. Oficiální pool končí 12. prosince: těžte v komunitním poolu, třeba Kobold Pool (qu.koboldpool.com:3780, poplatek 0 %), nebo založte vlastní.', 'The pool factory is built into the network. A pool counts miner shares and the contract pays rewards by them. The official pool ends on 12 December: mine in a community pool such as Kobold Pool (qu.koboldpool.com:3780, 0 % fee), or run your own.'))}
+    ${card('users', L('Pool v kontraktu', 'Contract pool'), L('Továrna poolů je přímo v síti. Pool sčítá podíly těžařů a kontrakt vyplácí odměny podle nich. Oficiální pool končí 12. prosince: těžte v komunitním poolu, třeba Kobold Pool (qu.koboldpool.com:3781, poplatek 0 %), nebo založte vlastní.', 'The pool factory is built into the network. A pool counts miner shares and the contract pays rewards by them. The official pool ends on 12 December: mine in a community pool such as Kobold Pool (qu.koboldpool.com:3781, 0 % fee), or run your own.'))}
   </div>
 
   <h2 id="run-a-pool">${L('Provozovat pool', 'Run a pool')}</h2>
