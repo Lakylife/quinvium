@@ -15,6 +15,7 @@ POOL_HOST=${POOL_HOST:-pool.quinvium.com}
 REF=${REF:-main}
 DATA=/var/lib/quinvium/pool
 
+[ "$(uname -s)" = Linux ] && command -v apt-get >/dev/null || { echo "This script is for the new Ubuntu server, not this computer. Nothing was changed."; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "Run as root (sudo bash)"; exit 1; }
 
 # 1. Swap: the node and npm need more than 1 GB while syncing.
