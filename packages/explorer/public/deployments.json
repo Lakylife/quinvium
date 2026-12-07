@@ -8,7 +8,7 @@
         "name": "miners.science",
         "address": "0x52cd6CE229dC8B4b1B5F136661D724C6c36239E4",
         "website": "https://miners.science/coin/qu",
-        "fee": "0.35 % solo · 0.85 % PPLNS"
+        "fee": "0.35 % solo \u00b7 0.85 % PPLNS"
       }
     ],
     "p2pExchange": "0x1A10198C5306941d6ae1D7Cc976e5c4645c753e6",
@@ -27,7 +27,8 @@
           "decimals": 18
         }
       }
-    ]
+    ],
+    "p2pPrevious": "0x0e6C033bc271FEf6c93B2Ad7c0766306beE01AeE"
   },
   "52402": {
     "registry": "0x1F29eD151d57E51706494aB3E9579B2212102C10",
