@@ -346,6 +346,8 @@ window.AetherExplorerText = {
     'pools.soloMore': ['{n} weitere Solo-Miner', '{n} mineros en solitario más', '{n} autres mineurs solo'],
     'pools.soloHint': ['minen allein ohne Pool; alle stehen unter Miner', 'minan por su cuenta sin pool; todos están en Mineros', 'minent seuls sans pool ; tous sont listés dans Mineurs'],
     'pools.soloCount': ['Solo-Adressen: {n}', 'direcciones en solitario: {n}', 'adresses solo : {n}'],
+    'pools.stratumOne': ['Stratum-Pool, Auszahlung durch den Betreiber', 'pool Stratum, paga su operador', 'pool Stratum, payé par son opérateur'],
+    'pools.stratumHint': ['Belohnungen gehen an die Wallet des Betreibers, der die Miner auszahlt. Anders als einem Vertrags-Pool müssen Sie dem Betreiber vertrauen.', 'Las recompensas van a la billetera del operador y él paga a los mineros. A diferencia de un pool en contrato, debe confiar en el operador.', 'Les récompenses vont au portefeuille de l’opérateur, qui paie les mineurs. Contrairement à un pool sous contrat, vous devez faire confiance à l’opérateur.'],
     'pools.soloOne': ['Solo-Miner', 'minero en solitario', 'mineur solo'],
     'pools.topNow': ['Größter Anteil, letzte Stunde', 'Mayor cuota, última hora', 'Plus grande part, dernière heure'],
     'pools.top': ['Größter Anteil', 'Mayor participación', 'Plus grande part'],
