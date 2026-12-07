@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.18.1 (7 December 2026)
+
+- P2P: the app trades on the new exchange (0x1A10…53e6). The app carries its own copy of the Explorer, and up to 2.18.0 that copy still used the previous exchange, so offers posted from the app did not show on explorer.quinvium.com/p2p (#152). The P2P page now also shows how many offers are still open on the previous exchange and opens them, so they can be taken, cancelled or finished (#160). No consensus change.
+- Desktop: starts at login in the menu bar by default, so the node keeps up with the network (#154). No consensus change.
+- Explorer: names the miners.science Stratum pool in the hashrate split (#157). Ops: scripts to move the pool server to a free small server (#156). No consensus change.
+
 ## 2.18.0 (5 December 2026)
 
 - P2P exchange: a buyer who has no QU yet can buy. Taking an offer, recording the USDT lock and claiming the QU cost a Quinvium fee, so a new buyer with 0 QU could not trade. Now their wallet only signs these steps (EIP-712, nothing is paid), any Quinvium node checks the signed step, keeps it until its deadline and passes it to the other nodes, and the seller's Explorer page sends it as the seller's own transaction. The seller gets the fee the buyer signed (about twice the network fee) out of the QU the buyer receives, only when the trade completes. New contract version P2PExchange (`takeFor`, `reportCounterLockFor`, `claimFor`); the Explorer keeps working with the current contract until the new one is deployed. Nodes: RPC `quinvium_sendSignedCall` and `quinvium_signedCalls` and a new P2P message for capable peers. The mobile wallet tells a seller when a buyer's signed step waits. No consensus change.
