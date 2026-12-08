@@ -9,7 +9,7 @@ import { WEI, makeChain } from '../../bridge/test/helpers/chains.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const [seller, buyer, admin] = Array.from({ length: 3 }, () => ethers.Wallet.createRandom());
-// A buyer with USDT and BNB but not a single QU: they only sign the Quinvium steps and the seller sends them.
+// A buyer with USDT and BNB but not a single QU: the page asks for a little QU before the trade and before the claim.
 const poor = ethers.Wallet.createRandom();
 const A = makeChain(52414n, 'aether', [seller, buyer, admin], { staticDir: join(here, '..', 'public') });
 const B = makeChain(52415n, 'bnb', [seller, buyer, admin]);
@@ -234,42 +234,63 @@ try {
   });
 
   const P = await open('kupující bez QU', poor);
-  await step('a buyer with no QU signs the take and the seller sends it for them', async () => {
+  // QU the buyer's own Quinvium steps need at today's fee, as the page counts it (take, report and claim, gas twice over).
+  const stepsFee = async () => {
+    const f = await A.provider.getFeeData();
+    return (320000n + 90000n + 160000n) * 2n * (f.maxFeePerGas ?? f.gasPrice);
+  };
+  // Blocks keep coming from the loop above, so a transfer only waits for its receipt (a second miner here would race it).
+  const fund = async (value) => (await A.connect(admin).sendTransaction({ to: poor.address, value })).wait();
+  await step('a buyer with no QU is told how much QU buying needs; nothing is signed and no trade starts', async () => {
     assert.equal(await A.provider.getBalance(poor.address), 0n);
     await P.page.locator('.book.asks tbody tr.pick').first().click();
     const dialog = P.page.locator('.p2p-take');
-    await dialog.getByText(/Nemáte d?QU na poplatek/).waitFor({ timeout: 30000 });
+    await dialog.getByText(/Na nákup potřebuje tato peněženka asi/).waitFor({ timeout: 30000 });
     await dialog.locator('[name=amount]').fill('200');
     await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
-    await dialog.waitFor({ state: 'detached', timeout: 30000 });
-    await waitText(P.page, /Váš podpis čeká, až ho prodávající odešle/);
-    await S.page.reload();
-    await waitText(S.page, /Kupující bez d?QU na poplatek přijal vaši nabídku/, 30000);
-    await button(S.page, 'Odeslat za kupujícího').click();
-    await waitText(P.page, /Krok 2 ze 3/, 30000);
+    await dialog.locator('.tool-output').getByText(/Nákup úplně bez d?QU je pozastavený/).waitFor({ timeout: 30000 });
+    assert.deepEqual((await rpc(A, 'quinvium_signedCalls', [ex.target])).result, []);
+    assert.equal((await ex.userTrades(poor.address, ethers.MaxUint256, 20))[0].length, 0);
+    await dialog.locator('[data-close]').click();
+    await dialog.waitFor({ state: 'detached' });
   });
 
-  await step('the buyer locks USDT and signs the report; the seller records it and locks QU', async () => {
+  await step('with a little QU the same buyer takes, locks USDT and records it; the seller locks QU', async () => {
+    await fund(3n * await stepsFee());
+    await P.page.reload();
+    await P.page.locator('#p2p-form').waitFor();
+    await P.page.locator('.book.asks tbody tr.pick').first().click();
+    const dialog = P.page.locator('.p2p-take');
+    await dialog.locator('[name=amount]').fill('200');
+    assert.equal(await dialog.locator('[data-need]').isHidden(), true);
+    await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 30000 });
     await button(P.page, 'Zamknout USDT').click({ timeout: 30000 });
-    await waitText(P.page, /Zámek USDT je podepsaný/, 60000);
-    await waitText(S.page, /Zapište to za něj/, 30000);
-    await button(S.page, 'Odeslat za kupujícího').click();
-    await waitText(S.page, /Kupující zamkl 1 USDT pro vás/, 30000);
+    await waitText(S.page, /Kupující zamkl 1 USDT pro vás/, 60000);
     await button(S.page, /Zamknout d?QU/).click();
     await waitText(S.page, /Čeká se, až kupující vyzvedne d?QU/, 30000);
   });
 
-  await step('the buyer signs the claim; the seller sends it, gets the fees and claims the USDT', async () => {
+  await step('a buyer who ran out of QU is asked for some; the claim is not signed, so the secret stays in the browser', async () => {
+    // Everything but the fee of this transfer leaves the wallet: what stays is far below the claim's fee.
+    const f = await A.provider.getFeeData();
+    const price = f.maxFeePerGas ?? f.gasPrice;
+    const gasFields = f.maxFeePerGas ? { maxFeePerGas: f.maxFeePerGas, maxPriorityFeePerGas: f.maxPriorityFeePerGas ?? 0n } : { gasPrice: f.gasPrice, type: 0 };
+    const have = await A.provider.getBalance(poor.address);
+    await (await A.connect(poor).sendTransaction({ to: admin.address, value: have - 21000n * price, gasLimit: 21000n, ...gasFields })).wait();
     await button(P.page, /Vyzvednout d?QU/).click({ timeout: 30000 });
-    await waitText(P.page, /je podepsané a čeká, až ho někdo odešle/, 30000);
-    await waitText(S.page, /Kupující podepsal vyzvednutí/, 30000);
-    await button(S.page, 'Odeslat za kupujícího').click();
+    await waitText(P.page, /Na vyzvednutí potřebuje tato peněženka asi/, 30000);
+    assert.deepEqual((await rpc(A, 'quinvium_signedCalls', [ex.target])).result, []);
+    await waitText(S.page, /Čeká se, až kupující vyzvedne d?QU/, 30000);
+  });
+
+  await step('with QU for the fee the buyer claims; the seller claims the USDT', async () => {
+    await fund(await stepsFee());
+    await button(P.page, /Vyzvednout d?QU/).click({ timeout: 30000 });
+    await waitText(P.page, /Hotovo, 200 d?QU je ve vaší peněžence/, 60000);
     await waitText(S.page, /Kupující vyzvedl d?QU/, 30000);
-    const got = await A.provider.getBalance(poor.address);
-    assert.ok(got > 199n * WEI && got < 200n * WEI, `the buyer got ${ethers.formatEther(got)} QU`);
     await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
     await waitText(S.page, /Hotovo, 1 USDT je ve vaší peněžence/, 60000);
-    await waitText(P.page, /Hotovo, 200 d?QU je ve vaší peněžence/, 30000);
   });
 
   await step('the seller cancels the offer', async () => {
