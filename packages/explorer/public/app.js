@@ -8,10 +8,10 @@
       'p2p.offers': 'Nabídek', 'p2p.offerCount': 'Nabídek: {n}', 'p2p.showAll': 'Zobrazit všechny cenové úrovně ({n})', 'p2p.showLess': 'Zobrazit méně', 'p2p.spread': 'rozdíl nákup/prodej {p} %', 'p2p.tradesTotal': 'celkem {n}',
       'nav.p2p': 'P2P', 'p2p.sub': 'Výměna {coin} mezi lidmi přímo z peněženek. Cenu si určují sami a mince drží jen kontrakty, nikdy provozovatel.', 'p2p.notReady': 'P2P výměna na této síti ještě neběží', 'p2p.notReadyBody': 'Kontrakty jsou hotové a otestované. Zapnou se po nasazení na tuto síť.', 'p2p.deployTitle': 'Nasadit kontrakt P2P výměny', 'p2p.deployHint': 'Kdokoli ho může nasadit jednou transakcí. Nemá vlastníka, nebere poplatky a nedá se zastavit.', 'p2p.deploy': 'Nasadit kontrakt', 'p2p.deployed': 'Kontrakt je nasazený. Jeho adresa se do Exploreru dostane s příští aktualizací.', 'p2p.noPairs': 'Zatím není nastavený žádný obchodní pár.', 'p2p.chartNote': 'Graf ukazuje jen skutečně dokončené výměny mezi uživateli. Quinvium cenu nestanovuje a nepůsobí jako burza.', 'p2p.chartEmpty': 'Graf se naplní prvním dokončeným obchodem.', 'p2p.trades': 'Dokončené obchody', 'p2p.noTrades': 'Zatím žádný dokončený obchod.', 'p2p.asks': 'Nabídky k prodeji', 'p2p.bids': 'Nabídky k nákupu', 'p2p.noOffers': 'Žádná otevřená nabídka.', 'p2p.open': 'Otevřené nabídky', 'p2p.total': 'Celkem', 'p2p.howTitle': 'Jak výměna funguje', 'p2p.how1': 'Prodávající i kupující zadávají vlastní cenu. Nabídku přijímá konkrétní člověk, nic se nepáruje samo.', 'p2p.how2': 'Kupující zamkne {symbol} na síti {network}, prodávající pak zamkne {coin} na Quinviu. Obojí pod hash stejného tajemství.', 'p2p.how3': 'Kupující si vybere {coin} tajemstvím, a tím ho zveřejní. Prodávající s ním vybere {symbol}. Když jedna strana nedokončí, mince se po lhůtě vrátí.', 'p2p.contract': 'Kontrakt',
       'nav.swap': 'Swap', 'swap.sub': 'Okamžitá směna tokenů přes pooly likvidity. Kurz určuje poměr zásob v poolu a mince drží kontrakt, ne provozovatel.', 'swap.notReady': 'Swap na této síti ještě neběží', 'swap.notReadyBody': 'Kontrakty jsou hotové a otestované. Zapnou se po nasazení na tuto síť.', 'swap.tabSwap': 'Směna', 'swap.tabPools': 'Likvidita', 'swap.from': 'Z', 'swap.to': 'Na', 'swap.balance': 'Zůstatek', 'swap.max': 'Max', 'swap.rate': 'Kurz', 'swap.impact': 'Dopad na cenu', 'swap.min': 'Dostanete nejméně', 'swap.fee': 'Poplatek poolu', 'swap.route': 'Cesta', 'swap.slippage': 'Tolerance skluzu', 'swap.go': 'Směnit', 'swap.noPool': 'Pro tuto dvojici zatím není pool.', 'swap.enter': 'Zadejte částku', 'swap.same': 'Vyberte dva různé tokeny.', 'swap.done': 'Směna proběhla.', 'swap.high': 'Velký dopad na cenu: pool je pro tuto částku malý.', 'swap.flip': 'Prohodit', 'swap.pair': 'Dvojice', 'swap.reserves': 'Zásoby', 'swap.share': 'Můj podíl', 'swap.noPools': 'Zatím tu není žádný pool.', 'swap.add': 'Přidat likviditu', 'swap.addHelp': 'Poskytovatelé dostávají poplatek 0,3 % z každé směny podle svého podílu. Když se kurz změní, může být hodnota vkladu nižší, než kdyby mince jen drželi.', 'swap.tokenA': 'První token', 'swap.tokenB': 'Druhý token', 'swap.amountA': 'Částka prvního tokenu', 'swap.amountB': 'Částka druhého tokenu', 'swap.added': 'Likvidita je v poolu.', 'swap.remove': 'Vybrat vše', 'swap.removed': 'Likvidita je vybraná.', 'swap.test': 'Na testnetu mají tokeny nulovou hodnotu a kurzy jsou jen ukázkové.',
-      'swap.searchToken': 'Název, zkratka nebo adresa', 'swap.pickToken': 'Vyberte token', 'swap.pay': 'Platíte', 'swap.receive': 'Dostanete', 'swap.noFunds': 'Nedostatek {symbol}', 'swap.noTrades': 'Zatím žádné směny.', 'swap.chartEmpty': 'Graf se naplní první směnou.', 'swap.trades': 'Poslední směny', 'swap.buy': 'Nákup', 'swap.sell': 'Prodej', 'swap.priceUnit': '{quote} za 1 {base}', 'swap.change': 'Změna za 24 h', 'swap.volume': 'Objem za 24 h', 'swap.count': 'Směny za 24 h', 'swap.viaHub': 'Přímý pool pro tuto dvojici není, směna vede přes {coin}. Níže je pool, přes který vede.', 'swap.priceChart': 'Vývoj ceny', 'swap.pools': 'Pooly likvidity', 'swap.poolShare': 'Podíl v poolu', 'swap.newPool': 'Nový pool, kurz určí tento vklad', 'swap.removeShort': 'Vybrat', 'pools.split': 'Rozdělení výkonu sítě', 'pools.soloMore': 'Dalších {n} sólo těžařů', 'pools.soloHint': 'těží sami bez poolu, seznam všech je v Těžařích', 'pools.activeNow': 'Těží (blok za poslední hodinu)', 'pools.idleNow': 'Za poslední hodinu bez bloku', 'pools.solo': 'Sólo těžaři', 'pools.soloCount': 'sólo adres: {n}', 'pools.soloOne': 'sólo těžař', 'pools.stratumOne': 'Stratum pool, vyplácí provozovatel', 'pools.stratumHint': 'Odměny jdou do peněženky provozovatele a ten je vyplácí těžařům. Na rozdíl od poolu v kontraktu mu musíte věřit.', 'pools.topNow': 'Největší podíl za hodinu', 'pools.top': 'Největší podíl', 'pools.count': 'Pooly', 'pools.hash': 'Průměrný výkon', 'pools.warn': '{name} má za poslední hodinu {p} % výkonu. Kdo má většinu, může přepisovat poslední bloky.', 'pools.splitNote': 'Počítá se z vytěžených bloků a jejich obtížnosti. Příjemce odměny je přímo v bloku, takže si podíl nikdo nevymyslí.', 'tokens.cap': 'Tržní hodnota', 'tokens.search': 'Hledat token', 'tokens.count': 'Ověřené tokeny', 'tokens.countSub': 'bez hlavní mince', 'tokens.totalLiq': 'Likvidita celkem', 'tokens.liqSub': 'v poolech s hlavní mincí', 'tokens.totalTransfers': 'Převody tokenů', 'tokens.transfersSub': 'za celou historii', 'tokens.priced': 'Tokeny s cenou', 'tokens.pricedSub': 'mají pool ve Swapu', 'bridge.transfer': 'Převod', 'bridge.rate': 'Kurz', 'bridge.time': 'Doba převodu', 'bridge.timeEvm': 'obvykle pár minut', 'bridge.timeBtc': 'obvykle hodina', 'bridge.closed': 'Zatím nejde použít', 'bridge.routes': 'Trasy', 'bridge.routeCount': 'Trasy', 'bridge.routeWay': 'Směr', 'bridge.minShort': 'Nejméně', 'bridge.validators': 'Validátoři', 'bridge.validatorsSub': 'potřebné podpisy', 'bridge.stateLabel': 'Stav', 'bridge.stateOpen': 'V provozu', 'bridge.stateClosed': 'Připravuje se', 'bridge.delay': 'Velké převody', 'bridge.delayValue': 'čekají 24 h', 'bridge.delaySub': 'strážce je může zastavit', 'bridge.backed': 'krytí originálem', 'bridge.bothWays': 'oběma směry', 'bridge.viaDeposit': 'přes vkladovou adresu', 'bridge.recipientSelf': 'Moje adresa', 'nav.blockchain': 'Blockchain', 'nav.more': 'Více', 'home.title': 'Quinvium Explorer', 'home.stalled': 'Nikdo teď netěží, výkon sítě je nula. Poslední blok: {t}.', 'home.next': 'Další blok', 'home.target': 'cíl {n} s', 'search.go': 'Hledat', 'charts.viewTable': 'Tabulka', 'charts.peak': 'Nejvyšší výkon', 'tokens.native': 'Nativní', 'tokens.price': 'Cena', 'tokens.liquidity': 'Likvidita', 'tokens.holders': 'Držitelé', 'tokens.transfers': 'Převody', 'tokens.contract': 'Kontrakt', 'tokens.decimals': 'Desetinná místa', 'tokens.noPrice': 'Cenu tvoří pool s Quinviem ve Swapu. Dokud nevznikne, cena tokenu není známá.', 'tokens.noPool': 'zatím bez poolu', 'tokens.mint': 'Vydání', 'tokens.burn': 'Spálení', 'tokens.notListed': 'Neověřený', 'tokens.partial': 'Zobrazené údaje vycházejí jen z části adres, token jich má příliš mnoho.', 'nav.tokens': 'Tokeny', 'nav.bridge': 'Most', 'tokens.sub': 'Ověřené tokeny na této síti. Token se stejným názvem si může vytvořit kdokoli, rozhoduje adresa na tomto seznamu.', 'tokens.none': 'Na této síti zatím nejsou žádné ověřené tokeny.', 'tokens.ready': 'Síť je připravená na stablecoiny jako USDT, USDC nebo USD1. Vydavatel může svůj token vydat přímo tady, nebo přijde přes most krytý 1:1 originálem.', 't.kind': 'Druh', 't.token': 'Token', 't.supply': 'V oběhu', 't.issuer': 'Vydavatel', 'tokens.kind0': 'Vydaný', 'tokens.kind1': 'Přemostěný', 'tokens.kind2': 'Komunitní', 'tokens.check': 'Ověřit token', 'tokens.checkHelp': 'Vložte adresu tokenu a uvidíte, jestli je na seznamu.', 'tokens.address': 'Adresa tokenu', 'tokens.verify': 'Ověřit', 'tokens.listed': 'Ověřený token: {issuer}', 'tokens.unlisted': 'Tento token na seznamu není. Jeho název ani zkratka nic nedokazují.', 'tokens.badAddress': 'Neplatná adresa.', 'bridge.sub': 'Převod mincí mezi Quinviem a jinými sítěmi.', 'bridge.notReady': 'Most na této síti ještě neběží', 'bridge.notReadyBody': 'Kontrakty a validátoři jsou připravení a otestovaní. Most se otevře, až poběží nezávislí validátoři a proběhne nezávislý audit.', 'bridge.planned': 'Připravené trasy, oběma směry', 'bridge.onAether': 'Na Quinviu', 'bridge.needsValidators': 'Čeká na validátory', 'bridge.howTitle': 'Jak most funguje', 'bridge.how1': 'Na zdrojové síti se mince uzamknou v kontraktu, u Bitcoinu na vícepodpisové adrese.', 'bridge.how2': 'Validátoři převod potvrdí, až je v řetězci dost hluboko.', 'bridge.how3': 'Na cílové síti dostanete token krytý 1:1. Cestou zpět se token spálí a originál se uvolní.', 'bridge.trust': 'Most je tak bezpečný, jak nezávislí jsou jeho validátoři. Převod potvrzuje {threshold} z {count}. Velké částky čekají 24 hodin a strážce je může zastavit.', 'bridge.out': 'Z Quinvia', 'bridge.in': 'Na Quinvium', 'bridge.asset': 'Co a kam', 'bridge.amount': 'Částka', 'bridge.recipient': 'Příjemce', 'bridge.recipientBtc': 'Adresa Bitcoinu', 'bridge.send': 'Přemostit', 'bridge.min': 'Nejméně {min} {symbol}', 'bridge.sent': 'Převod je odeslaný. Validátoři ho potvrdí a mince dorazí na cílovou síť.', 'bridge.deposit': 'Vaše vkladová adresa', 'bridge.depositHelp': 'Adresa patří jen vám. Pošlete na ni Bitcoin z jakékoli peněženky nebo burzy. Po {n} potvrzeních se vám na Quinviu připíše {symbol}.', 'bridge.getAddress': 'Získat vkladovou adresu', 'bridge.paused': 'Most je dočasně zastavený.', 'bridge.history': 'Moje převody', 'bridge.noHistory': 'Zatím žádné převody.', 'bridge.waiting': 'Čeká na potvrzení', 'bridge.done': 'Doručeno', 'bridge.btcWaiting': 'Výplata v Bitcoinu', 'bridge.to': 'Cíl', 'bridge.badBtc': 'Tato adresa nepatří síti Bitcoin {net}.', 'bridge.noRoutes': 'Na této síti zatím není otevřená žádná trasa.',
+      'swap.searchToken': 'Název, zkratka nebo adresa', 'swap.pickToken': 'Vyberte token', 'swap.pay': 'Platíte', 'swap.receive': 'Dostanete', 'swap.noFunds': 'Nedostatek {symbol}', 'swap.noTrades': 'Zatím žádné směny.', 'swap.chartEmpty': 'Graf se naplní první směnou.', 'swap.trades': 'Poslední směny', 'swap.buy': 'Nákup', 'swap.sell': 'Prodej', 'swap.priceUnit': '{quote} za 1 {base}', 'swap.change': 'Změna za 24 h', 'swap.volume': 'Objem za 24 h', 'swap.count': 'Směny za 24 h', 'swap.viaHub': 'Přímý pool pro tuto dvojici není, směna vede přes {coin}. Níže je pool, přes který vede.', 'swap.priceChart': 'Vývoj ceny', 'swap.pools': 'Pooly likvidity', 'swap.poolShare': 'Podíl v poolu', 'swap.newPool': 'Nový pool, kurz určí tento vklad', 'swap.removeShort': 'Vybrat', 'pools.split': 'Rozdělení výkonu sítě', 'pools.soloMore': 'Dalších {n} sólo těžařů', 'pools.soloHint': 'těží sami bez poolu, seznam všech je v Těžařích', 'pools.activeNow': 'Těží (blok za poslední hodinu)', 'pools.idleNow': 'Za poslední hodinu bez bloku', 'pools.solo': 'Sólo těžaři', 'pools.soloCount': 'sólo adres: {n}', 'pools.soloOne': 'sólo těžař', 'pools.stratumOne': 'Stratum pool, vyplácí provozovatel', 'pools.stratumHint': 'Odměny jdou do peněženky provozovatele a ten je vyplácí těžařům. Na rozdíl od poolu v kontraktu mu musíte věřit.', 'pools.topNow': 'Největší podíl za hodinu', 'pools.top': 'Největší podíl', 'pools.count': 'Pooly', 'pools.hash': 'Průměrný výkon', 'pools.warn': '{name} má za poslední hodinu {p} % výkonu. Kdo má většinu, může přepisovat poslední bloky.', 'pools.splitNote': 'Počítá se z vytěžených bloků a jejich obtížnosti. Příjemce odměny je přímo v bloku, takže si podíl nikdo nevymyslí.', 'tokens.cap': 'Tržní hodnota', 'tokens.search': 'Hledat token', 'tokens.count': 'Ověřené tokeny', 'tokens.countSub': 'bez hlavní mince', 'tokens.totalLiq': 'Likvidita celkem', 'tokens.liqSub': 'v poolech s hlavní mincí', 'tokens.totalTransfers': 'Převody tokenů', 'tokens.transfersSub': 'za celou historii', 'tokens.priced': 'Tokeny s cenou', 'tokens.pricedSub': 'mají pool ve Swapu', 'bridge.transfer': 'Převod', 'bridge.rate': 'Kurz', 'bridge.time': 'Doba převodu', 'bridge.timeEvm': 'obvykle pár minut', 'bridge.timeBtc': 'obvykle hodina', 'bridge.closed': 'Zatím nejde použít', 'bridge.routes': 'Trasy', 'bridge.routeCount': 'Trasy', 'bridge.routeWay': 'Směr', 'bridge.minShort': 'Nejméně', 'bridge.validators': 'Validátoři', 'bridge.validatorsSub': 'potřebné podpisy', 'bridge.stateLabel': 'Stav', 'bridge.stateOpen': 'V provozu', 'bridge.stateClosed': 'Připravuje se', 'bridge.delay': 'Velké převody', 'bridge.delayValue': 'čekají 24 h', 'bridge.delaySub': 'strážce je může zastavit', 'bridge.backed': 'krytí originálem', 'bridge.bothWays': 'oběma směry', 'bridge.viaDeposit': 'přes vkladovou adresu', 'bridge.recipientSelf': 'Moje adresa', 'nav.blockchain': 'Blockchain', 'nav.more': 'Více', 'home.title': 'Quinvium Explorer', 'home.stalled': 'Nikdo teď netěží, výkon sítě je nula. Poslední blok: {t}.', 'home.next': 'Další blok', 'home.target': 'cíl {n} s', 'search.go': 'Hledat', 'charts.viewTable': 'Tabulka', 'charts.peak': 'Nejvyšší výkon', 'tokens.native': '{coin} · vlastní mince sítě', 'tokens.price': 'Cena', 'tokens.liquidity': 'Likvidita', 'tokens.holders': 'Držitelé', 'tokens.transfers': 'Převody', 'tokens.contract': 'Kontrakt', 'tokens.decimals': 'Desetinná místa', 'tokens.noPrice': 'Cenu tvoří pool s Quinviem ve Swapu. Dokud nevznikne, cena tokenu není známá.', 'tokens.noPool': 'zatím bez poolu', 'tokens.mint': 'Vydání', 'tokens.burn': 'Spálení', 'tokens.notListed': 'Neověřený', 'tokens.partial': 'Zobrazené údaje vycházejí jen z části adres, token jich má příliš mnoho.', 'nav.tokens': 'Tokeny', 'nav.bridge': 'Most', 'tokens.sub': 'Ověřené tokeny na této síti. Token se stejným názvem si může vytvořit kdokoli, rozhoduje adresa na tomto seznamu.', 'tokens.none': 'Na této síti zatím nejsou žádné ověřené tokeny.', 'tokens.ready': 'Síť je připravená na stablecoiny jako USDT, USDC nebo USD1. Vydavatel může svůj token vydat přímo tady, nebo přijde přes most krytý 1:1 originálem.', 't.kind': 'Druh', 't.token': 'Token', 't.supply': 'V oběhu', 't.issuer': 'Vydavatel', 'tokens.kind0': 'Vydaný', 'tokens.kind1': 'Přemostěný', 'tokens.kind2': 'Komunitní', 'tokens.check': 'Ověřit token', 'tokens.checkHelp': 'Vložte adresu tokenu a uvidíte, jestli je na seznamu.', 'tokens.address': 'Adresa tokenu', 'tokens.verify': 'Ověřit', 'tokens.listed': 'Ověřený token: {issuer}', 'tokens.unlisted': 'Tento token na seznamu není. Jeho název ani zkratka nic nedokazují.', 'tokens.badAddress': 'Neplatná adresa.', 'bridge.sub': 'Převod mincí mezi Quinviem a jinými sítěmi.', 'bridge.notReady': 'Most na této síti ještě neběží', 'bridge.notReadyBody': 'Kontrakty a validátoři jsou připravení a otestovaní. Most se otevře, až poběží nezávislí validátoři a proběhne nezávislý audit.', 'bridge.planned': 'Připravené trasy, oběma směry', 'bridge.onAether': 'Na Quinviu', 'bridge.needsValidators': 'Čeká na validátory', 'bridge.howTitle': 'Jak most funguje', 'bridge.how1': 'Na zdrojové síti se mince uzamknou v kontraktu, u Bitcoinu na vícepodpisové adrese.', 'bridge.how2': 'Validátoři převod potvrdí, až je v řetězci dost hluboko.', 'bridge.how3': 'Na cílové síti dostanete token krytý 1:1. Cestou zpět se token spálí a originál se uvolní.', 'bridge.trust': 'Most je tak bezpečný, jak nezávislí jsou jeho validátoři. Převod potvrzuje {threshold} z {count}. Velké částky čekají 24 hodin a strážce je může zastavit.', 'bridge.out': 'Z Quinvia', 'bridge.in': 'Na Quinvium', 'bridge.asset': 'Co a kam', 'bridge.amount': 'Částka', 'bridge.recipient': 'Příjemce', 'bridge.recipientBtc': 'Adresa Bitcoinu', 'bridge.send': 'Přemostit', 'bridge.min': 'Nejméně {min} {symbol}', 'bridge.sent': 'Převod je odeslaný. Validátoři ho potvrdí a mince dorazí na cílovou síť.', 'bridge.deposit': 'Vaše vkladová adresa', 'bridge.depositHelp': 'Adresa patří jen vám. Pošlete na ni Bitcoin z jakékoli peněženky nebo burzy. Po {n} potvrzeních se vám na Quinviu připíše {symbol}.', 'bridge.getAddress': 'Získat vkladovou adresu', 'bridge.paused': 'Most je dočasně zastavený.', 'bridge.history': 'Moje převody', 'bridge.noHistory': 'Zatím žádné převody.', 'bridge.waiting': 'Čeká na potvrzení', 'bridge.done': 'Doručeno', 'bridge.btcWaiting': 'Výplata v Bitcoinu', 'bridge.to': 'Cíl', 'bridge.badBtc': 'Tato adresa nepatří síti Bitcoin {net}.', 'bridge.noRoutes': 'Na této síti zatím není otevřená žádná trasa.',
       'nav.pools': 'Pooly', 'pools.sub': 'Pool spojí výkon více těžařů. Odměny přijímá kontrakt a rozdělí je podle odvedené práce, provozovatel na ně nedosáhne.', 'pools.pending': 'Pooly se v této síti zapnou v bloku {block}, zbývá {blocks} bloků.', 'pools.none': 'Zatím tu žádný pool není. Založte první.', 'pools.name': 'Název', 'pools.fee': 'Poplatek', 'pools.window': 'Dělí se za posledních', 'pools.paid': 'Vyplaceno těžařům', 'pools.minutes': '{n} min', 'pools.create': 'Založit pool', 'pools.createSub': 'Poplatek a pravidla rozdělení po založení nejde změnit. Těžaři to vidí, a proto vám nemusí věřit.', 'pools.fName': 'Název poolu', 'pools.fUrl': 'Adresa serveru, kam se připojí těžaři (http://…)', 'pools.fFee': 'Poplatek v procentech, nejvýše 5', 'pools.fRound': 'Délka kola v blocích', 'pools.fWindow': 'Kolik posledních kol se dělí o odměnu', 'pools.created': 'Pool je založený', 'pool.waiting': 'Čeká na rozdělení', 'pool.reserved': 'Patří těžařům, čeká na výplatu', 'pool.operator': 'Provozovatel', 'pool.opFee': 'Poplatek k výběru', 'pool.server': 'Server poolu', 'pool.rounds': 'Poslední kola', 'pool.round': 'Kolo', 'pool.work': 'Práce', 'pool.status': 'Stav', 'pool.settled': 'Rozděleno', 'pool.open': 'Běží', 'pool.connect': 'Jak se připojit', 'pool.connectApp': 'V aplikaci Quinvium otevřete Těžba, Nastavení těžby a vyberte tento pool.', 'pool.connectAsic': 'ASIC a další minery: adresa Stratum níže, jméno je vaše adresa s názvem zařízení, heslo může být libovolné.', 'pool.stratum': 'Stratum', 'pool.login': 'Jméno', 'pool.yourAddress': '0xVASE_ADRESA.nazev', 'pool.mine': 'Stav těžaře', 'pool.lookup': 'Adresa těžaře', 'pool.check': 'Zobrazit', 'pool.pendingAmount': 'K výběru', 'pool.share': 'Podíl v okně', 'pool.paidTo': 'Už vyplaceno', 'pool.claim': 'Vybrat', 'pool.feeWithdraw': 'Vybrat poplatek', 'pool.setUrl': 'Uložit adresu serveru', 'pool.notPool': 'Tato adresa není pool z továrny sítě. Netěžte do ní.', 'pool.safe': 'Kód tohoto poolu vznikl v továrně sítě, takže pravidla rozdělení jsou ověřená a provozovatel je nemůže změnit.', 'pool.noServer': 'Provozovatel neuvedl adresu serveru.', 'pool.unsafeUrl': 'Adresa serveru tohoto poolu obsahuje neobvyklé znaky, proto se příkazy nezobrazují. Než začnete těžit, ověřte provozovatele.',
-      'time.now': 'právě teď', 'time.ago': '{t}', 'foot.peers': 'uzlů', 'bridge.refunding': 'Zrušeno, vrací se', 'bridge.refunded': 'Vráceno odesílateli', 'x.prev': '← Předchozí', 'x.next': 'Další →', 'f.resultsMore': 'Výsledků: více než {n}', 'miners.sub': 'Všichni, kdo kdy vytěžili blok, za celou historii sítě. Pool je jedna adresa příjemce odměny.', 'miners.total': 'Adresy s odměnou (celkem)', 'miners.active': 'Aktivní za 24 h', 'miners.blocks': 'Vytěžené bloky', 'miners.byBlocks': 'Podle bloků', 'miners.byLast': 'Podle poslední aktivity', 'miners.find': 'Najít těžaře podle adresy', 'miners.rank': 'Pořadí {rank} z {total}. Bloky: {blocks}, podíl {share}.', 'miners.notFound': 'Tato adresa zatím nevytěžila žádný blok.', 'miners.first': 'První blok', 'mp.sub': 'Transakce, které čekají na zápis do bloku. Těžař bere nejdřív ty s nejvyšším dýškem.', 'mp.count': 'Čeká transakcí', 'mp.countSub': 'fronta pojme {max}', 'mp.size': 'Velikost fronty', 'mp.tip': 'Dýško, medián', 'mp.tipRange': 'od {min} do {max} gwei', 'mp.oldest': 'Nejdéle čeká', 'mp.byFee': 'Podle dýška', 'mp.waiting': 'Čeká', 'mp.tipCol': 'Dýško (gwei)', 'mp.state': 'Stav', 'mp.ready': 'Do dalšího bloku', 'mp.gap': 'Chybí nonce {n}', 'mp.low': 'Nízký poplatek', 'tx.title': 'Transakce', 'tx.status': 'Stav', 'tx.confirmations': '{n} potvrzení', 'tx.time': 'Čas', 'tx.tokens': 'Převody tokenů', 'tx.gasPrice': 'Cena gasu', 'tx.gasPriceParts': 'základ {base} + dýško {tip} gwei', 'tx.maxFee': 'Nejvyšší poplatek', 'tx.maxParts': '{max} gwei, dýško nejvýše {tip} gwei', 'tx.gasUse': 'Gas: spotřeba a limit', 'tx.position': 'Nonce a pozice', 'tx.positionValue': 'nonce {nonce}, {index}. transakce v bloku', 'tx.events': 'Události', 'tx.input': 'Vstupní data', 'tx.format': 'Formát', 'tx.created': 'Vytvořený kontrakt', 'tx.unlimited': 'bez omezení', 'tx.failedNote': 'Transakce selhala, takže se nic nepřevedlo. Částka i tokeny zůstaly odesílateli, zaplatil se jen poplatek za spotřebovaný gas.', 'tx.gap': 'Transakce čeká na dřívější transakci z této adresy s pořadovým číslem (nonce) {n}, která v síti chybí. Dokud nepřijde, tahle se nevytěží. Peněženka ji nejspíš považuje za odeslanou: v MetaMasku pomůže Settings → Advanced → Clear activity tab data a nové odeslání.', 'tx.low': 'Nejvyšší poplatek je pod základním poplatkem sítě. Transakce počká, až základní poplatek klesne, nebo ji v peněžence urychlete.', 'tx.noMiner': 'Nikdo teď netěží. Transakce se potvrdí s dalším vytěženým blokem.', 'tx.unknown': 'Neznámá', 'charts.blockCount': 'Počet bloků', 'blk.minerReward': 'Odměna těžaře', 'addr.more': 'Více informací', 'addr.lastSent': 'Poslední odeslaná transakce', 'addr.firstSent': 'První odeslaná transakce', 'addr.fundedBy': 'Financováno z', 'blk.gasUsed': 'Spotřebovaný gas', 'blk.gasLimit': 'Limit gasu', 'blk.baseFee': 'Základní poplatek', 'charts.active': 'Aktivní adresy', 'charts.fees': 'Poplatky celkem', 'charts.avgFee': 'Průměrný poplatek', 'charts.contracts': 'Nasazené kontrakty', 'charts.failed': 'Neúspěšné transakce', 'charts.transfers': 'Převody tokenů', 'charts.util': 'Vytížení sítě', 'home.chart': 'Transakce za 14 dní', 'home.final': 'nevratný', 'home.gas': 'Poplatek teď', 'home.gasParts': 'základ {base} + dýško: pomalu {slow}, běžně {normal}, rychle {fast} gwei', 'home.latestBlocks': 'Poslední bloky', 'home.latestTxs': 'Poslední transakce', 'home.miner': 'Těžař', 'home.rewardTitle': 'odměna za blok a všechny poplatky, nic se nepálí', 'home.safe': 'Poslední bezpečný blok', 'home.tps': '{tps} tx/s, za 24 h {day}', 'home.txs': 'Transakce celkem', 'home.txsIn': '{n} tx za {s} s', 'home.txsOnly': '{n} tx', 'm.avgFee24': 'Průměrný poplatek (24 h)', 'm.blocks24': '{n} bloků za 24 h', 'm.fees24': 'Poplatky celkem (24 h)', 'm.finalNote': 'nevratný {n}', 'm.pending1h': 'Čekající (poslední hodina)', 'm.pendingAll': 've frontě celkem {n}', 'm.poolBlocks24': 'Bloky poolů (24 h)', 'm.poolShare': '{p} všech bloků, zbytek sólo těžaři', 'm.rewards24': 'Odměny těžařům (24 h)', 'm.rewardsNote': 'odměny za bloky i poplatky, nic se nepálí', 'm.safe': 'Poslední bezpečný blok', 'm.tps': '{tps} tx/s', 'm.txs24': 'Transakce (24 h)', 'm.util24': 'Vytížení sítě (24 h)', 't.method': 'Metoda', 'tx.openDetail': 'Detail transakce →', 'tx.preview': 'Rychlý náhled', 'tx.previewTitle': 'Transakce', 'pool.operatorNote': 'tvůrce poolu, dostává poplatek {fee} z každého rozdělení', 'pool.payer': 'Poplatky za podíly platí', 'pool.payerNote': 'účet serveru poolu, zůstatek {value}. Když dojde, podíly se přestanou zapisovat.', 'pool.money': 'Hospodaření poolu', 'pool.rewards': 'Odměny za bloky', 'pool.rewardBlocks': '{n} vytěžených bloků', 'pool.feeTotal': 'Poplatek provozovatele celkem', 'pool.feeParts': 'k výběru {owed}, vybráno {withdrawn}', 'pool.miners': 'Těžaři v okně poolu', 'pool.minersSub': 'podíly za posledních {n} min', 'pool.miner': 'Těžař', 'pool.sharesCol': 'Podíly', 'pool.lastShare': 'Poslední podíl', 'pool.noMiners': 'V okně poolu zatím nikdo neposlal podíl.', 'pool.devices': 'Připojená zařízení', 'pool.devicesSub': 'teď připojeno {n}', 'pool.device': 'Zařízení', 'pool.hashrate': 'Výkon', 'pool.seen': 'Naposledy', 'pool.noDevices': 'Teď není připojené žádné zařízení.', 'pool.minersNow': 'Těžaři v okně', 'pool.minersLast': 'Těžaři za posledních {n} min', 'addr.poolNote': 'Tohle je kontrakt těžebního poolu {name}. Odměny za bloky dostává přímo od sítě a těžařům je vyplácí uvnitř kontraktu, proto nejsou v seznamu transakcí ani v součtech přijato a odesláno v transakcích.', 'addr.poolNumbers': 'Vytěžil {blocks} bloků za {income}, těžařům vyplatil {paid}.', 'addr.poolOpen': 'Přehled poolu →', 'addr.pools': 'Provozuje pooly', 'addr.poolFeeOwed': 'Poplatek k výběru', 'type.transfer': 'Převod', 'type.tokenTransfer': 'Převod tokenu', 'type.approve': 'Schválení tokenu', 'type.mint': 'Ražba tokenu', 'type.swap': 'Swap', 'type.liqAdd': 'Přidání likvidity', 'type.liqRemove': 'Odebrání likvidity', 'type.bridgeOut': 'Most: odeslání', 'type.bridgeIn': 'Most: doručení', 'type.bridgeCancel': 'Most: zrušení', 'type.bridgeSign': 'Most: podpis validátora', 'type.wrap': 'Zabalení mince', 'type.unwrap': 'Rozbalení mince', 'type.poolShare': 'Pool: podíl těžaře', 'type.poolPayout': 'Pool: výplata', 'type.poolCreate': 'Založení poolu', 'type.name': 'Jméno .qu', 'type.notary': 'Notářský zápis', 'type.escrow': 'Úschova', 'type.tokenCreate': 'Vytvoření tokenu', 'type.create': 'Nasazení kontraktu', 'type.call': 'Volání kontraktu', 'dir.out': 'Odesláno', 'dir.in': 'Přijato', 'dir.self': 'Sám sobě', 'sum.transfer': '{amount} na {to}', 'sum.approve': '{who} smí utratit {amount}', 'sum.mint': '{amount} pro {to}', 'sum.swap': '{from} → {to}', 'sum.swapMin': '{from} → nejméně {to}', 'sum.bridge': '{amount} do sítě {chain}', 'addr.transfersTab': 'Převody tokenů', 'addr.noTransfers': 'Adresa zatím neposlala ani nedostala žádný token.', 'addr.counterparty': 'Protistrana', 'tx.unknownNote': 'Uzel tuto transakci nezná. Buď sem ještě nedorazila, nebo ji fronta zahodila, třeba po šesti hodinách čekání. Dokud není v bloku, nic se nepřevedlo: mince i tokeny zůstávají na účtu odesílatele. Peněženka Quinvium ji pošle znovu sama, v MetaMasku ji stačí zrychlit nebo odeslat znovu.', 'tx.next': 'Čeká na další blok, obvykle do {n} s.', 'blk.final': 'Nevratný', 'blk.confirmed': 'Potvrzený', 'blk.solve': 'vytěžen za {s} s', 'blk.totalDifficulty': 'Celková obtížnost', 'blk.extra': 'Doplňující data', 'blk.none': 'Blok nemá žádné transakce.', 'blk.gasOf': '{used} z {limit} ({pct})', 'swap.impactWarn': 'Pool je pro tuto částku malý. Dostanete o {p} méně, než odpovídá současnému kurzu. Do 5 % ztráty se vejde asi {max} {symbol}.', 'swap.impactAck': 'Rozumím a chci směnit i tak', 'wallet.addToken': 'Přidat {symbol} do peněženky', 'wallet.tokenAdded': '{symbol} je v peněžence.', 'foot.about': 'Prohlížeč sítě Quinvium: bloky, transakce, adresy, tokeny a těžba. Data čte přímo z uzlu.', 'foot.tools': 'Nástroje', 'foot.status': 'Stav sítě', 'foot.top': 'Nahoru', 'foot.node': 'uzel {v}', 'tx.function': 'Funkce',
-      'f.all': 'Vše', 'f.filter': 'Filtry', 'f.range': 'Období', 'f.r1h': 'Poslední hodina', 'f.r24h': '24 hodin', 'f.r7d': '7 dní', 'f.r30d': '30 dní', 'f.rCustom': 'Vlastní', 'f.from': 'Od', 'f.to': 'Do', 'f.time': 'Čas', 'f.miner': 'Těžař', 'f.address': 'Adresa', 'f.content': 'Obsah', 'f.withTx': 'S transakcemi', 'f.emptyOnly': 'Prázdné', 'f.order': 'Řazení', 'f.newest': 'Nejnovější', 'f.oldest': 'Nejstarší', 'f.kind': 'Druh', 'f.status': 'Stav', 'f.direction': 'Směr', 'f.in': 'Příchozí', 'f.out': 'Odchozí', 'f.minValue': 'Nejméně ({coin})', 'f.apply': 'Použít', 'f.reset': 'Zrušit filtry', 'f.results': 'Výsledků: {n}', 'f.none': 'Filtrům nic neodpovídá.', 'f.badAddress': 'To není platná adresa.', 'f.fromBlock': 'Od bloku', 'f.toBlock': 'Do bloku', 'x.page': 'Strana {n} z {of}', 'addr.poolTab': 'Výplaty z poolů', 'addr.poolTotal': 'Celkem z poolů', 'addr.first': 'První aktivita', 'addr.last': 'Poslední aktivita', 'addr.received': 'Přijato v transakcích', 'addr.sent': 'Odesláno v transakcích', 'addr.fees': 'Zaplacené poplatky', 'addr.mined': 'Vytěžené bloky', 'addr.income': 'Příjem z těžby', 'addr.code': 'Velikost kódu', 'addr.tokens': 'Tokeny', 'addr.noTokens': 'Tato adresa zatím žádné tokeny neměla.', 'addr.qr': 'QR kód adresy', 'addr.failed': 'Neúspěšné transakce', 'token.symbol': 'Zkratka', 'charts.sub': 'Historie sítě za zvolené období. Najetím na graf uvidíte přesné hodnoty.', 'charts.txs': 'Transakce', 'charts.gas': 'Využitý gas', 'charts.slowest': 'Nejpomalejší blok (s)', 'charts.empty': 'V tomto období nejsou žádné bloky.', 'charts.blocks': '{n} bloků, #{from} až #{to}', 'pools.advanced': 'Pokročilé nastavení', 'pools.nextTitle': 'Co následuje', 'pools.next1': 'Potvrdíte založení v peněžence, kontrakt vznikne během chvíle.', 'pools.next2': 'V aplikaci Quinvium otevřete Pooly a spusťte server poolu s adresou nového kontraktu.', 'pools.next3': 'Pošlete malou částku na účet na gas, platí se z něj odesílání podílů a výplaty.', 'wallet.copy': 'Kopírovat adresu', 'wallet.copied': 'Adresa zkopírována', 'wallet.view': 'Zobrazit moji adresu', 'wallet.disconnect': 'Odpojit', 'connect.title': 'Připojit peněženku', 'connect.sub': 'Vyberte, čím se chcete přihlásit. Klíče zůstávají ve vaší peněžence, stránka je nikdy neuvidí.', 'connect.browser': 'Peněženka v prohlížeči', 'connect.browserNote': 'V tomto prohlížeči', 'connect.found': 'Nalezeno', 'connect.install': 'Nainstalovat do prohlížeče', 'connect.wcNote': 'Peněženka v telefonu přes QR kód', 'connect.appHint': 'Vlastní peněženku vytvoříte nebo obnovíte v aplikaci Quinvium.', 'connect.wcTitle': 'WalletConnect', 'connect.wcBody': 'Naskenujte kód peněženkou v telefonu.', 'connect.wcSetup': 'WalletConnect potřebuje Project ID ze služby cloud.reown.com. Je zdarma a není tajné.', 'connect.wcSave': 'Uložit a pokračovat', 'connect.wcMissing': 'Modul WalletConnect se nepodařilo načíst.',
+      'time.now': 'právě teď', 'time.ago': '{t}', 'foot.peers': 'uzlů', 'bridge.refunding': 'Zrušeno, vrací se', 'bridge.refunded': 'Vráceno odesílateli', 'x.prev': '← Předchozí', 'x.next': 'Další →', 'f.resultsMore': 'Výsledků: více než {n}', 'miners.sub': 'Všichni, kdo kdy vytěžili blok, za celou historii sítě. Pool je jedna adresa příjemce odměny.', 'miners.total': 'Adresy s odměnou (celkem)', 'miners.active': 'Aktivní za 24 h', 'miners.blocks': 'Vytěžené bloky', 'miners.byBlocks': 'Podle bloků', 'miners.byLast': 'Podle poslední aktivity', 'miners.find': 'Najít těžaře podle adresy', 'miners.rank': 'Pořadí {rank} z {total}. Bloky: {blocks}, podíl {share}.', 'miners.notFound': 'Tato adresa zatím nevytěžila žádný blok.', 'miners.first': 'První blok', 'mp.sub': 'Transakce, které čekají na zápis do bloku. Těžař bere nejdřív ty s nejvyšším dýškem.', 'mp.count': 'Čeká transakcí', 'mp.countSub': 'fronta pojme {max}', 'mp.size': 'Velikost fronty', 'mp.tip': 'Dýško, medián', 'mp.tipRange': 'od {min} do {max} gwei', 'mp.oldest': 'Nejdéle čeká', 'mp.byFee': 'Podle dýška', 'mp.waiting': 'Čeká', 'mp.tipCol': 'Dýško (gwei)', 'mp.state': 'Stav', 'mp.ready': 'Do dalšího bloku', 'mp.gap': 'Chybí nonce {n}', 'mp.low': 'Nízký poplatek', 'tx.status': 'Stav', 'tx.confirmations': '{n} potvrzení', 'tx.time': 'Čas', 'tx.tokens': 'Převody tokenů', 'tx.gasPrice': 'Cena gasu', 'tx.gasPriceParts': 'základ {base} + dýško {tip} gwei', 'tx.maxFee': 'Nejvyšší poplatek', 'tx.gasUse': 'Gas: spotřeba a limit', 'tx.position': 'Nonce a pozice', 'tx.positionValue': 'nonce {nonce}, {index}. transakce v bloku', 'tx.events': 'Události', 'tx.input': 'Vstupní data', 'tx.format': 'Formát', 'tx.created': 'Vytvořený kontrakt', 'tx.unlimited': 'bez omezení', 'tx.failedNote': 'Transakce selhala, takže se nic nepřevedlo. Částka i tokeny zůstaly odesílateli, zaplatil se jen poplatek za spotřebovaný gas.', 'tx.gap': 'Transakce čeká na dřívější transakci z této adresy s pořadovým číslem (nonce) {n}, která v síti chybí. Dokud nepřijde, tahle se nevytěží. Peněženka ji nejspíš považuje za odeslanou: v MetaMasku pomůže Settings → Advanced → Clear activity tab data a nové odeslání.', 'tx.low': 'Nejvyšší poplatek je pod základním poplatkem sítě. Transakce počká, až základní poplatek klesne, nebo ji v peněžence urychlete.', 'tx.noMiner': 'Nikdo teď netěží. Transakce se potvrdí s dalším vytěženým blokem.', 'tx.unknown': 'Neznámá', 'charts.blockCount': 'Počet bloků', 'blk.minerReward': 'Odměna těžaře', 'addr.lastSent': 'Poslední odeslaná transakce', 'addr.firstSent': 'První odeslaná transakce', 'addr.fundedBy': 'Financováno z', 'blk.gasUsed': 'Spotřebovaný gas', 'blk.gasLimit': 'Limit gasu', 'blk.baseFee': 'Základní poplatek za gas', 'charts.active': 'Aktivní adresy', 'charts.fees': 'Poplatky celkem', 'charts.avgFee': 'Průměrný poplatek', 'charts.contracts': 'Nasazené kontrakty', 'charts.failed': 'Neúspěšné transakce', 'charts.transfers': 'Převody tokenů', 'charts.util': 'Vytížení sítě', 'home.chart': 'Transakce za 14 dní', 'home.final': 'nevratný', 'home.gas': 'Poplatek teď', 'home.gasParts': 'základ {base} + dýško: pomalu {slow}, běžně {normal}, rychle {fast} gwei', 'home.latestBlocks': 'Poslední bloky', 'home.latestTxs': 'Poslední transakce', 'home.miner': 'Těžař', 'home.rewardTitle': 'odměna za blok a všechny poplatky, nic se nepálí', 'home.safe': 'Poslední bezpečný blok', 'home.tps': '{tps} tx/s, za 24 h {day}', 'home.txs': 'Transakce celkem', 'home.txsIn': '{n} tx za {s} s', 'home.txsOnly': '{n} tx', 'm.avgFee24': 'Průměrný poplatek (24 h)', 'm.blocks24': '{n} bloků za 24 h', 'm.fees24': 'Poplatky sítě (24 h)', 'm.finalNote': 'nevratný {n}', 'm.pending1h': 'Čekající (poslední hodina)', 'm.pendingAll': 've frontě celkem {n}', 'm.poolBlocks24': 'Bloky poolů (24 h)', 'm.poolShare': '{p} všech bloků, zbytek sólo těžaři', 'm.rewards24': 'Odměny těžařům (24 h)', 'm.rewardsNote': 'odměny za bloky i poplatky, nic se nepálí', 'm.safe': 'Poslední bezpečný blok', 'm.tps': '{tps} za sekundu', 'm.txs24': 'Transakce (24 h)', 'm.util24': 'Vytížení sítě (24 h)', 't.method': 'Metoda', 'tx.openDetail': 'Detail transakce →', 'tx.preview': 'Rychlý náhled', 'tx.previewTitle': 'Transakce', 'pool.operatorNote': 'tvůrce poolu, dostává poplatek {fee} z každého rozdělení', 'pool.payer': 'Poplatky za podíly platí', 'pool.payerNote': 'účet serveru poolu, zůstatek {value}. Když dojde, podíly se přestanou zapisovat.', 'pool.money': 'Hospodaření poolu', 'pool.rewards': 'Odměny za bloky', 'pool.rewardBlocks': '{n} vytěžených bloků', 'pool.feeTotal': 'Poplatek provozovatele celkem', 'pool.feeParts': 'k výběru {owed}, vybráno {withdrawn}', 'pool.miners': 'Těžaři v okně poolu', 'pool.minersSub': 'podíly za posledních {n} min', 'pool.miner': 'Těžař', 'pool.sharesCol': 'Podíly', 'pool.lastShare': 'Poslední podíl', 'pool.noMiners': 'V okně poolu zatím nikdo neposlal podíl.', 'pool.devices': 'Připojená zařízení', 'pool.devicesSub': 'teď připojeno {n}', 'pool.device': 'Zařízení', 'pool.hashrate': 'Výkon', 'pool.seen': 'Naposledy', 'pool.noDevices': 'Teď není připojené žádné zařízení.', 'pool.minersNow': 'Těžaři v okně', 'pool.minersLast': 'Těžaři za posledních {n} min', 'addr.poolNote': 'Tohle je kontrakt těžebního poolu {name}. Odměny za bloky dostává přímo od sítě a těžařům je vyplácí uvnitř kontraktu, proto nejsou v seznamu transakcí ani v součtech přijato a odesláno v transakcích.', 'addr.poolNumbers': 'Vytěžil {blocks} bloků za {income}, těžařům vyplatil {paid}.', 'addr.poolOpen': 'Přehled poolu →', 'addr.pools': 'Provozuje pooly', 'addr.poolFeeOwed': 'Poplatek k výběru', 'type.transfer': 'Převod', 'type.tokenTransfer': 'Převod tokenu', 'type.approve': 'Schválení tokenu', 'type.mint': 'Ražba tokenu', 'type.swap': 'Swap', 'type.liqAdd': 'Přidání likvidity', 'type.liqRemove': 'Odebrání likvidity', 'type.bridgeOut': 'Most: odeslání', 'type.bridgeIn': 'Most: doručení', 'type.bridgeCancel': 'Most: zrušení', 'type.bridgeSign': 'Most: podpis validátora', 'type.wrap': 'Zabalení mince', 'type.unwrap': 'Rozbalení mince', 'type.poolShare': 'Pool: podíl těžaře', 'type.poolPayout': 'Pool: výplata', 'type.poolCreate': 'Založení poolu', 'type.name': 'Jméno .qu', 'type.notary': 'Notářský zápis', 'type.escrow': 'Úschova', 'type.tokenCreate': 'Vytvoření tokenu', 'type.create': 'Nasazení kontraktu', 'type.call': 'Volání kontraktu', 'dir.out': 'Odesláno', 'dir.in': 'Přijato', 'dir.self': 'Sám sobě', 'sum.transfer': '{amount} na {to}', 'sum.approve': '{who} smí utratit {amount}', 'sum.mint': '{amount} pro {to}', 'sum.swap': '{from} → {to}', 'sum.swapMin': '{from} → nejméně {to}', 'sum.bridge': '{amount} do sítě {chain}', 'addr.transfersTab': 'Převody tokenů', 'addr.noTransfers': 'Adresa zatím neposlala ani nedostala žádný token.', 'addr.counterparty': 'Protistrana', 'tx.unknownNote': 'Uzel tuto transakci nezná. Buď sem ještě nedorazila, nebo ji fronta zahodila, třeba po šesti hodinách čekání. Dokud není v bloku, nic se nepřevedlo: mince i tokeny zůstávají na účtu odesílatele. Peněženka Quinvium ji pošle znovu sama, v MetaMasku ji stačí zrychlit nebo odeslat znovu.', 'tx.next': 'Čeká na další blok, obvykle do {n} s.', 'blk.final': 'Nevratný', 'blk.confirmed': 'Potvrzený', 'blk.totalDifficulty': 'Celková obtížnost', 'blk.extra': 'Doplňující data', 'blk.none': 'Blok nemá žádné transakce.', 'blk.gasOf': '{used} z {limit} ({pct})', 'swap.impactWarn': 'Pool je pro tuto částku malý. Dostanete o {p} méně, než odpovídá současnému kurzu. Do 5 % ztráty se vejde asi {max} {symbol}.', 'swap.impactAck': 'Rozumím a chci směnit i tak', 'wallet.addToken': 'Přidat {symbol} do peněženky', 'wallet.tokenAdded': '{symbol} je v peněžence.', 'foot.about': 'Prohlížeč sítě Quinvium: bloky, transakce, adresy, tokeny a těžba. Data čte přímo z uzlu.', 'foot.tools': 'Nástroje', 'foot.status': 'Stav sítě', 'foot.top': 'Nahoru', 'foot.node': 'uzel {v}', 'tx.function': 'Funkce',
+      'f.all': 'Vše', 'f.filter': 'Filtry', 'f.range': 'Období', 'f.r1h': 'Poslední hodina', 'f.r24h': '24 hodin', 'f.r7d': '7 dní', 'f.r30d': '30 dní', 'f.rCustom': 'Vlastní', 'f.from': 'Od', 'f.to': 'Do', 'f.time': 'Čas', 'f.miner': 'Těžař', 'f.address': 'Adresa', 'f.content': 'Obsah', 'f.withTx': 'S transakcemi', 'f.emptyOnly': 'Prázdné', 'f.order': 'Řazení', 'f.newest': 'Nejnovější', 'f.oldest': 'Nejstarší', 'f.kind': 'Druh', 'f.status': 'Stav', 'f.direction': 'Směr', 'f.in': 'Příchozí', 'f.out': 'Odchozí', 'f.minValue': 'Nejméně ({coin})', 'f.apply': 'Použít', 'f.reset': 'Zrušit filtry', 'f.results': 'Výsledků: {n}', 'f.none': 'Filtrům nic neodpovídá.', 'f.badAddress': 'To není platná adresa.', 'f.fromBlock': 'Od bloku', 'f.toBlock': 'Do bloku', 'x.page': 'Strana {n} z {of}', 'addr.poolTab': 'Výplaty z poolů', 'addr.poolTotal': 'Celkem z poolů', 'addr.first': 'První aktivita', 'addr.last': 'Poslední aktivita', 'addr.received': 'Přijato v transakcích', 'addr.sent': 'Odesláno v transakcích', 'addr.fees': 'Zaplacené poplatky', 'addr.mined': 'Vytěžené bloky', 'addr.code': 'Velikost kódu', 'addr.tokens': 'Tokeny', 'addr.noTokens': 'Tato adresa zatím žádné tokeny neměla.', 'addr.qr': 'QR kód adresy', 'addr.failed': 'Neúspěšné transakce', 'token.symbol': 'Zkratka', 'charts.sub': 'Historie sítě za zvolené období. Najetím na graf uvidíte přesné hodnoty.', 'charts.txs': 'Transakce', 'charts.gas': 'Využitý gas', 'charts.slowest': 'Nejpomalejší blok', 'charts.empty': 'V tomto období nejsou žádné bloky.', 'charts.blocks': '{n} bloků, #{from} až #{to}', 'pools.advanced': 'Pokročilé nastavení', 'pools.nextTitle': 'Co následuje', 'pools.next1': 'Potvrdíte založení v peněžence, kontrakt vznikne během chvíle.', 'pools.next2': 'V aplikaci Quinvium otevřete Pooly a spusťte server poolu s adresou nového kontraktu.', 'pools.next3': 'Pošlete malou částku na účet na gas, platí se z něj odesílání podílů a výplaty.', 'wallet.copy': 'Kopírovat adresu', 'wallet.copied': 'Adresa zkopírována', 'wallet.view': 'Zobrazit moji adresu', 'wallet.disconnect': 'Odpojit', 'connect.title': 'Připojit peněženku', 'connect.sub': 'Vyberte, čím se chcete přihlásit. Klíče zůstávají ve vaší peněžence, stránka je nikdy neuvidí.', 'connect.browser': 'Peněženka v prohlížeči', 'connect.browserNote': 'V tomto prohlížeči', 'connect.found': 'Nalezeno', 'connect.install': 'Nainstalovat do prohlížeče', 'connect.wcNote': 'Peněženka v telefonu přes QR kód', 'connect.appHint': 'Vlastní peněženku vytvoříte nebo obnovíte v aplikaci Quinvium.', 'connect.wcTitle': 'WalletConnect', 'connect.wcBody': 'Naskenujte kód peněženkou v telefonu.', 'connect.wcSetup': 'WalletConnect potřebuje Project ID ze služby cloud.reown.com. Je zdarma a není tajné.', 'connect.wcSave': 'Uložit a pokračovat', 'connect.wcMissing': 'Modul WalletConnect se nepodařilo načíst.',
       'side.network': 'Síť', 'nav.overview': 'Přehled', 'nav.blocks': 'Bloky', 'nav.txs': 'Transakce', 'nav.apps': 'Aplikace',
       'nav.mempool': 'Čekající transakce', 'nav.richlist': 'Žebříček adres', 'nav.network': 'Síť a uzly', 'nav.charts': 'Grafy', 'nav.miners': 'Těžaři',
       'nav.mining': 'Začít těžit', 'nav.api': 'Pro vývojáře', 'search.ph': 'Blok, transakce, adresa…', 'wallet.connect': 'Připojit peněženku',
@@ -34,11 +34,10 @@
       'x.noBlocks': 'Žádné bloky', 'x.noTxs': 'Zatím žádné transakce', 'x.empty': 'Žádné čekající transakce', 'x.newer': '← Novější', 'x.older': 'Starší →',
       'b.ok': 'úspěch', 'b.fail': 'selhala', 'b.pending': 'čeká', 'tx.create': 'Nasazení kontraktu', 'tx.call': 'Volání kontraktu', 'tx.transfer': 'Převod',
       'err.node': 'Uzel není dostupný', 'addr.contract': 'Kontrakt', 'addr.account': 'Účet', 'addr.system': 'Systémový kontrakt', 'addr.name': 'Jméno', 'addr.nonce': 'Počet transakcí',
-      'mine.sub': 'Těžař dostane odměnu 4 QU za blok a všechny poplatky z transakcí v bloku.', 'b.reward': 'Odměna za blok', 'b.baseFees': 'Základní poplatky', 'b.tips': 'Dýška', 'b.total': 'Těžař celkem', 'mine.own': 'Vlastní Quinvium Miner (Windows, macOS, Linux)',
-      'mine.other': 'Běžné Windows minery přes Stratum', 'mine.note': 'Těžit lze na libovolný uzel. Účet ani registrace nejsou potřeba, stačí adresa peněženky.',
+      'mine.sub': 'Těžař dostane odměnu 4 QU za blok a všechny poplatky z transakcí v bloku.', 'b.reward': 'Odměna za blok', 'b.baseFees': 'Základní poplatky', 'b.tips': 'Dýška', 
       'mine.yourAddr': 'VAŠE_ADRESA', 'apps.sub': 'Hotové kontrakty sítě Quinvium pro různé obory. Čtení je zdarma, zápis podepisuje vaše peněženka.',
-      'tool.read': 'Ověřit', 'tool.write': 'Zapsat do řetězce', 'tool.file': 'Nebo vyberte soubor (zůstává ve vašem počítači)', 'tool.sent': 'Transakce odeslána', 'txn.wait': 'Čeká na potvrzení v bloku.', 'txn.done': 'Transakce potvrzena', 'txn.block': 'Blok #{block}', 'txn.failed': 'Transakce selhala', 'txn.notSent': 'Transakce nebyla odeslána', 'txn.view': 'Zobrazit transakci', 'tool.done': 'Potvrzeno v bloku', 'tool.missing': 'Vyplňte pole', 'tool.failed': 'Transakce v bloku selhala', 'tool.nameStep1': 'Krok 1 ze 2: podepište závazek', 'tool.nameStep2': 'Čekám na ochrannou lhůtu, zbývá', 'tool.nameStep3': 'Krok 2 ze 2: podepište registraci', 'tool.namePrimary': 'Poslední krok: podepište, aby se jméno ukazovalo místo vaší adresy', 'tool.nameResume': 'Pokračuji v rozdělané registraci, závazek už je v řetězci.', 'tool.namePending': 'Registrace jména {name} není dokončená: krok 1 je v řetězci, krok 2 chybí. Klikněte na Dokončit registraci a podepište ho (závazek platí 24 hodin od odeslání).', 'tool.nameFinished': 'Jméno se teď ukazuje místo vaší adresy.', 'prof.currency': 'Měna', 'prof.symbol': 'symbol Quinvia', 'prof.avatar': 'Profilový obrázek (NFT)', 'prof.deploy1': '1. Nasadit Quinvium Avatars', 'prof.deploy2': '2. Nasadit Profily', 'prof.mintHint': 'Vyberte ikonu a barvu, vyrazte z nich vlastní NFT Quinvium Avatar jen za poplatek do sítě a nastavte ho jako profilový obrázek. Ukazuje se jen, dokud NFT patří vaší adrese.', 'prof.mint': 'Vyrazit avatar (krok 1 ze 2)', 'prof.use': 'Nastavit jako profilový obrázek', 'prof.minted': 'Avatar je vyražený. Teď ho nastavte jako profilový obrázek (krok 2 ze 2).', 'prof.removed': 'Profilový obrázek je odebraný.', 'prof.other': 'Použít jiné NFT, které vlastníte', 'prof.nft': 'Adresa kontraktu NFT', 'prof.tokenId': 'Číslo tokenu', 'prof.otherNote': 'Obrázek cizího NFT se ukáže, jen když je uložený přímo v řetězci. Obrázky z cizích serverů Explorer nenačítá, aby nikdo nesledoval, kdo stránku prohlíží.', 'prof.badNft': 'Zadejte adresu kontraktu a číslo tokenu.', 'prof.tag': 'Identita · Peněženky', 'prof.title': 'Profil', 'prof.desc': 'Profilový obrázek u vaší adresy a jména .qu a zobrazení měny.', 'prof.none': 'Kontrakty Quinvium Avatars a Profily na této síti ještě nejsou. Kdokoli je může nasadit dvěma transakcemi: nemají správce ani poplatky.', 'prof.badCode': 'Kód na nastavených adresách neodpovídá zveřejněným kontraktům, profilové obrázky se proto nepoužijí.', 'prof.source': 'Kód je přesně packages/contracts/dist/artifacts.json z repozitáře na GitHubu. Otisky SHA-256 si můžete porovnat před podpisem.', 'prof.address': 'Adresa kontraktu', 'prof.deployed': 'Kontrakt je nasazený. Adresy obou kontraktů se zapíšou do Exploreru při další aktualizaci, potom si profilový obrázek může nastavit každý.', 'prof.icon': 'Ikona', 'prof.color': 'Barva', 'prof.clear': 'Odebrat ikonu', 'prof.saved': 'Profilový obrázek je nastavený.', 'net.nodes': 'Kdo poskytuje data', 'net.keepAlive': 'Tato stránka čte řetězec z uzlů, které provozují lidé. Spusťte aplikaci Quinvium a zapněte Sdílet uzel veřejně: Váš uzel pak obslouží Explorer, web i peněženky, když hlavní servery nejedou.', 'net.communityCount': 'Známé uzly komunity: {n}', 'net.communityLive': 'Uzly komunity, které teď odpovídají: {n} z {total}', 'net.ownNode': 'Vlastní uzel (adresa RPC)', 'net.ownHint': 'Explorer pak čte nejdřív z Vašeho uzlu, třeba https://uzel.example.org nebo http://127.0.0.1:8545. Uzel musí být ve stejné síti (Chain ID a genesis se ověří). Uloží se jen v tomto prohlížeči.', 'net.ownSave': 'Použít můj uzel', 'net.ownReset': 'Zpět na výchozí uzly', 'net.ownBad': 'Na této adrese neodpovídá uzel této sítě.', 'pool.overview': 'Přehled', 'pool.relayer': 'Účet serveru poolu', 'pool.relayerNote': 'Gas za podíly a výplaty mu pool vrací z vytěžených odměn, nejvýš 1 % příjmu poolu.', 'pool.gasRefunded': 'Gas zaplacený poolem', 'pool.setRelayer': 'Změnit účet serveru', 'pools.fRelayer': 'Účet serveru poolu (gas mu pool vrací z vytěžených odměn)', 'pools.relayerHint': 'Účet, jehož klíč je na serveru poolu. Prázdné pole znamená vaši adresu. Změnit ho jde i později.', 'pools.v2Title': 'Pooly, které si gas platí z odměn', 'pools.v2Missing': 'Factory poolů, které serveru vrací gas z vytěžených odměn, na této síti ještě není. Kdokoli ji může nasadit jednou transakcí: nemá správce ani poplatky. Do té doby vznikají pooly v původní factory a gas platí server sám.', 'pools.v2Deploy': 'Nasadit factory poolů (verze 2)', 'pools.v2Deployed': 'Factory je nasazená. Její adresa se zapíše do Exploreru při další aktualizaci, potom si nové pooly budou gas serveru platit z vytěžených odměn.', 'pool.charts': 'Grafy', 'pool.c.blocks': 'Vytěžené bloky', 'pool.c.share': 'Podíl na síti', 'pool.c.rate': 'Výkon poolu (odhad)', 'pool.c.miners': 'Aktivní těžaři', 'pool.c.shares': 'Přijaté podíly', 'pool.c.payouts': 'Výplaty těžařům', 'pool.c.paid': 'Vyplaceno těžařům', 'pool.c.income': 'Příjem z bloků', 'pool.c.every': 'Výplata průměrně každých', 'pool.c.capped': 'Počítá se nejvýše 5 000 posledních výplat', 'pool.c.unavailable': 'Uzel, ze kterého Explorer čte, grafy poolu zatím neumí. Zobrazí se po aktualizaci uzlu.', 'miners.status': 'Stav', 'miners.mining': 'Těží', 'miners.idle': 'Netěží', 'miners.inPool': 'Těží v poolu', 'miners.poolOn': 'Za poslední hodinu poslal podíly do poolu {pool}', 'miners.soloOn': 'Poslední blok je v obvyklém rozestupu tohoto těžaře', 'miners.soloOff': 'Od posledního bloku uplynulo mnohem déle, než je u tohoto těžaře obvyklé', 'src.tab': 'Kód', 'src.title': 'Ověřit zdrojový kód kontraktu', 'src.sub': 'Zdrojový kód se přeloží ve vašem prohlížeči oficiálním překladačem Solidity a porovná s kódem v řetězci. Nic se neposílá na server.', 'src.address': 'Adresa kontraktu', 'src.compiler': 'Překladač', 'src.optimizer': 'Optimalizace', 'src.runs': 'Počet běhů optimalizace', 'src.evm': 'Verze EVM', 'src.evmDefault': 'Výchozí podle překladače', 'src.source': 'Zdrojový kód Solidity (jeden soubor)', 'src.files': 'Nebo vyberte soubory .sol nebo Standard JSON input (zůstanou ve vašem počítači)', 'src.check': 'Přeložit a porovnat', 'src.loading': 'Stahuji překladač {v} a překládám…', 'src.exact': 'Zdrojový kód přesně odpovídá kódu v řetězci: {name}', 'src.partial': 'Zdrojový kód odpovídá kódu v řetězci, liší se jen metadata (komentáře nebo názvy souborů): {name}', 'src.noMatch': 'Žádný kontrakt z tohoto zdroje neodpovídá kódu v řetězci. Zkontrolujte verzi překladače, optimalizaci a verzi EVM.', 'src.errors': 'Překladač hlásí chyby', 'src.libraries': 'Kontrakty s propojenými knihovnami zatím nejsou podporované.', 'src.publish': 'Zveřejnit zdrojový kód v řetězci', 'src.published': 'Zdrojový kód je zveřejněný. Každý si ho teď může ověřit na stránce kontraktu.', 'src.noRegistry': 'Kontrakt Zdrojové kódy na této síti ještě není. Kdokoli ho může nasadit jednou transakcí: nemá správce ani poplatky.', 'src.deploy': 'Nasadit kontrakt Zdrojové kódy', 'src.deployed': 'Kontrakt je nasazený. Jeho adresa se zapíše do Exploreru při další aktualizaci, potom půjde zdrojové kódy zveřejňovat.', 'src.none': 'Zdrojový kód tohoto kontraktu zatím nikdo nezveřejnil.', 'src.verifyLink': 'Ověřit a zveřejnit zdrojový kód', 'src.available': 'Zveřejněné zdrojové kódy: {n}. Prohlížeč je ověří oficiálním překladačem (stažení asi 10 MB).', 'src.checkNow': 'Ověřit zdrojový kód', 'src.verified': 'Ověřeno ve vašem prohlížeči', 'src.notVerified': 'Žádný ze zveřejněných zdrojových kódů neodpovídá kódu v řetězci.', 'src.publisher': 'Zveřejnil', 'src.settings': 'Nastavení', 'src.abi': 'ABI', 'nav.verify': 'Ověřit kontrakt', 'net.peersTitle': 'Připojené uzly', 'net.behind': '{n} bloků pozadu', 'net.readsFrom': 'Tato stránka čte z', 'net.srcMain': 'uzel sítě', 'net.srcCommunity': 'uzel komunity', 'net.srcOwn': 'Váš uzel', 'net.srcLocal': 'uzel na Vašem počítači', 'net.communityOnline': 'Uzly komunity online', 'net.communityOf': '{n} z {total}', 'net.communityNote': 'sdílené z aplikace Quinvium', 'net.keepTitle': 'Udržte síť online', 'net.keepShort': 'Zapněte v aplikaci Sdílet uzel veřejně. Když servery nejedou, Váš uzel obslouží Explorer, web i peněženky.', 'net.getApp': 'Stáhnout aplikaci', 'net.ownSummary': 'Použít vlastní uzel', 'sig.checked': 'Prověřené bloky', 'sig.count': 'Návrhy se signálem', 'x.top': 'Zobrazeno prvních {n}. Jakoukoli další adresu najdete hledáním.', 'rich.find': 'Najít adresu', 'tx.waitPrev': 'Čeká se na předchozí transakci…', 'tx.waitPrevNote': 'Stejná transakce už čeká na vytěžení. Tlačítko se odemkne, až bude v bloku.', 'x.topAny': 'Zobrazeno prvních {n}. Další najdete hledáním nebo filtry.', 'net.community': 'Hlavní uzel neodpovídá, data teď poskytuje uzel komunity {host}, ověřený sítí.', 'coin.text': 'Měnu ukazovat jako QU', 'coin.symbol': 'Měnu ukazovat symbolem Quinvia', 'tool.nameReady': 'Krok 1 je v řetězci a ochranná lhůta uplynula. Klikněte na Dokončit registraci a potvrďte krok 2 v peněžence.', 'tool.nameFinish': 'Dokončit registraci (krok 2 ze 3)', 'addr.names': 'Jména .qu', 'addr.namesHint': 'Jméno zatím není hlavní, proto se místo adresy neukazuje.', 'addr.setPrimary': 'Nastavit jako hlavní jméno', 'net.title': 'Síť a uzly', 'net.rpcLan': 'RPC v domácí síti', 'net.rpcPublic': 'RPC z internetu', 'net.rpcPublicFwd': 'RPC z internetu (po přesměrování)', 'net.rpcOnlyHere': 'Uzel přijímá jen tento počítač. Sdílení se zapíná v aplikaci Quinvium v části Uzel, Spojení a přístup.', 'net.rpcHint': 'Do peněženky v telefonu zadejte RPC z domácí sítě, nebo z internetu, když je telefon na mobilních datech.', 'charts.time': 'Čas bloku (s)', 'charts.diff': 'Obtížnost', 'charts.rate': 'Odhad výkonu (H/s)', 'home.hideShares': 'Skrýt podíly poolu', 'home.showShares': 'Ukázat podíly poolu', 'home.noOtherTxs': 'Mezi posledními 100 transakcemi jsou jen podíly poolu.', 'nf.title': 'Stránka nenalezena', 'nf.body': 'Tato adresa v Exploreru neexistuje. Zkuste hledání nebo se vraťte na úvod.', 'nf.home': 'Zpět na úvod', 'nav.soon': 'brzy', 'net.local': 'Hlavní uzel neodpovídá, data teď poskytuje uzel na Vašem počítači.',
-      'rich.sub': 'Adresy podle zůstatku', 'mem.sub': 'Transakce čekající na vytěžení', 'search.none': 'Nic nenalezeno pro',
+      'tool.read': 'Ověřit', 'tool.write': 'Zapsat do řetězce', 'tool.file': 'Nebo vyberte soubor (zůstává ve vašem počítači)', 'tool.sent': 'Transakce odeslána', 'txn.wait': 'Čeká na potvrzení v bloku.', 'txn.done': 'Transakce potvrzena', 'txn.block': 'Blok #{block}', 'txn.failed': 'Transakce selhala', 'txn.notSent': 'Transakce nebyla odeslána', 'txn.view': 'Zobrazit transakci', 'tool.done': 'Potvrzeno v bloku', 'tool.missing': 'Vyplňte pole', 'tool.failed': 'Transakce v bloku selhala', 'tool.nameStep1': 'Krok 1 ze 2: podepište závazek', 'tool.nameStep2': 'Čekám na ochrannou lhůtu, zbývá', 'tool.nameStep3': 'Krok 2 ze 2: podepište registraci', 'tool.namePrimary': 'Poslední krok: podepište, aby se jméno ukazovalo místo vaší adresy', 'tool.nameResume': 'Pokračuji v rozdělané registraci, závazek už je v řetězci.', 'tool.namePending': 'Registrace jména {name} není dokončená: krok 1 je v řetězci, krok 2 chybí. Klikněte na Dokončit registraci a podepište ho (závazek platí 24 hodin od odeslání).', 'tool.nameFinished': 'Jméno se teď ukazuje místo vaší adresy.', 'prof.currency': 'Měna', 'prof.symbol': 'symbol Quinvia', 'prof.avatar': 'Profilový obrázek (NFT)', 'prof.deploy1': '1. Nasadit Quinvium Avatars', 'prof.deploy2': '2. Nasadit Profily', 'prof.mintHint': 'Vyberte ikonu a barvu, vyrazte z nich vlastní NFT Quinvium Avatar jen za poplatek do sítě a nastavte ho jako profilový obrázek. Ukazuje se jen, dokud NFT patří vaší adrese.', 'prof.mint': 'Vyrazit avatar (krok 1 ze 2)', 'prof.use': 'Nastavit jako profilový obrázek', 'prof.minted': 'Avatar je vyražený. Teď ho nastavte jako profilový obrázek (krok 2 ze 2).', 'prof.removed': 'Profilový obrázek je odebraný.', 'prof.other': 'Použít jiné NFT, které vlastníte', 'prof.nft': 'Adresa kontraktu NFT', 'prof.tokenId': 'Číslo tokenu', 'prof.otherNote': 'Obrázek cizího NFT se ukáže, jen když je uložený přímo v řetězci. Obrázky z cizích serverů Explorer nenačítá, aby nikdo nesledoval, kdo stránku prohlíží.', 'prof.badNft': 'Zadejte adresu kontraktu a číslo tokenu.', 'prof.tag': 'Identita · Peněženky', 'prof.title': 'Profil', 'prof.desc': 'Profilový obrázek u vaší adresy a jména .qu a zobrazení měny.', 'prof.none': 'Kontrakty Quinvium Avatars a Profily na této síti ještě nejsou. Kdokoli je může nasadit dvěma transakcemi: nemají správce ani poplatky.', 'prof.badCode': 'Kód na nastavených adresách neodpovídá zveřejněným kontraktům, profilové obrázky se proto nepoužijí.', 'prof.source': 'Kód je přesně packages/contracts/dist/artifacts.json z repozitáře na GitHubu. Otisky SHA-256 si můžete porovnat před podpisem.', 'prof.address': 'Adresa kontraktu', 'prof.deployed': 'Kontrakt je nasazený. Adresy obou kontraktů se zapíšou do Exploreru při další aktualizaci, potom si profilový obrázek může nastavit každý.', 'prof.icon': 'Ikona', 'prof.color': 'Barva', 'prof.clear': 'Odebrat ikonu', 'prof.saved': 'Profilový obrázek je nastavený.', 'net.nodes': 'Kdo poskytuje data', 'net.keepAlive': 'Tato stránka čte řetězec z uzlů, které provozují lidé. Spusťte aplikaci Quinvium a zapněte Sdílet uzel veřejně: Váš uzel pak obslouží Explorer, web i peněženky, když hlavní servery nejedou.', 'net.communityCount': 'Známé uzly komunity: {n}', 'net.communityLive': 'Uzly komunity, které teď odpovídají: {n} z {total}', 'net.ownNode': 'Vlastní uzel (adresa RPC)', 'net.ownHint': 'Explorer pak čte nejdřív z Vašeho uzlu, třeba https://uzel.example.org nebo http://127.0.0.1:8545. Uzel musí být ve stejné síti (Chain ID a genesis se ověří). Uloží se jen v tomto prohlížeči.', 'net.ownSave': 'Použít můj uzel', 'net.ownReset': 'Zpět na výchozí uzly', 'net.ownBad': 'Na této adrese neodpovídá uzel této sítě.', 'pool.overview': 'Přehled', 'pool.relayer': 'Účet serveru poolu', 'pool.relayerNote': 'Gas za podíly a výplaty mu pool vrací z vytěžených odměn, nejvýš 1 % příjmu poolu.', 'pool.gasRefunded': 'Gas zaplacený poolem', 'pool.setRelayer': 'Změnit účet serveru', 'pools.fRelayer': 'Účet serveru poolu (gas mu pool vrací z vytěžených odměn)', 'pools.relayerHint': 'Účet, jehož klíč je na serveru poolu. Prázdné pole znamená vaši adresu. Změnit ho jde i později.', 'pools.v2Title': 'Pooly, které si gas platí z odměn', 'pools.v2Missing': 'Factory poolů, které serveru vrací gas z vytěžených odměn, na této síti ještě není. Kdokoli ji může nasadit jednou transakcí: nemá správce ani poplatky. Do té doby vznikají pooly v původní factory a gas platí server sám.', 'pools.v2Deploy': 'Nasadit factory poolů (verze 2)', 'pools.v2Deployed': 'Factory je nasazená. Její adresa se zapíše do Exploreru při další aktualizaci, potom si nové pooly budou gas serveru platit z vytěžených odměn.', 'pool.charts': 'Grafy', 'pool.c.blocks': 'Vytěžené bloky', 'pool.c.share': 'Podíl na síti', 'pool.c.rate': 'Výkon poolu (odhad)', 'pool.c.miners': 'Aktivní těžaři', 'pool.c.shares': 'Přijaté podíly', 'pool.c.payouts': 'Výplaty těžařům', 'pool.c.paid': 'Vyplaceno těžařům', 'pool.c.income': 'Příjem z bloků', 'pool.c.every': 'Výplata průměrně každých', 'pool.c.capped': 'Počítá se nejvýše 5 000 posledních výplat', 'pool.c.unavailable': 'Uzel, ze kterého Explorer čte, grafy poolu zatím neumí. Zobrazí se po aktualizaci uzlu.', 'miners.status': 'Stav', 'miners.mining': 'Těží', 'miners.idle': 'Netěží', 'miners.inPool': 'Těží v poolu', 'miners.poolOn': 'Za poslední hodinu poslal podíly do poolu {pool}', 'miners.soloOn': 'Poslední blok je v obvyklém rozestupu tohoto těžaře', 'miners.soloOff': 'Od posledního bloku uplynulo mnohem déle, než je u tohoto těžaře obvyklé', 'src.tab': 'Kód', 'src.title': 'Ověřit zdrojový kód kontraktu', 'src.sub': 'Zdrojový kód se přeloží ve vašem prohlížeči oficiálním překladačem Solidity a porovná s kódem v řetězci. Nic se neposílá na server.', 'src.address': 'Adresa kontraktu', 'src.compiler': 'Překladač', 'src.optimizer': 'Optimalizace', 'src.runs': 'Počet běhů optimalizace', 'src.evm': 'Verze EVM', 'src.evmDefault': 'Výchozí podle překladače', 'src.source': 'Zdrojový kód Solidity (jeden soubor)', 'src.check': 'Přeložit a porovnat', 'src.loading': 'Stahuji překladač {v} a překládám…', 'src.exact': 'Zdrojový kód přesně odpovídá kódu v řetězci: {name}', 'src.partial': 'Zdrojový kód odpovídá kódu v řetězci, liší se jen metadata (komentáře nebo názvy souborů): {name}', 'src.noMatch': 'Žádný kontrakt z tohoto zdroje neodpovídá kódu v řetězci. Zkontrolujte verzi překladače, optimalizaci a verzi EVM.', 'src.errors': 'Překladač hlásí chyby', 'src.libraries': 'Kontrakty s propojenými knihovnami zatím nejsou podporované.', 'src.publish': 'Zveřejnit zdrojový kód v řetězci', 'src.published': 'Zdrojový kód je zveřejněný. Každý si ho teď může ověřit na stránce kontraktu.', 'src.noRegistry': 'Kontrakt Zdrojové kódy na této síti ještě není. Kdokoli ho může nasadit jednou transakcí: nemá správce ani poplatky.', 'src.deploy': 'Nasadit kontrakt Zdrojové kódy', 'src.deployed': 'Kontrakt je nasazený. Jeho adresa se zapíše do Exploreru při další aktualizaci, potom půjde zdrojové kódy zveřejňovat.', 'src.none': 'Zdrojový kód tohoto kontraktu zatím nikdo nezveřejnil.', 'src.verifyLink': 'Ověřit a zveřejnit zdrojový kód', 'src.available': 'Zveřejněné zdrojové kódy: {n}. Prohlížeč je ověří oficiálním překladačem (stažení asi 10 MB).', 'src.checkNow': 'Ověřit zdrojový kód', 'src.verified': 'Ověřeno ve vašem prohlížeči', 'src.notVerified': 'Žádný ze zveřejněných zdrojových kódů neodpovídá kódu v řetězci.', 'src.publisher': 'Zveřejnil', 'src.settings': 'Nastavení', 'src.abi': 'ABI', 'nav.verify': 'Ověřit kontrakt', 'net.peersTitle': 'Připojené uzly', 'net.behind': '{n} bloků pozadu', 'net.readsFrom': 'Tato stránka čte z', 'net.srcMain': 'uzel sítě', 'net.srcCommunity': 'uzel komunity', 'net.srcOwn': 'Váš uzel', 'net.srcLocal': 'uzel na Vašem počítači', 'net.communityOnline': 'Uzly komunity online', 'net.communityOf': '{n} z {total}', 'net.communityNote': 'sdílené z aplikace Quinvium', 'net.keepTitle': 'Udržte síť online', 'net.keepShort': 'Zapněte v aplikaci Sdílet uzel veřejně. Když servery nejedou, Váš uzel obslouží Explorer, web i peněženky.', 'net.getApp': 'Stáhnout aplikaci', 'net.ownSummary': 'Použít vlastní uzel', 'sig.checked': 'Prověřené bloky', 'sig.count': 'Návrhy se signálem', 'x.top': 'Zobrazeno prvních {n}. Jakoukoli další adresu najdete hledáním.', 'rich.find': 'Najít adresu', 'tx.waitPrev': 'Čeká se na předchozí transakci…', 'tx.waitPrevNote': 'Stejná transakce už čeká na vytěžení. Tlačítko se odemkne, až bude v bloku.', 'x.topAny': 'Zobrazeno prvních {n}. Další najdete hledáním nebo filtry.', 'net.community': 'Hlavní uzel neodpovídá, data teď poskytuje uzel komunity {host}, ověřený sítí.', 'coin.text': 'Měnu ukazovat jako QU', 'coin.symbol': 'Měnu ukazovat symbolem Quinvia', 'tool.nameReady': 'Krok 1 je v řetězci a ochranná lhůta uplynula. Klikněte na Dokončit registraci a potvrďte krok 2 v peněžence.', 'tool.nameFinish': 'Dokončit registraci (krok 2 ze 3)', 'addr.names': 'Jména .qu', 'addr.namesHint': 'Jméno zatím není hlavní, proto se místo adresy neukazuje.', 'addr.setPrimary': 'Nastavit jako hlavní jméno', 'net.title': 'Síť a uzly', 'net.rpcLan': 'RPC v domácí síti', 'net.rpcPublic': 'RPC z internetu', 'net.rpcPublicFwd': 'RPC z internetu (po přesměrování)', 'net.rpcOnlyHere': 'Uzel přijímá jen tento počítač. Sdílení se zapíná v aplikaci Quinvium v části Uzel, Spojení a přístup.', 'net.rpcHint': 'Do peněženky v telefonu zadejte RPC z domácí sítě, nebo z internetu, když je telefon na mobilních datech.', 'charts.time': 'Čas bloku', 'charts.diff': 'Obtížnost', 'charts.rate': 'Odhad výkonu', 'home.hideShares': 'Skrýt podíly poolu', 'home.showShares': 'Ukázat podíly poolu', 'home.noOtherTxs': 'Mezi posledními 100 transakcemi jsou jen podíly poolu.', 'nf.title': 'Stránka nenalezena', 'nf.body': 'Tato adresa v Exploreru neexistuje. Zkuste hledání nebo se vraťte na úvod.', 'nf.home': 'Zpět na úvod', 'nav.soon': 'brzy', 'net.local': 'Hlavní uzel neodpovídá, data teď poskytuje uzel na Vašem počítači.',
+      'rich.sub': 'Adresy podle zůstatku. Většina velkých patří těžařům, kteří si vytěžené mince nechávají.', 'mem.sub': 'Transakce čekající na vytěžení', 'search.none': 'Nic nenalezeno pro',
       'swap.allTrades': 'Všechny směny →', 'swap.mine': 'Moje likvidita', 'swap.searchPair': 'Hledat dvojici', 'swap.linked': 'Částky jsou svázané kurzem poolu', 'swap.linkedRate': 'Svázáno kurzem poolu: 1 {a} = {rate} {b}', 'swap.newPoolRate': 'Nový pool: poměr částek určí počáteční kurz', 'swap.addMore': 'Přidat', 'swap.withdrawPart': 'Vybrat část', 'swap.youGet': 'Dostanete zpět asi {a} a {b}.', 'swap.everything': 'vše', 'swap.pickPart': 'Vyberte, kolik chcete vybrat.', 'swap.showMore': 'Zobrazit dalších {n} (celkem {total})', 'swap.noMatch': 'Hledání neodpovídá žádná dvojice.', 'bridge.step1': 'Uzamčení', 'bridge.step2': 'Potvrzení', 'bridge.step3': 'Připsání', 'bridge.how2n': 'Nezávislí validátoři počkají, až je převod v řetězci dost hluboko, a podepíšou ho. Potřeba je {threshold} z {count} podpisů.',
       'pool.verified': 'Server ověřen', 'pool.verifiedNote': 'Server na této adrese potvrdil, že těží pro tento pool.', 'pool.unverified': 'Server neověřen', 'pool.unverifiedNote': 'Server na této adrese neodpověděl na dotaz, pro který pool těží. Může běžet jiný program; než začnete těžit, ověřte provozovatele.', 'pool.mismatch': 'Server patří jinému poolu', 'pool.mismatchNote': 'Server na této adrese těží pro jiný pool ({other}). Netěžte přes něj: vaše práce by šla jinam.', 'pool.urlChanged': 'Adresa serveru změněna {ago}.', 'pool.majority': 'Tento pool vytěžil za 24 h víc než polovinu bloků sítě ({share}). Jeden server pak rozhoduje o pořadí transakcí a síť je zranitelnější. Zvažte menší pool nebo sólo těžbu.', 'pool.contractName': 'Název v kontraktu: {name}', 'pool.website': 'Web', 'pool.displayName': 'Zobrazovaný název', 'pool.setName': 'Uložit zobrazovaný název ({fee})', 'pool.nameNote': 'Poplatek zůstane navždy zamčený v registru, nikdo ho nedostane. Název jde změnit jednou za 30 dní a musí být jedinečný.', 'pool.nameNext': 'Další změna je možná od {date}.', 'pool.nameRule': 'Název musí mít 3 až 32 znaků: písmena bez diakritiky, číslice, mezera, tečka, pomlčka a podtržítko, bez mezery na začátku a konci a bez dvou mezer za sebou.', 'pools.namesTitle': 'Zobrazované názvy poolů', 'pools.namesMissing': 'Registr zobrazovaných názvů poolů na této síti ještě není. Kdokoli ho může nasadit jednou transakcí: nemá správce a jeho poplatky v něm zůstávají zamčené.', 'pools.namesDeploy': 'Nasadit registr názvů poolů', 'pools.namesDeployed': 'Registr je nasazený. Jeho adresa se zapíše do Exploreru při další aktualizaci, potom si provozovatelé poolů budou moci nastavit zobrazované názvy.', 'pools.online': 'Server zveřejněný', 'pools.noServerShort': 'Bez serveru', 'pools.idle': 'Nečinný 48 h', 'pools.hidden': 'Skryto poolů bez serveru nebo bez činnosti za posledních 48 hodin: {n}.', 'pools.hiddenShown': 'Zobrazeny jsou i pooly bez serveru nebo nečinné 48 hodin ({n}).', 'pools.showHidden': 'Zobrazit je', 'pools.hideIdle': 'Skrýt je', 'pool.asic': 'ASIC a jiné', 'pool.viaApp': 'V aplikaci Quinvium otevřete Těžba → Kam těžíte, najděte tento pool v seznamu a vyberte ho. Těžba pak poběží na vaši peněženku.', 'pool.asicUrl': 'Adresa poolu', 'pool.asicWorker': 'Pracovník (worker)', 'pool.password': 'Heslo', 'pool.loginNote': 'adresa peněženky pro výplaty, za tečkou název zařízení', 'pool.passwordNote': 'libovolné, pool ho nepoužívá', 'pool.algo': 'Algoritmus', 'pool.algoNote': 'standardní Ethash přes EthereumStratum/1.0.0 i ETHPROXY', 'pool.payout': 'Výplaty', 'pool.payoutNote': 'automaticky z kontraktu, PPLNS za posledních {n} min, poplatek provozovatele {fee}', 'pool.software': 'Program', 'pool.connectNote': 'Těžit jde přes server, který provozovatel zveřejnil. Odměny drží kontrakt: provozovatel si vezme jen poplatek a výplatu může každý těžař vybrat i sám tlačítkem Vybrat.', 'pool.share24': 'Podíl na blocích za 24 h', 'pool.blocks24': '{n} bloků za 24 h', 'pool.findMiner': 'Najít těžaře podle adresy', 'pool.minersTotal': 'celkem {n} těžařů', 'pool.minerNotFound': 'Tato adresa v okně poolu neposlala žádný podíl.', 'pool.allMiners': '← Všichni těžaři', 'pool.createdTitle': 'Pool je založený. Co dál:', 'pools.otherPools': 'Ostatní pooly', 'pools.otherCount': 'dalších poolů: {n}', 'pools.all': 'Všechny pooly ({n})', 'pools.find': 'Hledat pool podle jména nebo adresy', 'pools.minersCol': 'Těžaři', 'pools.createdCol': 'Založen', 'pools.noMatch': 'Hledání „{q}“ neodpovídá žádný pool.',
       'pool.windowSub': 'dělí se za posledních {n} min',
@@ -68,7 +67,6 @@
       'net.inSync': 'Synchronizovaný',
       'net.other': 'Ostatní',
       'net.behindTitle': 'Pozadu',
-      'charts.high': 'nejvýš {v}',
       'p2p.book': 'Kniha nabídek',
       'p2p.bookCount': '{a} prodej · {b} nákup',
       'p2p.bestSell': 'Nejlepší prodej',
@@ -76,6 +74,197 @@
       'p2p.lastTrade': 'poslední obchod',
       'p2p.spreadShort': 'Rozpětí',
       'p2p.pickHint': 'Vyberte nabídku, uvidíte ji a můžete ji přijmout. Nic se nepáruje samo.',
+      'txs.lede': 'Převody a volání kontraktů, nejnovější nahoře. Pooly posílají mnoho malých hlášení o podílech; jsou skrytá, dokud je nezapnete.',
+      'txs.newest': 'Nejnovějších {n}',
+      'txs.pool': 'Pool',
+      'txs.transfers': 'Převody',
+      'txs.shares': 'Podíly poolů',
+      'txs.party': 'Adresa odesílatele nebo příjemce',
+      'txs.foot': 'Seznamy ukazují nejnovějších 100. Jinou transakci najdete hledáním podle hashe nebo adresy.',
+      'm.feesNote': 'všechno dostanou těžaři',
+      'm.perTx': 'na transakci',
+      'rich.shareCol': 'Podíl na vytěžených mincích',
+      'rich.mined': 'Vytěženo',
+      'rich.minedNote': 'bez předtěžby, {reward} za blok',
+      'rich.holders': 'Adresy se zůstatkem',
+      'rich.holdersNote': 'drží aspoň 1 wei',
+      'rich.top10': 'Prvních 10 drží',
+      'rich.top10Note': 'všech vytěžených mincí',
+      'rich.largest': 'Největší zůstatek',
+      'rich.topOf': 'Prvních {n} z {of}',
+      'rich.noneFound': 'Seznamu neodpovídá žádná adresa',
+      'tx.hashCol': 'Hash transakce',
+      'qu.amount': 'Částka',
+      'qu.trade': 'Obchodovat na P2P',
+      'qu.addWallet': 'Přidat do peněženky',
+      'qu.native': 'Vlastní mince sítě',
+      'qu.noPremine': 'Těží se prací (proof of work), bez předtěžby',
+      'qu.ofCap': '{p} z celkového stropu',
+      'qu.holdersNote': 'adres se zůstatkem',
+      'qu.reward': 'Odměna za blok',
+      'qu.rewardNote': 'plus všechny poplatky v bloku',
+      'qu.priceNote': 'určují ji lidé na trhu P2P',
+      'qu.noContract': 'Žádný. {coin} je vlastní mince sítě, takže kontrakt tokenu nepotřebuje.',
+      'qu.maxSupply': 'Maximální množství',
+      'qu.forContracts': 'Pro kontrakty',
+      'qu.wrapped': 'W{coin}, 1 W{coin} je vždy 1 {coin}',
+      'qu.market': 'Trh',
+      'qu.pair': '{coin} / USDT na BNB Chain',
+      'qu.p2pNote': 'člověk s člověkem, bez burzy mezi nimi',
+      'qu.largest': 'Největší držitelé',
+      'qu.latest': 'Poslední převody',
+      'qu.wholeList': 'Celý žebříček',
+      'net.behindOne': '1 blok pozadu',
+      'net.nodeId': 'ID uzlu',
+      'net.oldNote': 'Uzlům na verzích před {v} chybí její nejnovější opravy. Aplikace se aktualizuje sama, uzel z příkazové řádky je potřeba aktualizovat ručně.',
+      'net.atNewest': 'Na nejnovějším bloku',
+      'net.nodesInSync': 'uzlů je synchronizovaných',
+      'net.farBehind': '{n} víc než dva bloky pozadu',
+      'net.catchingUp': 'o blok nebo dva, dohánějí',
+      'net.noneBehind': 'všechny uzly mají nejnovější blok',
+      'net.lede': 'Síť {name}, jak ji vidí uzel tohoto Exploreru.',
+      'net.ledeIds': 'Uzly jsou uvedené jen podle ID a verze, nikdy podle adresy.',
+      'miners.totalNote': 'které vytěžily aspoň jeden blok',
+      'miners.activeNote': 'těží teď nebo během posledního dne',
+      'miners.blocksNote': 'za celou historii sítě',
+      'miners.allTime': ', za celou dobu',
+      'miners.findAny': 'Najít adresu nebo pool',
+      'pools.rateNote': 'odhad z posledních bloků',
+      'pools.blockEvery': 'zhruba jeden za {s} s',
+      'pools.countNote': 'pooly s kontraktem: {c}, Stratum pooly: {s}',
+      'pools.contract': 'Pooly s kontraktem',
+      'pools.contractMeta': 'pravidla hlídá továrna poolů sítě',
+      'pools.shareIn': 'Podíl ({range})',
+      'pools.stratumTitle': 'Stratum pooly',
+      'pools.stratumMeta': 'vyplácí provozovatel, ne kontrakt',
+      'pools.stratumShare': '{p} výkonu za {range}',
+      'x.copy': 'Kopírovat',
+      'mine.noAccount': 'Účet ani registrace nejsou potřeba, stačí adresa peněženky.',
+      'mine.allPools': 'Všechny pooly',
+      'mine.s1': 'Adresa vaší peněženky',
+      'mine.s1Note': 'Sem chodí výplaty. Příkazy níže ji doplní samy.',
+      'mine.noWallet': 'Ještě nemáte peněženku? {app} ji založí a umí i těžit.',
+      'mine.app': 'Aplikace Quinvium',
+      'mine.badAddr': 'Ještě to není celá adresa peněženky. Do té doby příkazy ukazují {ph}.',
+      'mine.s2': 'Vyberte pool',
+      'mine.s2Note': 'V poolu chodí odměny častěji. Když se těžaři rozloží do více poolů, síť zůstává bezpečná.',
+      'mine.kindPool': 'Pool s kontraktem, těžařů: {n}',
+      'mine.kindStratum': 'Stratum pool, vyplácí provozovatel',
+      'mine.thisNode': 'Tento uzel',
+      'mine.kindNode': 'Sólo, Stratum na portu {port}',
+      'mine.soloNote': 'Celá odměna za každý blok, který najdete',
+      'mine.share24': '{p} výkonu za 24 h',
+      'mine.noPools': 'Za poslední den netěžil žádný pool s funkčním serverem.',
+      'mine.s3': 'Spusťte těžaře',
+      'mine.toolsNote': 'Quinvium Miner běží na Windows, macOS i Linuxu. lolMiner, T-Rex a TeamRedMiner se připojují přes Stratum.',
+      'mine.stratumOnly': 'Server tohoto poolu nepotvrdil, pro který pool těží, proto jsou uvedené jen programy přes Stratum.',
+      'mine.stratumOwn': '{name} provozuje vlastní Stratum servery',
+      'mine.stratumOwnNote': 'Na jejich stránce vyberte server blízko vás a jako uživatelské jméno použijte adresu peněženky.',
+      'mine.setupOn': 'Návod na {site}',
+      'mine.s4': 'Sledujte své podíly',
+      'mine.s4Pool': 'Vaše adresa se do pár minut objeví v okně poolu. Výplaty posílá kontrakt poolu sám.',
+      'mine.s4Stratum': 'Své podíly uvidíte na webu poolu. Výplaty posílá provozovatel ze své peněženky.',
+      'mine.s4Node': 'Každý nalezený blok uvidíte na stránce Těžaři u své adresy.',
+      'mine.openPool': 'Otevřít stránku poolu',
+      'mine.know': 'Dobré vědět',
+      'mine.blockTime': 'Čas bloku',
+      'mine.target': 'cíl {s} s',
+      'mine.plusFees': '{reward} plus poplatky',
+      'mine.payPool': 'automaticky, PPLNS za {n} min',
+      'mine.payStratum': 'z peněženky provozovatele',
+      'mine.paySolo': 'celá odměna za blok vám',
+      'mine.netRate': 'Výkon sítě',
+      'mine.asicNote': 'ASIC potřebuje firmware pro Ethash, ne Etchash. Než ho pro Quinvium koupíte, ověřte si to.',
+      'x.on': 'Zapnuto',
+      'x.off': 'Vypnuto',
+      'src.noList': 'Seznam verzí překladače se nenačetl. Zkuste stránku načíst znovu.',
+      'src.filesPick': 'Nebo vyberte soubory .sol nebo Standard JSON input',
+      'src.filesStay': 'Zůstanou ve vašem počítači',
+      'src.download': 'Překladač se stáhne jednou, asi 10 MB.',
+      'src.howTitle': 'Jak to funguje',
+      'src.how1T': 'Překlad v prohlížeči',
+      'src.how1': 'Oficiální překladač ze soliditylang.org běží přímo na této stránce s nastavením, které zvolíte.',
+      'src.how2T': 'Porovnání s řetězcem',
+      'src.how2': 'Výsledek se bajt po bajtu porovná s kódem na adrese, který se načte z uzlu.',
+      'src.how3T': 'Zveřejnění, když souhlasí',
+      'src.how3': 'Zdrojový kód pak jde zveřejnit v řetězci, takže si ho kdokoli ověří na stránce kontraktu.',
+      'src.meansTitle': 'Co znamená výsledek',
+      'src.exactT': 'Přesná shoda',
+      'src.exactNote': 'Zdrojový kód je přesně to, co na adrese běží.',
+      'src.partialT': 'Částečná shoda',
+      'src.partialNote': 'Liší se jen metadata, třeba komentáře nebo názvy souborů. Kód, který běží, je stejný.',
+      'src.noMatchT': 'Neshoda',
+      'src.noMatchNote': 'Zkontrolujte verzi překladače, optimalizaci a verzi EVM.',
+      'x.open': 'Otevřít',
+      'x.close': 'Zavřít',
+      'apps.note': 'Kontrakty za těmito aplikacemi nemají vlastníka ani správcovský klíč.',
+      'x.overview': 'Přehled',
+      'blk.safe': 'Bezpečný',
+      'blk.safeAfter': 'bezpečný po {n}',
+      'blk.finalAfter': 'definitivní po {n} blocích',
+      'blk.height': 'Výška bloku',
+      'blk.timestamp': 'Čas',
+      'blk.minedBy': 'Vytěžil',
+      'blk.in': 'za {s} s',
+      'blk.incomeNote': '{reward} nových mincí + {fees} poplatky, poplatky se nespalují',
+      'blk.lowest': 'nejnižší možný',
+      'blk.rises': 'roste, když jsou bloky plné víc než napůl',
+      'blk.parent': 'Hash předchozího bloku',
+      'blk.more': 'Další podrobnosti',
+      'blk.inBlock': 'v tomto bloku: {n}',
+      'blk.noneNote': 'Těžař přesto dostane odměnu {reward} za blok.',
+      'tx.details': 'Detail transakce',
+      'tx.feeLabel': 'Poplatek za transakci',
+      'tx.feeNote': 'dostane těžař bloku',
+      'tx.tipMax': 'dýško nejvýše {tip} gwei',
+      'tx.formatType': '(typ {n})',
+      'tx.emitted': 'vyslal {who}',
+      'tx.noEvents': 'Žádné události',
+      'tx.noEventsTransfer': 'Prostý převod mezi dvěma adresami žádné události nezapisuje.',
+      'tx.noEventsCall': 'Kontrakt v této transakci nezapsal žádnou událost.',
+      'tx.noEventsFailed': 'Neúspěšná transakce žádné události neuchová.',
+      'tx.noEventsPending': 'Události se objeví, až bude transakce v bloku.',
+      'tx.bytes': '{n} B',
+      'tx.inputNone': 'prázdná',
+      'tx.paidOut': 'Vyplaceno',
+      'tx.paidValue': 'Plateb: {n}, celkem {sum}',
+      'tx.seeEvents': 'Zobrazit události',
+      'addr.spendable': 'k dispozici hned',
+      'addr.notPaid': 'zatím nevyplaceno',
+      'addr.minedSub': 'těžbou získáno {amount}',
+      'addr.neverMined': 'zatím nevytěžila žádný blok',
+      'addr.payoutsSub': 'vyplatily kontrakty poolů',
+      'addr.noneYet': 'zatím žádné',
+      'addr.poolContract': 'Kontrakt poolu',
+      'addr.poolPage': 'Stránka poolu',
+      'addr.txTotal': 'celkem {n}',
+      'tx.confirmation': '{n} potvrzení',
+      'addr.noTxs': 'Zatím žádné transakce',
+      'net.live': 'Živě',
+      'net.syncing': 'Synchronizuje se',
+      'net.waiting': 'Čeká na bloky',
+      'net.currency': 'Měna',
+      'net.decimals': '{n} desetinných míst',
+      'net.genesis': 'Genesis blok',
+      'net.thisNode': 'Tento uzel',
+      'net.blockTime': 'Doba bloku',
+      'net.target': 'cíl {s} s',
+      'net.adjusts': 'obtížnost se upraví po každém bloku',
+      'charts.span1h': 'za poslední hodinu',
+      'charts.span24h': 'za posledních 24 hodin',
+      'charts.span7d': 'za posledních 7 dní',
+      'charts.span30d': 'za posledních 30 dní',
+      'charts.since': 'od {date}',
+      'charts.failedN': 'neúspěšných: {n}',
+      'charts.avgPer': 'průměr za {step}',
+      'charts.maxPer': 'nejdelší za {step}',
+      'charts.sumPer': 'za {step}',
+      'charts.utilDesc': '% limitu gasu bloku',
+      'charts.activeDesc': 'které poslaly transakci',
+      'charts.feesDesc': '{coin}, vše těžařům',
+      'charts.avgFeeDesc': '{coin} za transakci',
+      'charts.highAt': 'nejvýš {v}, {at}',
+      'charts.noneIn': 'žádné {span}',
     },
     en: {
       'p2p.ohlc': 'O {o} · H {h} · L {l} · C {c}', 'p2p.candleVol': 'Volume {v} · {n} trades', 'p2p.live': 'Updates with every block', 'p2p.interval': 'Candle interval', 'p2p.range': '24h range', 'p2p.tradesShort': 'Trades',
@@ -83,10 +272,10 @@
       'p2p.offers': 'Offers', 'p2p.offerCount': 'Offers: {n}', 'p2p.showAll': 'Show all price levels ({n})', 'p2p.showLess': 'Show less', 'p2p.spread': 'bid/ask spread {p} %', 'p2p.tradesTotal': '{n} in total',
       'nav.p2p': 'P2P', 'p2p.sub': 'People swap {coin} directly from their wallets. They set the price themselves and only contracts hold the coins, never an operator.', 'p2p.notReady': 'P2P exchange is not running on this network yet', 'p2p.notReadyBody': 'The contracts are finished and tested. They switch on once deployed to this network.', 'p2p.deployTitle': 'Deploy the P2P exchange contract', 'p2p.deployHint': 'Anyone can deploy it with one transaction. It has no owner, takes no fees and cannot be stopped.', 'p2p.deploy': 'Deploy contract', 'p2p.deployed': 'The contract is deployed. Its address enters the Explorer with the next update.', 'p2p.noPairs': 'No trading pair is set up yet.', 'p2p.chartNote': 'The chart shows only swaps users actually completed. Quinvium does not set the price and is not an exchange.', 'p2p.chartEmpty': 'The chart fills up with the first completed trade.', 'p2p.trades': 'Completed trades', 'p2p.noTrades': 'No completed trade yet.', 'p2p.asks': 'Offers to sell', 'p2p.bids': 'Offers to buy', 'p2p.noOffers': 'No open offer.', 'p2p.open': 'Open offers', 'p2p.total': 'Total', 'p2p.howTitle': 'How a swap works', 'p2p.how1': 'Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.', 'p2p.how2': 'The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.', 'p2p.how3': 'The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.', 'p2p.contract': 'Contract',
       'nav.swap': 'Swap', 'swap.sub': 'Instant token exchange through liquidity pools. The rate comes from the pool reserves and a contract holds the coins, not an operator.', 'swap.notReady': 'Swap is not running on this network yet', 'swap.notReadyBody': 'The contracts are finished and tested. They switch on once deployed to this network.', 'swap.tabSwap': 'Swap', 'swap.tabPools': 'Liquidity', 'swap.from': 'From', 'swap.to': 'To', 'swap.balance': 'Balance', 'swap.max': 'Max', 'swap.rate': 'Rate', 'swap.impact': 'Price impact', 'swap.min': 'You receive at least', 'swap.fee': 'Pool fee', 'swap.route': 'Route', 'swap.slippage': 'Slippage tolerance', 'swap.go': 'Swap', 'swap.noPool': 'There is no pool for this pair yet.', 'swap.enter': 'Enter an amount', 'swap.same': 'Choose two different tokens.', 'swap.done': 'Swap complete.', 'swap.high': 'High price impact: the pool is small for this amount.', 'swap.flip': 'Flip', 'swap.pair': 'Pair', 'swap.reserves': 'Reserves', 'swap.share': 'My share', 'swap.noPools': 'There are no pools yet.', 'swap.add': 'Add liquidity', 'swap.addHelp': 'Providers earn the 0.3% fee from every swap according to their share. If the rate moves, the deposit can be worth less than simply holding the coins.', 'swap.tokenA': 'First token', 'swap.tokenB': 'Second token', 'swap.amountA': 'First token amount', 'swap.amountB': 'Second token amount', 'swap.added': 'Liquidity is in the pool.', 'swap.remove': 'Withdraw all', 'swap.removed': 'Liquidity withdrawn.', 'swap.test': 'On testnet tokens have no value and rates are only examples.',
-      'swap.searchToken': 'Name, symbol or address', 'swap.pickToken': 'Select a token', 'swap.pay': 'You pay', 'swap.receive': 'You receive', 'swap.noFunds': 'Not enough {symbol}', 'swap.noTrades': 'No swaps yet.', 'swap.chartEmpty': 'The chart fills up with the first swap.', 'swap.trades': 'Recent swaps', 'swap.buy': 'Buy', 'swap.sell': 'Sell', 'swap.priceUnit': '{quote} per 1 {base}', 'swap.change': '24h change', 'swap.volume': '24h volume', 'swap.count': '24h swaps', 'swap.viaHub': 'There is no direct pool for this pair, the swap goes through {coin}. Shown below is the pool it uses.', 'swap.priceChart': 'Price history', 'swap.pools': 'Liquidity pools', 'swap.poolShare': 'Pool share', 'swap.newPool': 'New pool, this deposit sets the rate', 'swap.removeShort': 'Withdraw', 'pools.split': 'Network hashrate distribution', 'pools.soloMore': '{n} more solo miners', 'pools.soloHint': 'mining on their own without a pool; all of them are listed under Miners', 'pools.activeNow': 'Mining (block in the last hour)', 'pools.idleNow': 'No block in the last hour', 'pools.solo': 'Solo miners', 'pools.soloCount': 'solo addresses: {n}', 'pools.soloOne': 'solo miner', 'pools.stratumOne': 'Stratum pool, paid out by its operator', 'pools.stratumHint': 'Rewards go to the operator’s wallet and the operator pays miners. Unlike a contract pool, you have to trust the operator.', 'pools.topNow': 'Largest share, last hour', 'pools.top': 'Largest share', 'pools.count': 'Pools', 'pools.hash': 'Average hashrate', 'pools.warn': '{name} has {p} % of the hashrate in the last hour. A majority can rewrite the latest blocks.', 'pools.splitNote': 'Calculated from mined blocks and their difficulty. The reward recipient is written in the block, so nobody can fake a share.', 'tokens.cap': 'Market value', 'tokens.search': 'Search tokens', 'tokens.count': 'Verified tokens', 'tokens.countSub': 'excluding the main coin', 'tokens.totalLiq': 'Total liquidity', 'tokens.liqSub': 'in pools with the main coin', 'tokens.totalTransfers': 'Token transfers', 'tokens.transfersSub': 'all time', 'tokens.priced': 'Tokens with a price', 'tokens.pricedSub': 'have a pool in Swap', 'bridge.transfer': 'Transfer', 'bridge.rate': 'Rate', 'bridge.time': 'Transfer time', 'bridge.timeEvm': 'usually a few minutes', 'bridge.timeBtc': 'usually an hour', 'bridge.closed': 'Not available yet', 'bridge.routes': 'Routes', 'bridge.routeCount': 'Routes', 'bridge.routeWay': 'Direction', 'bridge.minShort': 'Minimum', 'bridge.validators': 'Validators', 'bridge.validatorsSub': 'signatures required', 'bridge.stateLabel': 'Status', 'bridge.stateOpen': 'Running', 'bridge.stateClosed': 'In preparation', 'bridge.delay': 'Large transfers', 'bridge.delayValue': 'wait 24 h', 'bridge.delaySub': 'a guardian can stop them', 'bridge.backed': 'backed by the original', 'bridge.bothWays': 'both directions', 'bridge.viaDeposit': 'through a deposit address', 'bridge.recipientSelf': 'My address', 'nav.blockchain': 'Blockchain', 'nav.more': 'More', 'home.title': 'Quinvium Explorer', 'home.stalled': 'Nobody is mining right now, so the hashrate is zero. Latest block: {t}.', 'home.next': 'Next block', 'home.target': 'target {n} s', 'search.go': 'Search', 'charts.viewTable': 'Table', 'charts.peak': 'Peak hashrate', 'tokens.native': 'Native', 'tokens.price': 'Price', 'tokens.liquidity': 'Liquidity', 'tokens.holders': 'Holders', 'tokens.transfers': 'Transfers', 'tokens.contract': 'Contract', 'tokens.decimals': 'Decimals', 'tokens.noPrice': 'The price comes from a pool with Quinvium in Swap. Until one exists, the token has no known price.', 'tokens.noPool': 'no pool yet', 'tokens.mint': 'Mint', 'tokens.burn': 'Burn', 'tokens.notListed': 'Not verified', 'tokens.partial': 'These figures cover only part of the addresses, this token has too many.', 'nav.tokens': 'Tokens', 'nav.bridge': 'Bridge', 'tokens.sub': 'Verified tokens on this network. Anyone can create a token with the same name, the address on this list is what counts.', 'tokens.none': 'There are no verified tokens on this network yet.', 'tokens.ready': 'The network is ready for stablecoins such as USDT, USDC and USD1. An issuer can launch its token directly here, or it can arrive through the bridge backed 1:1 by the original.', 't.kind': 'Kind', 't.token': 'Token', 't.supply': 'Supply', 't.issuer': 'Issuer', 'tokens.kind0': 'Issued', 'tokens.kind1': 'Bridged', 'tokens.kind2': 'Community', 'tokens.check': 'Check a token', 'tokens.checkHelp': 'Paste a token address to see whether it is on the list.', 'tokens.address': 'Token address', 'tokens.verify': 'Check', 'tokens.listed': 'Verified token: {issuer}', 'tokens.unlisted': 'This token is not on the list. Its name and symbol prove nothing.', 'tokens.badAddress': 'Invalid address.', 'bridge.sub': 'Move coins between Quinvium and other networks.', 'bridge.notReady': 'The bridge is not running on this network yet', 'bridge.notReadyBody': 'The contracts and validator software are ready and tested. The bridge opens once independent validators are running and an independent audit is done.', 'bridge.planned': 'Prepared routes, both directions', 'bridge.onAether': 'On Quinvium', 'bridge.needsValidators': 'Waiting for validators', 'bridge.howTitle': 'How the bridge works', 'bridge.how1': 'On the source network your coins are locked in a contract, for Bitcoin at a multisig address.', 'bridge.how2': 'Validators confirm the transfer once it is deep enough in the chain.', 'bridge.how3': 'On the destination network you receive a token backed 1:1. On the way back the token is burned and the original is released.', 'bridge.trust': 'The bridge is only as safe as its validators are independent. A transfer needs {threshold} of {count}. Large amounts wait 24 hours and a guardian can stop them.', 'bridge.out': 'From Quinvium', 'bridge.in': 'To Quinvium', 'bridge.asset': 'What and where', 'bridge.amount': 'Amount', 'bridge.recipient': 'Recipient', 'bridge.recipientBtc': 'Bitcoin address', 'bridge.send': 'Bridge', 'bridge.min': 'At least {min} {symbol}', 'bridge.sent': 'Transfer sent. Validators will confirm it and the coins will arrive on the destination network.', 'bridge.deposit': 'Your deposit address', 'bridge.depositHelp': 'This address belongs only to you. Send Bitcoin to it from any wallet or exchange. After {n} confirmations {symbol} is credited on Quinvium.', 'bridge.getAddress': 'Get deposit address', 'bridge.paused': 'The bridge is temporarily stopped.', 'bridge.history': 'My transfers', 'bridge.noHistory': 'No transfers yet.', 'bridge.waiting': 'Waiting for confirmation', 'bridge.done': 'Delivered', 'bridge.btcWaiting': 'Bitcoin payout', 'bridge.to': 'To', 'bridge.badBtc': 'This address does not belong to the Bitcoin {net} network.', 'bridge.noRoutes': 'No route is open on this network yet.',
+      'swap.searchToken': 'Name, symbol or address', 'swap.pickToken': 'Select a token', 'swap.pay': 'You pay', 'swap.receive': 'You receive', 'swap.noFunds': 'Not enough {symbol}', 'swap.noTrades': 'No swaps yet.', 'swap.chartEmpty': 'The chart fills up with the first swap.', 'swap.trades': 'Recent swaps', 'swap.buy': 'Buy', 'swap.sell': 'Sell', 'swap.priceUnit': '{quote} per 1 {base}', 'swap.change': '24h change', 'swap.volume': '24h volume', 'swap.count': '24h swaps', 'swap.viaHub': 'There is no direct pool for this pair, the swap goes through {coin}. Shown below is the pool it uses.', 'swap.priceChart': 'Price history', 'swap.pools': 'Liquidity pools', 'swap.poolShare': 'Pool share', 'swap.newPool': 'New pool, this deposit sets the rate', 'swap.removeShort': 'Withdraw', 'pools.split': 'Network hashrate distribution', 'pools.soloMore': '{n} more solo miners', 'pools.soloHint': 'mining on their own without a pool; all of them are listed under Miners', 'pools.activeNow': 'Mining (block in the last hour)', 'pools.idleNow': 'No block in the last hour', 'pools.solo': 'Solo miners', 'pools.soloCount': 'solo addresses: {n}', 'pools.soloOne': 'solo miner', 'pools.stratumOne': 'Stratum pool, paid out by its operator', 'pools.stratumHint': 'Rewards go to the operator’s wallet and the operator pays miners. Unlike a contract pool, you have to trust the operator.', 'pools.topNow': 'Largest share, last hour', 'pools.top': 'Largest share', 'pools.count': 'Pools', 'pools.hash': 'Average hashrate', 'pools.warn': '{name} has {p} % of the hashrate in the last hour. A majority can rewrite the latest blocks.', 'pools.splitNote': 'Calculated from mined blocks and their difficulty. The reward recipient is written in the block, so nobody can fake a share.', 'tokens.cap': 'Market value', 'tokens.search': 'Search tokens', 'tokens.count': 'Verified tokens', 'tokens.countSub': 'excluding the main coin', 'tokens.totalLiq': 'Total liquidity', 'tokens.liqSub': 'in pools with the main coin', 'tokens.totalTransfers': 'Token transfers', 'tokens.transfersSub': 'all time', 'tokens.priced': 'Tokens with a price', 'tokens.pricedSub': 'have a pool in Swap', 'bridge.transfer': 'Transfer', 'bridge.rate': 'Rate', 'bridge.time': 'Transfer time', 'bridge.timeEvm': 'usually a few minutes', 'bridge.timeBtc': 'usually an hour', 'bridge.closed': 'Not available yet', 'bridge.routes': 'Routes', 'bridge.routeCount': 'Routes', 'bridge.routeWay': 'Direction', 'bridge.minShort': 'Minimum', 'bridge.validators': 'Validators', 'bridge.validatorsSub': 'signatures required', 'bridge.stateLabel': 'Status', 'bridge.stateOpen': 'Running', 'bridge.stateClosed': 'In preparation', 'bridge.delay': 'Large transfers', 'bridge.delayValue': 'wait 24 h', 'bridge.delaySub': 'a guardian can stop them', 'bridge.backed': 'backed by the original', 'bridge.bothWays': 'both directions', 'bridge.viaDeposit': 'through a deposit address', 'bridge.recipientSelf': 'My address', 'nav.blockchain': 'Blockchain', 'nav.more': 'More', 'home.title': 'Quinvium Explorer', 'home.stalled': 'Nobody is mining right now, so the hashrate is zero. Latest block: {t}.', 'home.next': 'Next block', 'home.target': 'target {n} s', 'search.go': 'Search', 'charts.viewTable': 'Table', 'charts.peak': 'Peak hashrate', 'tokens.native': '{coin} · native coin', 'tokens.price': 'Price', 'tokens.liquidity': 'Liquidity', 'tokens.holders': 'Holders', 'tokens.transfers': 'Transfers', 'tokens.contract': 'Contract', 'tokens.decimals': 'Decimals', 'tokens.noPrice': 'The price comes from a pool with Quinvium in Swap. Until one exists, the token has no known price.', 'tokens.noPool': 'no pool yet', 'tokens.mint': 'Mint', 'tokens.burn': 'Burn', 'tokens.notListed': 'Not verified', 'tokens.partial': 'These figures cover only part of the addresses, this token has too many.', 'nav.tokens': 'Tokens', 'nav.bridge': 'Bridge', 'tokens.sub': 'Verified tokens on this network. Anyone can create a token with the same name, the address on this list is what counts.', 'tokens.none': 'There are no verified tokens on this network yet.', 'tokens.ready': 'The network is ready for stablecoins such as USDT, USDC and USD1. An issuer can launch its token directly here, or it can arrive through the bridge backed 1:1 by the original.', 't.kind': 'Kind', 't.token': 'Token', 't.supply': 'Supply', 't.issuer': 'Issuer', 'tokens.kind0': 'Issued', 'tokens.kind1': 'Bridged', 'tokens.kind2': 'Community', 'tokens.check': 'Check a token', 'tokens.checkHelp': 'Paste a token address to see whether it is on the list.', 'tokens.address': 'Token address', 'tokens.verify': 'Check', 'tokens.listed': 'Verified token: {issuer}', 'tokens.unlisted': 'This token is not on the list. Its name and symbol prove nothing.', 'tokens.badAddress': 'Invalid address.', 'bridge.sub': 'Move coins between Quinvium and other networks.', 'bridge.notReady': 'The bridge is not running on this network yet', 'bridge.notReadyBody': 'The contracts and validator software are ready and tested. The bridge opens once independent validators are running and an independent audit is done.', 'bridge.planned': 'Prepared routes, both directions', 'bridge.onAether': 'On Quinvium', 'bridge.needsValidators': 'Waiting for validators', 'bridge.howTitle': 'How the bridge works', 'bridge.how1': 'On the source network your coins are locked in a contract, for Bitcoin at a multisig address.', 'bridge.how2': 'Validators confirm the transfer once it is deep enough in the chain.', 'bridge.how3': 'On the destination network you receive a token backed 1:1. On the way back the token is burned and the original is released.', 'bridge.trust': 'The bridge is only as safe as its validators are independent. A transfer needs {threshold} of {count}. Large amounts wait 24 hours and a guardian can stop them.', 'bridge.out': 'From Quinvium', 'bridge.in': 'To Quinvium', 'bridge.asset': 'What and where', 'bridge.amount': 'Amount', 'bridge.recipient': 'Recipient', 'bridge.recipientBtc': 'Bitcoin address', 'bridge.send': 'Bridge', 'bridge.min': 'At least {min} {symbol}', 'bridge.sent': 'Transfer sent. Validators will confirm it and the coins will arrive on the destination network.', 'bridge.deposit': 'Your deposit address', 'bridge.depositHelp': 'This address belongs only to you. Send Bitcoin to it from any wallet or exchange. After {n} confirmations {symbol} is credited on Quinvium.', 'bridge.getAddress': 'Get deposit address', 'bridge.paused': 'The bridge is temporarily stopped.', 'bridge.history': 'My transfers', 'bridge.noHistory': 'No transfers yet.', 'bridge.waiting': 'Waiting for confirmation', 'bridge.done': 'Delivered', 'bridge.btcWaiting': 'Bitcoin payout', 'bridge.to': 'To', 'bridge.badBtc': 'This address does not belong to the Bitcoin {net} network.', 'bridge.noRoutes': 'No route is open on this network yet.',
       'nav.pools': 'Pools', 'pools.sub': 'A pool combines the power of many miners. Rewards go to a contract that splits them by proven work, so the operator cannot touch them.', 'pools.pending': 'Pools start on this network at block {block}, {blocks} blocks to go.', 'pools.none': 'There are no pools yet. Create the first one.', 'pools.name': 'Name', 'pools.fee': 'Fee', 'pools.window': 'Rewards split over', 'pools.paid': 'Paid to miners', 'pools.minutes': '{n} min', 'pools.create': 'Create a pool', 'pools.createSub': 'The fee and the split rules cannot be changed after creation. Miners can see that, so they do not have to trust you.', 'pools.fName': 'Pool name', 'pools.fUrl': 'Server address miners connect to (http://…)', 'pools.fFee': 'Fee in percent, at most 5', 'pools.fRound': 'Round length in blocks', 'pools.fWindow': 'How many recent rounds share a reward', 'pools.created': 'The pool is ready', 'pool.waiting': 'Waiting to be split', 'pool.reserved': 'Owed to miners, awaiting payout', 'pool.operator': 'Operator', 'pool.opFee': 'Fee to withdraw', 'pool.server': 'Pool server', 'pool.rounds': 'Recent rounds', 'pool.round': 'Round', 'pool.work': 'Work', 'pool.status': 'Status', 'pool.settled': 'Split', 'pool.open': 'Running', 'pool.connect': 'How to connect', 'pool.connectApp': 'In the Quinvium app open Mining, Mining settings and choose this pool.', 'pool.connectAsic': 'ASICs and other miners: use the Stratum address below, the user name is your address with a device name, any password works.', 'pool.stratum': 'Stratum', 'pool.login': 'User name', 'pool.yourAddress': '0xYOUR_ADDRESS.device', 'pool.mine': 'Miner status', 'pool.lookup': 'Miner address', 'pool.check': 'Show', 'pool.pendingAmount': 'Ready to withdraw', 'pool.share': 'Share of the window', 'pool.paidTo': 'Paid so far', 'pool.claim': 'Withdraw', 'pool.feeWithdraw': 'Withdraw fee', 'pool.setUrl': 'Save server address', 'pool.notPool': 'This address is not a pool from the network factory. Do not mine to it.', 'pool.safe': 'This pool was created by the network factory, so its split rules are verified and the operator cannot change them.', 'pool.noServer': 'The operator has not published a server address.', 'pool.unsafeUrl': "This pool's server address contains unusual characters, so no commands are shown. Check the operator before you mine.",
-      'time.now': 'just now', 'time.ago': '{t} ago', 'foot.peers': 'peers', 'bridge.refunding': 'Cancelled, returning', 'bridge.refunded': 'Returned to sender', 'x.prev': '← Previous', 'x.next': 'Next →', 'f.resultsMore': 'Results: more than {n}', 'miners.sub': 'Everyone who has ever mined a block, over the whole history of the network. A pool is one reward address.', 'miners.total': 'Reward addresses (all time)', 'miners.active': 'Active in 24 h', 'miners.blocks': 'Mined blocks', 'miners.byBlocks': 'By blocks', 'miners.byLast': 'By latest activity', 'miners.find': 'Find a miner by address', 'miners.rank': 'Rank {rank} of {total}. Blocks: {blocks}, share {share}.', 'miners.notFound': 'This address has not mined a block yet.', 'miners.first': 'First block', 'mp.sub': 'Transactions waiting to be written into a block. Miners take the highest tips first.', 'mp.count': 'Waiting', 'mp.countSub': 'the queue holds {max}', 'mp.size': 'Queue size', 'mp.tip': 'Median tip', 'mp.tipRange': '{min} to {max} gwei', 'mp.oldest': 'Waiting longest', 'mp.byFee': 'By tip', 'mp.waiting': 'Waiting', 'mp.tipCol': 'Tip (gwei)', 'mp.state': 'Status', 'mp.ready': 'Next block', 'mp.gap': 'Missing nonce {n}', 'mp.low': 'Fee too low', 'tx.title': 'Transaction', 'tx.status': 'Status', 'tx.confirmations': '{n} confirmations', 'tx.time': 'Time', 'tx.tokens': 'Token transfers', 'tx.gasPrice': 'Gas price', 'tx.gasPriceParts': 'base {base} + tip {tip} gwei', 'tx.maxFee': 'Max fee', 'tx.maxParts': '{max} gwei, tip at most {tip} gwei', 'tx.gasUse': 'Gas used and limit', 'tx.position': 'Nonce and position', 'tx.positionValue': 'nonce {nonce}, transaction {index} in the block', 'tx.events': 'Events', 'tx.input': 'Input data', 'tx.format': 'Format', 'tx.created': 'Created contract', 'tx.unlimited': 'unlimited', 'tx.failedNote': 'The transaction failed, so nothing was transferred. The amount and any tokens stayed with the sender; only the fee for the gas used was paid.', 'tx.gap': 'This transaction waits for an earlier one from the same address with nonce {n}, which the network does not have. Until it arrives, this one cannot be mined. The wallet probably believes it was sent: in MetaMask, Settings → Advanced → Clear activity tab data and sending again fixes it.', 'tx.low': 'The max fee is below the network base fee. The transaction waits until the base fee drops, or speed it up in your wallet.', 'tx.noMiner': 'Nobody is mining right now. The transaction confirms with the next mined block.', 'tx.unknown': 'Unknown', 'charts.blockCount': 'Blocks', 'blk.minerReward': 'Miner reward', 'addr.more': 'More info', 'addr.lastSent': 'Latest transaction sent', 'addr.firstSent': 'First transaction sent', 'addr.fundedBy': 'Funded by', 'blk.gasUsed': 'Gas used', 'blk.gasLimit': 'Gas limit', 'blk.baseFee': 'Base fee', 'charts.active': 'Active addresses', 'charts.fees': 'Transaction fees', 'charts.avgFee': 'Average fee', 'charts.contracts': 'Contracts deployed', 'charts.failed': 'Failed transactions', 'charts.transfers': 'Token transfers', 'charts.util': 'Network utilization', 'home.chart': 'Transaction history in 14 days', 'home.final': 'finalized', 'home.gas': 'Gas price now', 'home.gasParts': 'base {base} + tip: slow {slow}, normal {normal}, fast {fast} gwei', 'home.latestBlocks': 'Latest blocks', 'home.latestTxs': 'Latest transactions', 'home.miner': 'Miner', 'home.rewardTitle': 'block reward plus all fees, nothing is burned', 'home.safe': 'Last safe block', 'home.tps': '{tps} TPS, {day} in 24 h', 'home.txs': 'Transactions', 'home.txsIn': '{n} txns in {s} secs', 'home.txsOnly': '{n} txns', 'm.avgFee24': 'Avg. transaction fee (24h)', 'm.blocks24': '{n} blocks in 24 h', 'm.fees24': 'Network transaction fees (24h)', 'm.finalNote': 'finalized {n}', 'm.pending1h': 'Pending transactions (last 1h)', 'm.pendingAll': '{n} in the queue', 'm.poolBlocks24': 'Blocks by pools (24h)', 'm.poolShare': '{p} of all blocks, the rest solo miners', 'm.rewards24': 'Miner rewards (24h)', 'm.rewardsNote': 'block rewards and fees, nothing is burned', 'm.safe': 'Last safe block', 'm.tps': '{tps} TPS', 'm.txs24': 'Transactions (24h)', 'm.util24': 'Network utilization (24h)', 't.method': 'Method', 'tx.openDetail': 'Transaction details →', 'tx.preview': 'Quick preview', 'tx.previewTitle': 'Transaction', 'pool.operatorNote': 'created the pool and receives a {fee} fee from every split', 'pool.payer': 'Share fees paid by', 'pool.payerNote': 'the pool server account, balance {value}. When it runs out, shares stop being recorded.', 'pool.money': 'Pool accounts', 'pool.rewards': 'Block rewards', 'pool.rewardBlocks': '{n} blocks mined', 'pool.feeTotal': 'Operator fee in total', 'pool.feeParts': '{owed} to withdraw, {withdrawn} withdrawn', 'pool.miners': 'Miners in the pool window', 'pool.minersSub': 'shares from the last {n} min', 'pool.miner': 'Miner', 'pool.sharesCol': 'Shares', 'pool.lastShare': 'Last share', 'pool.noMiners': 'Nobody has sent a share in the pool window yet.', 'pool.devices': 'Connected devices', 'pool.devicesSub': '{n} connected now', 'pool.device': 'Device', 'pool.hashrate': 'Hashrate', 'pool.seen': 'Last seen', 'pool.noDevices': 'No device is connected right now.', 'pool.minersNow': 'Miners in the window', 'pool.minersLast': 'Miners in the last {n} min', 'addr.poolNote': 'This is the contract of the mining pool {name}. It receives block rewards straight from the network and pays miners inside the contract, so they are not in the transaction list or in the totals received and sent in transactions.', 'addr.poolNumbers': 'It mined {blocks} blocks for {income} and paid {paid} to miners.', 'addr.poolOpen': 'Pool overview →', 'addr.pools': 'Operates pools', 'addr.poolFeeOwed': 'Fee to withdraw', 'type.transfer': 'Transfer', 'type.tokenTransfer': 'Token transfer', 'type.approve': 'Token approval', 'type.mint': 'Token mint', 'type.swap': 'Swap', 'type.liqAdd': 'Add liquidity', 'type.liqRemove': 'Remove liquidity', 'type.bridgeOut': 'Bridge: send', 'type.bridgeIn': 'Bridge: delivery', 'type.bridgeCancel': 'Bridge: cancellation', 'type.bridgeSign': 'Bridge: validator signature', 'type.wrap': 'Wrap coin', 'type.unwrap': 'Unwrap coin', 'type.poolShare': 'Pool: miner share', 'type.poolPayout': 'Pool: payout', 'type.poolCreate': 'Pool created', 'type.name': '.qu name', 'type.notary': 'Notary record', 'type.escrow': 'Escrow', 'type.tokenCreate': 'Token created', 'type.create': 'Contract deployment', 'type.call': 'Contract call', 'dir.out': 'Sent', 'dir.in': 'Received', 'dir.self': 'To self', 'sum.transfer': '{amount} to {to}', 'sum.approve': '{who} may spend {amount}', 'sum.mint': '{amount} for {to}', 'sum.swap': '{from} → {to}', 'sum.swapMin': '{from} → at least {to}', 'sum.bridge': '{amount} to the {chain} network', 'addr.transfersTab': 'Token transfers', 'addr.noTransfers': 'This address has not sent or received any token yet.', 'addr.counterparty': 'Counterparty', 'tx.unknownNote': 'The node does not know this transaction. Either it has not arrived yet, or the queue dropped it, for example after six hours of waiting. Until it is in a block, nothing has been transferred: the coins and tokens stay in the sender’s account. The Quinvium wallet sends it again by itself; in MetaMask, speed it up or send it again.', 'tx.next': 'Waiting for the next block, usually within {n} s.', 'blk.final': 'Final', 'blk.confirmed': 'Confirmed', 'blk.solve': 'mined in {s} s', 'blk.totalDifficulty': 'Total difficulty', 'blk.extra': 'Extra data', 'blk.none': 'This block has no transactions.', 'blk.gasOf': '{used} of {limit} ({pct})', 'swap.impactWarn': 'The pool is small for this amount. You would receive {p} less than the current rate. About {max} {symbol} stays within a 5% loss.', 'swap.impactAck': 'I understand and want to swap anyway', 'wallet.addToken': 'Add {symbol} to wallet', 'wallet.tokenAdded': '{symbol} is in your wallet.', 'foot.about': 'Explorer for the Quinvium network: blocks, transactions, addresses, tokens and mining. Data comes straight from the node.', 'foot.tools': 'Tools', 'foot.status': 'Network status', 'foot.top': 'Back to top', 'foot.node': 'node {v}', 'tx.function': 'Function',
-      'f.all': 'All', 'f.filter': 'Filters', 'f.range': 'Period', 'f.r1h': 'Last hour', 'f.r24h': '24 hours', 'f.r7d': '7 days', 'f.r30d': '30 days', 'f.rCustom': 'Custom', 'f.from': 'From', 'f.to': 'To', 'f.time': 'Time', 'f.miner': 'Miner', 'f.address': 'Address', 'f.content': 'Content', 'f.withTx': 'With transactions', 'f.emptyOnly': 'Empty', 'f.order': 'Sort', 'f.newest': 'Newest first', 'f.oldest': 'Oldest first', 'f.kind': 'Type', 'f.status': 'Status', 'f.direction': 'Direction', 'f.in': 'Incoming', 'f.out': 'Outgoing', 'f.minValue': 'At least ({coin})', 'f.apply': 'Apply', 'f.reset': 'Clear filters', 'f.results': 'Results: {n}', 'f.none': 'Nothing matches these filters.', 'f.badAddress': 'That is not a valid address.', 'f.fromBlock': 'From block', 'f.toBlock': 'To block', 'x.page': 'Page {n} of {of}', 'addr.poolTab': 'Pool payouts', 'addr.poolTotal': 'Total from pools', 'addr.first': 'First seen', 'addr.last': 'Last active', 'addr.received': 'Received in transactions', 'addr.sent': 'Sent in transactions', 'addr.fees': 'Fees paid', 'addr.mined': 'Blocks mined', 'addr.income': 'Mining income', 'addr.code': 'Code size', 'addr.tokens': 'Tokens', 'addr.noTokens': 'This address has not held any tokens yet.', 'addr.qr': 'Address QR code', 'addr.failed': 'Failed transactions', 'token.symbol': 'Symbol', 'charts.sub': 'Network history for the selected period. Hover over a chart to see exact values.', 'charts.txs': 'Transactions', 'charts.gas': 'Gas used', 'charts.slowest': 'Slowest block (s)', 'charts.empty': 'There are no blocks in this period.', 'charts.blocks': '{n} blocks, #{from} to #{to}', 'pools.advanced': 'Advanced settings', 'pools.nextTitle': 'What happens next', 'pools.next1': 'You confirm the creation in your wallet and the contract appears in a moment.', 'pools.next2': 'In the Quinvium app open Pools and start the pool server with the new contract address.', 'pools.next3': 'Send a small amount to the gas account, it pays for submitting shares and payouts.', 'wallet.copy': 'Copy address', 'wallet.copied': 'Address copied', 'wallet.view': 'View my address', 'wallet.disconnect': 'Disconnect', 'connect.title': 'Connect a wallet', 'connect.sub': 'Choose how you want to sign in. Your keys stay in your wallet, this page never sees them.', 'connect.browser': 'Browser wallet', 'connect.browserNote': 'In this browser', 'connect.found': 'Detected', 'connect.install': 'Install in your browser', 'connect.wcNote': 'Phone wallet with a QR code', 'connect.appHint': 'You can create or restore your own wallet in the Quinvium app.', 'connect.wcTitle': 'WalletConnect', 'connect.wcBody': 'Scan the code with your phone wallet.', 'connect.wcSetup': 'WalletConnect needs a Project ID from cloud.reown.com. It is free and not secret.', 'connect.wcSave': 'Save and continue', 'connect.wcMissing': 'The WalletConnect module could not be loaded.',
+      'time.now': 'just now', 'time.ago': '{t} ago', 'foot.peers': 'peers', 'bridge.refunding': 'Cancelled, returning', 'bridge.refunded': 'Returned to sender', 'x.prev': '← Previous', 'x.next': 'Next →', 'f.resultsMore': 'Results: more than {n}', 'miners.sub': 'Everyone who has ever mined a block, over the whole history of the network. A pool is one reward address.', 'miners.total': 'Reward addresses (all time)', 'miners.active': 'Active in 24 h', 'miners.blocks': 'Mined blocks', 'miners.byBlocks': 'By blocks', 'miners.byLast': 'By latest activity', 'miners.find': 'Find a miner by address', 'miners.rank': 'Rank {rank} of {total}. Blocks: {blocks}, share {share}.', 'miners.notFound': 'This address has not mined a block yet.', 'miners.first': 'First block', 'mp.sub': 'Transactions waiting to be written into a block. Miners take the highest tips first.', 'mp.count': 'Waiting', 'mp.countSub': 'the queue holds {max}', 'mp.size': 'Queue size', 'mp.tip': 'Median tip', 'mp.tipRange': '{min} to {max} gwei', 'mp.oldest': 'Waiting longest', 'mp.byFee': 'By tip', 'mp.waiting': 'Waiting', 'mp.tipCol': 'Tip (gwei)', 'mp.state': 'Status', 'mp.ready': 'Next block', 'mp.gap': 'Missing nonce {n}', 'mp.low': 'Fee too low', 'tx.status': 'Status', 'tx.confirmations': '{n} confirmations', 'tx.time': 'Time', 'tx.tokens': 'Token transfers', 'tx.gasPrice': 'Gas price', 'tx.gasPriceParts': 'base {base} + tip {tip} gwei', 'tx.maxFee': 'Max fee', 'tx.gasUse': 'Gas used and limit', 'tx.position': 'Nonce and position', 'tx.positionValue': 'nonce {nonce}, transaction {index} in the block', 'tx.events': 'Events', 'tx.input': 'Input data', 'tx.format': 'Format', 'tx.created': 'Created contract', 'tx.unlimited': 'unlimited', 'tx.failedNote': 'The transaction failed, so nothing was transferred. The amount and any tokens stayed with the sender; only the fee for the gas used was paid.', 'tx.gap': 'This transaction waits for an earlier one from the same address with nonce {n}, which the network does not have. Until it arrives, this one cannot be mined. The wallet probably believes it was sent: in MetaMask, Settings → Advanced → Clear activity tab data and sending again fixes it.', 'tx.low': 'The max fee is below the network base fee. The transaction waits until the base fee drops, or speed it up in your wallet.', 'tx.noMiner': 'Nobody is mining right now. The transaction confirms with the next mined block.', 'tx.unknown': 'Unknown', 'charts.blockCount': 'Blocks', 'blk.minerReward': 'Miner reward', 'addr.lastSent': 'Latest transaction sent', 'addr.firstSent': 'First transaction sent', 'addr.fundedBy': 'Funded by', 'blk.gasUsed': 'Gas used', 'blk.gasLimit': 'Gas limit', 'blk.baseFee': 'Base fee per gas', 'charts.active': 'Active addresses', 'charts.fees': 'Transaction fees', 'charts.avgFee': 'Average fee', 'charts.contracts': 'Contracts deployed', 'charts.failed': 'Failed transactions', 'charts.transfers': 'Token transfers', 'charts.util': 'Network utilization', 'home.chart': 'Transaction history in 14 days', 'home.final': 'finalized', 'home.gas': 'Gas price now', 'home.gasParts': 'base {base} + tip: slow {slow}, normal {normal}, fast {fast} gwei', 'home.latestBlocks': 'Latest blocks', 'home.latestTxs': 'Latest transactions', 'home.miner': 'Miner', 'home.rewardTitle': 'block reward plus all fees, nothing is burned', 'home.safe': 'Last safe block', 'home.tps': '{tps} TPS, {day} in 24 h', 'home.txs': 'Transactions', 'home.txsIn': '{n} txns in {s} secs', 'home.txsOnly': '{n} txns', 'm.avgFee24': 'Average fee (24h)', 'm.blocks24': '{n} blocks in 24 h', 'm.fees24': 'Network fees (24h)', 'm.finalNote': 'finalized {n}', 'm.pending1h': 'Pending (last hour)', 'm.pendingAll': '{n} in the queue', 'm.poolBlocks24': 'Blocks by pools (24h)', 'm.poolShare': '{p} of all blocks, the rest solo miners', 'm.rewards24': 'Miner rewards (24h)', 'm.rewardsNote': 'block rewards and fees, nothing is burned', 'm.safe': 'Last safe block', 'm.tps': '{tps} per second', 'm.txs24': 'Transactions (24h)', 'm.util24': 'Network utilization (24h)', 't.method': 'Method', 'tx.openDetail': 'Transaction details →', 'tx.preview': 'Quick preview', 'tx.previewTitle': 'Transaction', 'pool.operatorNote': 'created the pool and receives a {fee} fee from every split', 'pool.payer': 'Share fees paid by', 'pool.payerNote': 'the pool server account, balance {value}. When it runs out, shares stop being recorded.', 'pool.money': 'Pool accounts', 'pool.rewards': 'Block rewards', 'pool.rewardBlocks': '{n} blocks mined', 'pool.feeTotal': 'Operator fee in total', 'pool.feeParts': '{owed} to withdraw, {withdrawn} withdrawn', 'pool.miners': 'Miners in the pool window', 'pool.minersSub': 'shares from the last {n} min', 'pool.miner': 'Miner', 'pool.sharesCol': 'Shares', 'pool.lastShare': 'Last share', 'pool.noMiners': 'Nobody has sent a share in the pool window yet.', 'pool.devices': 'Connected devices', 'pool.devicesSub': '{n} connected now', 'pool.device': 'Device', 'pool.hashrate': 'Hashrate', 'pool.seen': 'Last seen', 'pool.noDevices': 'No device is connected right now.', 'pool.minersNow': 'Miners in the window', 'pool.minersLast': 'Miners in the last {n} min', 'addr.poolNote': 'This is the contract of the mining pool {name}. It receives block rewards straight from the network and pays miners inside the contract, so they are not in the transaction list or in the totals received and sent in transactions.', 'addr.poolNumbers': 'It mined {blocks} blocks for {income} and paid {paid} to miners.', 'addr.poolOpen': 'Pool overview →', 'addr.pools': 'Operates pools', 'addr.poolFeeOwed': 'Fee to withdraw', 'type.transfer': 'Transfer', 'type.tokenTransfer': 'Token transfer', 'type.approve': 'Token approval', 'type.mint': 'Token mint', 'type.swap': 'Swap', 'type.liqAdd': 'Add liquidity', 'type.liqRemove': 'Remove liquidity', 'type.bridgeOut': 'Bridge: send', 'type.bridgeIn': 'Bridge: delivery', 'type.bridgeCancel': 'Bridge: cancellation', 'type.bridgeSign': 'Bridge: validator signature', 'type.wrap': 'Wrap coin', 'type.unwrap': 'Unwrap coin', 'type.poolShare': 'Pool: miner share', 'type.poolPayout': 'Pool: payout', 'type.poolCreate': 'Pool created', 'type.name': '.qu name', 'type.notary': 'Notary record', 'type.escrow': 'Escrow', 'type.tokenCreate': 'Token created', 'type.create': 'Contract deployment', 'type.call': 'Contract call', 'dir.out': 'Sent', 'dir.in': 'Received', 'dir.self': 'To self', 'sum.transfer': '{amount} to {to}', 'sum.approve': '{who} may spend {amount}', 'sum.mint': '{amount} for {to}', 'sum.swap': '{from} → {to}', 'sum.swapMin': '{from} → at least {to}', 'sum.bridge': '{amount} to the {chain} network', 'addr.transfersTab': 'Token transfers', 'addr.noTransfers': 'This address has not sent or received any token yet.', 'addr.counterparty': 'Counterparty', 'tx.unknownNote': 'The node does not know this transaction. Either it has not arrived yet, or the queue dropped it, for example after six hours of waiting. Until it is in a block, nothing has been transferred: the coins and tokens stay in the sender’s account. The Quinvium wallet sends it again by itself; in MetaMask, speed it up or send it again.', 'tx.next': 'Waiting for the next block, usually within {n} s.', 'blk.final': 'Final', 'blk.confirmed': 'Confirmed', 'blk.totalDifficulty': 'Total difficulty', 'blk.extra': 'Extra data', 'blk.none': 'This block has no transactions.', 'blk.gasOf': '{used} of {limit} ({pct})', 'swap.impactWarn': 'The pool is small for this amount. You would receive {p} less than the current rate. About {max} {symbol} stays within a 5% loss.', 'swap.impactAck': 'I understand and want to swap anyway', 'wallet.addToken': 'Add {symbol} to wallet', 'wallet.tokenAdded': '{symbol} is in your wallet.', 'foot.about': 'Explorer for the Quinvium network: blocks, transactions, addresses, tokens and mining. Data comes straight from the node.', 'foot.tools': 'Tools', 'foot.status': 'Network status', 'foot.top': 'Back to top', 'foot.node': 'node {v}', 'tx.function': 'Function',
+      'f.all': 'All', 'f.filter': 'Filters', 'f.range': 'Period', 'f.r1h': 'Last hour', 'f.r24h': '24 hours', 'f.r7d': '7 days', 'f.r30d': '30 days', 'f.rCustom': 'Custom', 'f.from': 'From', 'f.to': 'To', 'f.time': 'Time', 'f.miner': 'Miner', 'f.address': 'Address', 'f.content': 'Content', 'f.withTx': 'With transactions', 'f.emptyOnly': 'Empty', 'f.order': 'Sort', 'f.newest': 'Newest first', 'f.oldest': 'Oldest first', 'f.kind': 'Type', 'f.status': 'Status', 'f.direction': 'Direction', 'f.in': 'Incoming', 'f.out': 'Outgoing', 'f.minValue': 'At least ({coin})', 'f.apply': 'Apply', 'f.reset': 'Clear filters', 'f.results': 'Results: {n}', 'f.none': 'Nothing matches these filters.', 'f.badAddress': 'That is not a valid address.', 'f.fromBlock': 'From block', 'f.toBlock': 'To block', 'x.page': 'Page {n} of {of}', 'addr.poolTab': 'Pool payouts', 'addr.poolTotal': 'Total from pools', 'addr.first': 'First seen', 'addr.last': 'Last active', 'addr.received': 'Received in transactions', 'addr.sent': 'Sent in transactions', 'addr.fees': 'Fees paid', 'addr.mined': 'Blocks mined', 'addr.code': 'Code size', 'addr.tokens': 'Tokens', 'addr.noTokens': 'This address has not held any tokens yet.', 'addr.qr': 'Address QR code', 'addr.failed': 'Failed transactions', 'token.symbol': 'Symbol', 'charts.sub': 'Network history for the selected period. Hover over a chart to see exact values.', 'charts.txs': 'Transactions', 'charts.gas': 'Gas used', 'charts.slowest': 'Slowest block', 'charts.empty': 'There are no blocks in this period.', 'charts.blocks': '{n} blocks, #{from} to #{to}', 'pools.advanced': 'Advanced settings', 'pools.nextTitle': 'What happens next', 'pools.next1': 'You confirm the creation in your wallet and the contract appears in a moment.', 'pools.next2': 'In the Quinvium app open Pools and start the pool server with the new contract address.', 'pools.next3': 'Send a small amount to the gas account, it pays for submitting shares and payouts.', 'wallet.copy': 'Copy address', 'wallet.copied': 'Address copied', 'wallet.view': 'View my address', 'wallet.disconnect': 'Disconnect', 'connect.title': 'Connect a wallet', 'connect.sub': 'Choose how you want to sign in. Your keys stay in your wallet, this page never sees them.', 'connect.browser': 'Browser wallet', 'connect.browserNote': 'In this browser', 'connect.found': 'Detected', 'connect.install': 'Install in your browser', 'connect.wcNote': 'Phone wallet with a QR code', 'connect.appHint': 'You can create or restore your own wallet in the Quinvium app.', 'connect.wcTitle': 'WalletConnect', 'connect.wcBody': 'Scan the code with your phone wallet.', 'connect.wcSetup': 'WalletConnect needs a Project ID from cloud.reown.com. It is free and not secret.', 'connect.wcSave': 'Save and continue', 'connect.wcMissing': 'The WalletConnect module could not be loaded.',
       'side.network': 'Network', 'nav.overview': 'Overview', 'nav.blocks': 'Blocks', 'nav.txs': 'Transactions', 'nav.apps': 'Apps',
       'nav.mempool': 'Pending', 'nav.richlist': 'Rich list', 'nav.network': 'Network', 'nav.charts': 'Charts', 'nav.miners': 'Miners',
       'nav.mining': 'Start mining', 'nav.api': 'Developers', 'search.ph': 'Block, transaction, address…', 'wallet.connect': 'Connect wallet',
@@ -109,11 +298,10 @@
       'x.noBlocks': 'No blocks', 'x.noTxs': 'No transactions yet', 'x.empty': 'No pending transactions', 'x.newer': '← Newer', 'x.older': 'Older →',
       'b.ok': 'success', 'b.fail': 'failed', 'b.pending': 'pending', 'tx.create': 'Contract creation', 'tx.call': 'Contract call', 'tx.transfer': 'Transfer',
       'err.node': 'Node unreachable', 'addr.contract': 'Contract', 'addr.account': 'Account', 'addr.system': 'System contract', 'addr.name': 'Name', 'addr.nonce': 'Transaction count',
-      'mine.sub': 'The miner gets a 4 QU block reward plus all transaction fees in the block.', 'b.reward': 'Block reward', 'b.baseFees': 'Base fees', 'b.tips': 'Tips', 'b.total': 'Miner total', 'mine.own': 'Quinvium Miner (Windows, macOS, Linux)',
-      'mine.other': 'Common Windows miners via Stratum', 'mine.note': 'Mine on any node. No account needed, just your wallet address.',
+      'mine.sub': 'The miner gets a 4 QU block reward plus all transaction fees in the block.', 'b.reward': 'Block reward', 'b.baseFees': 'Base fees', 'b.tips': 'Tips', 
       'mine.yourAddr': 'YOUR_ADDRESS', 'apps.sub': 'Ready-made Quinvium contracts for many industries. Reading is free, writing is signed by your wallet.',
-      'tool.read': 'Verify', 'tool.write': 'Write to chain', 'tool.file': 'Or choose a file (stays on your computer)', 'tool.sent': 'Transaction sent', 'txn.wait': 'Waiting for confirmation in a block.', 'txn.done': 'Transaction confirmed', 'txn.block': 'Block #{block}', 'txn.failed': 'Transaction failed', 'txn.notSent': 'Transaction not sent', 'txn.view': 'View transaction', 'tool.done': 'Confirmed in block', 'tool.missing': 'Fill in', 'tool.failed': 'The transaction failed in the block', 'tool.nameStep1': 'Step 1 of 2: sign the commitment', 'tool.nameStep2': 'Waiting for the protection period, left', 'tool.nameStep3': 'Step 2 of 2: sign the registration', 'tool.namePrimary': 'Last step: sign so the name is shown instead of your address', 'tool.nameResume': 'Continuing an unfinished registration; the commitment is already on chain.', 'tool.namePending': 'The registration of {name} is not finished: step 1 is on chain, step 2 is missing. Click Finish registration and sign it (the commitment is valid for 24 hours after it was sent).', 'tool.nameFinished': 'The name is now shown instead of your address.', 'prof.currency': 'Currency', 'prof.symbol': 'Quinvium symbol', 'prof.avatar': 'Profile picture (NFT)', 'prof.deploy1': '1. Deploy Quinvium Avatars', 'prof.deploy2': '2. Deploy Profiles', 'prof.mintHint': 'Choose an icon and a colour, mint your own Quinvium Avatar NFT for the network fee only and set it as your profile picture. It shows only while the NFT belongs to your address.', 'prof.mint': 'Mint avatar (step 1 of 2)', 'prof.use': 'Set as profile picture', 'prof.minted': 'The avatar is minted. Now set it as your profile picture (step 2 of 2).', 'prof.removed': 'The profile picture is removed.', 'prof.other': 'Use another NFT you own', 'prof.nft': 'NFT contract address', 'prof.tokenId': 'Token number', 'prof.otherNote': 'A foreign NFT picture shows only when it is stored on chain. The Explorer loads no images from foreign servers, so nobody can track who views the page.', 'prof.badNft': 'Enter the contract address and the token number.', 'prof.tag': 'Identity · Wallets', 'prof.title': 'Profile', 'prof.desc': 'The profile picture next to your address and .qu name, and how the currency is shown.', 'prof.none': 'The Quinvium Avatars and Profiles contracts are not on this network yet. Anyone can deploy them with two transactions: they have no owner and no fees.', 'prof.badCode': 'The code at the configured addresses does not match the published contracts, so profile pictures are not used.', 'prof.source': 'The code is exactly packages/contracts/dist/artifacts.json from the GitHub repository. You can compare the SHA-256 hashes before signing.', 'prof.address': 'Contract address', 'prof.deployed': 'The contract is deployed. The addresses of both contracts go into the Explorer with the next update; then everyone can set a profile picture.', 'prof.icon': 'Icon', 'prof.color': 'Colour', 'prof.clear': 'Remove icon', 'prof.saved': 'The profile picture is set.', 'net.nodes': 'Who serves the data', 'net.keepAlive': 'This page reads the chain from nodes that people run. Run the Quinvium app and turn on Share node publicly: your node then serves the Explorer, the website and wallets when the main servers are down.', 'net.communityCount': 'Known community nodes: {n}', 'net.communityLive': 'Community nodes answering now: {n} of {total}', 'net.ownNode': 'Your own node (RPC address)', 'net.ownHint': 'The Explorer then reads from your node first, for example https://node.example.org or http://127.0.0.1:8545. The node must be on the same network (the chain ID and genesis are checked). It is saved only in this browser.', 'net.ownSave': 'Use my node', 'net.ownReset': 'Back to the default nodes', 'net.ownBad': 'No node of this network answers at this address.', 'pool.overview': 'Overview', 'pool.relayer': 'Pool server account', 'pool.relayerNote': 'The pool pays back its gas for shares and payouts from mined rewards, at most 1 % of the pool’s income.', 'pool.gasRefunded': 'Gas paid by the pool', 'pool.setRelayer': 'Change server account', 'pools.fRelayer': 'Pool server account (the pool pays back its gas from mined rewards)', 'pools.relayerHint': 'The account whose key is on the pool server. Empty means your own address. It can be changed later.', 'pools.v2Title': 'Pools that pay their gas from rewards', 'pools.v2Missing': 'The pool factory whose pools pay back their server gas from mined rewards is not on this network yet. Anyone can deploy it with one transaction: it has no owner and no fees. Until then new pools use the original factory and the server pays its own gas.', 'pools.v2Deploy': 'Deploy the pool factory (version 2)', 'pools.v2Deployed': 'The factory is deployed. Its address goes into the Explorer with the next update; then new pools pay their server gas from mined rewards.', 'pool.charts': 'Charts', 'pool.c.blocks': 'Blocks mined', 'pool.c.share': 'Share of the network', 'pool.c.rate': 'Pool hashrate (estimate)', 'pool.c.miners': 'Active miners', 'pool.c.shares': 'Accepted shares', 'pool.c.payouts': 'Payouts to miners', 'pool.c.paid': 'Paid to miners', 'pool.c.income': 'Block income', 'pool.c.every': 'Average time between payouts', 'pool.c.capped': 'Counts at most the last 5,000 payouts', 'pool.c.unavailable': 'The node this Explorer reads from cannot show pool charts yet. They appear once the node is updated.', 'miners.status': 'Status', 'miners.mining': 'Mining', 'miners.idle': 'Idle', 'miners.inPool': 'Mining in a pool', 'miners.poolOn': 'Sent shares to {pool} in the last hour', 'miners.soloOn': 'The latest block is within this miner’s usual gap between blocks', 'miners.soloOff': 'Much longer than usual for this miner since its latest block', 'src.tab': 'Code', 'src.title': 'Verify contract source', 'src.sub': 'The source is compiled in your browser with the official Solidity compiler and compared with the code on chain. Nothing is uploaded to a server.', 'src.address': 'Contract address', 'src.compiler': 'Compiler', 'src.optimizer': 'Optimizer', 'src.runs': 'Optimizer runs', 'src.evm': 'EVM version', 'src.evmDefault': 'Compiler default', 'src.source': 'Solidity source (one file)', 'src.files': 'Or choose .sol files or a Standard JSON input (they stay on your computer)', 'src.check': 'Compile and compare', 'src.loading': 'Downloading the compiler {v} and compiling…', 'src.exact': 'The source matches the code on chain exactly: {name}', 'src.partial': 'The source matches the code on chain; only the metadata (comments or file names) differs: {name}', 'src.noMatch': 'No contract from this source matches the code on chain. Check the compiler version, the optimizer and the EVM version.', 'src.errors': 'The compiler reported errors', 'src.libraries': 'Contracts with linked libraries are not supported yet.', 'src.publish': 'Publish the source on chain', 'src.published': 'The source is published. Everyone can now check it on the contract page.', 'src.noRegistry': 'The Source registry contract is not on this network yet. Anyone can deploy it with one transaction: it has no owner and no fees.', 'src.deploy': 'Deploy the Source registry', 'src.deployed': 'The contract is deployed. Its address goes into the Explorer with the next update; then sources can be published.', 'src.none': 'The source of this contract has not been published.', 'src.verifyLink': 'Verify and publish the source', 'src.available': 'Published sources: {n}. Your browser checks them with the official compiler (a download of about 10 MB).', 'src.checkNow': 'Check the source', 'src.verified': 'Verified in your browser', 'src.notVerified': 'None of the published sources matches the code on chain.', 'src.publisher': 'Published by', 'src.settings': 'Settings', 'src.abi': 'ABI', 'nav.verify': 'Verify contract', 'net.peersTitle': 'Connected nodes', 'net.behind': '{n} blocks behind', 'net.readsFrom': 'This page reads from', 'net.srcMain': 'the network’s node', 'net.srcCommunity': 'a community node', 'net.srcOwn': 'your node', 'net.srcLocal': 'the node on your computer', 'net.communityOnline': 'Community nodes online', 'net.communityOf': '{n} of {total}', 'net.communityNote': 'shared from the Quinvium app', 'net.keepTitle': 'Keep it online', 'net.keepShort': 'Turn on Share node publicly in the app. When the servers are down, your node serves the Explorer, the website and wallets.', 'net.getApp': 'Get the app', 'net.ownSummary': 'Use your own node', 'sig.checked': 'Blocks checked', 'sig.count': 'Proposals signalled', 'x.top': 'Showing the top {n}. Find any other address with the search.', 'rich.find': 'Find an address', 'tx.waitPrev': 'Waiting for the previous transaction…', 'tx.waitPrevNote': 'The same transaction is already waiting to be mined. The button unlocks once it is in a block.', 'x.topAny': 'Showing the first {n}. Use the search or the filters to find the rest.', 'net.community': 'The main node does not answer; data now comes from the community node {host}, verified by the network.', 'coin.text': 'Show the currency as QU', 'coin.symbol': 'Show the currency as the Quinvium symbol', 'tool.nameReady': 'Step 1 is on chain and the protection period is over. Click Finish registration and confirm step 2 in your wallet.', 'tool.nameFinish': 'Finish registration (step 2 of 3)', 'addr.names': '.qu names', 'addr.namesHint': 'The name is not primary yet, so it is not shown instead of the address.', 'addr.setPrimary': 'Set as primary name', 'net.title': 'Network', 'net.rpcLan': 'RPC on the home network', 'net.rpcPublic': 'RPC from the internet', 'net.rpcPublicFwd': 'RPC from the internet (after forwarding)', 'net.rpcOnlyHere': 'The node accepts only this computer. Turn on sharing in the Quinvium app under Node, Connections and access.', 'net.rpcHint': 'In a phone wallet, enter the home network RPC, or the internet RPC when the phone is on mobile data.', 'charts.time': 'Block time (s)', 'charts.diff': 'Difficulty', 'charts.rate': 'Estimated hashrate (H/s)', 'home.hideShares': 'Hide pool shares', 'home.showShares': 'Show pool shares', 'home.noOtherTxs': 'The latest 100 transactions are all pool shares.', 'nf.title': 'Page not found', 'nf.body': 'This address does not exist in the Explorer. Try the search or go back to the home page.', 'nf.home': 'Back to the home page', 'nav.soon': 'soon', 'net.local': 'The main node does not answer; data now comes from the node on your computer.',
-      'rich.sub': 'Addresses by balance', 'mem.sub': 'Transactions waiting to be mined', 'search.none': 'Nothing found for',
+      'tool.read': 'Verify', 'tool.write': 'Write to chain', 'tool.file': 'Or choose a file (stays on your computer)', 'tool.sent': 'Transaction sent', 'txn.wait': 'Waiting for confirmation in a block.', 'txn.done': 'Transaction confirmed', 'txn.block': 'Block #{block}', 'txn.failed': 'Transaction failed', 'txn.notSent': 'Transaction not sent', 'txn.view': 'View transaction', 'tool.done': 'Confirmed in block', 'tool.missing': 'Fill in', 'tool.failed': 'The transaction failed in the block', 'tool.nameStep1': 'Step 1 of 2: sign the commitment', 'tool.nameStep2': 'Waiting for the protection period, left', 'tool.nameStep3': 'Step 2 of 2: sign the registration', 'tool.namePrimary': 'Last step: sign so the name is shown instead of your address', 'tool.nameResume': 'Continuing an unfinished registration; the commitment is already on chain.', 'tool.namePending': 'The registration of {name} is not finished: step 1 is on chain, step 2 is missing. Click Finish registration and sign it (the commitment is valid for 24 hours after it was sent).', 'tool.nameFinished': 'The name is now shown instead of your address.', 'prof.currency': 'Currency', 'prof.symbol': 'Quinvium symbol', 'prof.avatar': 'Profile picture (NFT)', 'prof.deploy1': '1. Deploy Quinvium Avatars', 'prof.deploy2': '2. Deploy Profiles', 'prof.mintHint': 'Choose an icon and a colour, mint your own Quinvium Avatar NFT for the network fee only and set it as your profile picture. It shows only while the NFT belongs to your address.', 'prof.mint': 'Mint avatar (step 1 of 2)', 'prof.use': 'Set as profile picture', 'prof.minted': 'The avatar is minted. Now set it as your profile picture (step 2 of 2).', 'prof.removed': 'The profile picture is removed.', 'prof.other': 'Use another NFT you own', 'prof.nft': 'NFT contract address', 'prof.tokenId': 'Token number', 'prof.otherNote': 'A foreign NFT picture shows only when it is stored on chain. The Explorer loads no images from foreign servers, so nobody can track who views the page.', 'prof.badNft': 'Enter the contract address and the token number.', 'prof.tag': 'Identity · Wallets', 'prof.title': 'Profile', 'prof.desc': 'The profile picture next to your address and .qu name, and how the currency is shown.', 'prof.none': 'The Quinvium Avatars and Profiles contracts are not on this network yet. Anyone can deploy them with two transactions: they have no owner and no fees.', 'prof.badCode': 'The code at the configured addresses does not match the published contracts, so profile pictures are not used.', 'prof.source': 'The code is exactly packages/contracts/dist/artifacts.json from the GitHub repository. You can compare the SHA-256 hashes before signing.', 'prof.address': 'Contract address', 'prof.deployed': 'The contract is deployed. The addresses of both contracts go into the Explorer with the next update; then everyone can set a profile picture.', 'prof.icon': 'Icon', 'prof.color': 'Colour', 'prof.clear': 'Remove icon', 'prof.saved': 'The profile picture is set.', 'net.nodes': 'Who serves the data', 'net.keepAlive': 'This page reads the chain from nodes that people run. Run the Quinvium app and turn on Share node publicly: your node then serves the Explorer, the website and wallets when the main servers are down.', 'net.communityCount': 'Known community nodes: {n}', 'net.communityLive': 'Community nodes answering now: {n} of {total}', 'net.ownNode': 'Your own node (RPC address)', 'net.ownHint': 'The Explorer then reads from your node first, for example https://node.example.org or http://127.0.0.1:8545. The node must be on the same network (the chain ID and genesis are checked). It is saved only in this browser.', 'net.ownSave': 'Use my node', 'net.ownReset': 'Back to the default nodes', 'net.ownBad': 'No node of this network answers at this address.', 'pool.overview': 'Overview', 'pool.relayer': 'Pool server account', 'pool.relayerNote': 'The pool pays back its gas for shares and payouts from mined rewards, at most 1 % of the pool’s income.', 'pool.gasRefunded': 'Gas paid by the pool', 'pool.setRelayer': 'Change server account', 'pools.fRelayer': 'Pool server account (the pool pays back its gas from mined rewards)', 'pools.relayerHint': 'The account whose key is on the pool server. Empty means your own address. It can be changed later.', 'pools.v2Title': 'Pools that pay their gas from rewards', 'pools.v2Missing': 'The pool factory whose pools pay back their server gas from mined rewards is not on this network yet. Anyone can deploy it with one transaction: it has no owner and no fees. Until then new pools use the original factory and the server pays its own gas.', 'pools.v2Deploy': 'Deploy the pool factory (version 2)', 'pools.v2Deployed': 'The factory is deployed. Its address goes into the Explorer with the next update; then new pools pay their server gas from mined rewards.', 'pool.charts': 'Charts', 'pool.c.blocks': 'Blocks mined', 'pool.c.share': 'Share of the network', 'pool.c.rate': 'Pool hashrate (estimate)', 'pool.c.miners': 'Active miners', 'pool.c.shares': 'Accepted shares', 'pool.c.payouts': 'Payouts to miners', 'pool.c.paid': 'Paid to miners', 'pool.c.income': 'Block income', 'pool.c.every': 'Average time between payouts', 'pool.c.capped': 'Counts at most the last 5,000 payouts', 'pool.c.unavailable': 'The node this Explorer reads from cannot show pool charts yet. They appear once the node is updated.', 'miners.status': 'Status', 'miners.mining': 'Mining', 'miners.idle': 'Idle', 'miners.inPool': 'Mining in a pool', 'miners.poolOn': 'Sent shares to {pool} in the last hour', 'miners.soloOn': 'The latest block is within this miner’s usual gap between blocks', 'miners.soloOff': 'Much longer than usual for this miner since its latest block', 'src.tab': 'Code', 'src.title': 'Verify contract source', 'src.sub': 'The source is compiled in your browser with the official Solidity compiler and compared with the code on chain. Nothing is uploaded to a server.', 'src.address': 'Contract address', 'src.compiler': 'Compiler', 'src.optimizer': 'Optimizer', 'src.runs': 'Optimizer runs', 'src.evm': 'EVM version', 'src.evmDefault': 'Compiler default', 'src.source': 'Solidity source (one file)', 'src.check': 'Compile and compare', 'src.loading': 'Downloading the compiler {v} and compiling…', 'src.exact': 'The source matches the code on chain exactly: {name}', 'src.partial': 'The source matches the code on chain; only the metadata (comments or file names) differs: {name}', 'src.noMatch': 'No contract from this source matches the code on chain. Check the compiler version, the optimizer and the EVM version.', 'src.errors': 'The compiler reported errors', 'src.libraries': 'Contracts with linked libraries are not supported yet.', 'src.publish': 'Publish the source on chain', 'src.published': 'The source is published. Everyone can now check it on the contract page.', 'src.noRegistry': 'The Source registry contract is not on this network yet. Anyone can deploy it with one transaction: it has no owner and no fees.', 'src.deploy': 'Deploy the Source registry', 'src.deployed': 'The contract is deployed. Its address goes into the Explorer with the next update; then sources can be published.', 'src.none': 'The source of this contract has not been published.', 'src.verifyLink': 'Verify and publish the source', 'src.available': 'Published sources: {n}. Your browser checks them with the official compiler (a download of about 10 MB).', 'src.checkNow': 'Check the source', 'src.verified': 'Verified in your browser', 'src.notVerified': 'None of the published sources matches the code on chain.', 'src.publisher': 'Published by', 'src.settings': 'Settings', 'src.abi': 'ABI', 'nav.verify': 'Verify contract', 'net.peersTitle': 'Connected nodes', 'net.behind': '{n} blocks behind', 'net.readsFrom': 'This page reads from', 'net.srcMain': 'the network’s node', 'net.srcCommunity': 'a community node', 'net.srcOwn': 'your node', 'net.srcLocal': 'the node on your computer', 'net.communityOnline': 'Community nodes online', 'net.communityOf': '{n} of {total}', 'net.communityNote': 'shared from the Quinvium app', 'net.keepTitle': 'Keep it online', 'net.keepShort': 'Turn on Share node publicly in the app. When the servers are down, your node serves the Explorer, the website and wallets.', 'net.getApp': 'Get the app', 'net.ownSummary': 'Use your own node', 'sig.checked': 'Blocks checked', 'sig.count': 'Proposals signalled', 'x.top': 'Showing the top {n}. Find any other address with the search.', 'rich.find': 'Find an address', 'tx.waitPrev': 'Waiting for the previous transaction…', 'tx.waitPrevNote': 'The same transaction is already waiting to be mined. The button unlocks once it is in a block.', 'x.topAny': 'Showing the first {n}. Use the search or the filters to find the rest.', 'net.community': 'The main node does not answer; data now comes from the community node {host}, verified by the network.', 'coin.text': 'Show the currency as QU', 'coin.symbol': 'Show the currency as the Quinvium symbol', 'tool.nameReady': 'Step 1 is on chain and the protection period is over. Click Finish registration and confirm step 2 in your wallet.', 'tool.nameFinish': 'Finish registration (step 2 of 3)', 'addr.names': '.qu names', 'addr.namesHint': 'The name is not primary yet, so it is not shown instead of the address.', 'addr.setPrimary': 'Set as primary name', 'net.title': 'Network', 'net.rpcLan': 'RPC on the home network', 'net.rpcPublic': 'RPC from the internet', 'net.rpcPublicFwd': 'RPC from the internet (after forwarding)', 'net.rpcOnlyHere': 'The node accepts only this computer. Turn on sharing in the Quinvium app under Node, Connections and access.', 'net.rpcHint': 'In a phone wallet, enter the home network RPC, or the internet RPC when the phone is on mobile data.', 'charts.time': 'Block time', 'charts.diff': 'Difficulty', 'charts.rate': 'Estimated hashrate', 'home.hideShares': 'Hide pool shares', 'home.showShares': 'Show pool shares', 'home.noOtherTxs': 'The latest 100 transactions are all pool shares.', 'nf.title': 'Page not found', 'nf.body': 'This address does not exist in the Explorer. Try the search or go back to the home page.', 'nf.home': 'Back to the home page', 'nav.soon': 'soon', 'net.local': 'The main node does not answer; data now comes from the node on your computer.',
+      'rich.sub': 'Addresses by balance. Most of the large ones are miners who keep what they mined.', 'mem.sub': 'Transactions waiting to be mined', 'search.none': 'Nothing found for',
       'swap.allTrades': 'All swaps →', 'swap.mine': 'My liquidity', 'swap.searchPair': 'Search pair', 'swap.linked': 'The amounts are linked by the pool rate', 'swap.linkedRate': 'Linked by the pool rate: 1 {a} = {rate} {b}', 'swap.newPoolRate': 'New pool: the ratio of the amounts sets the starting rate', 'swap.addMore': 'Add more', 'swap.withdrawPart': 'Withdraw', 'swap.youGet': 'You get back about {a} and {b}.', 'swap.everything': 'all', 'swap.pickPart': 'Choose how much to withdraw.', 'swap.showMore': 'Show {n} more ({total} in total)', 'swap.noMatch': 'No pair matches the search.', 'bridge.step1': 'Lock', 'bridge.step2': 'Confirm', 'bridge.step3': 'Receive', 'bridge.how2n': 'Independent validators wait until the transfer is deep enough in the chain and sign it. {threshold} of {count} signatures are needed.',
       'pool.verified': 'Server verified', 'pool.verifiedNote': 'The server at this address confirmed that it mines for this pool.', 'pool.unverified': 'Server not verified', 'pool.unverifiedNote': 'The server at this address did not say which pool it mines for. It may run other software; check the operator before you mine.', 'pool.mismatch': 'Server belongs to another pool', 'pool.mismatchNote': 'The server at this address mines for another pool ({other}). Do not mine through it: your work would go elsewhere.', 'pool.urlChanged': 'Server address changed {ago}.', 'pool.majority': 'This pool mined more than half of the network’s blocks in 24 h ({share}). One server then decides the order of transactions and the network is more vulnerable. Consider a smaller pool or solo mining.', 'pool.contractName': 'Name in the contract: {name}', 'pool.website': 'Website', 'pool.displayName': 'Display name', 'pool.setName': 'Save display name ({fee})', 'pool.nameNote': 'The fee stays locked in the registry forever; nobody receives it. The name can change once every 30 days and must be unique.', 'pool.nameNext': 'The next change is possible from {date}.', 'pool.nameRule': 'The name needs 3 to 32 characters: letters without accents, digits, space, dot, dash and underscore, no space at the start or end and no two spaces in a row.', 'pools.namesTitle': 'Pool display names', 'pools.namesMissing': 'The registry of pool display names is not on this network yet. Anyone can deploy it with one transaction: it has no owner, and its fees stay locked in it.', 'pools.namesDeploy': 'Deploy the pool name registry', 'pools.namesDeployed': 'The registry is deployed. Its address goes into the Explorer with the next update; then pool operators can set display names.', 'pools.online': 'Server published', 'pools.noServerShort': 'No server', 'pools.idle': 'Idle 48 h', 'pools.hidden': 'Pools without a server or without activity in the last 48 hours are hidden: {n}.', 'pools.hiddenShown': 'Pools without a server or idle for 48 hours are shown too ({n}).', 'pools.showHidden': 'Show them', 'pools.hideIdle': 'Hide them', 'pool.asic': 'ASIC and others', 'pool.viaApp': 'In the Quinvium app open Mining → Where you mine, find this pool in the list and choose it. Mining then runs for your wallet.', 'pool.asicUrl': 'Pool URL', 'pool.asicWorker': 'Worker', 'pool.password': 'Password', 'pool.loginNote': 'your payout wallet address, then a dot and a device name', 'pool.passwordNote': 'anything, the pool ignores it', 'pool.algo': 'Algorithm', 'pool.algoNote': 'standard Ethash over EthereumStratum/1.0.0 or ETHPROXY', 'pool.payout': 'Payouts', 'pool.payoutNote': 'automatic from the contract, PPLNS over the last {n} min, operator fee {fee}', 'pool.software': 'Software', 'pool.connectNote': 'Mining goes through the server the operator published. The contract holds the rewards: the operator only takes the fee, and every miner can also withdraw on their own with the Withdraw button.', 'pool.share24': 'Block share in 24 h', 'pool.blocks24': '{n} blocks in 24 h', 'pool.findMiner': 'Find a miner by address', 'pool.minersTotal': '{n} miners in total', 'pool.minerNotFound': 'This address sent no share in the pool window.', 'pool.allMiners': '← All miners', 'pool.createdTitle': 'Your pool is created. What next:', 'pools.otherPools': 'Other pools', 'pools.otherCount': '{n} more pools', 'pools.all': 'All pools ({n})', 'pools.find': 'Search pools by name or address', 'pools.minersCol': 'Miners', 'pools.createdCol': 'Created', 'pools.noMatch': 'No pool matches “{q}”.',
       'pool.windowSub': 'split over the last {n} min',
@@ -143,7 +331,6 @@
       'net.inSync': 'In sync',
       'net.other': 'Other',
       'net.behindTitle': 'Behind',
-      'charts.high': 'high {v}',
       'p2p.book': 'Order book',
       'p2p.bookCount': '{a} sell · {b} buy',
       'p2p.bestSell': 'Best sell',
@@ -151,6 +338,197 @@
       'p2p.lastTrade': 'last trade',
       'p2p.spreadShort': 'Spread',
       'p2p.pickHint': 'Choose an offer to see it and take it. Nothing is matched automatically.',
+      'txs.lede': 'Transfers and contract calls, newest first. Pools send many small share reports; they are hidden unless you turn them on.',
+      'txs.newest': 'Newest {n}',
+      'txs.pool': 'Pool',
+      'txs.transfers': 'Transfers',
+      'txs.shares': 'Pool shares',
+      'txs.party': 'Address, sender or recipient',
+      'txs.foot': 'Lists show the newest 100. Search for a hash or an address to find any other transaction.',
+      'm.feesNote': 'all of it goes to miners',
+      'm.perTx': 'per transaction',
+      'rich.shareCol': 'Share of mined coins',
+      'rich.mined': 'Mined supply',
+      'rich.minedNote': 'no premine, {reward} per block',
+      'rich.holders': 'Addresses with a balance',
+      'rich.holdersNote': 'holding at least 1 wei',
+      'rich.top10': 'Top 10 hold',
+      'rich.top10Note': 'of all mined coins',
+      'rich.largest': 'Largest balance',
+      'rich.topOf': 'Top {n} of {of}',
+      'rich.noneFound': 'No address in the list matches',
+      'tx.hashCol': 'Transaction hash',
+      'qu.amount': 'Amount',
+      'qu.trade': 'Trade on P2P',
+      'qu.addWallet': 'Add to wallet',
+      'qu.native': 'Native coin',
+      'qu.noPremine': 'Mined by proof of work, no premine',
+      'qu.ofCap': '{p} of the cap',
+      'qu.holdersNote': 'addresses with a balance',
+      'qu.reward': 'Block reward',
+      'qu.rewardNote': 'plus all fees in the block',
+      'qu.priceNote': 'set by people on the P2P market',
+      'qu.noContract': 'None. {coin} is the network’s own coin, so it needs no token contract.',
+      'qu.maxSupply': 'Maximum supply',
+      'qu.forContracts': 'For contracts',
+      'qu.wrapped': 'W{coin}, 1 W{coin} is always 1 {coin}',
+      'qu.market': 'Market',
+      'qu.pair': '{coin} / USDT on BNB Chain',
+      'qu.p2pNote': 'person to person, no exchange in between',
+      'qu.largest': 'Largest holders',
+      'qu.latest': 'Latest transfers',
+      'qu.wholeList': 'The whole rich list',
+      'net.behindOne': '1 block behind',
+      'net.nodeId': 'Node ID',
+      'net.oldNote': 'Nodes on versions before {v} miss its newest fixes. The app updates itself; a node from the command line needs a manual update.',
+      'net.atNewest': 'At the newest block',
+      'net.nodesInSync': 'nodes in sync',
+      'net.farBehind': '{n} more than two blocks behind',
+      'net.catchingUp': 'by a block or two, catching up',
+      'net.noneBehind': 'every node has the newest block',
+      'net.lede': 'The {name} as this Explorer’s node sees it.',
+      'net.ledeIds': 'Nodes are listed by their ID and version only, never by their address.',
+      'miners.totalNote': 'that mined at least one block',
+      'miners.activeNote': 'mining now or in the last day',
+      'miners.blocksNote': 'the whole history of the network',
+      'miners.allTime': ', all time',
+      'miners.findAny': 'Find an address or pool',
+      'pools.rateNote': 'estimated from the recent blocks',
+      'pools.blockEvery': 'about one every {s} s',
+      'pools.countNote': '{c} contract pools, {s} Stratum pools',
+      'pools.contract': 'Contract pools',
+      'pools.contractMeta': 'rules checked by the network’s pool factory',
+      'pools.shareIn': 'Share ({range})',
+      'pools.stratumTitle': 'Stratum pools',
+      'pools.stratumMeta': 'paid out by the operator, not by a contract',
+      'pools.stratumShare': '{p} of the hashrate in {range}',
+      'x.copy': 'Copy',
+      'mine.noAccount': 'No account needed, just your wallet address.',
+      'mine.allPools': 'All pools',
+      'mine.s1': 'Your wallet address',
+      'mine.s1Note': 'Payouts go here. The commands below fill it in.',
+      'mine.noWallet': 'No wallet yet? The {app} creates one, and it can mine too.',
+      'mine.app': 'Quinvium app',
+      'mine.badAddr': 'Not a whole wallet address yet. The commands keep {ph} until it is.',
+      'mine.s2': 'Choose a pool',
+      'mine.s2Note': 'Rewards come more often in a pool. Spreading miners over several pools keeps the network safe.',
+      'mine.kindPool': 'Contract pool, {n} miners',
+      'mine.kindStratum': 'Stratum pool, paid by its operator',
+      'mine.thisNode': 'This node',
+      'mine.kindNode': 'Solo, Stratum on port {port}',
+      'mine.soloNote': 'The whole reward of every block you find',
+      'mine.share24': '{p} of the hashrate in 24 h',
+      'mine.noPools': 'No pool with a working server mined in the last day.',
+      'mine.s3': 'Run the miner',
+      'mine.toolsNote': 'Quinvium Miner runs on Windows, macOS and Linux. lolMiner, T-Rex and TeamRedMiner connect over Stratum.',
+      'mine.stratumOnly': 'This pool’s server did not confirm which pool it mines for, so only Stratum programs are listed.',
+      'mine.stratumOwn': '{name} runs its own Stratum servers',
+      'mine.stratumOwnNote': 'Pick the server near you on their page and use your wallet address as the user name.',
+      'mine.setupOn': 'Setup on {site}',
+      'mine.s4': 'Watch your shares',
+      'mine.s4Pool': 'Your address shows in the pool window within a few minutes. Payouts come from the pool contract on their own.',
+      'mine.s4Stratum': 'Your shares show on the pool’s own website. Its operator pays out from their own wallet.',
+      'mine.s4Node': 'Every block you find shows on the Miners page under your address.',
+      'mine.openPool': 'Open the pool page',
+      'mine.know': 'Good to know',
+      'mine.blockTime': 'Block time',
+      'mine.target': '{s} s target',
+      'mine.plusFees': '{reward} plus fees',
+      'mine.payPool': 'automatic, PPLNS over {n} min',
+      'mine.payStratum': 'from the operator’s wallet',
+      'mine.paySolo': 'the whole block reward to you',
+      'mine.netRate': 'Network hashrate',
+      'mine.asicNote': 'An ASIC needs Ethash firmware, not Etchash. Check that before buying one for Quinvium.',
+      'x.on': 'On',
+      'x.off': 'Off',
+      'src.noList': 'The list of compiler releases did not load. Reload the page to try again.',
+      'src.filesPick': 'Or choose .sol files or a Standard JSON input',
+      'src.filesStay': 'They stay on your computer',
+      'src.download': 'The compiler downloads once, about 10 MB.',
+      'src.howTitle': 'How it works',
+      'src.how1T': 'Compile in the browser',
+      'src.how1': 'The official compiler from soliditylang.org runs on this page with the settings you chose.',
+      'src.how2T': 'Compare with the chain',
+      'src.how2': 'The result is compared byte by byte with the code at the address, read from the node.',
+      'src.how3T': 'Publish if it matches',
+      'src.how3': 'The source can then be published on chain, so anyone can check it on the contract page.',
+      'src.meansTitle': 'What the result means',
+      'src.exactT': 'Exact match',
+      'src.exactNote': 'The source is exactly what runs at the address.',
+      'src.partialT': 'Partial match',
+      'src.partialNote': 'Only the metadata differs, such as comments or file names. The code that runs is the same.',
+      'src.noMatchT': 'No match',
+      'src.noMatchNote': 'Check the compiler version, the optimizer and the EVM version.',
+      'x.open': 'Open',
+      'x.close': 'Close',
+      'apps.note': 'The contracts behind these apps have no owner and no admin key.',
+      'x.overview': 'Overview',
+      'blk.safe': 'Safe',
+      'blk.safeAfter': 'safe after {n}',
+      'blk.finalAfter': 'final after {n} blocks',
+      'blk.height': 'Block height',
+      'blk.timestamp': 'Timestamp',
+      'blk.minedBy': 'Mined by',
+      'blk.in': 'in {s} s',
+      'blk.incomeNote': '{reward} new coins + {fees} fees, fees are not burned',
+      'blk.lowest': 'the lowest possible',
+      'blk.rises': 'rises when blocks are more than half full',
+      'blk.parent': 'Parent hash',
+      'blk.more': 'More details',
+      'blk.inBlock': '{n} in this block',
+      'blk.noneNote': 'The miner still gets the {reward} block reward.',
+      'tx.details': 'Transaction details',
+      'tx.feeLabel': 'Transaction fee',
+      'tx.feeNote': 'goes to the miner of the block',
+      'tx.tipMax': 'tip at most {tip} gwei',
+      'tx.formatType': '(type {n})',
+      'tx.emitted': 'emitted by {who}',
+      'tx.noEvents': 'No events',
+      'tx.noEventsTransfer': 'A plain transfer between two addresses writes no events.',
+      'tx.noEventsCall': 'The contract wrote no events in this transaction.',
+      'tx.noEventsFailed': 'A failed transaction keeps no events.',
+      'tx.noEventsPending': 'Events appear once the transaction is in a block.',
+      'tx.bytes': '{n} bytes',
+      'tx.inputNone': 'empty',
+      'tx.paidOut': 'Paid out',
+      'tx.paidValue': 'Payments: {n}, {sum} in total',
+      'tx.seeEvents': 'See the events',
+      'addr.spendable': 'spendable now',
+      'addr.notPaid': 'not paid out yet',
+      'addr.minedSub': '{amount} earned by mining',
+      'addr.neverMined': 'never mined a block',
+      'addr.payoutsSub': 'paid by pool contracts',
+      'addr.noneYet': 'none yet',
+      'addr.poolContract': 'Pool contract',
+      'addr.poolPage': 'Pool page',
+      'addr.txTotal': '{n} in total',
+      'tx.confirmation': '{n} confirmation',
+      'addr.noTxs': 'No transactions yet',
+      'net.live': 'Live',
+      'net.syncing': 'Syncing',
+      'net.waiting': 'Waiting for blocks',
+      'net.currency': 'Currency',
+      'net.decimals': '{n} decimals',
+      'net.genesis': 'Genesis block',
+      'net.thisNode': 'This node',
+      'net.blockTime': 'Block time',
+      'net.target': '{s} s target',
+      'net.adjusts': 'difficulty adjusts after every block',
+      'charts.span1h': 'in the last hour',
+      'charts.span24h': 'in the last 24 hours',
+      'charts.span7d': 'in the last 7 days',
+      'charts.span30d': 'in the last 30 days',
+      'charts.since': 'since {date}',
+      'charts.failedN': '{n} failed',
+      'charts.avgPer': 'average per {step}',
+      'charts.maxPer': 'longest per {step}',
+      'charts.sumPer': 'per {step}',
+      'charts.utilDesc': '% of the block gas limit',
+      'charts.activeDesc': 'that sent a transaction',
+      'charts.feesDesc': '{coin}, all to miners',
+      'charts.avgFeeDesc': '{coin} per transaction',
+      'charts.highAt': 'high {v}, {at}',
+      'charts.noneIn': 'none {span}',
     },
   };
   const store = {
@@ -247,16 +625,26 @@
   const avatar = (a, cls = '') => {
     const icon = profileSvg(a);
     if (icon) return `<i class="avatar profile ${cls}" data-addr="${esc(String(a).toLowerCase())}">${icon}</i>`;
-    const h1 = parseInt(String(a).slice(2, 8), 16) % 360;
-    const h2 = parseInt(String(a).slice(-6), 16) % 360;
-    return `<i class="avatar ${cls}" data-addr="${esc(String(a).toLowerCase())}" style="background:linear-gradient(135deg, hsl(${h1} 55% 52%) 50%, hsl(${h2} 55% 40%) 50%)"></i>`;
+    // Without a chosen picture: a small mirrored pattern made from the address itself, so the same address always looks the same.
+    const hex = String(a).toLowerCase().replace(/^0x/, '').padEnd(40, '0');
+    const hue = parseInt(hex.slice(0, 3), 16) % 360;
+    const bits = parseInt(hex.slice(3, 11), 16) || 0;
+    let cells = '';
+    for (let y = 0; y < 5; y++) {
+      for (let x = 0; x < 3; x++) {
+        if (!((bits >>> (y * 3 + x)) & 1)) continue;
+        cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+        if (x < 2) cells += `<rect x="${4 - x}" y="${y}" width="1" height="1"/>`;
+      }
+    }
+    return `<i class="avatar ident ${cls}" data-addr="${esc(String(a).toLowerCase())}" style="background:hsl(${(hue + 180) % 360} 40% 92%)"><svg viewBox="-1 -1 7 7" aria-hidden="true"><g fill="hsl(${hue} 62% 52%)">${cells}</g></svg></i>`;
   };
   const BLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9L12 3Zm0 9 8-4.500M12 12v9m0-9L4 7.500"/></svg>';
   const EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   const TX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>';
   const SEARCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.800-3.800"/></svg>';
   const CHEVRON = '<svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.500 3 3 3-3"/></svg>';
-  const copyBtn = (v) => `<button class="copy-btn" data-copy="${esc(v)}" title="Copy">⧉</button>`;
+  const copyBtn = (v) => `<button type="button" class="copy-btn" data-copy="${esc(v)}" title="${esc(t('x.copy'))}" aria-label="${esc(t('x.copy'))}">${IC.copy}</button>`;
   const addrLink = (a) => (a ? `<a class="hash" href="/address/${esc(a)}">${esc(labelOf(a) ?? short(a, 8))}</a>` : '—');
   const txLink = (h) => `<a class="hash" href="/tx/${esc(h)}">${esc(short(h, 10))}</a>`;
   const blockLink = (n) => `<a href="/block/${esc(n)}">#${num(n)}</a>`;
@@ -269,18 +657,72 @@
     if (r.name === 'home') return '';
     const parent = NAV_PARENT[r.name];
     const link = document.querySelector(`.main-nav a[data-nav="${parent ?? r.name}"]`);
-    const group = link?.closest('.nav-group')?.querySelector('.nav-link > span')?.textContent;
+    // A page without its own menu item (an address) sits in the menu group that lists it, under a plain name of its kind.
+    const box = link?.closest('.nav-group') ?? [...document.querySelectorAll('.main-nav .nav-group')].find((g) => g.dataset.group.split(',').includes(r.name));
+    const group = box?.querySelector('.nav-link > span')?.textContent;
     const here = new DOMParser().parseFromString(String(title), 'text/html').body.textContent.trim();
     const items = [`<a href="/">${t('nav.home')}</a>`];
     if (group) items.push(`<span>${esc(group)}</span>`);
     if (parent && link) items.push(`<a href="${esc(link.getAttribute('href'))}">${esc(link.textContent.trim())}</a>`);
+    else if (CRUMB_KIND[r.name]) items.push(`<span>${esc(t(CRUMB_KIND[r.name]))}</span>`);
     items.push(`<span aria-current="page">${esc(/^0x[0-9a-f]{24,}$/i.test(here) ? short(here, 10) : here)}</span>`);
     return `<nav class="crumbs" aria-label="${t('nav.crumbs')}">${items.join('<i aria-hidden="true">/</i>')}</nav>`;
   }
-  const head = (title, sub = '', right = '') => `${crumbs(title)}<div class="page-head"><div style="min-width:0"><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${right ? `<div class="page-head-right">${right}</div>` : ''}</div>`;
+  /**
+   * Page heading: breadcrumbs, the title with one line about the page beside it and buttons on the right.
+   * @param {{ icon?: string, pic?: string, after?: string, line?: string, crumb?: string, cls?: string }} [o] a picture before the title (a key of IC,
+   *   or HTML), something right after the title (a badge), a whole line under it (an address with copy buttons), a shorter last breadcrumb
+   *   and a class of the heading
+   */
+  const head = (title, sub = '', right = '', o = {}) => `${crumbs(o.crumb ?? title)}<div class="page-head${o.cls ? ` ${o.cls}` : ''}"><div class="pg-title">${o.pic ?? (o.icon ? `<span class="pg-ic">${IC[o.icon]}</span>` : '')}<div class="pg-tt"><h1>${title}</h1>${o.after ?? ''}${sub ? `<p class="sub">${sub}</p>` : ''}${o.line ? `<div class="h-line">${o.line}</div>` : ''}</div></div>${right ? `<div class="page-head-right">${right}</div>` : ''}</div>`;
   const metric = (label, value, sub = '', icon = '') => `<div class="metric-card${icon ? ' has-icon' : ''}">${icon ? `<i class="stat-icon">${STAT_ICONS[icon]}</i>` : ''}<span>${label}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`;
   /** A figure with the same small picture as the figures on the home page (a key of STAT_ICONS). */
   const metricWith = (icon, label, value, sub = '') => metric(label, value, sub, icon);
+  /** Line pictures for buttons, badges and empty lists: a 24-pixel grid drawn in the colour of the text around them. */
+  const IC = Object.fromEntries(Object.entries({
+    left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    x: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    filter: '<path d="M4 5h16l-6 7v6l-4 2v-8z"/>', plus: '<path d="M12 5v14M5 12h14"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', wallet: '<path d="M4 7a2 2 0 0 1 2-2h12v4"/><path d="M4 7v10a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2z"/><path d="M16 14h.01"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+    server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+    shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    code: '<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/>', book: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+    fileCheck: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>', qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+    coins: '<ellipse cx="9" cy="6.5" rx="6" ry="2.5"/><path d="M3 6.5v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4"/><path d="M9 15.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4c0-1.4-2.7-2.5-6-2.5M3 10.5v4c0 1.4 2.7 2.5 6 2.5"/>',
+    grid: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+    tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+    award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>', scale: '<path d="M12 3v18M7 21h10M4 7h16M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',
+    vote: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V4h8v7M10 7.5l1.5 1.5L14 6"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>', pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>', hash: '<path d="M5 9h14M5 15h14M10 3L8 21M16 3l-2 18"/>',
+    ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>', copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>', done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', truck: '<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  }).map(([k, d]) => [k, `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
+  /** A badge: ok (green), bad (red), pending (amber) or neutral, with an optional picture. */
+  const badge = (kind, text, icon = '') => `<span class="badge${kind ? ` ${kind}` : ''}">${icon ? IC[icon] : ''}${text}</span>`;
+  /** A share of a whole as a number with a short bar beside it. */
+  const cellBar = (pct, text) => `<span class="cellbar"><span>${text}</span><span class="mini" aria-hidden="true"><i style="width:${Math.max(1.5, Math.min(100, pct)).toFixed(1)}%"></i></span></span>`;
+  /** A place in a ranking. */
+  const rankN = (n) => `<span class="rank-n">${num(n)}</span>`;
+  /** An empty list or page: a picture, one line in bold and what to do next. */
+  const emptyState = (icon, title, text = '', action = '') => `<div class="empty empty-state"><span class="empty-ic">${IC[icon]}</span><b>${title}</b>${text ? `<p>${text}</p>` : ''}${action}</div>`;
+  /** Choices kept in the page address (a view of a list), drawn as a segmented control. */
+  const segLinks = (base, q, key, options, current, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${options.map(([v, l]) => {
+    const p = new URLSearchParams(q);
+    if (v) p.set(key, v); else p.delete(key);
+    p.delete('page');
+    const text = p.toString();
+    return `<a href="${esc(`${base}${text ? `?${text}` : ''}`)}"${String(v) === String(current) ? ' class="active" aria-current="true"' : ''}>${esc(l)}</a>`;
+  }).join('')}</div>`;
+  /** A number written inside a share bar shows only where its segment is wide enough for it. */
+  const fitBars = (root = app) => root.querySelectorAll('.label-bar i').forEach((i) => { const label = i.querySelector('span'); i.classList.toggle('narrow', !label || label.offsetWidth + 14 > i.clientWidth); });
+  /** A search box inside a list's toolbar. */
+  const findBox = (id, placeholder, value = '') => `<label class="find">${IC.search}<input id="${id}" type="search" value="${esc(value)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off" spellcheck="false"></label>`;
   let pageFailed = false;
   /** The error page recovers by itself when the node is back, see refreshStats. */
   const errorBox = (m) => {
@@ -299,7 +741,7 @@
     const b = e.target.closest('.copy-btn');
     if (b) {
       e.stopPropagation();
-      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✓'; setTimeout(() => { b.textContent = '⧉'; }, 1200); } catch { /* blokováno */ }
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.innerHTML = IC.done; b.classList.add('done'); setTimeout(() => { b.innerHTML = IC.copy; b.classList.remove('done'); }, 1200); } catch { /* blocked */ }
     }
     const row = e.target.closest('[data-href]');
     if (row && !e.target.closest('a,button')) navigate(row.dataset.href);
@@ -1466,8 +1908,8 @@
    * Filters wait behind one button in the list's toolbar and open as a panel under it. An active filter marks the button
    * with a dot and the count above the list says how many records match, so the panel does not cover the results.
    */
-  const filterForm = (fields, q) => {
-    const active = [...q.keys()].some((k) => k !== 'tab' && k !== 'page');
+  const filterForm = (fields, q, views = []) => {
+    const active = [...q.keys()].some((k) => k !== 'tab' && k !== 'page' && !views.includes(k));
     return `<details class="filter-box"><summary>${t('f.filter')}${active ? `<i class="filter-dot" title="${esc(t('f.reset'))}"></i>` : ''}${CHEVRON}</summary><form class="filters" id="filters">${fields}<button type="submit" class="primary-btn">${t('f.apply')}</button>${active ? `<button type="button" class="ghost-btn" id="filters-reset">${t('f.reset')}</button>` : ''}</form></details>`;
   };
 
@@ -1486,15 +1928,22 @@
     if ($('filters-reset')) $('filters-reset').onclick = () => { const p = new URLSearchParams(keep).toString(); navigate(`${base}${p ? `?${p}` : ''}`); };
   }
 
-  /** Pagination. Rankings and the queue have no "newer and older", so they have neutral labels. */
-  function pagerLinks(base, q, total, neutral = false, size = PAGE) {
-    const page = pageOf(q);
+  /** Arrows either side of "Page n of N". Rankings and the queue have no "newer and older", so they have neutral labels. */
+  function pagerNav(base, q, page, last, neutral = false, cls = 'pgr') {
+    if (last <= 1) return '';
     const link = (n) => { const p = new URLSearchParams(q); if (n > 1) p.set('page', n); else p.delete('page'); const text = p.toString(); return `${base}${text ? `?${text}` : ''}`; };
-    const last = Math.max(1, Math.ceil(Math.min(total, TOP) / size));
-    const cap = total > TOP ? `<p class="muted list-cap">${fill('x.topAny', { n: num(TOP) })}</p>` : '';
-    if (last === 1) return cap;
-    const [prev, next] = neutral ? [t('x.prev'), t('x.next')] : [t('x.newer'), t('x.older')];
-    return `${cap}<div class="pager">${page > 1 ? `<a class="ghost-btn" href="${esc(link(page - 1))}">${prev}</a>` : ''}<span class="hint">${fill('x.page', { n: num(page), of: num(last) })}</span>${page < last ? `<a class="ghost-btn" href="${esc(link(page + 1))}">${next}</a>` : ''}</div>`;
+    const [prev, next] = (neutral ? [t('x.prev'), t('x.next')] : [t('x.newer'), t('x.older')]).map((s) => s.replace(/[←→]/g, '').trim());
+    const arrow = (n, label, icon, on) => (on ? `<a class="icon-btn" href="${esc(link(n))}" aria-label="${esc(label)}" title="${esc(label)}">${IC[icon]}</a>` : `<span class="icon-btn" aria-disabled="true">${IC[icon]}</span>`);
+    return `<nav class="${cls}" aria-label="${esc(fill('x.page', { n: num(page), of: num(last) }))}">${arrow(page - 1, prev, 'left', page > 1)}<span>${fill('x.page', { n: `<b>${num(page)}</b>`, of: num(last) })}</span>${arrow(page + 1, next, 'right', page < last)}</nav>`;
+  }
+  const lastPage = (total, size = PAGE) => Math.max(1, Math.ceil(Math.min(total, TOP) / size));
+  /** The pages in a list's toolbar, above the table. */
+  const pagerTop = (base, q, total, neutral = false, size = PAGE) => pagerNav(base, q, pageOf(q), lastPage(total, size), neutral);
+  /** The tinted foot of a list: what the list leaves out on the left, the pages on the right. */
+  function pagerLinks(base, q, total, neutral = false, size = PAGE, note = '') {
+    const text = note || (total > TOP ? fill('x.topAny', { n: num(TOP) }) : '');
+    const nav = pagerNav(base, q, pageOf(q), lastPage(total, size), neutral, 'pgr pager');
+    return text || nav ? `<div class="tbl-foot"><span>${text}</span>${nav}</div>` : '';
   }
 
   /** A list in a card: the result count and the filters in a row on top, then the table and the pages. */
@@ -1519,14 +1968,15 @@
    */
   const txTable = (list, viewer) => {
     for (const x of list) previews.set(x.hash.toLowerCase(), x);
-    return `<div class="table-wrap"><table class="tx-table"><thead><tr><th class="eye-col"><span class="sr-only">${t('tx.preview')}</span></th><th>${t('t.hash')}</th><th>${t('t.method')}</th><th>${t('t.block')}</th><th>${t('t.age')}</th><th>${t('t.from')}</th>${viewer ? '<th></th>' : ''}<th>${t('t.to')}</th><th class="num">${t('t.value')}</th><th class="num">${t('t.fee')}</th></tr></thead><tbody>
+    return `<div class="table-wrap"><table class="tx-table"><thead><tr><th class="eye-col c-md"><span class="sr-only">${t('tx.preview')}</span></th><th>${t('tx.hashCol')}</th><th>${t('t.method')}</th><th class="c-sm">${t('t.block')}</th><th>${t('t.age')}</th><th>${t('t.from')}</th><th class="flow-col c-sm"></th><th>${t('t.to')}</th><th class="num">${t('t.value')}</th><th class="num c-lg">${t('t.fee')}</th></tr></thead><tbody>
     ${list.map((x) => {
       const fee = txFee(x);
       const method = methodName(x);
-      return `<tr class="rowlink" data-href="/tx/${esc(x.hash)}"><td class="eye-col">${eyeButton(x.hash)}</td><td>${txLink(x.hash)}${x.status === 0 ? ` ${txStatus(x)}` : ''}</td>
-        <td><span class="method" title="${esc(method)}">${esc(method)}</span></td><td>${x.blockNumber ? blockLink(Number(x.blockNumber)) : `<span class="badge pending">${t('b.pending')}</span>`}</td>
-        <td title="${esc(when(x.timestamp))}">${x.timestamp ? ago(x.timestamp) : '—'}</td><td>${addrLink(x.from)}</td>${viewer ? `<td>${dirBadge(txDirection(x, txType(x), viewer))}</td>` : ''}
-        <td>${x.to ? addrLink(x.to) : '—'}</td><td class="num">${aet(x.value, 4)} ${esc(coin())}</td><td class="num muted">${fee === null ? '—' : aet(fee, 6)}</td></tr>`;
+      const dir = viewer ? dirBadge(txDirection(x, txType(x), viewer)) : '';
+      return `<tr class="rowlink" data-href="/tx/${esc(x.hash)}"><td class="eye-col c-md">${eyeButton(x.hash)}</td><td>${x.status === 0 ? `<span class="tx-fail" title="${esc(t('b.fail'))}">${IC.x}<span class="sr-only">${t('b.fail')}</span></span>` : ''}<a class="hash mono" href="/tx/${esc(x.hash)}">${esc(short(x.hash, 10))}</a></td>
+        <td><span class="method" title="${esc(method)}">${esc(method)}</span></td><td class="c-sm">${x.blockNumber ? `<a href="/block/${Number(x.blockNumber)}">${num(Number(x.blockNumber))}</a>` : `<span class="badge pending">${t('b.pending')}</span>`}</td>
+        <td title="${esc(when(x.timestamp))}">${x.timestamp ? ago(x.timestamp) : '—'}</td><td>${addrLink(x.from)}</td><td class="flow-col c-sm">${viewer ? dir : `<span class="flow" aria-hidden="true">${IC.arrow}</span>`}</td>
+        <td>${x.to ? addrLink(x.to) : '—'}</td><td class="num">${aet(x.value, 4)} ${esc(coin())}</td><td class="num muted c-lg"><small>${fee === null ? '—' : aet(fee, 8)}</small></td></tr>`;
     }).join('')}</tbody></table></div>`;
   };
   const noResults = () => `<div class="empty">${t('f.none')}</div>`;
@@ -1550,7 +2000,8 @@
     bindFilters('/blocks');
   }
 
-  const kv = (rows) => `<div class="kv">${rows.filter(Boolean).map(([k, v]) => `<div class="kv-row"><span>${k}</span><div>${v}</div></div>`).join('')}</div>`;
+  /** Label and value rows. The word 'gap' between rows starts a new group, separated by a band of the page colour. */
+  const kv = (rows) => `<div class="kv">${rows.filter(Boolean).map((r) => (r === 'gap' ? '<div class="kv-gap" aria-hidden="true"></div>' : `<div class="kv-row"><span>${r[0]}</span><div>${r[1]}</div></div>`)).join('')}</div>`;
 
   /** Text in the block's extra data, if it is readable. */
   const extraText = (hex) => {
@@ -1582,6 +2033,25 @@
     return name ? `<a href="/address/${esc(a)}${suffix}">${esc(name)}</a> <span class="hash muted">${esc(short(a, 8))}</span>` : `<a class="hash" href="/address/${esc(a)}${suffix}">${esc(short(a, 10))}</a>`;
   };
 
+  /** Tabs of a page kept in its address (?tab=…); the first tab has no parameter. Counts are optional. */
+  const tabBar = (base, list, current) => `<div class="tabs" role="tablist">${list.map(([id, text, n]) => `<a role="tab" href="${esc(id ? `${base}?tab=${id}` : base)}" class="${id === current ? 'active' : ''}" aria-selected="${id === current}">${text}${n === undefined ? '' : `<small>${num(n)}</small>`}</a>`).join('')}</div>`;
+  /**
+   * How settled a block is. The node calls a block safe 32 blocks deep and final at the deepest reorganisation it accepts;
+   * both depths are read from the node's own safe and finalized blocks, not assumed here.
+   */
+  const settledState = (n, height, safe, final) => {
+    const conf = height - n + 1;
+    if (final !== null && n <= final) return `${badge('ok', esc(t('blk.final')), 'check')}<span class="muted">${esc(confText(conf))}</span>`;
+    if (safe !== null && n <= safe) return `${badge('ok', esc(t('blk.safe')), 'check')}${final !== null ? `<span class="muted">${esc(fill('blk.finalAfter', { n: num(height - final) }))}</span>` : ''}`;
+    return `${badge('pending', esc(confText(conf)), 'clock')}${safe !== null ? `<span class="muted">${esc(fill('blk.safeAfter', { n: num(height - safe) }))}</span>` : ''}`;
+  };
+  const confText = (c) => fill(c === 1 ? 'tx.confirmation' : 'tx.confirmations', { n: num(c) });
+  /** The newest safe and final block numbers, for settledState. Either is null when the node does not say. */
+  const settledHeights = async () => {
+    const [safe, final] = await Promise.all(['safe', 'finalized'].map((tag) => rpc('eth_getBlockByNumber', [tag, false]).then((b) => (b ? Number(b.number) : null), () => null)));
+    return { safe, final };
+  };
+
   async function pageBlock(id, q = new URLSearchParams()) {
     app.innerHTML = skeleton();
     const isHash = id.startsWith('0x');
@@ -1589,12 +2059,14 @@
     if (!b) { app.innerHTML = `<div class="empty">${t('search.none')} ${esc(id)}</div>`; return; }
     const n = Number(b.number);
     const page = pageOf(q);
+    // A link to a page of the list (an older address without the tab) opens the list.
+    const tab = q.get('tab') === 'txs' || q.has('page') ? 'txs' : '';
     // The block's transaction list comes by page from the index: a block can have over a thousand.
-    const [income, parent, final, list, pools] = await Promise.all([
+    const [income, parent, settled, list, pools] = await Promise.all([
       rpc('aether_blockIncome', [`0x${n.toString(16)}`]),
       n > 0 ? rpc('eth_getBlockByHash', [b.parentHash, false]) : null,
-      rpc('eth_getBlockByNumber', ['finalized', false]).catch(() => null),
-      n > 0 && b.transactions.length ? rpc('aether_txs', [{ fromBlock: n, toBlock: n, order: 'asc', limit: PAGE, offset: (page - 1) * PAGE }]) : { total: 0, items: [] },
+      settledHeights(),
+      tab === 'txs' && n > 0 && b.transactions.length ? rpc('aether_txs', [{ fromBlock: n, toBlock: n, order: 'asc', limit: PAGE, offset: (page - 1) * PAGE }]) : { total: b.transactions.length, items: [] },
       poolNames(),
       typeContext(),
     ]);
@@ -1602,34 +2074,45 @@
     const height = Math.max(stats?.height ?? n, n);
     const time = Number(b.timestamp);
     const solve = parent ? time - Number(parent.timestamp) : null;
-    const isFinal = !!final && n <= Number(final.number);
     const extra = extraText(b.extraData);
-    const nav = `${n > 0 ? `<a class="ghost-btn" href="/block/${n - 1}" aria-label="${esc(`${t('t.block')} ${n - 1}`)}">←</a>` : ''}${n < height ? `<a class="ghost-btn" href="/block/${n + 1}" aria-label="${esc(`${t('t.block')} ${n + 1}`)}">→</a>` : ''}`;
-    app.innerHTML = `${head(`${t('t.block')} #${num(n)}`, '', nav)}
-      <div class="card">${kv([
-        [t('tx.status'), `${isFinal ? `<span class="badge ok">${t('blk.final')}</span>` : `<span class="badge">${t('blk.confirmed')}</span>`}<span class="muted">${esc(fill('tx.confirmations', { n: num(height - n + 1) }))}</span>`],
-        [t('tx.time'), `${ago(time)}<span class="muted">${esc(when(time))}${solve !== null && n > 1 ? ` · ${esc(fill('blk.solve', { s: num(solve) }))}` : ''}</span>`],
-        [t('nav.txs'), b.transactions.length ? `<a href="/block/${n}" data-jump="block-txs">${num(b.transactions.length)}</a>` : '0'],
-        [t('t.miner'), `${whoLink(b.miner, pools)}${copyBtn(b.miner)}`],
-        [t('b.total'), `<strong>${aet(income.total, 8)} ${unit}</strong>`],
-        [t('b.reward'), `${aet(income.reward, 8)} ${unit}`],
+    const base = `/block/${n}`;
+    const arrow = (to, icon, label) => (to === null ? `<span class="icon-btn" aria-disabled="true">${IC[icon]}</span>` : `<a class="icon-btn" href="/block/${to}" aria-label="${esc(label)}" title="${esc(label)}">${IC[icon]}</a>`);
+    const nav = `<span class="h-nav">${arrow(n > 0 ? n - 1 : null, 'left', `${t('t.block')} ${n - 1}`)}${arrow(n < height ? n + 1 : null, 'right', `${t('t.block')} ${n + 1}`)}</span>`;
+    const fees = BigInt(income.baseFees) + BigInt(income.tips);
+    const gasUsed = BigInt(b.gasUsed);
+    const gasLimit = BigInt(b.gasLimit);
+    const baseFee = BigInt(b.baseFeePerGas ?? 0);
+    const count = b.transactions.length;
+    const overview = `<div class="card kv-card">${kv([
+      [t('blk.height'), `<b>${num(n)}</b>`],
+      [t('tx.status'), settledState(n, height, settled.safe, settled.final)],
+      [t('blk.timestamp'), `${ago(time)}<span class="muted">(${esc(when(time))})</span>`],
+      [t('blk.minedBy'), `${whoLink(b.miner, pools)}${copyBtn(b.miner)}${solve !== null && n > 1 ? `<span class="muted">${esc(fill('blk.in', { s: num(solve) }))}</span>` : ''}`],
+      [t('nav.txs'), count ? `<a href="${base}?tab=txs">${num(count)}</a>` : '0'],
+      'gap',
+      [t('b.reward'), `<b>${aet(income.total, 8)} ${unit}</b><span class="muted">${esc(fill('blk.incomeNote', { reward: `${aet(income.reward, 8)} ${coin()}`, fees: `${aet(fees, 8)} ${coin()}` }))}</span>`],
+      [t('blk.gasUsed'), `${num(gasUsed)}<span class="muted">(${pctOf(gasUsed, gasLimit)})</span><span class="gas-bar" aria-hidden="true"><i style="width:${Math.min(100, (Number(gasUsed) / Math.max(1, Number(gasLimit))) * 100).toFixed(2)}%"></i></span>`],
+      [t('blk.gasLimit'), num(gasLimit)],
+      [t('blk.baseFee'), `${gwei(baseFee)} gwei<span class="muted">${esc(t(baseFee <= 1_000_000_000n ? 'blk.lowest' : 'blk.rises'))}</span>`],
+      [t('m.difficulty'), num(BigInt(b.difficulty))],
+      'gap',
+      hashRow(t('t.hash'), b.hash),
+      n > 0 && [t('blk.parent'), `<a class="hash full" href="/block/${esc(b.parentHash)}">${esc(b.parentHash)}</a>${copyBtn(b.parentHash)}`],
+    ])}
+      <div class="kv-gap" aria-hidden="true"></div><details class="kv-more"><summary>${esc(t('blk.more'))}${CHEVRON}</summary>${kv([
         [t('b.baseFees'), `${aet(income.baseFees, 8)} ${unit}`],
         [t('b.tips'), `${aet(income.tips, 8)} ${unit}`],
-        [t('f.gas'), `${esc(fill('blk.gasOf', { used: num(BigInt(b.gasUsed)), limit: num(BigInt(b.gasLimit)), pct: pctOf(BigInt(b.gasUsed), BigInt(b.gasLimit)) }))}<span class="gas-bar" aria-hidden="true"><i style="width:${Math.min(100, (Number(b.gasUsed) / Math.max(1, Number(b.gasLimit))) * 100).toFixed(2)}%"></i></span>`],
-        [t('nh.basefee'), `${gwei(b.baseFeePerGas ?? 0)} gwei`],
-        [t('m.difficulty'), num(BigInt(b.difficulty))],
         b.totalDifficulty && [t('blk.totalDifficulty'), num(BigInt(b.totalDifficulty))],
         [t('f.size'), `${(Number(b.size) / 1024).toLocaleString(locale(), { maximumFractionDigits: 2 })} KB`],
-        hashRow(t('t.hash'), b.hash),
-        n > 0 && ['Parent', `<a class="hash" href="/block/${esc(b.parentHash)}">${esc(b.parentHash)}</a>`],
         hashRow('State root', b.stateRoot), hashRow('Transactions root', b.transactionsRoot), hashRow('Receipts root', b.receiptsRoot),
         hashRow('Mix hash', b.mixHash), ['Nonce', `<span class="hash">${esc(b.nonce)}</span>`],
         b.extraData && b.extraData !== '0x' && [t('blk.extra'), `${extra ? `${esc(extra)} ` : ''}<span class="hash muted">${esc(short(b.extraData, 40))}</span>`],
-      ])}</div>
-      <div class="card" id="block-txs"><div class="card-header"><h2>${t('nav.txs')}</h2><span class="muted">${num(list.total)}</span></div>
-        ${list.items.length ? txTable(list.items) : `<div class="empty">${t('blk.none')}</div>`}${pagerLinks(`/block/${n}`, q, list.total, true)}</div>`;
-    const jump = app.querySelector('[data-jump]');
-    if (jump) jump.onclick = (e) => { e.preventDefault(); $('block-txs').scrollIntoView({ behavior: 'smooth' }); };
+      ])}</details></div>`;
+    const txs = `<div class="card" id="block-txs"><div class="card-header"><h2>${t('nav.txs')}</h2><span class="card-meta">${esc(fill('blk.inBlock', { n: num(list.total) }))}</span></div>
+        ${list.items.length ? txTable(list.items) : emptyState('swap', esc(t('blk.none')), esc(fill('blk.noneNote', { reward: `${aet(income.reward, 0)} ${coin()}` })))}${pagerLinks(base, q, list.total, true)}</div>`;
+    app.innerHTML = `${head(`${t('t.block')} <span class="h-num">#${num(n)}</span>`, '', '', { after: nav, crumb: `#${num(n)}` })}
+      ${tabBar(base, [['', t('x.overview')], ['txs', t('nav.txs'), count]], tab)}
+      ${tab === 'txs' ? txs : overview}`;
   }
 
   const txFilterFields = (q, withAddress) => `${withAddress ? `<label>${t('f.address')}<input class="wide" name="address" value="${esc(q.get('address') ?? '')}" placeholder="0x…" spellcheck="false" autocomplete="off"></label>` : ''}
@@ -1651,9 +2134,9 @@
   /** 24-hour traffic summary above the transaction list. */
   const txSummary = (a) => (a ? `<div class="metric-grid">
       ${metricWith('txs', t('m.txs24'), num(a.txs), esc(fill('m.tps', { tps: a.tps.toLocaleString(locale(), { maximumFractionDigits: 3 }) })))}
-      ${metricWith('pending', t('m.pending1h'), num(a.pendingHour), esc(fill('m.pendingAll', { n: num(a.pending) })))}
-      ${metricWith('fee', t('m.fees24'), `${aet(a.fees, 6)} <em>${esc(coin())}</em>`)}
-      ${metricWith('gas', t('m.avgFee24'), `${aet(a.avgFee, 8)} <em>${esc(coin())}</em>`)}
+      ${metricWith('pending', t('m.pending1h'), `<a href="/mempool">${num(a.pendingHour)}</a>`, esc(fill('m.pendingAll', { n: num(a.pending) })))}
+      ${metricWith('fee', t('m.fees24'), `${aet(a.fees, 6)} <em>${esc(coin())}</em>`, esc(t('m.feesNote')))}
+      ${metricWith('gas', t('m.avgFee24'), `${aet(a.avgFee, 8)} <em>${esc(coin())}</em>`, esc(t('m.perTx')))}
     </div>` : '');
   /** 24-hour block summary: utilisation, safe block, rewards and pool blocks instead of MEV, which does not exist here. */
   const blockSummary = (a) => (a ? `<div class="metric-grid">
@@ -1663,15 +2146,79 @@
       ${metricWith('pool', t('m.poolBlocks24'), num(a.poolBlocks), esc(fill('m.poolShare', { p: pctOf(a.poolBlocks, a.blocks) })))}
     </div>` : '');
 
+  /** What pools send: share reports, payouts and other calls of a pool contract. */
+  const isPoolTx = (x) => { const k = txType(x); return k.kind === 'poolShare' || k.kind === 'poolPayout' || k.contract === 'AetherPool'; };
+  const isShare = (x) => txType(x).kind === 'poolShare';
+  // The node cannot leave pool shares out of a list. Without them the page reads the newest contract calls in batches and keeps
+  // the others; a list then ends where the read calls end, so it never skips an older call it has not seen.
+  const SCAN_BATCH = 100;
+  const SCAN_BATCHES = 5;
+  async function scanCalls(filter, keep) {
+    const items = [];
+    let end = false;
+    let last = null;
+    for (let i = 0; i < SCAN_BATCHES && items.length < TOP; i++) {
+      const res = await rpc('aether_txs', [{ ...filter, kind: 'call', limit: SCAN_BATCH, offset: i * SCAN_BATCH }]);
+      items.push(...res.items.filter(keep));
+      last = res.items.at(-1) ?? last;
+      if (res.items.length < SCAN_BATCH) { end = true; break; }
+    }
+    return { items, end, last };
+  }
+  const txPlace = (x) => Number(BigInt(x.blockNumber ?? 0)) * 1e5 + Number(x.transactionIndex ?? 0);
+
   async function pageTxs(q) {
     app.innerHTML = skeleton();
     const address = q.get('address')?.trim();
     const bad = address && !ethers.isAddress(address);
-    const [res, a] = await Promise.all([bad ? { total: 0, items: [] } : rpc('aether_txs', [txQuery(q, address)]), rpc('aether_activity').catch(() => null), typeContext()]);
-    app.innerHTML = `${head(t('nav.txs'))}${txSummary(a)}
-      ${listCard(`${countLine(res.total, res.capped)}${filterForm(`${txFilterFields(q, true)}${bad ? `<span class="filter-error">${t('f.badAddress')}</span>` : ''}`, q)}`,
-        `${res.items.length ? txTable(res.items) : noResults()}${pagerLinks('/txs', q, res.total)}`)}`;
-    bindFilters('/txs');
+    const shares = q.get('shares') === '1';
+    const view = ['pool', 'transfer', 'call', 'create'].includes(q.get('kind')) ? q.get('kind') : '';
+    const asc = q.get('order') === 'asc';
+    const [a] = await Promise.all([rpc('aether_activity').catch(() => null), typeContext()]);
+    const query = txQuery(q, address);
+    const base = { ...query, kind: undefined, limit: undefined, offset: undefined };
+    let items;
+    let total;
+    let paged = false;
+    if (bad) { items = []; total = 0; } else if (view === 'pool' || (view === '' && !shares)) {
+      // Pool: the calls a pool sends, shares only when they are switched on. All: everything except shares.
+      const [calls, plain, created] = await Promise.all([
+        scanCalls(base, view === 'pool' ? (x) => isPoolTx(x) && (shares || !isShare(x)) : (x) => !isShare(x)),
+        view === 'pool' ? null : rpc('aether_txs', [{ ...base, kind: 'transfer', limit: TOP }]),
+        view === 'pool' ? null : rpc('aether_txs', [{ ...base, kind: 'create', limit: TOP }]),
+      ]);
+      const edge = calls.end || !calls.last ? null : txPlace(calls.last);
+      items = [...calls.items, ...(plain?.items ?? []), ...(created?.items ?? [])]
+        .filter((x) => edge === null || (asc ? txPlace(x) <= edge : txPlace(x) >= edge))
+        .sort((x, y) => (asc ? txPlace(x) - txPlace(y) : txPlace(y) - txPlace(x)))
+        .slice(0, TOP);
+      total = items.length;
+    } else {
+      const res = await rpc('aether_txs', [{ ...query, kind: view || undefined }]);
+      items = res.items;
+      total = res.total;
+      paged = true;
+    }
+    const page = pageOf(q);
+    const shown = paged ? items : items.slice((page - 1) * PAGE, page * PAGE);
+    const filtered = ['range', 'status', 'min', 'address', 'order'].some((k) => q.get(k));
+    const count = filtered ? fill('f.results', { n: `<b>${num(total)}</b>` }) : fill('txs.newest', { n: `<b>${num(Math.min(total, TOP))}</b>` });
+    const fields = `${rangeFields(q)}${select('status', t('f.status'), [['', t('f.all')], ['ok', t('b.ok')], ['failed', t('b.fail')]], q)}
+      <label>${fill('f.minValue', { coin: esc(coin()) })}<input class="narrow" name="min" inputmode="decimal" value="${esc(q.get('min') ?? '')}" autocomplete="off"></label>${orderField(q)}
+      <label>${t('txs.party')}<input class="wide" name="address" value="${esc(address ?? '')}" placeholder="0x…" spellcheck="false" autocomplete="off"></label>${bad ? `<span class="filter-error">${t('f.badAddress')}</span>` : ''}`;
+    const views = [['', t('f.all')], ['pool', t('txs.pool')], ['transfer', t('txs.transfers')]];
+    app.innerHTML = `${head(t('nav.txs'), t('txs.lede'))}${txSummary(a)}
+      ${listCard(`<div class="tbar-l">${segLinks('/txs', q, 'kind', views, view, t('f.kind'))}<button type="button" class="switch" role="switch" aria-checked="${shares}" data-shares>${'<i aria-hidden="true"></i>'}${t('txs.shares')}</button></div>
+        <div class="tbar-r">${filterForm(fields, q, ['kind', 'shares'])}<span class="count">${count}</span>${pagerTop('/txs', q, total)}</div>`,
+        `${shown.length ? txTable(shown) : emptyState('filter', t('f.none'))}${pagerLinks('/txs', q, total, false, PAGE, t('txs.foot'))}`)}`;
+    bindFilters('/txs', Object.fromEntries([['kind', view], ['shares', shares ? '1' : '']].filter(([, v]) => v)));
+    app.querySelector('[data-shares]').onclick = () => {
+      const p = new URLSearchParams(q);
+      if (shares) p.delete('shares'); else p.set('shares', '1');
+      p.delete('page');
+      const text = p.toString();
+      navigate(`/txs${text ? `?${text}` : ''}`);
+    };
   }
 
   function decodeCall(x) {
@@ -1727,12 +2274,19 @@
   const COIN_ARGS = { Paid: ['amount'], PaymentFailed: ['amount'], FeePaid: ['amount'], StepSettled: ['pot', 'fee'], Deposit: ['wad'], Withdrawal: ['wad'] };
   const coinArg = (ev, name) => COIN_ARGS[ev.name]?.includes(name);
   const argText = (v) => (typeof v === 'string' && ethers.isAddress(v) ? addrLink(v) : Array.isArray(v) ? v.map(argText).join(', ') : esc(short(String(v), 34)));
-  const logList = (logs) => `<ol class="log-list">${logs.map((l) => {
+  /** Events of a transaction: the number, the event and who wrote it, then its values in a box. An unknown event keeps its raw topics. */
+  // The amount of a token Transfer or Approval, in the token's own units with the raw number beside it.
+  const tokenArg = (ev, input, info) => info && (ev.name === 'Transfer' || ev.name === 'Approval') && input.name === 'value' && input.type === 'uint256';
+  const logList = (logs, tokens = new Map()) => `<ol class="log-list">${logs.map((l) => {
     const ev = parseEvent(l);
-    const body = ev
-      ? ev.fragment.inputs.map((input, k) => `<div class="log-arg"><span>${esc(input.name || String(k))}</span><div>${coinArg(ev, input.name) ? `${aet(ev.args[k], 8)} ${esc(coin())}<span class="muted"> · ${esc(String(ev.args[k]))} wei</span>` : argText(ev.args[k])}</div></div>`).join('')
+    const info = tokens.get(l.address.toLowerCase());
+    const value = (input, v) => (coinArg(ev, input.name) ? `${aet(v, 8)} ${esc(coin())}<span class="muted log-wei">${esc(String(v))} wei</span>`
+      : tokenArg(ev, input, info) ? `${tokenAmount(v, info)} ${esc(info.symbol ?? '')}<span class="muted log-wei">${esc(String(v))}</span>` : argText(v));
+    const rows = ev
+      ? ev.fragment.inputs.map((input, k) => `<div class="log-arg"><span>${esc(input.name || String(k))}</span><div>${value(input, ev.args[k])}</div></div>`).join('')
       : `<div class="log-arg"><span>topics</span><div class="hash">${l.topics.map(esc).join('<br>')}</div></div>${l.data && l.data !== '0x' ? `<div class="log-arg"><span>data</span><div class="hash">${esc(short(l.data, 66))}</div></div>` : ''}`;
-    return `<li><div class="log-head"><span class="log-index">${num(Number(l.logIndex))}</span>${addrLink(l.address)}${ev ? `<b>${esc(ev.name)}</b>` : ''}</div>${body}</li>`;
+    const name = ev ? esc(ev.name) : esc(short(l.topics[0] ?? '0x', 10));
+    return `<li><span class="log-index">${num(Number(l.logIndex))}</span><div class="log-body"><div class="log-head"><b>${name}</b><span class="muted">${fillHtml('tx.emitted', { who: addrLink(l.address) })}</span></div><div class="log-args">${rows}</div></div></li>`;
   }).join('')}</ol>`;
 
   /** What a transaction calls, in plain words: known contracts, the Swap router and token transfers. Otherwise at least the function selector. */
@@ -1827,17 +2381,22 @@
     return { text: ERRORS[name] ? pick(ERRORS[name]) : humanize(name), tip: FAIL_TIPS[name] ? t(FAIL_TIPS[name]) : '', code: name };
   }
 
-  async function pageTx(hash) {
+  /** First letter in upper case, for a status word that also stands inside sentences. */
+  const capFirst = (text) => (text ? text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1) : text);
+
+  async function pageTx(hash, q = new URLSearchParams()) {
     app.innerHTML = skeleton();
     const [x, r] = await Promise.all([rpc('eth_getTransactionByHash', [hash]), rpc('eth_getTransactionReceipt', [hash])]);
+    const title = t('tx.details');
+    const line = (status) => `<span class="hash">${esc(short(hash, 10))}</span>${copyBtn(hash)}${status}`;
     // An unknown transaction is not a page error: either it has not arrived yet or the queue dropped it. The coins stayed with the sender.
     if (!x) {
-      app.innerHTML = `${head(t('tx.title'), `<span class="hash">${esc(hash)}</span>${copyBtn(hash)}`, `<span class="badge pending">${t('tx.unknown')}</span>`)}
+      app.innerHTML = `${head(title, '', '', { crumb: hash, line: line(badge('pending', esc(t('tx.unknown')), 'clock')) })}
         <div class="notice">${t('tx.unknownNote')}</div>`;
-      pageTick = () => { if (route().name === 'tx') pageTx(hash); };
+      pageTick = () => { if (route().name === 'tx') pageTx(hash, q); };
       return;
     }
-    const [block, queue, next, transfers, call, failure] = await Promise.all([
+    const [block, queue, next, transfers, call, failure, settled, pools, code] = await Promise.all([
       x.blockNumber ? rpc('eth_getBlockByNumber', [x.blockNumber, false]) : null,
       r ? null : rpc('aether_mempool', [{ address: x.from, limit: 100 }]).catch(() => null),
       r ? null : rpc('eth_getTransactionCount', [x.from, 'pending']).catch(() => null),
@@ -1845,6 +2404,9 @@
       describeCall(x),
       // For a failed transaction the node replays the block up to it and says how it ended.
       r && Number(r.status) !== 1 ? rpc('aether_txError', [hash]).catch(() => null) : null,
+      r ? settledHeights() : null,
+      poolNames(),
+      x.to ? rpc('eth_getCode', [x.to, 'latest']).catch(() => null) : null,
       typeContext(),
     ]);
     const reason = failureText(failure, x);
@@ -1852,7 +2414,7 @@
     const summary = await typeSummary(x, type, transfers).catch(() => '');
     const unit = esc(coin());
     const ok = r && Number(r.status) === 1;
-    const status = !r ? `<span class="badge pending">${t('b.pending')}</span>` : ok ? `<span class="badge ok">${t('b.ok')}</span>` : `<span class="badge bad">${t('b.fail')}</span>`;
+    const status = !r ? badge('pending', esc(capFirst(t('b.pending'))), 'clock') : ok ? badge('ok', esc(capFirst(t('b.ok'))), 'check') : badge('bad', esc(capFirst(t('b.fail'))), 'x');
     // Without the extended queue (older node) a gap is recognised from the order: the node counts only a contiguous run of pending transactions.
     let entry = queue?.items.find((i) => i.hash.toLowerCase() === hash.toLowerCase());
     if (!entry && next !== null && BigInt(x.nonce) > BigInt(next)) entry = { waitingFor: Number(BigInt(next)) };
@@ -1862,31 +2424,67 @@
     const price = r ? big(r.effectiveGasPrice) : null;
     const typ = Number(x.type ?? 0);
     const format = typ === 2 ? 'EIP-1559' : typ === 1 ? 'EIP-2930' : 'Legacy';
-    app.innerHTML = `${head(t('tx.title'), `<span class="hash">${esc(hash)}</span>${copyBtn(hash)}`, status)}
+    const logs = r?.logs ?? [];
+    const tab = ['logs', 'input'].includes(q.get('tab')) ? q.get('tab') : '';
+    const path = `/tx/${hash}`;
+    // Confirmations turn green once the block is as deep as the node's own safe block; the depth comes from the node, not from here.
+    const height = Math.max(stats?.height ?? n ?? 0, n ?? 0);
+    const safeDepth = settled?.safe !== null && settled?.safe !== undefined ? Math.max(0, height - settled.safe) : 32;
+    const confirmations = (top) => {
+      const c = Math.max(1, top - n + 1);
+      return badge(top - n >= safeDepth ? 'ok' : 'pending', esc(confText(c)), top - n >= safeDepth ? 'check' : 'clock');
+    };
+    const nameOf = (a) => pools.get(String(a).toLowerCase()) ?? labelOf(a);
+    const fullLink = (a) => { const name = nameOf(a); return `<a class="hash full" href="/address/${esc(a)}">${esc(a)}</a>${copyBtn(a)}${name ? `<span class="muted">${esc(name)}</span>` : ''}`; };
+    const isContract = Boolean(code && code !== '0x');
+    // Pool payouts: how many miners were paid and how much, from the pool's own Paid events.
+    const paid = logs.map(parseEvent).filter((e) => e?.name === 'Paid' && e.args.amount !== undefined);
+    const paidSum = paid.reduce((sum, e) => sum + BigInt(e.args.amount), 0n);
+    const selector = x.input && x.input.length >= 10 ? x.input.slice(0, 10) : null;
+    const callHtml = call && selector && !call.includes(selector) ? `${call}<span class="method mono">${esc(selector)}</span>` : call;
+    const gasUsed = r ? BigInt(r.gasUsed) : null;
+    const gasLimit = BigInt(x.gas);
+    const overview = `<div class="card kv-card">${kv([
+      [t('tx.hashCol'), `<span class="hash">${esc(x.hash)}</span>${copyBtn(x.hash)}`],
+      [t('tx.status'), `${status}${why && !why.warn ? `<span class="muted">${esc(why.text)}</span>` : ''}`],
+      reason && [t('tx.reason'), `${esc(reason.text)}${reason.code ? `<span class="muted"><code>${esc(reason.code)}</code></span>` : ''}`],
+      [t('t.block'), n !== null ? `<a href="/block/${n}">${num(n)}</a><span id="tx-conf">${confirmations(height)}</span>` : esc(capFirst(t('b.pending')))],
+      block && [t('blk.timestamp'), `${ago(Number(block.timestamp))}<span class="muted">(${esc(when(Number(block.timestamp)))})</span>`],
+      'gap',
+      [t('t.type'), `<span class="tx-type"><span class="method">${t(`type.${type.kind}`)}</span></span>${summary ? `<span class="tx-summary">${summary}</span>` : ''}`],
+      [t('t.from'), fullLink(x.from)],
+      [t('t.to'), x.to ? `${isContract ? `<span class="tagline">${IC.code}${t('addr.contract')}</span>` : ''}${fullLink(x.to)}` : r?.contractAddress ? `<span class="muted">${t('tx.created')}</span>${fullLink(r.contractAddress)}` : '—'],
+      callHtml && [t('tx.function'), callHtml],
+      paid.length && [t('tx.paidOut'), `<span>${fillHtml('tx.paidValue', { n: `<b>${num(paid.length)}</b>`, sum: `${aet(paidSum, 8)} ${unit}` })}</span><a href="${esc(path)}?tab=logs">${esc(t('tx.seeEvents'))}</a>`],
+      transfers.length && [t('tx.tokens'), transferList(transfers)],
+      'gap',
+      [t('t.value'), `<b>${aet(x.value, 18)} ${unit}</b>`],
+      r && [t('tx.feeLabel'), `${aet(gasUsed * price, 8)} ${unit}<span class="muted">${esc(t('tx.feeNote'))}</span>`],
+      price !== null && [t('tx.gasPrice'), `${gwei(price)} gwei${base !== null ? `<span class="muted">${esc(fill('tx.gasPriceParts', { base: gwei(base), tip: gwei(price > base ? price - base : 0n) }))}</span>` : ''}`],
+      typ === 2 && [t('tx.maxFee'), `${gwei(x.maxFeePerGas)} gwei<span class="muted">${esc(fill('tx.tipMax', { tip: gwei(x.maxPriorityFeePerGas) }))}</span>`],
+      [t('tx.gasUse'), r ? `${num(gasUsed)} / ${num(gasLimit)}<span class="muted">(${pctOf(gasUsed, gasLimit)})</span><span class="gas-bar" aria-hidden="true"><i style="width:${Math.min(100, (Number(gasUsed) / Math.max(1, Number(gasLimit))) * 100).toFixed(2)}%"></i></span>` : num(gasLimit)],
+      'gap',
+      [t('tx.position'), x.transactionIndex !== null && x.transactionIndex !== undefined ? esc(fill('tx.positionValue', { nonce: num(BigInt(x.nonce)), index: num(Number(x.transactionIndex) + 1) })) : `nonce ${num(BigInt(x.nonce))}`],
+      [t('tx.format'), `${format}<span class="muted">${esc(fill('tx.formatType', { n: typ }))}</span>`],
+    ])}</div>`;
+    // Token amounts in events read in the token's units; the token of each Transfer or Approval is looked up only for this tab.
+    const tokenTopics = [TRANSFER_TOPIC, ethers.id('Approval(address,address,uint256)')];
+    const tokens = tab === 'logs' ? new Map(await Promise.all([...new Set(logs.filter((l) => l.topics.length === 3 && tokenTopics.includes(l.topics[0])).map((l) => l.address.toLowerCase()))].map(async (at) => [at, await tokenInfo(at)]))) : new Map();
+    const noEvents = !r ? 'tx.noEventsPending' : !ok ? 'tx.noEventsFailed' : type.kind === 'transfer' ? 'tx.noEventsTransfer' : 'tx.noEventsCall';
+    const events = logs.length ? `<div class="card log-card">${logList(logs, tokens)}</div>` : `<div class="card">${emptyState('info', esc(t('tx.noEvents')), esc(t(noEvents)))}</div>`;
+    const input = x.input ?? '0x';
+    const words = input.length > 10 ? input.slice(10).match(/.{1,64}/g) : [];
+    const inputCard = `<div class="card input-card"><div class="card-header"><h2>${t('tx.input')}<span class="card-meta">${esc(fill('tx.bytes', { n: num(Math.max(0, (input.length - 2) / 2)) }))}</span></h2>${copyBtn(input)}</div>
+      <div class="hexbox">${input === '0x' ? `0x <span class="muted">(${esc(t('tx.inputNone'))})</span>` : esc([input.slice(0, 10), ...words].join(' '))}</div></div>`;
+    app.innerHTML = `${head(title, '', '', { crumb: hash, line: line(status) })}
       ${why?.warn ? `<div class="notice">${esc(why.text)}</div>` : ''}
       ${r && !ok ? `<div class="notice fail-note"><p>${t('tx.failedNote')}</p>${reason ? `<p><b>${t('tx.reason')}:</b> ${esc(reason.text)}</p>${reason.tip ? `<p>${esc(reason.tip)}</p>` : ''}` : ''}</div>` : ''}
-      <div class="card">${kv([
-        [t('t.type'), `<span class="tx-type"><strong>${t(`type.${type.kind}`)}</strong></span>${summary ? `<span class="tx-summary">${summary}</span>` : ''}`],
-        [t('tx.status'), `${status}${why && !why.warn ? `<span class="muted">${esc(why.text)}</span>` : ''}`],
-        reason && [t('tx.reason'), `${esc(reason.text)}${reason.code ? `<span class="muted"><code>${esc(reason.code)}</code></span>` : ''}`],
-        [t('t.block'), n !== null ? `${blockLink(n)}<span class="muted">${esc(fill('tx.confirmations', { n: num(Math.max(1, (stats?.height ?? n) - n + 1)) }))}</span>` : t('b.pending')],
-        block && [t('tx.time'), `${ago(Number(block.timestamp))}<span class="muted">${esc(when(Number(block.timestamp)))}</span>`],
-        [t('t.from'), `${addrLink(x.from)}${copyBtn(x.from)}`],
-        [t('t.to'), x.to ? `${addrLink(x.to)}${copyBtn(x.to)}` : r?.contractAddress ? `<span class="muted">${t('tx.created')}</span>${addrLink(r.contractAddress)}${copyBtn(r.contractAddress)}` : '—'],
-        call && [t('tx.function'), call],
-        transfers.length && [t('tx.tokens'), transferList(transfers)],
-        [t('t.value'), `${aet(x.value, 18)} ${unit}`],
-        r && [t('t.fee'), `${aet(big(r.gasUsed) * price, 8)} ${unit}`],
-        price !== null && [t('tx.gasPrice'), `${gwei(price)} gwei${base !== null ? `<span class="muted">${esc(fill('tx.gasPriceParts', { base: gwei(base), tip: gwei(price > base ? price - base : 0n) }))}</span>` : ''}`],
-        typ === 2 && [t('tx.maxFee'), esc(fill('tx.maxParts', { max: gwei(x.maxFeePerGas), tip: gwei(x.maxPriorityFeePerGas) }))],
-        [t('tx.gasUse'), r ? `${num(BigInt(r.gasUsed))} / ${num(BigInt(x.gas))}<span class="muted">${pctOf(BigInt(r.gasUsed), BigInt(x.gas))}</span>` : num(BigInt(x.gas))],
-        [t('tx.position'), x.transactionIndex !== null && x.transactionIndex !== undefined ? esc(fill('tx.positionValue', { nonce: num(BigInt(x.nonce)), index: num(Number(x.transactionIndex) + 1) })) : `nonce ${num(BigInt(x.nonce))}`],
-        [t('tx.format'), `${format}<span class="muted">${typ}</span>`],
-      ])}</div>
-      ${r?.logs.length ? `<details class="card fold"><summary><h2>${t('tx.events')}</h2><span class="muted">${num(r.logs.length)}</span>${CHEVRON}</summary>${logList(r.logs)}</details>` : ''}
-      ${x.input && x.input !== '0x' ? `<details class="card fold"><summary><h2>${t('tx.input')}</h2><span class="muted">${num((x.input.length - 2) / 2)} B</span>${CHEVRON}</summary><div class="cmd-block">${esc(x.input)}${copyBtn(x.input)}</div></details>` : ''}`;
-    // A pending transaction switches to confirmed by itself after it is mined.
-    if (!r) pageTick = () => { if (route().name === 'tx') pageTx(hash); };
+      ${tabBar(path, [['', t('x.overview')], ['logs', t('tx.events'), logs.length], ['input', t('tx.input')]], tab)}
+      ${tab === 'logs' ? events : tab === 'input' ? inputCard : overview}`;
+    // A pending transaction switches to confirmed by itself after it is mined; a mined one counts its confirmations.
+    pageTick = !r
+      ? () => { if (route().name === 'tx') pageTx(hash, q); }
+      : () => { const el = document.getElementById('tx-conf'); if (el && stats?.height) el.innerHTML = confirmations(Math.max(stats.height, n)); };
   }
 
   const wei = (v, digits = 6) => (Number(v) / 1e18).toLocaleString(locale(), { maximumFractionDigits: digits });
@@ -1949,6 +2547,11 @@
       const icon = profileSvg(a);
       if (icon && !el.previousElementSibling?.classList.contains('mini-profile')) el.insertAdjacentHTML('beforebegin', `<i class="avatar profile mini-profile" aria-hidden="true">${icon}</i>`);
       if (!n) continue;
+      // A whole address in a detail row stays whole; its name goes after it.
+      if (el.classList.contains('full')) {
+        if (!el.parentElement.querySelector('.name-tag')) el.parentElement.insertAdjacentHTML('beforeend', `<span class="muted name-tag">${esc(n)}.qu</span>`);
+        continue;
+      }
       el.title = a;
       el.textContent = `${n}.qu`;
       el.classList.remove('hash');
@@ -2040,11 +2643,11 @@
     const others = name || info.isContract ? [] : await namesPointingTo(a).catch(() => []);
     const symbol = info.isContract ? await new ethers.Contract(a, TOKEN_ABI, provider()).symbol().catch(() => null) : null;
     const label = labelOf(a);
-    const kind = label ? t('addr.system') : info.isContract ? t('addr.contract') : t('addr.account');
+    const kind = isPool ? t('addr.poolContract') : label ? t('addr.system') : info.isContract ? t('addr.contract') : t('addr.account');
     const txCount = info.sent.count + info.received.count - (info.selfCount ?? 0);
     const unit = esc(coin());
     const base = `/address/${a}`;
-    const tabLink = (id, text, n) => `<a href="${base}?tab=${id}" class="${tab === id ? 'active' : ''}">${text}<small>${num(n)}</small></a>`;
+    const tabLink = (id, text, n) => `<a href="${base}?tab=${id}" class="${tab === id ? 'active' : ''}">${text}${n === undefined ? '' : `<small>${num(n)}</small>`}</a>`;
     let body = '';
     if (tab === 'mined') {
       const res = await rpc('aether_blocks', [{ limit: PAGE, offset: (pageOf(q) - 1) * PAGE, miner: a, order: q.get('order') || undefined, ...timeFilter(q) }]);
@@ -2074,34 +2677,44 @@
       body = `<div class="card">${rows.length ? `<div class="table-wrap"><table><thead><tr><th>${t('pools.name')}</th><th>${t('token.symbol')}</th><th>${t('t.balance')}</th><th>${t('t.address')}</th></tr></thead><tbody>${rows.map((r) => `<tr class="rowlink" data-href="/token/${esc(r.address)}"><td><a href="/token/${esc(r.address)}">${esc(r.name)}</a></td><td>${esc(r.symbol)}</td><td>${esc(r.value)}</td><td>${addrLink(r.address)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('addr.noTokens')}</div>`}</div>`;
     } else {
       const res = await rpc('aether_txs', [txQuery(q, a)]);
-      body = listCard(`${countLine(res.total)}${filterForm(txFilterFields(q, false), q)}`, `${res.items.length ? txTable(res.items, a) : noResults()}${pagerLinks(base, q, res.total)}`);
+      const filtered = ['range', 'status', 'min', 'order', 'direction', 'kind'].some((k) => q.get(k));
+      body = listCard(`<div class="tbar-l"><h2 class="list-title">${t('nav.txs')}</h2><span class="count">${filtered ? fill('f.results', { n: `<b>${num(res.total)}</b>` }) : fill('addr.txTotal', { n: `<b>${num(res.total)}</b>` })}</span></div>
+        <div class="tbar-r">${filterForm(txFilterFields(q, false), q)}${pagerTop(base, q, res.total)}</div>`,
+        `${res.items.length ? txTable(res.items, a) : emptyState('swap', esc(t(filtered ? 'f.none' : 'addr.noTxs')))}${pagerLinks(base, q, res.total)}`);
     }
-    app.innerHTML = `${crumbs(esc(label ?? (name ? `${name}.qu` : a)))}<div class="page-head"><div class="address-head">${avatar(a, 'large')}<div style="min-width:0"><span class="address-kind">${kind}</span><h1>${esc(label ?? (name ? `${name}.qu` : short(a, 12)))}</h1>
-        <div class="address-line"><span class="hash">${esc(a)}</span>${copyBtn(a)}<button class="copy-btn" id="show-qr" title="${t('addr.qr')}">▦</button></div></div></div></div>
+    const since = (x) => (x ? `<a href="/block/${esc(x.number)}">${ago(x.timestamp)}</a><span class="muted">(${esc(when(x.timestamp))})</span>` : '—');
+    // Facts in two columns, read across: when it was first and last active, what it paid and sent, who funded it, its names.
+    const facts = [
+      [t('addr.first'), since(info.first)], [t('addr.last'), since(info.last)],
+      [t('addr.nonce'), num(info.nonce)], [t('addr.fees'), `${wei(info.sent.fees, 8)} ${unit}`],
+      [t('addr.received'), `${wei(info.received.value)} ${unit}`], [t('addr.sent'), `${wei(info.sent.value)} ${unit}`],
+      info.sent.failed && [t('addr.failed'), num(info.sent.failed)],
+      info.fundedBy && [t('addr.fundedBy'), `${addrLink(info.fundedBy.from)}<span class="muted">${aet(info.fundedBy.value, 4)} ${unit} · ${ago(info.fundedBy.timestamp)}</span>${txLink(info.fundedBy.hash)}`],
+      info.lastSent && [t('addr.lastSent'), `${txLink(info.lastSent.hash)}<span class="muted">${ago(info.lastSent.timestamp)}</span>`],
+      info.firstSent && [t('addr.firstSent'), `${txLink(info.firstSent.hash)}<span class="muted">${ago(info.firstSent.timestamp)}</span>`],
+      name && [t('addr.name'), `<span class="badge ok">${esc(name)}.qu</span>`],
+      others.length && [t('addr.names'), `${others.map((n) => `<span class="badge">${esc(n)}.qu</span>`).join(' ')} <span class="muted">${esc(t('addr.namesHint'))}</span>${account?.toLowerCase() === a.toLowerCase() ? ` <button type="button" class="text-btn" id="set-primary">${esc(t('addr.setPrimary'))}</button><span class="tool-output hidden" id="set-primary-out"></span>` : ''}`],
+      info.isContract && [t('addr.code'), `${num(info.codeSize)} B`], symbol && [t('t.token'), `<a href="/token/${esc(a)}">${esc(symbol)}</a>`],
+    ].filter(Boolean);
+    const title = esc(label ?? (name ? `${name}.qu` : short(a, 8)));
+    const tag = `<div class="h-line"><span class="tagline">${IC[info.isContract ? 'code' : 'wallet']}${esc(kind)}</span></div>`;
+    const line = `<span class="hash">${esc(a)}</span>${copyBtn(a)}<button type="button" class="copy-btn" id="show-qr" title="${esc(t('addr.qr'))}" aria-label="${esc(t('addr.qr'))}">${IC.qr}</button>`;
+    const right = isPool ? `<a class="ghost-btn" href="/pool/${esc(a)}">${IC.users}${esc(t('addr.poolPage'))}</a>` : '';
+    app.innerHTML = `${head(title, '', right, { pic: avatar(a, 'large'), after: tag, line, crumb: a, cls: 'address-head' })}
       <div class="metric-grid">
-        ${metricWith('wallet', t('t.balance'), `${aet(info.balance, 4)} <em>${unit}</em>`)}
+        ${metricWith('wallet', t('t.balance'), `${aet(info.balance, 4)} <em>${unit}</em>`, isPool ? esc(t('addr.notPaid')) : info.isContract ? '' : esc(t('addr.spendable')))}
         ${metricWith('txs', t('nav.txs'), num(txCount), `${num(info.received.count)} ${t('f.in').toLowerCase()} · ${num(info.sent.count)} ${t('f.out').toLowerCase()}`)}
-        ${metricWith('height', t('addr.mined'), num(info.mined.blocks), info.mined.last ? `${t('t.last')} #${num(info.mined.last)}` : '')}
-        ${metricWith('supply', t('addr.income'), `${wei(info.mined.income, 4)} <em>${unit}</em>`)}
+        ${metricWith('height', t('addr.mined'), num(info.mined.blocks), info.mined.blocks ? esc(fill('addr.minedSub', { amount: `${wei(info.mined.income, 4)} ${coin()}` })) : esc(t('addr.neverMined')))}
+        ${metricWith('users', t('addr.poolTab'), num(info.poolPayouts ?? 0), esc(t(info.poolPayouts ? 'addr.payoutsSub' : 'addr.noneYet')))}
       </div>
-      ${poolInfo ? `<div class="card pool-note"><p>${esc(fill('addr.poolNote', { name: poolInfo.name }))}</p>
+      ${poolInfo ? `<div class="notice info pool-note">${IC.info}<div><p>${esc(fill('addr.poolNote', { name: poolInfo.name }))}</p>
         <p class="muted">${esc(fill('addr.poolNumbers', { blocks: num(info.mined.blocks), income: `${wei(info.mined.income, 4)} ${coin()}`, paid: `${aet(poolInfo.totalPaid, 4)} ${coin()}` }))}</p>
-        <a class="text-link" href="/pool/${esc(a)}">${t('addr.poolOpen')}</a></div>` : ''}
+        <a class="text-link" href="/pool/${esc(a)}">${t('addr.poolOpen')}</a></div></div>` : ''}
+      <div class="tabs">${tabLink('txs', t('nav.txs'), txCount)}${tabLink('transfers', t('addr.transfersTab'), info.tokenTransfers ?? 0)}${tabLink('mined', t('addr.mined'), info.mined.blocks)}${info.poolPayouts || tab === 'pool' ? tabLink('pool', t('addr.poolTab'), info.poolPayouts ?? 0) : ''}${info.tokens.length || tab === 'tokens' ? tabLink('tokens', t('addr.tokens'), info.tokens.length) : ''}${info.isContract ? tabLink('code', t('src.tab')) : ''}</div>
+      ${body}
       ${owned.length ? `<div class="card"><div class="card-header"><h2>${t('addr.pools')}</h2></div><div class="table-wrap"><table><thead><tr><th>${t('pools.name')}</th><th class="num">${t('pools.fee')}</th><th class="num">${t('pools.paid')}</th><th class="num">${t('addr.poolFeeOwed')}</th></tr></thead><tbody>
         ${owned.map((x) => `<tr class="rowlink" data-href="/pool/${esc(x.pool)}"><td><a href="/pool/${esc(x.pool)}">${esc(x.name ?? short(x.pool, 10))}</a></td><td class="num">${x.feeBps !== undefined ? percent(x.feeBps) : '—'}</td><td class="num">${x.totalPaid !== undefined ? `${aet(x.totalPaid, 4)} ${unit}` : '—'}</td><td class="num">${aet(x.owed, 4)} ${unit}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
-      ${info.lastSent || info.fundedBy ? `<div class="card"><div class="card-header"><h2>${t('addr.more')}</h2></div>${kv([
-        info.lastSent && [t('addr.lastSent'), `${txLink(info.lastSent.hash)}<span class="muted">${ago(info.lastSent.timestamp)}</span>`],
-        info.firstSent && [t('addr.firstSent'), `${txLink(info.firstSent.hash)}<span class="muted">${ago(info.firstSent.timestamp)}</span>`],
-        info.fundedBy && [t('addr.fundedBy'), `${addrLink(info.fundedBy.from)}<span class="muted">${aet(info.fundedBy.value, 4)} ${unit} · ${ago(info.fundedBy.timestamp)}</span>${txLink(info.fundedBy.hash)}`],
-      ])}</div>` : ''}
-      <div class="card">${kv([
-        [t('addr.first'), stamp(info.first)], [t('addr.last'), stamp(info.last)],
-        [t('addr.received'), `${wei(info.received.value)} ${unit}`], [t('addr.sent'), `${wei(info.sent.value)} ${unit}`], [t('addr.fees'), `${wei(info.sent.fees, 8)} ${unit}`],
-        info.sent.failed && [t('addr.failed'), num(info.sent.failed)], [t('addr.nonce'), num(info.nonce)], name && [t('addr.name'), `<span class="badge ok">${esc(name)}.qu</span>`],
-        others.length && [t('addr.names'), `${others.map((n) => `<span class="badge">${esc(n)}.qu</span>`).join(' ')} <span class="muted">${esc(t('addr.namesHint'))}</span>${account?.toLowerCase() === a.toLowerCase() ? ` <button type="button" class="text-btn" id="set-primary">${esc(t('addr.setPrimary'))}</button><span class="tool-output hidden" id="set-primary-out"></span>` : ''}`],
-        info.isContract && [t('addr.code'), `${num(info.codeSize)} B`], symbol && [t('t.token'), `<a href="/token/${esc(a)}">${esc(symbol)}</a>`],
-      ])}</div>
-      <div class="tabs">${tabLink('txs', t('nav.txs'), txCount)}${tabLink('transfers', t('addr.transfersTab'), info.tokenTransfers ?? 0)}${tabLink('mined', t('addr.mined'), info.mined.blocks)}${tabLink('pool', t('addr.poolTab'), info.poolPayouts)}${tabLink('tokens', t('addr.tokens'), info.tokens.length)}${info.isContract ? `<a href="${base}?tab=code" class="${tab === 'code' ? 'active' : ''}">${t('src.tab')}</a>` : ''}</div>${body}`;
+      <div class="card kv-card facts-card">${kv(facts)}</div>`;
     if (tab === 'code' && $('code-box')) codeTab($('code-box'), a, info).catch((e) => { $('code-box').innerHTML = errorBox(e.message); });
     $('show-qr').onclick = () => showQr(a);
     if ($('set-primary')) {
@@ -2290,17 +2903,29 @@
   async function pageVerify(q) {
     const builds = await solcReleases().catch(() => []);
     const EVMS = ['', 'prague', 'cancun', 'shanghai', 'paris', 'london', 'berlin', 'istanbul'];
-    app.innerHTML = `${head(t('src.title'), t('src.sub'))}
-      <div class="card"><form class="tool-form" id="verify-form">
-        <label><span>${esc(t('src.address'))}</span><input name="address" autocomplete="off" spellcheck="false" value="${esc(q.get('address') ?? '')}" required></label>
-        <label><span>${esc(t('src.compiler'))}</span><select name="compiler">${builds.map((b) => `<option value="${esc(b.longVersion)}">${esc(b.longVersion)}</option>`).join('')}</select></label>
-        <label><span>${esc(t('src.evm'))}</span><select name="evm">${EVMS.map((v) => `<option value="${v}">${esc(v || t('src.evmDefault'))}</option>`).join('')}</select></label>
-        <label class="check"><input type="checkbox" name="optimizer"> <span>${esc(t('src.optimizer'))}</span></label>
-        <label><span>${esc(t('src.runs'))}</span><input name="runs" inputmode="numeric" value="200"></label>
-        <label class="wide"><span>${esc(t('src.source'))}</span><textarea name="source" rows="12" spellcheck="false"></textarea></label>
-        <label class="wide"><span>${esc(t('src.files'))}</span><input type="file" name="files" multiple accept=".sol,.json"></label>
-        <div class="tool-actions"><button type="submit" class="primary-btn">${esc(t('src.check'))}</button></div>
-      </form><div class="tool-output hidden" id="verify-out"></div><div id="verify-next"></div></div>`;
+    const outcome = (kind, title, note, icon) => `<li>${badge(kind, esc(t(title)), icon)}<p>${esc(t(note))}</p></li>`;
+    app.innerHTML = `${head(t('src.title'), t('src.sub'), '', { crumb: t('nav.verify') })}
+      <div class="verify-grid">
+        <section class="card v-card"><form class="vform" id="verify-form" novalidate>
+          <label class="field span2"><span>${esc(t('src.address'))}</span><input name="address" class="mono" placeholder="0x…" autocomplete="off" spellcheck="false" value="${esc(q.get('address') ?? '')}" required></label>
+          <label class="field"><span>${esc(t('src.compiler'))}</span><select name="compiler">${builds.map((b) => `<option value="${esc(b.longVersion)}">${esc(b.longVersion)}</option>`).join('')}</select>${builds.length ? '' : `<small class="bad-text">${esc(t('src.noList'))}</small>`}</label>
+          <label class="field"><span>${esc(t('src.evm'))}</span><select name="evm">${EVMS.map((v) => `<option value="${v}">${esc(v || t('src.evmDefault'))}</option>`).join('')}</select></label>
+          <div class="field"><span>${esc(t('src.optimizer'))}</span><label class="switch big"><input type="checkbox" name="optimizer"><i aria-hidden="true"></i><span id="verify-opt">${esc(t('x.off'))}</span></label></div>
+          <label class="field"><span>${esc(t('src.runs'))}</span><input name="runs" inputmode="numeric" value="200" autocomplete="off"></label>
+          <label class="field span2"><span>${esc(t('src.source'))}</span><textarea name="source" rows="12" spellcheck="false" placeholder="// SPDX-License-Identifier: MIT&#10;pragma solidity ^0.8.28;&#10;&#10;contract MyToken {&#10;    …&#10;}"></textarea></label>
+          <label class="drop span2"><input type="file" name="files" multiple accept=".sol,.json"><span class="drop-ic">${IC.upload}</span><span class="drop-t"><b id="verify-files">${esc(t('src.filesPick'))}</b><small>${esc(t('src.filesStay'))}</small></span></label>
+          <div class="span2 v-actions"><button type="submit" class="primary-btn">${IC.fileCheck}${esc(t('src.check'))}</button><span class="muted">${esc(t('src.download'))}</span></div>
+        </form><div class="tool-output hidden" id="verify-out"></div><div id="verify-next"></div></section>
+        <div class="side-stack">
+          <div class="card"><div class="card-header"><h2>${esc(t('src.howTitle'))}</h2></div><ol class="v-steps">
+            ${[1, 2, 3].map((n) => `<li><span class="step-n">${n}</span><div><b>${esc(t(`src.how${n}T`))}</b><p>${esc(t(`src.how${n}`))}</p></div></li>`).join('')}</ol></div>
+          <div class="card"><div class="card-header"><h2>${esc(t('src.meansTitle'))}</h2></div><ul class="outcomes">
+            ${outcome('ok', 'src.exactT', 'src.exactNote', 'check')}${outcome('ok', 'src.partialT', 'src.partialNote', 'check')}${outcome('bad', 'src.noMatchT', 'src.noMatchNote', 'x')}</ul>
+            <p class="card-note muted">${esc(t('src.libraries'))}</p></div>
+        </div>
+      </div>`;
+    $('verify-form').elements.optimizer.addEventListener('change', (e) => { $('verify-opt').textContent = t(e.target.checked ? 'x.on' : 'x.off'); });
+    $('verify-form').elements.files.addEventListener('change', (e) => { $('verify-files').textContent = [...e.target.files].map((f) => f.name).join(', ') || t('src.filesPick'); });
     const form = $('verify-form');
     const out = $('verify-out');
     const next = $('verify-next');
@@ -2638,17 +3263,17 @@
     // Small numbers, for example fees in tenths of a coin: axis labels are rounded to significant digits, not to zero.
     const small = (v) => (v === 0 ? '0' : v.toLocaleString(locale(), { maximumSignificantDigits: 2 }));
     const metrics = [
-      ['time', t('charts.time'), (p) => p.blockTime, (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 1 })} s`],
-      ['rate', t('charts.rate'), (p) => p.hashrate, (v) => rate(BigInt(Math.round(v)))],
-      ['diff', t('charts.diff'), (p) => p.difficulty, (v) => compact(BigInt(Math.round(v)))],
+      ['time', t('charts.time'), (p) => p.blockTime, (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 1 })} s`, null, 'avg'],
+      ['rate', t('charts.rate'), (p) => p.hashrate, (v) => rate(BigInt(Math.round(v))), null, 'avg'],
+      ['diff', t('charts.diff'), (p) => p.difficulty, (v) => compact(BigInt(Math.round(v))), null, 'avg'],
       ['txs', t('charts.txs'), (p) => p.txs, (v) => num(v)],
       ['gas', t('charts.gas'), (p) => p.gas, (v) => shortNum(v)],
-      ['slow', t('charts.slowest'), (p) => p.slowest, (v) => `${num(v)} s`],
+      ['slow', t('charts.slowest'), (p) => p.slowest, (v) => `${num(v)} s`, null, 'max'],
       ['blocks', t('charts.blockCount'), (p) => p.blocks, (v) => num(Math.round(v))],
-      ['util', t('charts.util'), (p) => (p.blocks && stats?.gasLimit ? (p.gas / p.blocks / stats.gasLimit) * 100 : null), (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 2 })} %`, small],
-      ['active', t('charts.active'), (p) => p.activeAddresses ?? 0, (v) => num(Math.round(v))],
-      ['fees', t('charts.fees'), (p) => Number(BigInt(p.fees ?? 0)) / 1e18, (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 6 })} ${coin()}`, small],
-      ['avgfee', t('charts.avgFee'), (p) => (p.txs ? Number(BigInt(p.fees ?? 0)) / 1e18 / p.txs : null), (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 8 })} ${coin()}`, small],
+      ['util', t('charts.util'), (p) => (p.blocks && stats?.gasLimit ? (p.gas / p.blocks / stats.gasLimit) * 100 : null), (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 2 })} %`, small, 'avg', t('charts.utilDesc')],
+      ['active', t('charts.active'), (p) => p.activeAddresses ?? 0, (v) => num(Math.round(v)), null, 'sum', t('charts.activeDesc')],
+      ['fees', t('charts.fees'), (p) => Number(BigInt(p.fees ?? 0)) / 1e18, (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 6 })} ${coin()}`, small, 'sum', fill('charts.feesDesc', { coin: coin() })],
+      ['avgfee', t('charts.avgFee'), (p) => (p.txs ? Number(BigInt(p.fees ?? 0)) / 1e18 / p.txs : null), (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 8 })} ${coin()}`, small, 'avg', fill('charts.avgFeeDesc', { coin: coin() })],
       ['transfers', t('charts.transfers'), (p) => p.transfers ?? 0, (v) => num(Math.round(v))],
       ['contracts', t('charts.contracts'), (p) => p.contracts ?? 0, (v) => num(Math.round(v))],
       ['failed', t('charts.failed'), (p) => p.failed ?? 0, (v) => num(Math.round(v))],
@@ -2663,15 +3288,27 @@
     const seg = (href, text, on) => `<a href="${esc(href)}" class="${on ? 'active' : ''}">${esc(text)}</a>`;
     const toolbar = `<div class="chart-toolbar"><div class="seg" role="group" aria-label="${t('f.range')}">${CHART_RANGES.map(([id]) => seg(link(id, table), names[id], id === range)).join('')}</div>
       <div class="seg" role="group">${seg(link(range, false), t('nav.charts'), !table)}${seg(link(range, true), t('charts.viewTable'), table)}</div></div>`;
+    // The period in words, the length of one point and the moment of a point: the line under each figure says what it covers.
+    const first = s.items[0];
+    const span = range === 'all' ? (first ? fill('charts.since', { date: new Date(first.time * 1000).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) }) : '')
+      : t(`charts.span${range}`);
+    const b = Number(s.bucket) || 60;
+    const step = b < 90 ? `${Math.round(b)} s` : b < 5400 ? `${Math.round(b / 60)} min` : b < 172800 ? `${(b / 3600).toLocaleString(locale(), { maximumFractionDigits: 1 })} h` : `${Math.round(b / 86400)} d`;
+    const at = (sec) => new Date(sec * 1000).toLocaleString(locale(), range === '1h' ? { hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const peak = s.items.reduce((top, p) => (!top || p.hashrate > top.hashrate ? p : top), null);
     const totals = `<div class="metric-grid">
-      ${metricWith('height', t('t.blocks'), num(blocks))}${metricWith('txs', t('charts.txs'), num(sum((p) => p.txs)))}
-      ${metricWith('clock', t('nh.time'), blocks ? metrics[0][3](sum((p) => p.blockTime * p.blocks) / blocks) : '—')}
-      ${metricWith('rate', t('charts.peak'), s.items.length ? metrics[1][3](Math.max(...s.items.map((p) => p.hashrate))) : '—')}</div>`;
+      ${metricWith('height', t('t.blocks'), num(blocks), esc(span))}${metricWith('txs', t('charts.txs'), num(sum((p) => p.txs)), esc(fill('charts.failedN', { n: num(sum((p) => p.failed ?? 0)) })))}
+      ${metricWith('clock', t('nh.time'), blocks ? metrics[0][3](sum((p) => p.blockTime * p.blocks) / blocks) : '—', esc(fill('home.target', { n: num(stats?.blockTimeTarget ?? 15) })))}
+      ${metricWith('rate', t('charts.peak'), peak ? metrics[1][3](peak.hashrate) : '—', peak ? esc(at(peak.time)) : '')}</div>`;
+    const subOf = ([,,,,, kind = 'sum', desc]) => {
+      const per = fill(kind === 'avg' ? 'charts.avgPer' : kind === 'max' ? 'charts.maxPer' : 'charts.sumPer', { step });
+      return desc ? `${desc}, ${per}` : per;
+    };
     const body = !s.items.length ? `<div class="card"><div class="chart-empty">${t('charts.empty')}</div></div>`
       : table ? `<div class="card chart-table" id="chart-table"><div class="table-wrap"><table><thead><tr><th>${t('f.time')}</th><th>${t('t.blocks')}</th>${metrics.map(([, title]) => `<th class="num">${title}</th>`).join('')}</tr></thead><tbody>
         ${[...s.items].reverse().map((p) => `<tr><td>${esc(new Date(p.time * 1000).toLocaleString(locale()))}</td><td>${num(p.blocks)}</td>${metrics.map(([,, read, format]) => `<td class="num">${read(p) === null ? '—' : esc(format(read(p)))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`
-        : `<div class="chart-grid">${metrics.map(([id, title]) => `<div class="card chart-card"><div class="card-header"><h2>${title}</h2><div class="chart-now"><span class="chart-value" id="now-${id}"></span><small id="high-${id}"></small></div></div><div class="card-body"><div class="plot" id="plot-${id}"></div></div></div>`).join('')}</div>`;
-    app.innerHTML = `${head(t('nav.charts'), t('charts.sub'))}${toolbar}${totals}${body}`;
+        : `<div class="chart-grid">${metrics.map((m) => `<div class="card chart-card"><div class="card-header"><div class="chart-title"><h2>${m[1]}</h2><small>${esc(subOf(m))}</small></div><div class="chart-now"><span class="chart-value" id="now-${m[0]}"></span><small id="high-${m[0]}"></small></div></div><div class="card-body"><div class="plot" id="plot-${m[0]}"></div></div></div>`).join('')}</div>`;
+    app.innerHTML = `${head(t('nav.charts'), t('charts.sub'))}${totals}${toolbar}${body}`;
     if (table || !s.items.length) return;
     const draw = () => {
       for (const [id,, read, format, tick] of metrics) {
@@ -2681,8 +3318,11 @@
         const last = read(s.items.at(-1));
         // The chart is history, the number on top is for now: after mining stops it must not show the last known hashrate.
         $(`now-${id}`).textContent = id === 'rate' ? rate(stats?.hashrate ?? 0) : last === null ? '' : format(last);
-        const high = Math.max(...s.items.map(read).filter((v) => v !== null));
-        $(`high-${id}`).textContent = high > 0 ? fill('charts.high', { v: format(high) }) : '';
+        const top = s.items.reduce((best, p) => (read(p) !== null && (!best || read(p) > read(best)) ? p : best), null);
+        const high = top ? read(top) : 0;
+        // Under the number: the moment it belongs to (hashrate is the live figure) and the highest point of the period.
+        const highText = high > 0 ? fill('charts.highAt', { v: format(high), at: at(top.time) }) : fill('charts.noneIn', { span });
+        $(`high-${id}`).textContent = id === 'rate' || last === null ? highText : `${at(s.items.at(-1).time)} · ${highText}`;
       }
     };
     draw();
@@ -2721,7 +3361,7 @@
     }
     const title = inPool && !ctx.pools.has(a) ? fill('miners.poolOn', { pool: ctx.pools.get(inPool) ?? short(inPool, 10) }) : t(hint);
     const label = inPool && !ctx.pools.has(a) ? t('miners.inPool') : t(on ? 'miners.mining' : 'miners.idle');
-    return `<span class="miner-state" title="${esc(title)}"><i class="series-dot${on ? ' live' : ' idle'}"></i>${esc(label)}</span>`;
+    return `<span class="badge miner-state ${on ? 'ok live-dot' : 'idle'}" title="${esc(title)}">${esc(label)}</span>`;
   };
   /** Addresses that sent shares to any pool in the last hour, with the pool. */
   async function poolActivity(pools, height) {
@@ -2751,69 +3391,167 @@
     const first = (page - 1) * PAGE;
     const seg = (id, label) => `<a href="${esc(withParam('/miners', q, 'order', id, 'blocks'))}" class="${order === id ? 'active' : ''}">${label}</a>`;
     let found = '';
-    if (bad) found = `<p class="filter-error">${t('f.badAddress')}</p>`;
-    else if (find && res.match) found = `<div class="card miner-found">${whoLink(res.match.address, pools, '?tab=mined')}<span>${esc(fill('miners.rank', { rank: num(res.match.rank), total: num(res.total), blocks: num(res.match.blocks), share: sharePct(share(res.match)) }))}</span></div>`;
-    else if (find) found = `<div class="card miner-found"><span>${t('miners.notFound')}</span></div>`;
-    app.innerHTML = `${head(t('nav.miners'), t('miners.sub'), `<a class="ghost-btn" href="/mining">${t('nav.mining')}</a>`)}
+    if (bad) found = `<p class="filter-error miner-found">${t('f.badAddress')}</p>`;
+    else if (find && res.match) found = `<div class="miner-found">${whoLink(res.match.address, pools, '?tab=mined')}<span>${esc(fill('miners.rank', { rank: num(res.match.rank), total: num(res.total), blocks: num(res.match.blocks), share: sharePct(share(res.match)) }))}</span></div>`;
+    else if (find) found = `<div class="miner-found"><span>${t('miners.notFound')}</span></div>`;
+    const most = Math.max(...res.items.map((m) => share(m)), 0) || 1;
+    const who = (a) => {
+      const n = name(a);
+      return `<span class="who">${avatar(a)}${n ? `<a href="/address/${esc(a)}?tab=mined">${esc(n)}</a> <small>${esc(short(a, 6))}</small>` : `<a class="hash" href="/address/${esc(a)}?tab=mined">${esc(short(a, 8))}</a>`}</span>`;
+    };
+    app.innerHTML = `${head(t('nav.miners'), t('miners.sub'), `<a class="primary-btn" href="/mining">${IC.chip}${t('nav.mining')}</a>`)}
       <div class="metric-grid">
-        ${metricWith('users', t('miners.total'), num(res.total))}
-        ${metricWith('rate', t('miners.active'), num(res.active))}
-        ${metricWith('height', t('miners.blocks'), num(res.blocks))}
-        ${metricWith('pie', t('pools.top'), leader ? sharePct(share(leader)) : '—', leader ? esc(name(leader.address) ?? short(leader.address, 8)) : '')}
+        ${metricWith('wallet', t('miners.total'), num(res.total), esc(t('miners.totalNote')))}
+        ${metricWith('rate', t('miners.active'), num(res.active), esc(t('miners.activeNote')))}
+        ${metricWith('height', t('miners.blocks'), num(res.blocks), esc(t('miners.blocksNote')))}
+        ${metricWith('users', t('pools.top'), leader ? sharePct(share(leader)) : '—', leader ? `<a href="/address/${esc(leader.address)}?tab=mined">${esc(name(leader.address) ?? short(leader.address, 8))}</a>${esc(t('miners.allTime'))}` : '')}
       </div>
-      <form class="inline-search" id="miner-find" role="search"><input name="address" value="${esc(find)}" placeholder="${t('miners.find')}" aria-label="${t('miners.find')}" spellcheck="false" autocomplete="off"><button class="ghost-btn" type="submit">${t('search.go')}</button></form>
-      ${found}
-      <div class="card"><div class="card-header"><div class="seg">${seg('blocks', t('miners.byBlocks'))}${seg('last', t('miners.byLast'))}</div></div>
-        ${res.items.length ? `<div class="table-wrap"><table><thead><tr><th>#</th><th>${t('t.address')}</th><th>${t('miners.status')}</th><th class="num">${t('t.blocks')}</th><th class="num">${t('t.share')}</th><th>${t('t.last')}</th><th>${t('miners.first')}</th></tr></thead><tbody>
-          ${res.items.map((m, i) => `<tr class="rowlink" data-href="/address/${esc(m.address)}?tab=mined"><td>${num(first + i + 1)}</td><td>${whoLink(m.address, pools, '?tab=mined')}</td><td>${minerState(m, stateCtx)}</td><td class="num">${num(m.blocks)}</td><td class="num">${sharePct(share(m))}</td><td>${blockLink(m.last)} <span class="muted">${ago(m.lastTime)}</span></td><td>${blockLink(m.first)}</td></tr>`).join('')}
-        </tbody></table></div>` : noResults()}
+      <div class="card list-card">
+        <div class="list-tools"><div class="tbar-l"><div class="seg">${seg('blocks', t('miners.byBlocks'))}${seg('last', t('miners.byLast'))}</div></div>
+          <div class="tbar-r"><form id="miner-find" role="search">${findBox('miner-q', t('miners.findAny'), find)}</form></div></div>
+        ${found}
+        <div id="miner-table">${res.items.length ? `<div class="table-wrap"><table><thead><tr><th class="rank">#</th><th>${t('t.address')}</th><th class="c-sm">${t('miners.status')}</th><th class="num">${t('t.blocks')}</th><th>${t('t.share')}</th><th class="c-md">${t('t.last')}</th><th class="num c-lg">${t('miners.first')}</th></tr></thead><tbody>
+          ${res.items.map((m, i) => `<tr class="rowlink" data-href="/address/${esc(m.address)}?tab=mined" data-find="${esc(`${m.address} ${name(m.address) ?? ''}`.toLowerCase())}"><td class="rank">${rankN(first + i + 1)}</td><td>${who(m.address)}</td><td class="c-sm">${minerState(m, stateCtx)}</td><td class="num"><b>${num(m.blocks)}</b></td>
+            <td><span class="cellbar"><span>${sharePct(share(m))}</span><span class="mini wide" aria-hidden="true"><i style="width:${Math.max(1.5, (share(m) / most) * 100).toFixed(1)}%"></i></span></span></td>
+            <td class="c-md">${blockLink(m.last)} <small class="muted">${ago(m.lastTime)}</small></td><td class="num c-lg">${blockLink(m.first)}</td></tr>`).join('')}
+        </tbody></table></div>` : emptyState('users', t('f.none'))}</div>
         ${pagerLinks('/miners', q, res.total, true)}</div>`;
+    // Typing narrows the rows on this page; Enter with a whole address asks the node for its place in the whole ranking.
+    $('miner-q').addEventListener('input', (e) => {
+      const f = e.target.value.trim().toLowerCase();
+      app.querySelectorAll('#miner-table tbody tr').forEach((tr) => { tr.hidden = !!f && !tr.dataset.find.includes(f); });
+    });
     $('miner-find').onsubmit = (e) => {
       e.preventDefault();
-      navigate(withParam('/miners', q, 'address', String(new FormData(e.target).get('address') ?? '').trim(), ''));
+      navigate(withParam('/miners', q, 'address', $('miner-q').value.trim(), ''));
     };
   }
 
-  // Commands show placeholder text, not the connected wallet's address: the guide is the same for everyone and reveals nothing personal.
   /**
-   * Where Stratum miners connect. A node that runs a pool reports its own port; a node on this computer has Stratum on the
-   * network default. A public node (like explorer.quinvium.com) has no Stratum, so the guide points to the largest pool
-   * with a server and asks that server for its port.
+   * Where the guide can send a miner: this node when the RPC node runs on this computer (or serves this page and has Stratum),
+   * the contract pools whose server mined in the last day, and the Stratum pools of deployments.json. Shares are of the work
+   * in the last 24 hours. Each contract pool's server is asked which pool it mines for, as on the pool page: Quinvium Miner
+   * and quintium-miner, which take work over the server's RPC, are offered only when it confirms, and a server that names
+   * another pool is left out.
    */
-  async function miningStratum() {
-    const own = await rpc('aether_poolInfo', [{ limit: 1 }]).catch(() => null);
+  async function miningChoices() {
+    const now = Math.floor(Date.now() / 1000);
     const fallback = STRATUM_PORTS[stats?.network] ?? 3333;
-    if (Number.isInteger(own?.stratumPort)) return { host: location.hostname, port: own.stratumPort, pool: null };
-    if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return { host: location.hostname, port: fallback, pool: null };
-    const pools = await rpc('aether_pools', [{ limit: 10 }]).catch(() => null);
-    // A pool whose server address is not a plain address is never suggested: its commands would carry that text.
-    for (const p of pools?.items ?? []) {
-      const url = safePoolUrl(p.url);
-      const host = poolHost(url);
-      if (!host) continue;
-      return { host, port: (await poolStratumPort(url)) ?? fallback, pool: { ...p, url } };
+    const [own, pools, shares] = await Promise.all([
+      rpc('aether_poolInfo', [{ limit: 1 }]).catch(() => null),
+      rpc('aether_pools', [{ limit: 10, seconds: 86400 }]).catch(() => ({ items: [] })),
+      rpc('aether_minerShares', [{ from: now - 86400, to: now }]).catch(() => ({ items: [], work: 0 })),
+      deployment().catch(() => null),   // names the Stratum pools
+    ]);
+    const total = shares.work || 1;
+    const live = (pools.items ?? []).filter((p) => poolLive(p) && poolHost(p.url));
+    const checks = await Promise.all(live.map((p) => poolServerCheck(p.url, p.address)));
+    const list = live.map((p, i) => ({
+      id: p.address, kind: 'pool', name: p.name, fee: percent(p.feeBps), miners: p.miners, window: windowMinutes(p.roundBlocks, p.windowRounds),
+      share: (p.work ?? 0) / total, url: safePoolUrl(p.url), host: poolHost(p.url), port: checks[i].port ?? fallback, serves: checks[i].serves,
+    })).filter((c) => c.serves !== false);
+    for (const [a, sp] of stratumPools) {
+      list.push({ id: a, kind: 'stratum', name: sp.name, fee: sp.fee ?? '—', website: sp.website, share: (shares.items.find((x) => x.address.toLowerCase() === a)?.work ?? 0) / total });
     }
-    return { host: location.hostname, port: fallback, pool: null };
+    list.sort((a, b) => b.share - a.share);
+    const nodeHost = (() => { try { return new URL(rpcBase).hostname; } catch { return ''; } })();
+    const onComputer = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(nodeHost);
+    if (onComputer || (rpcBase === location.origin && Number.isInteger(own?.stratumPort))) {
+      list.unshift({ id: 'node', kind: 'node', name: t('mine.thisNode'), host: nodeHost || location.hostname, port: Number.isInteger(own?.stratumPort) ? own.stratumPort : fallback });
+    }
+    return list;
   }
 
+  const MINER_TOOLS = [['qm', 'Quinvium Miner'], ['cli', 'quintium-miner'], ['lol', 'lolMiner'], ['trex', 'T-Rex'], ['trm', 'TeamRedMiner']];
+
+  /**
+   * Start mining: four steps. The commands carry the address typed in step 1, or placeholder text until it is a whole
+   * address: the page never fills in the connected wallet, so the guide is the same for everyone and reveals nothing personal.
+   */
   async function pageMining() {
     await refreshStats();
-    const addr = t('mine.yourAddr');
-    const { host, port, pool } = await miningStratum();
-    const stratum = `stratum+tcp://${host}:${port}`;
-    const cmd = (c) => `<div class="cmd-block">${esc(c)}${copyBtn(c)}</div>`;
-    app.innerHTML = `${head(t('nav.mining'), t('mine.sub').replace(/\bQU\b/g, esc(coin())))}
-      <div class="card prose"><p>${t('mine.note')} <a class="text-link" href="/pools">${t('nav.pools')} →</a></p>
-        <h3>${t('mine.own')}</h3>${pool
-    // A public node hands out no work (--no-mining-rpc), so the own miner goes to the same pool as the Stratum miners.
-    ? `${cmd(`quinvium mine --address ${addr} --pool ${pool.address}`)}${cmd(`quintium-miner --address ${addr} --pool ${pool.address} --node ${pool.url} --worker rig1`)}`
-    : `${cmd(`quinvium mine --address ${addr} --rpc ${rpcBase}`)}${cmd(`quintium-miner --address ${addr} --node ${rpcBase}`)}`}
-        <h3>${t('mine.other')}</h3>${pool ? `<p><a class="text-link" href="/pool/${esc(pool.address)}">${esc(pool.name)} →</a></p>` : ''}
-        <p>lolMiner</p>${cmd(`lolMiner --algo ETHASH --pool ${host}:${port} --user ${addr}.rig1`)}
-        <p>T-Rex</p>${cmd(`t-rex -a ethash -o ${stratum} -u ${addr} -w rig1 -p x`)}
-        <p>TeamRedMiner</p>${cmd(`teamredminer -a ethash -o ${stratum} -u ${addr}.rig1 -p x`)}
-        <p class="muted">${esc(fill('pool.placeholderNote', { ph: addr }))}</p>
+    const choices = await miningChoices();
+    let pick = choices.find((c) => c.kind === 'node') ?? choices[0] ?? null;
+    let tool = 'qm';
+    const ph = t('mine.yourAddr');
+    const typed = () => String($('mine-addr')?.value ?? '').trim();
+    const who = () => (/^0x[0-9a-fA-F]{40}$/.test(typed()) && ethers.isAddress(typed()) ? typed() : ph);
+    const toolsFor = (c) => MINER_TOOLS.filter(([id]) => c.kind === 'node' || c.serves === true || (id !== 'qm' && id !== 'cli'));
+    const command = (c, id, w) => {
+      const stratum = `stratum+tcp://${c.host}:${c.port}`;
+      if (id === 'qm') return c.kind === 'node' ? `quinvium mine --address ${w} --rpc ${rpcBase}` : `quinvium mine --address ${w} --pool ${c.id}`;
+      if (id === 'cli') return c.kind === 'node' ? `quintium-miner --address ${w} --node ${rpcBase}` : `quintium-miner --address ${w} --pool ${c.id} --node ${c.url} --worker rig1`;
+      if (id === 'lol') return `lolMiner --algo ETHASH --pool ${stratum} --user ${w}.rig1`;
+      if (id === 'trex') return `t-rex -a ethash -o ${stratum} -u ${w} -w rig1 -p x`;
+      return `teamredminer -a ethash -o ${stratum} -u ${w}.rig1 -p x`;
+    };
+    const siteOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+    const card = (c) => `<label class="pick"><input type="radio" name="mine-pool" value="${esc(c.id)}"${c === pick ? ' checked' : ''}><span class="pick-b">
+      <span class="pick-h"><b>${esc(c.name)}</b><span class="pick-fee">${esc(c.kind === 'node' ? percent(0) : c.fee)}</span></span>
+      <small>${esc(c.kind === 'pool' ? fill('mine.kindPool', { n: num(c.miners) }) : c.kind === 'stratum' ? t('mine.kindStratum') : fill('mine.kindNode', { port: c.port }))}</small>
+      ${c.kind === 'node' ? `<small>${esc(t('mine.soloNote'))}</small>` : `<span class="pick-bar" aria-hidden="true"><i style="width:${Math.min(100, c.share * 100).toFixed(1)}%"></i></span><small>${esc(fill('mine.share24', { p: sharePct(c.share) }))}</small>`}</span></label>`;
+    const run = () => {
+      if (!pick) return '';
+      if (pick.kind === 'stratum') {
+        return `<div class="callout">${IC.ext}<div><b>${esc(fill('mine.stratumOwn', { name: pick.name }))}</b><p>${esc(t('mine.stratumOwnNote'))}</p>
+          ${pick.website ? `<a class="ghost-btn small" href="${esc(pick.website)}" target="_blank" rel="noopener noreferrer nofollow">${IC.ext}${esc(fill('mine.setupOn', { site: siteOf(pick.website) }))}</a>` : ''}</div></div>`;
+      }
+      const tools = toolsFor(pick);
+      if (!tools.some(([id]) => id === tool)) tool = tools[0][0];
+      const c = command(pick, tool, who());
+      return `<div class="seg mine-tools" role="tablist" aria-label="${esc(t('pool.software'))}">${tools.map(([id, name]) => `<button type="button" role="tab" data-tool="${id}" class="${id === tool ? 'active' : ''}" aria-selected="${id === tool}">${esc(name)}</button>`).join('')}</div>
+        <div class="doc-code"><pre>${esc(c)}</pre>${copyBtn(c)}</div>
+        <small class="muted">${esc(t(pick.kind === 'pool' && pick.serves !== true ? 'mine.stratumOnly' : 'mine.toolsNote'))}</small>`;
+    };
+    const watch = () => {
+      if (!pick) return '';
+      const [text, href, label] = pick.kind === 'pool' ? ['mine.s4Pool', `/pool/${pick.id}`, 'mine.openPool']
+        : pick.kind === 'stratum' ? ['mine.s4Stratum', `/address/${pick.id}`, 'mine.openPool'] : ['mine.s4Node', '/miners', 'nav.miners'];
+      return `<p class="muted">${esc(t(text))}</p><a class="ghost-btn small" href="${esc(href)}">${IC.users}${esc(t(label))}</a>`;
+    };
+    const pay = () => (!pick ? '—' : pick.kind === 'pool' ? fill('mine.payPool', { n: num(pick.window) }) : t(pick.kind === 'stratum' ? 'mine.payStratum' : 'mine.paySolo'));
+    app.innerHTML = `${head(t('nav.mining'), esc(`${t('mine.sub').replace(/\bQU\b/g, coin())} ${t('mine.noAccount')}`), `<a class="ghost-btn" href="/pools">${esc(t('mine.allPools'))}</a>`)}
+      <div class="mine-grid">
+        <ol class="mine-steps">
+          <li class="card"><span class="step-n">1</span><div class="ms-b"><h2>${esc(t('mine.s1'))}</h2><p class="muted">${esc(t('mine.s1Note'))}</p>
+            <input id="mine-addr" class="mono" placeholder="0x…" autocomplete="off" spellcheck="false" aria-label="${esc(t('mine.s1'))}" aria-describedby="mine-addr-note">
+            <small class="muted" id="mine-addr-note">${fill('mine.noWallet', { app: `<a href="https://quinvium.com/download/">${esc(t('mine.app'))}</a>` })}</small></div></li>
+          <li class="card"><span class="step-n">2</span><div class="ms-b"><h2>${esc(t('mine.s2'))}</h2><p class="muted">${esc(t('mine.s2Note'))}</p>
+            ${choices.length ? `<div class="picks" id="mine-pools" role="radiogroup" aria-label="${esc(t('mine.s2'))}">${choices.map(card).join('')}</div>` : emptyState('users', t('mine.noPools'))}</div></li>
+          ${pick ? `<li class="card"><span class="step-n">3</span><div class="ms-b"><h2>${esc(t('mine.s3'))}</h2><div class="ms-run" id="mine-run">${run()}</div></div></li>
+          <li class="card"><span class="step-n">4</span><div class="ms-b"><h2>${esc(t('mine.s4'))}</h2><div class="ms-run" id="mine-watch">${watch()}</div></div></li>` : ''}
+        </ol>
+        <aside class="card mine-aside"><div class="card-header"><h2>${esc(t('mine.know'))}</h2></div>
+          ${kv([
+            [t('pool.algo'), 'Ethash'],
+            [t('mine.blockTime'), esc(fill('mine.target', { s: num(stats?.blockTimeTarget ?? 15) }))],
+            [t('b.reward'), esc(fill('mine.plusFees', { reward: `${aet(stats?.reward ?? 0, 0)} ${coin()}` }))],
+            [t('pool.payout'), `<span id="mine-pay">${esc(pay())}</span>`],
+            [t('mine.netRate'), rate(stats?.hashrate ?? 0)],
+          ])}
+          <p class="card-note muted">${esc(t('mine.asicNote'))}</p></aside>
       </div>`;
+    const redraw = () => {
+      if (!pick) return;
+      $('mine-run').innerHTML = run();
+      $('mine-watch').innerHTML = watch();
+      $('mine-pay').textContent = pay();
+    };
+    $('mine-addr').addEventListener('input', () => {
+      const bad = typed() !== '' && who() === ph;
+      $('mine-addr').toggleAttribute('aria-invalid', bad);
+      $('mine-addr-note').innerHTML = bad ? esc(fill('mine.badAddr', { ph })) : fill('mine.noWallet', { app: `<a href="https://quinvium.com/download/">${esc(t('mine.app'))}</a>` });
+      $('mine-addr-note').classList.toggle('bad-text', bad);
+      redraw();
+    });
+    $('mine-pools')?.addEventListener('change', (e) => { pick = choices.find((c) => c.id === e.target.value) ?? pick; redraw(); });
+    $('mine-run')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tool]');
+      if (!b) return;
+      tool = b.dataset.tool;
+      redraw();
+      $('mine-run').querySelector(`[data-tool="${tool}"]`)?.focus();
+    });
   }
 
   // ------------------------------------------------------------- aplikace pro obory
@@ -3336,9 +4074,11 @@
 
   function pageApps() {
     const withCoin = (text) => text.replace(/\bQU\b/g, coin());
-    app.innerHTML = `${head(t('nav.apps'))}<div class="tool-grid">${TOOLS.map((x) => `
+    const ICONS = { notary: 'fileCheck', credentials: 'award', supply: 'truck', escrow: 'scale', polls: 'vote', names: 'at', token: 'coins', nft: 'image', multisig: 'key', profile: 'user' };
+    const go = `<span class="app-go" aria-hidden="true"><span class="o">${esc(t('x.open'))}</span><span class="c">${esc(t('x.close'))}</span>${IC.right}</span>`;
+    app.innerHTML = `${head(t('nav.apps'), esc(withCoin(t('apps.sub'))))}<div class="tool-grid">${TOOLS.map((x) => `
       <details class="card tool-card" data-tool="${x.key}">
-        <summary><span class="tool-tag">${esc(pick(x.tag))}</span><h2>${esc(pick(x.title))}</h2><p>${esc(pick(x.desc))}</p></summary>
+        <summary><span class="app-ic">${IC[ICONS[x.key]] ?? IC.grid}</span><span class="tool-tag">${esc(pick(x.tag))}</span><h2>${esc(pick(x.title))}</h2><p>${esc(pick(x.desc))}</p>${go}</summary>
         <div class="seg tool-tasks" role="group">${x.tasks.map((k) => `<button type="button" data-task="${k.id}">${esc(pick(k.label))}</button>`).join('')}</div>
         <p class="tool-hint"></p>
         <form class="tool-form" novalidate>
@@ -3348,9 +4088,10 @@
         </form><div class="tool-output hidden" aria-live="polite"></div>
       </details>`).join('')}
       <details class="card tool-card" data-tool="profile" id="profile-card">
-        <summary><span class="tool-tag">${esc(t('prof.tag'))}</span><h2>${esc(t('prof.title'))}</h2><p>${esc(t('prof.desc'))}</p></summary>
+        <summary><span class="app-ic">${IC.user}</span><span class="tool-tag">${esc(t('prof.tag'))}</span><h2>${esc(t('prof.title'))}</h2><p>${esc(t('prof.desc'))}</p>${go}</summary>
         <div class="profile-body"></div><div class="tool-output hidden" aria-live="polite"></div>
-      </details></div>`;
+      </details></div>
+      <p class="page-note">${esc(t('apps.note'))}</p>`;
     const profileCard = $('profile-card');
     profileCard.addEventListener('toggle', () => { if (profileCard.open) profileTool(profileCard); });
     app.querySelectorAll('[data-file]').forEach((input) => {
@@ -3817,43 +4558,52 @@
       return `<a href="/pool/${esc(r.address)}">${esc(r.name)}</a><small class="hash">${esc(short(r.address, 8))}</small>`;
     };
     const linkOf = (r) => (r.otherPools || r.others ? '' : `data-href="${r.miner ? `/address/${esc(r.miner)}` : `/pool/${esc(r.address)}`}"`);
-    const segments = ranked.filter((r) => r.share > 0).map((r) => `<i class="series-${r.slot}" style="flex:${r.share.toFixed(5)} 1 0" title="${label(r)}: ${pct(r.share)} %"></i>`).join('');
+    const segments = ranked.filter((r) => r.share > 0).map((r) => `<i class="series-${r.slot}" style="flex:${r.share.toFixed(5)} 1 0" title="${label(r)}: ${pct(r.share)} %"><span>${pct(r.share)} %</span></i>`).join('');
     const body = ranked.map((r) => `<tr class="${linkOf(r) ? 'rowlink' : ''}" ${linkOf(r)}>
       <td><div class="share-name"><i class="series-dot series-${r.slot}${activeNow(r) ? ' live' : ''}" title="${activeNow(r) ? esc(t('pools.activeNow')) : esc(t('pools.idleNow'))}"></i><div>${nameCell(r)}</div></div></td>
       <td class="share-cell"><div class="share-track"><i style="width:${(r.share * 100).toFixed(2)}%"></i></div><b>${pct(r.share)} %</b></td>
       <td class="num">${num(r.blocks)}</td><td class="num">${rate(BigInt(Math.round(r.hashrate)))}</td>
       <td class="num">${r.address ? percent(r.feeBps) : r.otherPools ? '—' : r.miner && stratumPools.get(r.miner.toLowerCase())?.fee ? `<span title="${esc(t('pools.stratumHint'))}">${esc(stratumPools.get(r.miner.toLowerCase()).fee)}</span>` : `<span class="muted" title="${esc(t('pools.noFeeHint'))}">${t('pools.noFee')}</span>`}</td></tr>`).join('');
+    const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
     const listRows = listing.items.map((p, i) => `<tr class="rowlink" data-href="/pool/${esc(p.address)}">
-      <td class="num muted">${num((page - 1) * POOL_PAGE + i + 1)}</td>
-      <td><div class="share-name"><i class="series-dot series-${slotOf(p.order)}${recentSet.has(p.address.toLowerCase()) ? ' live' : ''}" title="${recentSet.has(p.address.toLowerCase()) ? esc(t('pools.activeNow')) : esc(t('pools.idleNow'))}"></i><div><a href="/pool/${esc(p.address)}">${esc(p.name)}</a><small class="hash">${esc(short(p.address, 8))}</small></div></div></td>
-      <td class="num">${percent(p.feeBps)}</td><td class="num">${p.work ? `${pct(p.share)} %` : '—'}</td><td class="num">${num(p.blocks)}</td>
-      <td class="num">${num(p.miners)}</td><td>${p.live ? `<span class="badge ok">${t('pools.online')}</span>` : p.url ? `<span class="badge pending">${t('pools.idle')}</span>` : `<span class="badge pending">${t('pools.noServerShort')}</span>`}</td>
-      <td>${blockLink(p.created)}</td></tr>`).join('');
+      <td class="rank">${rankN((page - 1) * POOL_PAGE + i + 1)}</td>
+      <td><div class="share-name"><i class="series-dot series-${slotOf(p.order)}${recentSet.has(p.address.toLowerCase()) ? ' live' : ''}" title="${recentSet.has(p.address.toLowerCase()) ? esc(t('pools.activeNow')) : esc(t('pools.idleNow'))}"></i><div><b><a href="/pool/${esc(p.address)}">${esc(p.name)}</a></b><small class="hash">${esc(short(p.address, 8))}</small></div></div></td>
+      <td class="num">${percent(p.feeBps)}</td><td class="num"><b>${p.work ? `${pct(p.share)} %` : '—'}</b></td><td class="num c-sm">${num(p.blocks)}</td>
+      <td class="num c-md">${num(p.miners)}</td><td class="c-md">${p.live ? `${badge('ok', t('pools.online'), 'check')}${host(p.url) ? ` <small class="muted">${esc(host(p.url))}</small>` : ''}` : p.url ? badge('pending', t('pools.idle')) : badge('pending', t('pools.noServerShort'))}</td>
+      <td class="num c-lg">${blockLink(p.created)}</td></tr>`).join('');
     const showAll = q.get('all') === '1';
     const allLink = () => { const p = new URLSearchParams(q); if (showAll) p.delete('all'); else p.set('all', '1'); p.delete('page'); return `/pools${p.toString() ? `?${p}` : ''}#all-pools`; };
-    const hiddenNote = listing.hidden ? `<p class="muted list-cap">${esc(fill(showAll ? 'pools.hiddenShown' : 'pools.hidden', { n: num(listing.hidden) }))} <a href="${esc(allLink())}">${t(showAll ? 'pools.hideIdle' : 'pools.showHidden')}</a></p>` : '';
-    app.innerHTML = `${head(t('nav.pools'), t('pools.sub'), `<a class="primary-btn" href="/pools/new">${t('pools.create')}</a>`)}
+    const hiddenNote = listing.hidden ? `${esc(fill(showAll ? 'pools.hiddenShown' : 'pools.hidden', { n: num(listing.hidden) }))} <a href="${esc(allLink())}">${t(showAll ? 'pools.hideIdle' : 'pools.showHidden')}</a>` : '';
+    const lastListPage = Math.max(1, Math.ceil(listing.matched / POOL_PAGE));
+    // Stratum pools pay from the operator's wallet; their share is the share of that wallet.
+    const stratumList = [...stratumPools.entries()].map(([a, sp]) => ({ address: a, ...sp, ...part(shares.items.find((x) => x.address.toLowerCase() === a)) }))
+      .sort((a, b) => b.work - a.work);
+    const stratumCard = stratumList.length ? `<div class="card stratum-card"><div class="card-header"><h2>${t('pools.stratumTitle')} <span class="hint">${num(stratumList.length)}</span></h2><span class="card-meta">${t('pools.stratumMeta')}</span></div>
+        ${stratumList.map((x) => `<div class="st-pool"><div class="share-name"><i class="series-dot series-0"></i><div><b><a href="/address/${esc(x.address)}">${esc(x.name)}</a></b><small>${[x.fee, esc(fill('pools.stratumShare', { p: `${pct(x.share)} %`, range: names[range] }))].filter(Boolean).map(esc).join(' · ')}</small></div></div>
+          ${x.website ? `<a class="ghost-btn small" href="${esc(x.website)}" target="_blank" rel="noopener noreferrer nofollow">${IC.ext}${esc(x.website.replace(/^https:\/\//, ''))}</a>` : ''}</div>`).join('')}</div>` : '';
+    app.innerHTML = `${head(t('nav.pools'), t('pools.sub'), `<a class="primary-btn" href="/pools/new">${IC.plus}${t('pools.create')}</a>`)}
       <div class="metric-grid">
-        ${metricWith('rate', t('m.hashrate'), rate(stats.hashrate))}
+        ${metricWith('rate', t('m.hashrate'), rate(stats.hashrate), esc(t('pools.rateNote')))}
         ${metricWith('pie', t('pools.topNow'), leader ? `<span class="${leader.share > MAJORITY ? 'bad-text' : ''}">${pct(leader.share)} %</span>` : '—', leader ? esc(leader.name) : '')}
-        ${metricWith('height', t('t.blocks'), num(shares.blocks))}
-        ${metricWith('pool', t('pools.count'), num(listing.live))}
+        ${metricWith('height', `${t('t.blocks')} (${esc(names[range])})`, num(shares.blocks), seconds && shares.blocks ? esc(fill('pools.blockEvery', { s: num(Math.round(seconds / shares.blocks)) })) : '')}
+        ${metricWith('pool', t('pools.count'), num(listing.live + stratumList.length), esc(fill('pools.countNote', { c: num(listing.live), s: num(stratumList.length) })))}
       </div>
       ${leader && leader.share > MAJORITY && stats.network === 'mainnet' ? `<div class="notice">${esc(fill('pools.warn', { name: leader.name, p: pct(leader.share) }))}</div>` : ''}
-      <div class="card">
+      <div class="card split-card">
         <div class="card-header"><h2>${t('pools.split')}</h2><div class="seg" role="group" aria-label="${t('f.range')}">${SHARE_RANGES.map(([id]) => `<a href="/pools?range=${id}" class="${id === range ? 'active' : ''}">${esc(names[id])}</a>`).join('')}</div></div>
-        ${shares.blocks ? `<div class="share-bar" role="img" aria-label="${t('pools.split')}">${segments}</div>` : ''}
+        ${shares.blocks ? `<div class="share-bar label-bar" role="img" aria-label="${t('pools.split')}">${segments}</div>` : ''}
         ${ranked.length ? `<div class="table-wrap"><table><thead><tr><th>${t('pools.name')}</th><th>${t('t.share')}</th><th class="num">${t('t.blocks')}</th><th class="num">${t('pools.hash')}</th><th class="num">${t('pools.fee')}</th></tr></thead><tbody>${body}</tbody></table></div>` : ''}
-        ${shares.blocks ? '' : `<div class="empty">${t('charts.empty')}</div>`}
+        ${shares.blocks ? `<p class="split-note">${t('pools.splitNote')}</p>` : emptyState('chart', t('charts.empty'))}
       </div>
-      <div class="card" id="all-pools">
-        <div class="card-header"><h2>${esc(fill('pools.all', { n: num(showAll ? top.total : listing.live) }))}</h2>
-          <form class="table-tools" id="pool-find" role="search"><input class="table-search" name="q" type="search" value="${esc(query)}" placeholder="${t('pools.find')}" aria-label="${t('pools.find')}" spellcheck="false" autocomplete="off"></form></div>
-        ${listing.items.length ? `<div class="table-wrap"><table><thead><tr><th class="num">#</th><th>${t('pools.name')}</th><th class="num">${t('pools.fee')}</th><th class="num">${t('t.share')}</th><th class="num">${t('t.blocks')}</th><th class="num">${t('pools.minersCol')}</th><th>${t('pool.server')}</th><th>${t('pools.createdCol')}</th></tr></thead><tbody>${listRows}</tbody></table></div>
-          ${pagerLinks('/pools', q, listing.matched, true)}${hiddenNote}`
-    : `<div class="empty">${query ? esc(fill('pools.noMatch', { q: query })) : t('pools.none')}</div>${hiddenNote}`}
+      <div class="card list-card" id="all-pools">
+        <div class="list-tools"><div class="tbar-l"><h2>${t('pools.contract')} <span class="hint">${num(showAll ? top.total : listing.live)}</span></h2><span class="card-meta">${t('pools.contractMeta')}</span></div>
+          <div class="tbar-r"><form id="pool-find" role="search"><label class="find">${IC.search}<input name="q" type="search" value="${esc(query)}" placeholder="${t('pools.find')}" aria-label="${t('pools.find')}" spellcheck="false" autocomplete="off"></label></form></div></div>
+        ${listing.items.length ? `<div class="table-wrap"><table><thead><tr><th class="rank">#</th><th>${t('pools.name')}</th><th class="num">${t('pools.fee')}</th><th class="num">${esc(fill('pools.shareIn', { range: names[range] }))}</th><th class="num c-sm">${t('t.blocks')}</th><th class="num c-md">${t('pools.minersCol')}</th><th class="c-md">${t('pool.server')}</th><th class="num c-lg">${t('pools.createdCol')}</th></tr></thead><tbody>${listRows}</tbody></table></div>`
+    : emptyState('users', query ? esc(fill('pools.noMatch', { q: query })) : t('pools.none'))}
+        ${hiddenNote || lastListPage > 1 ? `<div class="tbl-foot"><span>${hiddenNote}</span>${pagerNav('/pools', q, page, lastListPage, true, 'pgr pager')}</div>` : ''}
       </div>
-      <p class="result-count">${t('pools.splitNote')}</p>`;
+      ${stratumCard}`;
+    fitBars();
     $('pool-find').addEventListener('submit', (e) => {
       e.preventDefault();
       const p = new URLSearchParams(q);
@@ -4274,7 +5024,7 @@
   }
 
   function pageApi(section) {
-    window.AetherDocs.render({ app, lang, rpcBase, stats, contracts, rpc, esc, head, copyBtn, section });
+    window.AetherDocs.render({ app, lang, rpcBase, stats, contracts, rpc, esc, head, copyBtn, section, headOpts: { icon: 'book', crumb: t(section === 'rest' ? 'nav.apiTop' : 'nav.api') } });
   }
 
   /** The pending transaction queue by page. Each shows whether it will enter the next block and, if not, why. */
@@ -4309,18 +5059,42 @@
     app.innerHTML = skeleton();
     const r = await rpc('aether_richList', [TOP]);
     const supply = big(stats?.supply ?? 1) || 1n;
-    const page = Math.min(pageOf(q), Math.max(1, Math.ceil(r.items.length / PAGE)));
+    const unit = esc(coin());
+    const share = (v) => Number((big(v) * 1000000n) / supply) / 10000;
+    const all = r.items.map((x, i) => ({ ...x, rank: i + 1, share: share(x.balance) }));
+    const top10 = all.slice(0, 10).reduce((sum, x) => sum + x.share, 0);
+    const max = all[0]?.share || 1;
+    const holders = Number(stats?.holders ?? r.accounts ?? all.length);
+    const pct = (v) => `${v.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+    const rows = (list) => `<div class="table-wrap"><table><thead><tr><th class="rank">#</th><th>${t('t.address')}</th><th class="num">${t('t.balance')}</th><th>${t('rich.shareCol')}</th></tr></thead><tbody>
+      ${list.map((x) => `<tr class="rowlink" data-href="/address/${esc(x.address)}"><td class="rank">${rankN(x.rank)}</td><td><span class="who">${avatar(x.address)}<a class="hash mono" href="/address/${esc(x.address)}">${esc(labelOf(x.address) ?? (innerWidth > 1100 ? x.address : short(x.address, 8)))}</a></span></td>
+        <td class="num"><b>${aet(x.balance, 4)}</b> ${unit}</td><td>${`<span class="cellbar"><span>${pct(x.share)}</span><span class="mini wide" aria-hidden="true"><i style="width:${Math.max(1.5, (x.share / max) * 100).toFixed(1)}%"></i></span></span>`}</td></tr>`).join('')}</tbody></table></div>`;
+    const page = Math.min(pageOf(q), lastPage(all.length));
     const first = (page - 1) * PAGE;
+    const largest = all[0];
     app.innerHTML = `${head(t('nav.richlist'), t('rich.sub'))}
-      <form class="inline-search" id="rich-find" role="search"><input name="address" placeholder="${t('rich.find')}" aria-label="${t('rich.find')}" spellcheck="false" autocomplete="off"><button class="ghost-btn" type="submit">${t('search.go')}</button></form>
-      <div class="card"><div class="table-wrap"><table><thead><tr><th>#</th><th>${t('t.address')}</th><th class="num">${t('t.balance')}</th><th class="num">${t('t.share')}</th></tr></thead><tbody>
-      ${r.items.slice(first, first + PAGE).map((x, i) => `<tr class="rowlink" data-href="/address/${esc(x.address)}"><td>${num(first + i + 1)}</td><td>${addrLink(x.address)}</td><td class="num">${aet(x.balance, 4)} ${esc(coin())}</td><td class="num">${(Number((big(x.balance) * 10000n) / supply) / 100).toFixed(2)} %</td></tr>`).join('')}</tbody></table></div>
-      ${pagerLinks('/richlist', q, r.items.length, true)}</div>`;
-    $('rich-find').onsubmit = (e) => {
-      e.preventDefault();
-      const a = String(new FormData(e.target).get('address') ?? '').trim();
-      if (ethers.isAddress(a)) navigate(`/address/${a}`); else toast(esc(t('f.badAddress')));
-    };
+      <div class="metric-grid">
+        ${metricWith('supply', t('rich.mined'), `${aet(stats?.supply ?? 0, 0)} <em>${unit}</em>`, esc(fill('rich.minedNote', { reward: `${aet(stats?.reward ?? 0, 0)} ${coin()}` })))}
+        ${metricWith('wallet', t('rich.holders'), num(holders), esc(t('rich.holdersNote')))}
+        ${metricWith('pie', t('rich.top10'), pct(top10), `<span class="meter"><i style="width:${Math.min(100, top10).toFixed(1)}%"></i></span> ${esc(t('rich.top10Note'))}`)}
+        ${metricWith('users', t('rich.largest'), largest ? `${aet(largest.balance, 2)} <em>${unit}</em>` : '—', largest ? `<a href="/address/${esc(largest.address)}">${esc(labelOf(largest.address) ?? short(largest.address, 6))}</a>` : '')}
+      </div>
+      <div class="card list-card">
+        <div class="list-tools"><div class="tbar-l">${findBox('rich-find', t('rich.find'))}</div><div class="tbar-r"><span class="count" id="rich-count">${fill('rich.topOf', { n: `<b>${num(all.length)}</b>`, of: num(holders) })}</span><span id="rich-pages">${pagerTop('/richlist', q, all.length, true)}</span></div></div>
+        <div id="rich-table">${rows(all.slice(first, first + PAGE))}</div>
+        <div id="rich-foot">${pagerLinks('/richlist', q, all.length, true)}</div>
+      </div>`;
+    const input = $('rich-find');
+    input.addEventListener('input', () => {
+      const f = input.value.trim().toLowerCase();
+      const found = f ? all.filter((x) => x.address.toLowerCase().includes(f) || String(labelOf(x.address) ?? '').toLowerCase().includes(f)) : null;
+      $('rich-table').innerHTML = !found ? rows(all.slice(first, first + PAGE)) : found.length ? rows(found) : emptyState('search', t('rich.noneFound'));
+      $('rich-pages').hidden = !!found;
+      $('rich-foot').hidden = !!found;
+      fillNames($('rich-table')).catch(() => {});
+    });
+    // A whole address leads straight to its page, also when it is not among the largest.
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ethers.isAddress(input.value.trim())) navigate(`/address/${input.value.trim()}`); });
   }
 
   const PEER_PAGE = 10;
@@ -4335,10 +5109,16 @@
     for (const u of ends?.lan ?? []) if (u !== rpcBase) rpcRows.push([t('net.rpcLan'), url(u)]);
     if (ends?.public && ends.public !== rpcBase) rpcRows.push([t(ends.access?.nat === 'double' ? 'net.rpcPublicFwd' : 'net.rpcPublic'), url(ends.public)]);
     if (ends && !ends.restricted && !ends.lan.length) rpcRows.push([t('net.rpcLan'), `<span class="muted">${t('net.rpcOnlyHere')}</span>`]);
-    const netName = s.network === 'mainnet' ? 'Mainnet' : s.network === 'testnet' ? 'Testnet' : s.network;
-    const info = `<div class="card net-info"><div class="card-header"><h2><i class="status-dot${s.network === 'mainnet' ? '' : ' testnet'}"></i>${esc(netName)}</h2></div>
-      ${kv([['Network', esc(s.network)], ['Chain ID', num(s.chainId)], ...rpcRows, ['Genesis', `<span class="hash">${esc(short(s.genesisHash, 22))}</span>`], ['Node', esc(s.version)], [t('nh.peers'), num(s.peers)]])}
-      <p class="muted">${t('net.rpcHint')}</p></div>`;
+    const netName = String(s.network ?? '').charAt(0).toUpperCase() + String(s.network ?? '').slice(1);
+    // Live while blocks keep coming; a node that is catching up or has had no block for a long while says so instead.
+    const target = Number(s.blockTimeTarget ?? 15);
+    const state = s.syncing ? badge('pending', esc(t('net.syncing')), 'clock') : Number(s.tipAge ?? 0) > Math.max(600, target * 40) ? badge('pending', esc(t('net.waiting')), 'clock') : badge('ok', esc(t('net.live')), 'check');
+    const info = `<div class="card net-info"><div class="card-header"><h2>${esc(netName)}</h2>${state}</div>
+      ${kv([['Chain ID', `<b>${esc(String(s.chainId))}</b>${copyBtn(String(s.chainId))}<span class="muted hash">0x${Number(s.chainId).toString(16)}</span>`], ...rpcRows,
+        [t('net.currency'), `${esc(coin())}<span class="muted">${esc(fill('net.decimals', { n: 18 }))}</span>`],
+        [t('net.genesis'), `<span class="hash">${esc(short(s.genesisHash, 22))}</span>`], [t('net.thisNode'), esc(s.version)], [t('nh.peers'), num(s.peers)],
+        [t('net.blockTime'), `${esc(fill('net.target', { s: target }))}<span class="muted">${esc(t('net.adjusts'))}</span>`]])}
+      ${rpcRows.length > 1 ? `<p class="muted">${t('net.rpcHint')}</p>` : ''}</div>`;
     // Who serves this page's data, and the visitor's own node. Only on a public domain; in the app and on a node the page uses that node.
     const source = rpcBase === userNode ? 'net.srcOwn' : isLocal(rpcBase) ? 'net.srcLocal' : NODES.includes(rpcBase) ? 'net.srcMain' : 'net.srcCommunity';
     const serve = EXPECT ? `<div class="card serve-card"><div class="card-header"><h2>${esc(t('net.nodes'))}</h2></div>
@@ -4359,8 +5139,10 @@
         <a class="text-link card-end" href="https://github.com/Lakylife/quinvium/blob/main/docs/GOVERNANCE.md" rel="noopener">${t('sig.how')} →</a></div>` : '';
     // Two cards side by side have the same height; a card without its pair takes the whole width.
     const pair = (a, b) => (a && b ? `<div class="two-col net-pair">${a}${b}</div>` : a || b);
-    app.innerHTML = `${head(t('net.title'), '', `<button class="primary-btn" id="add-net">${t('wallet.add')}</button>`)}
+    const lede = `${fill('net.lede', { name: `Quinvium ${s.network}` })}${peers.some((p) => p.address) ? '' : ` ${t('net.ledeIds')}`}`;
+    app.innerHTML = `${head(t('net.title'), esc(lede), `<button class="primary-btn" id="add-net">${IC.plus}${t('wallet.add')}</button>`, { crumb: t('foot.status') })}
       ${pair(info, w ? watchCard(w) : '')}${peerCard(peers, s.height, q)}${pair(serve, signals)}`;
+    fitBars();
     $('add-net').onclick = () => addNetwork().catch((e) => toast(esc(e.message)));
     if (EXPECT) {
       // Which of the known community nodes answer right now, on this chain; the dead ones are forgotten.
@@ -4385,33 +5167,62 @@
     }
   }
 
-  const PEER_VERSIONS = 4;   // more versions than this are folded into Other, so the colours stay distinguishable
+  const PEER_VERSIONS = 4;   // more groups than this are folded into Other, so the colours stay distinguishable
   const versionOfAgent = (agent) => String(agent ?? '').replace(/^quin[tv]ium-node\//, 'v');
-  /** Connected nodes by pages, the furthest ahead first; the versions they run and whether each one is in sync. */
+  /**
+   * Versions of the connected nodes, the most common first. Releases of the newest line are shown one by one; an older line is one
+   * group (v2.16.x) with its releases listed under it, and what does not fit goes to Other.
+   */
+  function peerGroups(list) {
+    const counts = new Map();
+    for (const p of list) { const v = versionOf(p.agent) ?? versionOfAgent(p.agent); counts.set(v, (counts.get(v) ?? 0) + 1); }
+    const line = (v) => (/^\d+\.\d+\./.test(v) ? v.split('.').slice(0, 2).join('.') : null);
+    const newest = newestVersion([...counts.keys()].filter((v) => /^\d+\.\d+\.\d+$/.test(v)));
+    const top = newest ? line(newest) : null;
+    const groups = new Map();
+    for (const [v, n] of counts) {
+      const l = line(v);
+      const key = l && l !== top ? `v${l}.x` : /^\d/.test(v) ? `v${v}` : v || '?';
+      const g = groups.get(key) ?? { v: key, n: 0, parts: [] };
+      g.n += n;
+      g.parts.push([v, n]);
+      groups.set(key, g);
+    }
+    const byCount = [...groups.values()].sort((a, b) => b.n - a.n || b.v.localeCompare(a.v, 'en', { numeric: true }));
+    for (const g of byCount) g.parts.sort((a, b) => b[1] - a[1]);
+    const fold = byCount.length > PEER_VERSIONS;
+    const shown = (fold ? byCount.slice(0, PEER_VERSIONS - 1) : byCount).map((g) => ({ v: g.v, n: g.n, more: g.parts.length > 1 ? g.parts.map(([v, n]) => `${v} · ${num(n)}`).join(', ') : '' }));
+    if (fold) {
+      const rest = byCount.slice(PEER_VERSIONS - 1).flatMap((g) => g.parts).sort((a, b) => b[1] - a[1]);
+      shown.push({ v: t('net.other'), n: rest.reduce((sum, [, n]) => sum + n, 0), more: rest.map(([v, n]) => `${v} · ${num(n)}`).join(', ') });
+    }
+    shown.forEach((g, i) => { g.slot = i + 1; });
+    return { shown, newest, top };
+  }
+  /** Connected nodes by pages, the furthest ahead first; the versions they run and whether each one is at the newest block. */
   function peerCard(peers, height, q) {
     const list = [...peers].sort((a, b) => (b.height ?? 0) - (a.height ?? 0));
-    const counts = new Map();
-    for (const p of list) counts.set(versionOfAgent(p.agent), (counts.get(versionOfAgent(p.agent)) ?? 0) + 1);
-    // Newest version first; its colour stays with the version, not with how many nodes run it.
-    const ordered = [...counts].sort(([a], [b]) => b.localeCompare(a, 'en', { numeric: true }));
-    const shown = ordered.slice(0, PEER_VERSIONS).map(([v, n], i) => ({ v, n, slot: i + 1 }));
-    const rest = ordered.slice(PEER_VERSIONS);
-    if (rest.length) shown.push({ v: t('net.other'), n: rest.reduce((sum, [, n]) => sum + n, 0), slot: 0, more: rest.map(([v, n]) => `${v} · ${num(n)}`).join(', ') });
+    const { shown, top } = peerGroups(list);
     const share = (n) => `${Math.round((n / (list.length || 1)) * 100)} %`;
     const pages = Math.max(1, Math.ceil(list.length / PEER_PAGE));
     const page = Math.min(pageOf(q), pages);
     const first = (page - 1) * PEER_PAGE;
-    const behind = list.filter((p) => height - (p.height ?? 0) > 2).length;
-    const sync = (p) => { const d = height - (p.height ?? 0); return d > 2 ? `<span class="badge pending">${esc(fill('net.behind', { n: num(d) }))}</span>` : `<span class="badge ok">${t('net.inSync')}</span>`; };
+    const lag = (p) => Math.max(0, height - (p.height ?? 0));
+    const behind = list.filter((p) => lag(p) > 0);
+    const far = behind.filter((p) => lag(p) > 2).length;
+    const sync = (p) => (lag(p) ? badge('pending', esc(fill(lag(p) === 1 ? 'net.behindOne' : 'net.behind', { n: num(lag(p)) }))) : badge('ok', t('net.inSync'), 'check'));
+    const older = top && list.some((p) => { const v = versionOf(p.agent); return v && v.split('.').slice(0, 2).join('.') !== top; });
     const versions = list.length ? `<div class="peer-versions">
-        <div class="share-bar home-bar" role="img" aria-label="${esc(shown.map((x) => `${x.v} ${share(x.n)}`).join(', '))}">${shown.map((x) => `<i class="series-${x.slot}" style="flex:${x.n} 1 0" title="${esc(x.v)}: ${share(x.n)}"></i>`).join('')}</div>
+        <div class="share-bar label-bar" role="img" aria-label="${esc(shown.map((x) => `${x.v} ${num(x.n)}`).join(', '))}">${shown.map((x) => `<i class="series-${x.slot}" style="flex:${x.n} 1 0" title="${esc(x.v)}: ${num(x.n)} · ${share(x.n)}"><span>${num(x.n)}</span></i>`).join('')}</div>
         <div class="table-wrap"><table><thead><tr><th>${t('net.version')}</th><th class="num">${t('net.nodesCol')}</th><th class="num">${t('t.share')}</th></tr></thead><tbody>
         ${shown.map((x) => `<tr><td><div class="share-name"><i class="series-dot series-${x.slot}"></i><div><b>${esc(x.v)}</b>${x.more ? `<small>${esc(x.more)}</small>` : ''}</div></div></td><td class="num">${num(x.n)}</td><td class="num">${share(x.n)}</td></tr>`).join('')}</tbody></table></div>
-        <div class="serve-grid two peer-facts"><div class="serve-tile"><span>${t('net.inSync')}</span><strong>${fill('net.communityOf', { n: num(list.length - behind), total: num(list.length) })}</strong></div><div class="serve-tile"><span>${t('net.behindTitle')}</span><strong>${num(behind)}</strong></div></div></div>` : '';
-    return `<div class="card peer-card"><div class="card-header"><h2>${t('net.peersTitle')} <span class="hint">${num(list.length)}</span></h2>${pagerLinks('/network', q, list.length, true, PEER_PAGE)}</div>
+        ${older ? `<p class="peer-note">${esc(fill('net.oldNote', { v: top }))}</p>` : ''}
+        <div class="serve-grid two peer-facts"><div class="serve-tile"><span>${t('net.atNewest')}</span><strong>${fill('net.communityOf', { n: num(list.length - behind.length), total: num(list.length) })}</strong><small>${t('net.nodesInSync')}</small></div>
+          <div class="serve-tile"><span>${t('net.behindTitle')}</span><strong>${num(behind.length)}</strong><small>${behind.length ? esc(far ? fill('net.farBehind', { n: num(far) }) : t('net.catchingUp')) : t('net.noneBehind')}</small></div></div></div>` : '';
+    return `<div class="card peer-card"><div class="card-header"><h2>${t('net.peersTitle')} <span class="hint">${num(list.length)}</span></h2>${pagerNav('/network', q, page, pages, true)}</div>
       <div class="peer-grid${versions ? '' : ' single'}">${versions}
-      <div class="table-wrap"><table><thead><tr><th>${list.some((p) => p.address) ? t('t.address') : 'ID'}</th><th>${t('net.version')}</th><th class="num">${t('m.height')}</th><th>${t('net.sync')}</th></tr></thead><tbody>
-      ${list.slice(first, first + PEER_PAGE).map((p) => `<tr><td class="hash">${esc(p.address ?? short(p.id ?? '', 16))}</td><td title="${esc(p.agent)}">${esc(versionOfAgent(p.agent))}</td><td class="num">${num(p.height)}</td><td>${sync(p)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">—</td></tr>'}</tbody></table></div></div></div>`;
+      <div class="table-wrap"><table><thead><tr><th>${list.some((p) => p.address) ? t('t.address') : t('net.nodeId')}</th><th>${t('net.version')}</th><th class="num">${t('m.height')}</th><th>${t('net.sync')}</th></tr></thead><tbody>
+      ${list.slice(first, first + PEER_PAGE).map((p) => `<tr><td class="hash mono">${esc(p.address ?? short(p.id ?? '', 16))}</td><td>${esc(p.agent ?? '—')}</td><td class="num"><a href="/block/${Number(p.height ?? 0)}">${num(p.height ?? 0)}</a></td><td>${sync(p)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">—</td></tr>'}</tbody></table></div></div></div>`;
   }
 
   /** The network watch as a short list of checks: green when all is well, amber when something needs a look. */
@@ -4521,8 +5332,8 @@
     let kind = 'all';
     let query = '';
     const money = (v, digits) => (v === null ? none : `${units(v, 18, digits)} ${unit}`);
-    const nativeRow = `<tr class="rowlink" data-href="/richlist"><td><div class="token-cell">${tokenIcon({ native: true })}<div><strong>${unit}</strong><span class="dim-text">Quinvium</span></div></div></td>
-      <td class="num">${none}</td><td class="num">${none}</td><td class="num">${none}</td><td class="num">${aet(stats.supply, 2)}</td><td class="num">${num(stats.holders)}</td><td class="num">${num(transfers)}</td></tr>`;
+    const nativeRow = `<tr class="rowlink" data-href="/token/qu"><td><div class="token-cell">${tokenIcon({ native: true })}<div><strong><a href="/token/qu">Quinvium</a></strong><span class="dim-text">${esc(fill('tokens.native', { coin: coin() }))}</span></div></div></td>
+      <td class="num">${none}</td><td class="num">${none}</td><td class="num">${none}</td><td class="num">${aet(stats.supply, 0)} ${unit}</td><td class="num">${num(stats.holders)}</td><td class="num">${num(transfers)}</td></tr>`;
     const row = (x) => `<tr class="rowlink" data-href="/token/${esc(x.address)}"><td><div class="token-cell">${tokenIcon(x)}<div><strong><a href="/token/${esc(x.address)}">${esc(x.symbol)}</a></strong><span class="dim-text">${esc(x.name)}</span></div></div></td>
       <td class="num">${money(x.price, 6)}</td><td class="num">${money(x.liquidity, 2)}</td><td class="num">${money(x.cap, 2)}</td><td class="num">${units(x.supply, x.decimals, 2)}</td><td class="num">${num(x.holders)}${x.info.complete ? '' : '+'}</td><td class="num">${num(x.transfers)}</td></tr>`;
     const column = (key, label) => `<th class="num sortable" data-sort="${key}" aria-sort="${sortKey === key ? (sortDir < 0 ? 'descending' : 'ascending') : 'none'}">${label}${sortKey === key ? (sortDir < 0 ? ' ↓' : ' ↑') : ''}</th>`;
@@ -4536,22 +5347,24 @@
         ${tokens.length && !shown.length && !nativeVisible ? `<div class="empty">${t('f.none')}</div>` : ''}`;
     }
     const kinds = present.length > 2 ? `<div class="seg" role="group" aria-label="${t('t.kind')}">${present.map(([id, key]) => `<button type="button" data-kind="${id}" class="${id === 'all' ? 'active' : ''}">${t(key)}</button>`).join('')}</div>` : '';
-    app.innerHTML = `${head(t('nav.tokens'), t('tokens.sub'), `<input class="token-search" id="token-search" type="search" placeholder="${t('tokens.search')}" aria-label="${t('tokens.search')}" autocomplete="off" spellcheck="false">`)}
-      ${kinds ? `<div class="token-tools">${kinds}</div>` : ''}
-      <div class="card" id="token-table"></div>
-      ${tokens.length ? (rows.some((x) => x.pool) ? '' : `<p class="result-count">${t('tokens.noPrice')}</p>`) : `<div class="empty"><strong>${t('tokens.none')}</strong><br>${t('tokens.ready')}</div>`}
-      <div class="card verify-card"><div class="verify-text"><h2>${t('tokens.check')}</h2><p>${t('tokens.checkHelp')}</p></div>
-        <form class="verify-form" id="token-form"><input name="address" spellcheck="false" autocomplete="off" placeholder="0x…" aria-label="${t('tokens.address')}"><button class="primary-btn" type="submit">${t('tokens.verify')}</button></form>
-        <div class="tool-output hidden" id="token-out"></div></div>`;
+    // With no verified token the list is only the native coin: no search, no kinds, the table starts at the top of the card.
+    const tools = tokens.length ? `<div class="list-tools"><div class="tbar-l">${findBox('token-search', t('tokens.search'))}</div><div class="tbar-r">${kinds}</div></div>` : '';
+    const check = `<div class="card check-card"><div class="card-header"><h2>${t('tokens.check')}</h2></div>
+        <form class="check-form" id="token-form"><p class="muted">${t('tokens.checkHelp')}</p><input name="address" spellcheck="false" autocomplete="off" placeholder="0x…" aria-label="${t('tokens.address')}"><button class="primary-btn" type="submit">${t('tokens.verify')}</button>
+        <div class="tool-output hidden" id="token-out"></div></form></div>`;
+    app.innerHTML = `${head(t('nav.tokens'), t('tokens.sub'))}
+      <div class="card list-card">${tools}<div id="token-table"></div></div>
+      ${tokens.length && !rows.some((x) => x.pool) ? `<p class="result-count">${t('tokens.noPrice')}</p>` : ''}
+      ${tokens.length ? check : `<div class="two-col eq"><div class="card empty-card">${emptyState('coins', t('tokens.none'), t('tokens.ready'), '<div class="soon-row"><span class="chip">USDT</span><span class="chip">USDC</span><span class="chip">USD1</span></div>')}</div>${check}</div>`}`;
     draw();
-    app.querySelector('.token-tools .seg')?.addEventListener('click', (e) => {
+    app.querySelector('.list-tools .seg')?.addEventListener('click', (e) => {
       const button = e.target.closest('[data-kind]');
       if (!button) return;
       kind = button.dataset.kind === 'all' ? 'all' : Number(button.dataset.kind);
       app.querySelectorAll('[data-kind]').forEach((x) => x.classList.toggle('active', x === button));
       draw();
     });
-    $('token-search').addEventListener('input', (e) => { query = e.target.value.trim(); draw(); });
+    $('token-search')?.addEventListener('input', (e) => { query = e.target.value.trim(); draw(); });
     $('token-table').addEventListener('click', (e) => {
       const th = e.target.closest('[data-sort]');
       if (!th) return;
@@ -4571,9 +5384,51 @@
     });
   }
 
+  /** The network's own coin as a token page: supply against the cap, holders, the reward, where it is traded and the largest holders. */
+  async function pageQu(q) {
+    app.innerHTML = skeleton();
+    const tab = q.get('tab') === 'transfers' ? 'transfers' : '';
+    const [rich, moves] = await Promise.all([rpc('aether_richList', [10]), tab ? rpc('aether_txs', [{ kind: 'transfer', limit: 50 }]) : null]);
+    const unit = esc(coin());
+    const supply = big(stats.supply);
+    const cap = big(stats.maxSupply ?? 0);
+    const capPct = cap ? Number((supply * 10000n) / cap) / 100 : 0;
+    const share = (v) => (supply ? Number((big(v) * 1000000n) / supply) / 10000 : 0);
+    const pct = (v) => `${v.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+    const max = share(rich.items[0]?.balance ?? 0) || 1;
+    const holders = `<div class="table-wrap"><table><thead><tr><th class="rank">#</th><th>${t('t.address')}</th><th class="num">${t('t.balance')}</th><th>${t('t.share')}</th></tr></thead><tbody>
+      ${rich.items.map((x, i) => `<tr class="rowlink" data-href="/address/${esc(x.address)}"><td class="rank">${rankN(i + 1)}</td><td><span class="who">${avatar(x.address)}${addrLink(x.address)}</span></td><td class="num"><b>${aet(x.balance, 4)}</b> ${unit}</td>
+        <td><span class="cellbar"><span>${pct(share(x.balance))}</span><span class="mini wide" aria-hidden="true"><i style="width:${Math.max(1.5, (share(x.balance) / max) * 100).toFixed(1)}%"></i></span></span></td></tr>`).join('')}</tbody></table></div>`;
+    const list = (moves?.items ?? []).filter((x) => big(x.value) > 0n).slice(0, 15);
+    const transfers = list.length ? `<div class="table-wrap"><table><thead><tr><th>${t('tx.hashCol')}</th><th>${t('t.age')}</th><th>${t('t.from')}</th><th>${t('t.to')}</th><th class="num">${t('qu.amount')}</th></tr></thead><tbody>
+      ${list.map((x) => `<tr class="rowlink" data-href="/tx/${esc(x.hash)}"><td><a class="hash mono" href="/tx/${esc(x.hash)}">${esc(short(x.hash, 10))}</a></td><td title="${esc(when(x.timestamp))}">${ago(x.timestamp)}</td><td>${addrLink(x.from)}</td><td>${addrLink(x.to)}</td><td class="num"><b>${aet(x.value, 4)}</b> ${unit}</td></tr>`).join('')}</tbody></table></div>`
+      : emptyState('swap', t('x.noTxs'));
+    const tabLink = (id, text, n) => `<a href="/token/qu${id ? `?tab=${id}` : ''}" class="${tab === id ? 'active' : ''}"${tab === id ? ' aria-current="page"' : ''}>${text}${n === undefined ? '' : `<small>${num(n)}</small>`}</a>`;
+    const wrapped = contracts.WAET?.address;
+    app.innerHTML = `${head(`Quinvium <span class="h-num">${unit}</span>`, '', `<a class="ghost-btn" href="/p2p">${IC.swap}${t('qu.trade')}</a>${embedded ? '' : `<button type="button" class="primary-btn" id="qu-add">${IC.wallet}${t('qu.addWallet')}</button>`}`,
+      { pic: `<span class="pg-coin">${COIN_ICON}</span>`, crumb: coin(), line: `${badge('ok', t('qu.native'), 'check')}<span>${t('qu.noPremine')}</span>` })}
+      <div class="metric-grid">
+        ${metricWith('supply', t('rich.mined'), `${aet(stats.supply, 0)} <em>${unit}</em>`, cap ? `<span class="meter"><i style="width:${Math.min(100, capPct).toFixed(2)}%"></i></span> ${esc(fill('qu.ofCap', { p: pct(capPct) }))}` : '')}
+        ${metricWith('wallet', t('tokens.holders'), num(stats.holders), esc(t('qu.holdersNote')))}
+        ${metricWith('height', t('qu.reward'), `${aet(stats.reward, 0)} <em>${unit}</em>`, esc(t('qu.rewardNote')))}
+        ${metricWith('chart', t('tokens.price'), '—', `<a href="/p2p">${esc(t('qu.priceNote'))}</a>`)}
+      </div>
+      <div class="card">${kv([
+        [t('tokens.contract'), esc(fill('qu.noContract', { coin: coin() }))],
+        [t('tokens.decimals'), '18'],
+        cap && [t('qu.maxSupply'), `${aet(stats.maxSupply, 0)} ${unit}`],
+        wrapped && [t('qu.forContracts'), `${addrLink(wrapped)}<span class="muted">${esc(fill('qu.wrapped', { coin: coin() }))}</span>`],
+        [t('qu.market'), `<a href="/p2p">${esc(fill('qu.pair', { coin: coin() }))}</a><span class="muted">${esc(t('qu.p2pNote'))}</span>`],
+      ])}</div>
+      <div class="tabs">${tabLink('', t('qu.largest'), rich.items.length)}${tabLink('transfers', t('qu.latest'))}</div>
+      <div class="card list-card">${tab ? transfers : `${holders}<div class="tbl-foot"><a href="/richlist">${t('qu.wholeList')}</a></div>`}</div>`;
+    if ($('qu-add')) $('qu-add').onclick = () => addNetwork().catch((e) => toast(esc(errorText(e))));
+  }
+
   /** Details of one token. The name and symbol are text from a foreign contract, so they always go through esc. */
   async function pageToken(address, q) {
     app.innerHTML = skeleton();
+    if (String(address).toLowerCase() === 'qu') return pageQu(q);
     const missing = () => { app.innerHTML = `<div class="empty">${t('search.none')} ${esc(address)}</div>`; };
     if (!ethers.isAddress(address)) { missing(); return; }
     const c = new ethers.Contract(address, TOKEN_ABI, provider());
@@ -6407,6 +7262,7 @@
     render();
   }
   const NAV_PARENT = { pool: 'pools', block: 'blocks', tx: 'txs', token: 'tokens' };
+  const CRUMB_KIND = { address: 't.address' };
   const NAV_WIDTH = 1120;           // below this width the menu does not fit into the header
   const NAV_WIDTH_EMBEDDED = 860;   // in the app the brand and its name are missing, so it fits even into a narrower window
   // Pages that take the app's own look (colours, type, sheets) when the Quinvium app shows them.
@@ -6465,7 +7321,7 @@
         case 'blocks': return await pageBlocks(r.query);
         case 'block': return await pageBlock(r.arg, r.query);
         case 'txs': return await pageTxs(r.query);
-        case 'tx': return await pageTx(r.arg);
+        case 'tx': return await pageTx(r.arg, r.query);
         case 'address': return await pageAddress(r.arg, r.query);
         case 'mempool': return await pageMempool(r.query);
         case 'richlist': return await pageRich(r.query);
