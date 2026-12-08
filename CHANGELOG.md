@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Security (web audit of 8 December 2026): the Explorer on a Quinvium domain reads only from the network's own node while that node answers. A community node no longer takes over by reporting a newer release: a node reports its release itself and could show the right old blocks while it lies about new ones (this replaces the preference from #147; with the network's node down, community nodes still serve the page as before). The P2P steps that lock coins or reveal the buyer's secret read the trade again from the network's own node (or the visitor's own node) and refuse with a message when none answers; the seller's QU lock runs from the earlier of the two chains' clocks; a buyer's signed steps go to the network's own node; Add network gives the wallet the network's public RPC, never the node the page happens to read from. Stricter Content-Security-Policy on the website and in the Explorer (`object-src`, `base-uri`, `form-action`), and `security.txt` on quinvium.com; SECURITY.md covers the website, the Explorer and the public RPC. No consensus change.
+
 ## 2.18.1 (7 December 2026)
 
 - P2P: the app trades on the new exchange (0x1A10…53e6). The app carries its own copy of the Explorer, and up to 2.18.0 that copy still used the previous exchange, so offers posted from the app did not show on explorer.quinvium.com/p2p (#152). The P2P page now also shows how many offers are still open on the previous exchange and opens them, so they can be taken, cancelled or finished (#160). No consensus change.

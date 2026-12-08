@@ -32,6 +32,10 @@ const NAV = [
   ['Build', [['developers', 'code', 'Guide, RPC and contract addresses'], ['@params', 'chip', 'Chain IDs, RPC and seeds'], ['@testnet', 'bolt', 'Test network with tQU']]],
 ];
 const GITHUB = 'https://github.com/Lakylife/quinvium';
+// What a page may load. Everything comes from this site; site.js asks the network's public node and community nodes
+// (connect-src https:). GitHub Pages cannot send headers, so the policy is in each page; frame-ancestors and HSTS need a
+// response header, which only a proxy in front of GitHub Pages (Cloudflare) can add.
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests";
 const GH = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>';
 const ARROW = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -94,6 +98,7 @@ for (const [lang, prefix] of Object.entries(LANGS)) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
 <title>${esc(p.hero ? p.title : `${p.title} · Quinvium`)}</title>
 <meta name="description" content="${esc(p.desc)}">
 <meta name="theme-color" content="#0b1622">
@@ -177,6 +182,7 @@ ${p.body}
   if (lang === 'en') {
     writeFileSync(join(out, '404.html'), `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
 <title>Not found · Quinvium</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/site.css"></head>
 <body><main class="notfound"><div class="wrap"><img src="/logo.svg" alt="Quinvium" width="64" height="64"><h1>404</h1>
 <p>This page does not exist.</p>
@@ -222,6 +228,18 @@ for (const { path, html } of built) {
 for (const [l, set] of Object.entries(missing)) if (set.size) console.warn(`${l}: ${set.size} texts without a translation (they stay in English)`);
 
 writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
+// Where to report a vulnerability (RFC 9116). Renewed at every build; a file that is not renewed within a year expires.
+const securityTxt = [
+  `Contact: ${GITHUB}/security/advisories/new`,
+  `Expires: ${new Date(Date.now() + 360 * 86400_000).toISOString().slice(0, 10)}T00:00:00.000Z`,
+  'Preferred-Languages: en, cs',
+  `Canonical: ${SITE}/.well-known/security.txt`,
+  `Policy: ${GITHUB}/blob/main/SECURITY.md`,
+  '',
+].join('\n');
+mkdirSync(join(out, '.well-known'), { recursive: true });
+writeFileSync(join(out, '.well-known', 'security.txt'), securityTxt);
+writeFileSync(join(out, 'security.txt'), securityTxt);
 const lastmod = new Date().toISOString().slice(0, 10);
 const english = built.map((b) => b.path);
 const xlinks = (path) => Object.keys(SITE_LANGS).map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${langPath(l, path)}"/>`).join('');
