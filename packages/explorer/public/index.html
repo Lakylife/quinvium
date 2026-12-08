@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self'; connect-src * ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https://verify.walletconnect.org https://verify.walletconnect.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self'; connect-src * ws: wss:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https://verify.walletconnect.org https://verify.walletconnect.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <!-- With the CSP above, Chromium's preload scanner does not fetch the scripts at the end of the page ahead: each one
      would start only after the previous one ran (8 round trips in a row). These links ask for all of them at once. -->
 <link rel="preload" href="/ethers.umd.min.js?v=532950515f" as="script">
 <link rel="preload" href="/config.js?v=d2097c2fc2" as="script">
 <link rel="preload" href="/qrcode.js?v=18ae399f81" as="script">
-<link rel="preload" href="/i18n.js?v=7bf7a91439" as="script">
-<link rel="preload" href="/i18n-more.js?v=6304eb3df0" as="script">
+<link rel="preload" href="/i18n.js?v=f5c0cac567" as="script">
+<link rel="preload" href="/i18n-more.js?v=8c9a1a2097" as="script">
 <link rel="preload" href="/docs.js?v=b031170d70" as="script">
 <link rel="preload" href="/profiles.js?v=25480496f2" as="script">
-<link rel="preload" href="/app.js?v=796cff6c8d" as="script">
+<link rel="preload" href="/app.js?v=8a87f39d87" as="script">
 <link rel="preload" href="/contracts.json" as="fetch" crossorigin>
 <link rel="preload" href="/deployments.json" as="fetch" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -143,10 +143,10 @@
 <script src="/ethers.umd.min.js?v=532950515f"></script>
 <script src="/config.js?v=d2097c2fc2"></script>
 <script src="/qrcode.js?v=18ae399f81"></script>
-<script src="/i18n.js?v=7bf7a91439"></script>
-<script src="/i18n-more.js?v=6304eb3df0"></script>
+<script src="/i18n.js?v=f5c0cac567"></script>
+<script src="/i18n-more.js?v=8c9a1a2097"></script>
 <script src="/docs.js?v=b031170d70"></script>
 <script src="/profiles.js?v=25480496f2"></script>
-<script src="/app.js?v=796cff6c8d"></script>
+<script src="/app.js?v=8a87f39d87"></script>
 </body>
 </html>
