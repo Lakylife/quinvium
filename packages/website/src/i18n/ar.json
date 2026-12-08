@@ -225,7 +225,7 @@
  "Solo": "منفرد",
  "You get the whole block and its fees, but with one card there can be a long wait between blocks.": "تحصل على الكتلة كاملة ورسومها، لكن مع بطاقة واحدة قد يطول الانتظار بين الكتل.",
  "Contract pool": "مجمّع بعقد",
- "The pool factory is built into the network. A pool counts miner shares and the contract pays rewards by them. The official pool ends on 12 December: mine in a community pool such as Kobold Pool (qu.koboldpool.com:3780, 0 % fee), or run your own.": "مصنع المجمّعات مدمج في الشبكة. يحسب المجمّع حصص المعدّنين ويدفع العقد المكافآت وفقها. ينتهي المجمّع الرسمي في 12 ديسمبر: عدّن في مجمّع مجتمعي مثل Kobold Pool (qu.koboldpool.com:3780، رسوم 0 %) أو شغّل مجمّعك الخاص.",
+ "The pool factory is built into the network. A pool counts miner shares and the contract pays rewards by them. Mine in the official pool (pool.quinvium.com:4444, 1 % fee), in a community pool such as Kobold Pool (qu.koboldpool.com:3780, 0 % fee), or run your own.": "مصنع المجمّعات مدمج في الشبكة. يحسب المجمّع حصص المعدّنين ويدفع العقد المكافآت وفقها. عدّن في المجمّع الرسمي (pool.quinvium.com:4444، رسوم 1 %) أو في مجمّع مجتمعي مثل Kobold Pool (qu.koboldpool.com:3780، رسوم 0 %) أو شغّل مجمّعك الخاص.",
  "Run a pool": "شغّل مجمّعًا",
  "A pool on Quinvium is a smart contract from the network factory. Rewards go straight into the contract, which splits them by proven work (PPLNS); the operator can take only its fixed fee, at most 5 %.": "المجمّع على Quinvium عقد ذكي من مصنع الشبكة. تذهب المكافآت مباشرة إلى العقد الذي يوزعها حسب العمل المُثبت (PPLNS)؛ ولا يأخذ المشغّل إلا رسومه الثابتة، 5 % كحد أقصى.",
  "Create the contract": "أنشئ العقد",
