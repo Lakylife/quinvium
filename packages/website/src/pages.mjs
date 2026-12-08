@@ -193,7 +193,7 @@ await provider.getBlockNumber();</code></pre>
 
 <section class="sec">
   <div class="wrap">
-    <div class="sec-head"><h2>Built into the network</h2><p>Twelve contracts are part of the genesis. They have no owner and nobody can switch them off.</p></div>
+    <div class="sec-head"><h2>Built into the network</h2><p>Twelve contracts are built into the network. They have no owner and nobody can switch them off.</p></div>
     <div class="applist">${PREDEPLOYS.map(([a, n, d, i]) => `<div class="appitem"><span class="ai-ic">${icon(i)}</span><span class="ai-txt"><a href="${EXPLORER}/address/${a}"><strong>${n[1]}</strong></a><small>${d[1]}</small></span><button type="button" class="copy" data-copy="${a}" aria-label="Copy address of ${n[1]}" title="${a}"><code>${a.slice(0, 6)}…${a.slice(-4)}</code>${icon('copy')}</button></div>`).join('')}</div>
   </div>
 </section>
@@ -228,8 +228,8 @@ await provider.getBlockNumber();</code></pre>
       </a>
       <a class="tile t-neutral span-6 go" href="${u('ecosystem')}">
         <div class="tile-ic">${icon('swap')}</div>
-        <h3>Swap and P2P <span class="tag">testnet only</span></h3>
-        <p>Token swaps and direct trades, not deployed on mainnet yet.</p>
+        <h3>P2P exchange and Swap</h3>
+        <p>Trade QU for USDT directly with other people in the Explorer. Swap is on testnet only.</p>
         <span class="go-arrow" aria-hidden="true">${icon('arrow')}</span>
       </a>
     </div>
@@ -239,7 +239,7 @@ await provider.getBlockNumber();</code></pre>
 <section class="sec">
   <div class="wrap narrow-wrap">
     <div class="sec-head"><h2>Common questions</h2></div>
-    ${faq('How do I get QU?', 'By mining, or by a transfer from someone who has QU. There is no presale and no exchange.')}
+    ${faq('How do I get QU?', 'By mining, by a transfer from someone who has QU, or in a P2P trade with another person in the Explorer. There is no presale and the project runs no exchange.')}
     ${faq('Did anyone get coins before launch?', 'No. The genesis has no balances; every QU is mined, by anyone.')}
     ${faq('Does MetaMask work?', 'Yes, as with any EVM network. Add the network with the button above.')}
     ${faq('Has there been an audit?', 'Internal reviews yes, an independent audit not yet. Quinvium is experimental software.')}
@@ -522,6 +522,8 @@ console.log(await provider.getBlockNumber());</code></pre>
     <li class="done"><strong>${L('Hotovo', 'Done')}</strong><span>${L('Uzel, EVM, těžba na kartách, pooly v kontraktu, Explorer v osmi jazycích, aplikace pro macOS a Windows, peněženka pro Chrome, Wpayin, příkazová řádka, veřejný testnet.', 'Node, EVM, GPU mining, contract pools, Explorer in eight languages, macOS and Windows app, Chrome wallet, Wpayin, command line, public testnet.')}</span></li>
     <li class="done"><strong>${L('14. 11. 2026', '14 Nov 2026')}</strong><span>${L('Start mainnetu, veřejný uzel rpc.quinvium.com a Explorer.', 'Mainnet launch, public node rpc.quinvium.com and the Explorer.')}</span></li>
     <li class="done"><strong>${L('Listopad 2026', 'November 2026')}</strong><span>${L('Oficiální pool pool.quinvium.com, druhý seed provozovaný komunitou, sdílení uzlu z aplikace a přechod webu, Exploreru i peněženek na uzly komunity při výpadku serveru.', 'The official pool pool.quinvium.com, a second seed run by the community, sharing a node from the app, and the website, Explorer and wallets switching to community nodes when the server is down.')}</span></li>
+    <li class="done"><strong>${L('Prosinec 2026', 'December 2026')}</strong><span>${L('P2P výměna QU za USDT mezi lidmi přes atomic swap s BNB Smart Chain, komunitní pooly v Exploreru a rychlejší synchronizace v aplikaci 2.18.', 'P2P exchange of QU for USDT between people through an atomic swap with BNB Smart Chain, community pools in the Explorer and faster sync in app 2.18.')}</span></li>
+    <li><strong>${L('Upgrade 1', 'Upgrade 1')}</strong><span>${L('První aktualizace sítě. Nápady se sbírají do 31. 12. 2026 v <a href="https://github.com/Lakylife/quinvium/discussions/114">GitHub Discussions</a>, testnet zhruba 1. 3. 2027, aktivace zhruba na bloku 1 500 000 (srpen 2027). Termíny jsou plán, ne slib.', 'The first network upgrade. Ideas are collected until 31 December 2026 in <a href="https://github.com/Lakylife/quinvium/discussions/114">GitHub Discussions</a>, testnet around 1 March 2027, activation around block 1,500,000 (August 2027). The dates are a plan, not a promise.')}</span></li>
     <li><strong>${L('Další kroky', 'Next')}</strong><span>${L('Nezávislý bezpečnostní audit. Ověření zdrojového kódu kontraktů v Exploreru. Obraz uzlu pro Docker. Podpisový klíč aktualizací mimo vývojový počítač a znovu zapnuté aktualizace. Podepsané programy pro Windows a peněženka v Chrome Web Store.', 'An independent security audit. Contract source verification in the Explorer. A Docker image of the node. An update-signing key off the development machine and remote updates switched back on. Signed Windows builds and the wallet in the Chrome Web Store.')}</span></li>
     <li><strong>${L('Potom', 'Later')}</strong><span>${L('Swap a seznam ověřených tokenů na mainnetu se správou přes multisig. Most s nezávislými validátory. Kompaktní bloky a prořezávání stavu pro velký provoz.', 'Swap and a verified token list on mainnet under multisig governance. A bridge with independent validators. Compact blocks and state pruning for heavy traffic.')}</span></li>
   </ol>
@@ -539,12 +541,12 @@ console.log(await provider.getBlockNumber());</code></pre>
   <h2>${L('Stav', 'Status')}</h2>
   <ul class="ticks">
     <li>${L('Automatické testy uzlu, kontraktů, peněženek a Exploreru, včetně oficiální sady testů EVM z Etherea.', 'Automated tests of the node, contracts, wallets and Explorer, including the official Ethereum EVM test suite.')}</li>
-    <li>${L('Interní přezkumy kódu 7.–8., 10. a 13. 11. 2026, nalezené problémy jsou opravené.', 'Internal code reviews on 7–8, 10 and 13 November 2026, with the findings fixed.')}</li>
+    <li>${L('Interní přezkumy kódu 7.–8., 10., 13., 16. a 24. 11. a 3. 12. 2026, nalezené problémy jsou opravené.', 'Internal code reviews on 7–8, 10, 13, 16 and 24 November and 3 December 2026, with the findings fixed.')}</li>
   </ul>
   <ul class="ticks no">
     <li>${L('Nezávislý bezpečnostní audit zatím neproběhl.', 'No independent security audit has been done yet.')}</li>
     <li>${L('Aktualizace aplikace na dálku jsou na mainnetu vypnuté, dokud podpisový klíč neleží mimo vývojový počítač.', 'Remote app updates are off on mainnet until the signing key is moved off the development machine.')}</li>
-    <li>${L('Síť nese náš veřejný server, seed provozovaný komunitou, uzly sdílené z aplikace a uzly těžařů. Když server nejede, web, Explorer i peněženky čtou z uzlů komunity.', 'The network is carried by our public server, a seed run by the community, nodes shared from the app and the miners\' own nodes. When the server is down, the website, the Explorer and wallets read from community nodes.')}</li>
+    <li>${L('Síť nesou seedy a pooly komunity, uzly sdílené z aplikace a uzly těžařů. Web, Explorer i peněženky čtou z uzlů komunity a při výpadku jednoho přejdou na jiný.', 'The network is carried by community seeds and pools, nodes shared from the app and the miners\' own nodes. The website, the Explorer and wallets read from community nodes and switch to another one when one is down.')}</li>
   </ul>
   <h2>${L('Nahlášení zranitelnosti', 'Reporting a vulnerability')}</h2>
   <p>${L('Zranitelnosti hlaste soukromě na GitHubu: <a href="https://github.com/Lakylife/quinvium/security/advisories/new">Report a vulnerability</a>. Před opravou je prosím nezveřejňujte.', 'Report vulnerabilities privately on GitHub: <a href="https://github.com/Lakylife/quinvium/security/advisories/new">Report a vulnerability</a>. Please do not disclose them publicly before a fix.')}</p>
@@ -614,7 +616,7 @@ certutil -hashfile Quinvium-${dl ? dl.version : 'x'}-Windows-x64.exe SHA256    #
 <section class="sec"><div class="wrap narrow-wrap">
   ${faq(L('Co je Quinvium?', 'What is Quinvium?'), L('Samostatný blockchain s Proof-of-Work (Ethash) a EVM. Mince se jmenuje QU.', 'An independent blockchain with proof-of-work (Ethash) and the EVM. The coin is QU.'))}
   ${faq(L('Je to fork Etherea?', 'Is it a fork of Ethereum?'), L('Ne. Uzel je vlastní kód v JavaScriptu, který používá EVM z projektu EthereumJS. Historii Etherea nepřebírá.', 'No. The node is its own JavaScript code using the EVM from EthereumJS. It does not carry Ethereum\'s history.'))}
-  ${faq(L('Jak získám QU?', 'How do I get QU?'), L('Těžbou, nebo převodem od někoho, kdo QU má. Předprodej ani burzy nejsou.', 'By mining, or by a transfer from someone who has QU. There is no presale and no exchange.'))}
+  ${faq(L('Jak získám QU?', 'How do I get QU?'), L('Těžbou, převodem od někoho, kdo QU má, nebo P2P obchodem s jiným člověkem v Exploreru. Předprodej není a projekt neprovozuje žádnou burzu.', 'By mining, by a transfer from someone who has QU, or in a P2P trade with another person in the Explorer. There is no presale and the project runs no exchange.'))}
   ${faq(L('Kolik QU kdy vznikne?', 'How many QU will ever exist?'), L('Nejvýše 64 milionů. Odměna 4 QU za blok se půlí každých 8 milionů bloků.', 'At most 64 million. The 4 QU block reward halves every 8 million blocks.'))}
   ${faq(L('Dostal někdo mince předem?', 'Did anyone get coins before launch?'), L('Ne. Genesis nemá žádné zůstatky.', 'No. The genesis has no balances.'))}
   ${faq(L('Je QU investice?', 'Is QU an investment?'), L('Ne. Quinvium nic neslibuje o ceně ani výnosu. Je to experimentální software.', 'No. Quinvium makes no promises about price or returns. It is experimental software.'))}

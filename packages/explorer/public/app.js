@@ -1108,7 +1108,10 @@
 
   /** Summary: transactions, fee now, safe block and a 14-day transaction chart. */
   /** The gas price changes with block utilisation (EIP-1559). In a quiet network it is at the minimum; the home page says so, so it does not look fixed. */
-  const gasState = (s) => (s.fullness === undefined ? '' : `<small>${esc(s.congested ? t('home.gasBusy')
+  // The node calls the network busy from half-full blocks, which pool share batches alone reach. The price only matters once the base fee
+  // has really risen, so the home page says busy only above 1.5 gwei.
+  const BUSY_BASE_FEE = 1_500_000_000n;
+  const gasState = (s) => (s.fullness === undefined ? '' : `<small>${esc(s.congested && BigInt(s.baseFee ?? 0) > BUSY_BASE_FEE ? t('home.gasBusy')
     : fill('home.gasCalm', { p: (s.fullness * 100).toLocaleString(locale(), { maximumFractionDigits: 1 }) }))}</small>`);
   function homeStats(s, a) {
     const base = BigInt(s.baseFee ?? 0);
