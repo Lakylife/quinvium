@@ -1,7 +1,7 @@
-// The Explorer on a domain prefers the node with the newest release: a community node with a newer release than the
-// network's node serves the page when it shows the same blocks and keeps up, a node claiming a version that does not exist
-// or showing another branch is not used, and without a newest release in nodes.json nothing changes. No real nodes: the
-// static files come from public/, every node is a fake answered in the browser.
+// The Explorer on a domain reads from the network's own node while it answers, even when a community node claims a newer
+// release (a node reports its release itself); with the network's node down, the community node with the newest release
+// serves the page, and a node claiming a version that does not exist or showing another branch is not used. No real nodes:
+// the static files come from public/, every node is a fake answered in the browser.
 // Run: node packages/explorer/test/newest-node.mjs
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -77,7 +77,7 @@ async function open(nodes, { release = '2.17.0' } = {}) {
 try {
   browser = await chromium.launch();
 
-  await step('a community node with a newer release than the network\'s node serves the page; a made-up version and another branch do not count', async () => {
+  await step('while the network\'s node answers, a community node with a newer release does not serve the page', async () => {
     const { page, stats, footer } = await open({
       [OWN]: { head: 1000, version: '2.16.2' },
       'https://boast.community.test': { head: 1000, version: '99.0.0' },
@@ -85,10 +85,23 @@ try {
       'https://new.community.test': { head: 1000, version: '2.17.0' },
       'https://old.community.test': { head: 1000, version: '2.16.2' },
     });
-    await page.waitForFunction(() => /2\.17\.0/.test(document.getElementById('footer-ver')?.textContent ?? ''), null, { timeout: 20000 });
-    assert.equal(stats.at(-1), 'https://new.community.test');
-    assert.match(await footer(), /2\.17\.0/);
+    await page.waitForTimeout(4000);
+    assert.match(await footer(), /2\.16\.2/);
+    assert.ok(stats.every((u) => u === OWN), stats.join(', '));
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('.toast')].some((t) => /does not answer/.test(t.textContent))), false, 'no message about a node that does not answer');
+    await page.close();
+  });
+
+  await step('with the network\'s node down, a made-up version and another branch do not count', async () => {
+    const { page, stats, footer } = await open({
+      [OWN]: { down: true },
+      'https://boast.community.test': { head: 1000, version: '99.0.0' },
+      'https://fork.community.test': { head: 1000, version: '2.17.0', branch: 'bb' },
+      'https://new.community.test': { head: 1000, version: '2.17.0' },
+      'https://old.community.test': { head: 1000, version: '2.16.2' },
+    });
+    await page.waitForFunction(() => /2\.17\.0/.test(document.getElementById('footer-ver')?.textContent ?? ''), null, { timeout: 30000 });
+    assert.equal(stats.at(-1), 'https://new.community.test');
     await page.close();
   });
 
