@@ -29,7 +29,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${RPC}/`);
-  await page.waitForSelector('.metric-grid');
+  await page.waitForSelector('.home-stats');
   // Latest blocks and latest transactions are two equally tall boxes, even when there are fewer transactions.
   await page.waitForSelector('.home-lists .latest-row');
   const boxes = await page.$$eval('.home-lists > .card', (cards) => cards.map((c) => Math.round(c.getBoundingClientRect().height)));
@@ -38,7 +38,7 @@ try {
   const rows = await page.$$eval('.home-lists > .card', (cards) => cards.map((c) => [...c.querySelectorAll('.latest-row')].map((r) => Math.round(r.getBoundingClientRect().bottom))));
   if (rows[0].length && rows[1].length && rows[0].at(-1) !== rows[1].at(-1)) { failed += 1; console.log(`[FAIL] seznamy na úvodu končí jinde: ${rows.map((r) => r.at(-1)).join(' a ')}`); }
   // The gas price says whether it is at the minimum because of empty blocks, so it does not look fixed.
-  const gas = await page.$$eval('.home-stats .home-stat:nth-child(2) small', (x) => x.length);
+  const gas = await page.$$eval('.home-stats .stat-gas small', (x) => x.length);
   if (gas !== 2) { failed += 1; console.log(`[FAIL] u ceny gasu chybí stav sítě (${gas} řádků)`); }
   // Swap, P2P and Bridge do not run on the dev network: they sit under More, marked soon, not in the main menu.
   await page.waitForSelector('.nav-group .nav-soon', { timeout: 15000 }).catch(() => {});

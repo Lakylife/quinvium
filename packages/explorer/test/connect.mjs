@@ -112,7 +112,7 @@ try {
       });
     }
     await page.goto(`${RPC}/`);
-    await page.waitForSelector('.metric-grid');
+    await page.waitForSelector('.home-stats');
     return page;
   };
   const stepOf = (page, name) => page.waitForSelector(`#wallet-dialog[data-step="${name}"]`);
@@ -262,10 +262,10 @@ try {
   await step('a network that is not running does not switch the page to an error', async () => {
     reset({ approved: true, chain: DEV_CHAIN });
     const page = await open();
-    await page.click('#net-btn');
-    await page.click('#net-pop button[data-net="mainnet"]');
+    await page.click('#hnet-btn');
+    await page.click('#hnet-pop button[data-net="mainnet"]');
     await page.waitForFunction(() => /na tomto počítači neběží/.test(document.getElementById('toasts').textContent));
-    assert.ok(await page.isVisible('.metric-grid'), 'přehled zůstává');
+    assert.ok(await page.isVisible('.home-stats'), 'přehled zůstává');
     assert.equal(await page.evaluate(() => localStorage.getItem('aether.rpc')), null, 'nefunkční síť se neuloží');
     await page.close();
   });
