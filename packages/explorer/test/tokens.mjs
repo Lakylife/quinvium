@@ -203,7 +203,7 @@ try {
   await step('overview: the block ribbon and a prompt when nobody is mining', async () => {
     await go('#/');
     await page.locator('.ribbon-item').nth(3).waitFor();
-    assert.ok(await page.locator('.metric-grid').count());
+    assert.ok(await page.locator('.home-stats').count());
     assert.match(await page.locator('.notice').innerText(), /netěží/, 'bloky testu jsou staré');
     assert.match(await page.locator('.ribbon-item').first().innerText(), new RegExp(`#${A.node.chain.head.number}`));
   });
@@ -256,6 +256,9 @@ try {
     await small.locator('tbody tr').first().waitFor();
     assert.equal(await small.locator('#main-nav').isVisible(), false);
     await small.locator('#menu-btn').click();
+    // The groups of the menu open one by one, so the list stays short on a phone.
+    assert.equal(await small.locator('#main-nav a', { hasText: 'Charts' }).isVisible(), false);
+    await small.locator('#main-nav .nav-group[data-group^="network"] > .nav-link').click();
     await small.locator('#main-nav a', { hasText: 'Charts' }).click();
     await small.waitForFunction(() => location.pathname === '/charts');
     await small.locator('#main-nav').waitFor({ state: 'hidden' });

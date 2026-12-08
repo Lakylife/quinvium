@@ -141,13 +141,13 @@ try {
     const all = await A.provider.getBalance(buyer.address) - 2n * 10n ** 16n;
     assert.equal(ethers.parseEther(await amount()), all - (all % 10n ** 12n));
     assert.match(await K.page.locator('#p2p-bal').innerText(), /d?QU$/);
-    assert.equal(await colour(), 'rgb(201, 52, 52)');
+    assert.equal(await colour(), 'rgb(180, 35, 24)');
     await f.locator('[data-side=buy]').click();
     await f.locator('[name=price]').fill('0,005');
     await f.locator('#p2p-max').click();
     await K.page.waitForFunction(() => document.querySelector('#p2p-form [name=amount]').value === '20000');
     assert.equal(await K.page.locator('#p2p-bal').innerText(), '100 USDT');
-    assert.equal(await colour(), 'rgb(10, 127, 85)');
+    assert.equal(await colour(), 'rgb(6, 118, 71)');
   });
 
   const quBefore = await A.provider.getBalance(buyer.address);

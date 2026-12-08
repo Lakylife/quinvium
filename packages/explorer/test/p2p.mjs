@@ -96,7 +96,8 @@ try {
     const [asks, bids] = await page.locator('.p2p-book .card').all();
     assert.equal(await asks.locator('tbody tr').count(), 15, 'the first 15 price levels');
     assert.equal(await bids.locator('tbody tr').count(), 1);
-    assert.match(await asks.locator('tbody tr').first().innerText(), /^0,00666667\s+500\s/, 'cheapest ask first, the cancelled one is gone');
+    // Sells are listed from the highest price down: the cheapest one is last, just above the middle of the book.
+    assert.match(await asks.locator('tbody tr').last().innerText(), /^0,00666667\s+500\s/, 'cheapest ask next to the spread, the cancelled one is gone');
     assert.match(await asks.innerText(), /Nabídek: 27/);
     const twice = await asks.locator('tbody tr', { hasText: /^0,00719424/ }).innerText();
     assert.match(twice, /15\s+0,1079\s+2$/, `two offers at one price are one level: ${twice}`);
@@ -139,7 +140,7 @@ try {
       return { hive: document.body.classList.contains('hive'), bg: getComputedStyle(document.body).backgroundColor, sora };
     });
     await go('/p2p');
-    assert.deepEqual(await look(), { hive: false, bg: 'rgb(242, 244, 247)', sora: false });
+    assert.deepEqual(await look(), { hive: false, bg: 'rgb(244, 246, 249)', sora: false });
     await go('/p2p?embedded=1');
     assert.deepEqual(await look(), { hive: true, bg: 'rgb(233, 235, 238)', sora: true });
     await go('/blocks?embedded=1');

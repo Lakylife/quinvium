@@ -49,6 +49,33 @@
       'swap.goHigh': 'Směnit · velký dopad na cenu',
       'swap.limitBy': 'Vklad omezuje zůstatek {symbol}. Pool bere oba tokeny v poměru kurzu a na víc {other} by bylo potřeba víc {symbol}, než je k dispozici.', 'swap.coinLeft': 'Po vkladu zůstane {left} {coin} na poplatky sítě.',
       'tool.optional': 'nepovinné',
+      'home.blockTime': '{s} s na blok, cíl {n} s',
+      'home.gasShort': 'základ {base} + dýško {tip} gwei',
+      'home.gasLow': 'nejnižší cena, bloky plné z {p} %',
+      'home.eta': 'asi za {s} s',
+      'home.any': 'každou chvíli',
+      'home.rateTitle': 'Výkon sítě',
+      'home.rateSub': 'denní průměr, 14 dní',
+      'home.now': 'teď',
+      'home.low': 'Nejnižší výkon',
+      'foot.community': 'Komunita',
+      'foot.open': 'Otevřený, decentralizovaný software. Žádná firma, žádný vlastník.',
+      'nav.home': 'Úvod',
+      'nav.crumbs': 'Drobečková navigace',
+      'net.version': 'Verze',
+      'net.nodesCol': 'Uzly',
+      'net.sync': 'Synchronizace',
+      'net.inSync': 'Synchronizovaný',
+      'net.other': 'Ostatní',
+      'net.behindTitle': 'Pozadu',
+      'charts.high': 'nejvýš {v}',
+      'p2p.book': 'Kniha nabídek',
+      'p2p.bookCount': '{a} prodej · {b} nákup',
+      'p2p.bestSell': 'Nejlepší prodej',
+      'p2p.bestBuy': 'Nejlepší nákup',
+      'p2p.lastTrade': 'poslední obchod',
+      'p2p.spreadShort': 'Rozpětí',
+      'p2p.pickHint': 'Vyberte nabídku, uvidíte ji a můžete ji přijmout. Nic se nepáruje samo.',
     },
     en: {
       'p2p.ohlc': 'O {o} · H {h} · L {l} · C {c}', 'p2p.candleVol': 'Volume {v} · {n} trades', 'p2p.live': 'Updates with every block', 'p2p.interval': 'Candle interval', 'p2p.range': '24h range', 'p2p.tradesShort': 'Trades',
@@ -97,6 +124,33 @@
       'swap.goHigh': 'Swap · high price impact',
       'swap.limitBy': 'Your {symbol} balance limits the deposit. The pool takes both tokens at its rate, and more {other} would need more {symbol} than is available.', 'swap.coinLeft': 'After the deposit, {left} {coin} stays for network fees.',
       'tool.optional': 'optional',
+      'home.blockTime': '{s} s per block, target {n} s',
+      'home.gasShort': 'base {base} + tip {tip} gwei',
+      'home.gasLow': 'lowest price, blocks {p} % full',
+      'home.eta': 'about {s} s',
+      'home.any': 'any moment now',
+      'home.rateTitle': 'Network hashrate',
+      'home.rateSub': 'daily average, 14 days',
+      'home.now': 'now',
+      'home.low': 'Lowest hashrate',
+      'foot.community': 'Community',
+      'foot.open': 'Open, decentralised software. No company, no owner.',
+      'nav.home': 'Home',
+      'nav.crumbs': 'Breadcrumb',
+      'net.version': 'Version',
+      'net.nodesCol': 'Nodes',
+      'net.sync': 'Sync',
+      'net.inSync': 'In sync',
+      'net.other': 'Other',
+      'net.behindTitle': 'Behind',
+      'charts.high': 'high {v}',
+      'p2p.book': 'Order book',
+      'p2p.bookCount': '{a} sell · {b} buy',
+      'p2p.bestSell': 'Best sell',
+      'p2p.bestBuy': 'Best buy',
+      'p2p.lastTrade': 'last trade',
+      'p2p.spreadShort': 'Spread',
+      'p2p.pickHint': 'Choose an offer to see it and take it. Nothing is matched automatically.',
     },
   };
   const store = {
@@ -206,8 +260,27 @@
   const addrLink = (a) => (a ? `<a class="hash" href="/address/${esc(a)}">${esc(labelOf(a) ?? short(a, 8))}</a>` : '—');
   const txLink = (h) => `<a class="hash" href="/tx/${esc(h)}">${esc(short(h, 10))}</a>`;
   const blockLink = (n) => `<a href="/block/${esc(n)}">#${num(n)}</a>`;
-  const head = (title, sub = '', right = '') => `<div class="page-head"><div style="min-width:0"><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${right ? `<div class="page-head-right">${right}</div>` : ''}</div>`;
-  const metric = (label, value, sub = '') => `<div class="metric-card"><span>${label}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  /**
+   * Where a page sits: Home, its menu group and, on a detail page, the list it belongs to. The texts come from the menu itself,
+   * so they are always in the chosen language. The last item is the page.
+   */
+  function crumbs(title) {
+    const r = route();
+    if (r.name === 'home') return '';
+    const parent = NAV_PARENT[r.name];
+    const link = document.querySelector(`.main-nav a[data-nav="${parent ?? r.name}"]`);
+    const group = link?.closest('.nav-group')?.querySelector('.nav-link > span')?.textContent;
+    const here = new DOMParser().parseFromString(String(title), 'text/html').body.textContent.trim();
+    const items = [`<a href="/">${t('nav.home')}</a>`];
+    if (group) items.push(`<span>${esc(group)}</span>`);
+    if (parent && link) items.push(`<a href="${esc(link.getAttribute('href'))}">${esc(link.textContent.trim())}</a>`);
+    items.push(`<span aria-current="page">${esc(/^0x[0-9a-f]{24,}$/i.test(here) ? short(here, 10) : here)}</span>`);
+    return `<nav class="crumbs" aria-label="${t('nav.crumbs')}">${items.join('<i aria-hidden="true">/</i>')}</nav>`;
+  }
+  const head = (title, sub = '', right = '') => `${crumbs(title)}<div class="page-head"><div style="min-width:0"><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${right ? `<div class="page-head-right">${right}</div>` : ''}</div>`;
+  const metric = (label, value, sub = '', icon = '') => `<div class="metric-card${icon ? ' has-icon' : ''}">${icon ? `<i class="stat-icon">${STAT_ICONS[icon]}</i>` : ''}<span>${label}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  /** A figure with the same small picture as the figures on the home page (a key of STAT_ICONS). */
+  const metricWith = (icon, label, value, sub = '') => metric(label, value, sub, icon);
   let pageFailed = false;
   /** The error page recovers by itself when the node is back, see refreshStats. */
   const errorBox = (m) => {
@@ -219,6 +292,10 @@
 
   document.addEventListener('click', async (e) => {
     if (e.target.closest('[data-toggle-shares]')) { store.set(SHARES_KEY, showShares() ? '0' : '1'); pageHome(true); return; }
+    const table = e.target.closest('[data-rate-table]');
+    if (table) { toggleRateTable(table); return; }
+    // An open filter panel closes with a click anywhere else, like any other menu.
+    document.querySelectorAll('.filter-box[open]').forEach((box) => { if (!box.contains(e.target)) box.open = false; });
     const b = e.target.closest('.copy-btn');
     if (b) {
       e.stopPropagation();
@@ -545,6 +622,8 @@
 
   let nodeDown = false;
   let pageTick = null;      // a page puts here what should refresh on a new block
+  let walletTick = null;    // and here what should refresh when the wallet in the header connects or changes account
+  let walletSeen = null;
   let communityAt = 0;
   /** nodes.json is saved with the site at each deploy (ops/pages/nodes.mjs): a first visit during an outage knows community nodes too. */
   let siteNodes = [];
@@ -582,8 +661,13 @@
       $('footer-ver').textContent = fill('foot.node', { v: String(stats.version ?? '').split('/').pop() });
       $('node-dot').style.background = '';
       pageMeta();
-      for (const id of ['net-label', 'hnet-label']) $(id).textContent = stats.network === 'mainnet' ? 'Mainnet' : stats.network === 'testnet' ? 'Testnet' : stats.network;
-      for (const id of ['net-dot', 'hnet-dot']) $(id).classList.toggle('testnet', stats.network !== 'mainnet');
+      $('hnet-label').textContent = stats.network === 'mainnet' ? 'Mainnet' : stats.network === 'testnet' ? 'Testnet' : stats.network;
+      $('hnet-dot').classList.toggle('testnet', stats.network !== 'mainnet');
+      // The top bar: the newest block, the gas price a normal transaction pays now and the network hashrate.
+      $('tb-height').textContent = `#${num(stats.height)}`;
+      $('tb-height').href = `/block/${stats.height}`;
+      $('tb-gas').textContent = `${gwei(BigInt(stats.baseFee ?? 0) + BigInt(stats.tips?.normal ?? 0))} gwei`;
+      $('tb-rate').textContent = rate(stats.hashrate);
       $('hnet-btn').title = $('hnet-label').textContent;
       document.querySelectorAll('.net-pop [data-net]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.net === stats.network)));
       renderWallet();
@@ -685,6 +769,7 @@
     const b = $('login-btn');
     const wrong = wrongNetwork();
     const shown = !!account && !wrong;
+    if ((shown ? account : null) !== walletSeen) { walletSeen = shown ? account : null; walletTick?.(); }
     const own = account ? nameCache.get(account.toLowerCase()) : '';
     if (account && !wrong && own === undefined) lookupOwnName(account);
     if (!account) b.textContent = t('wallet.connect');
@@ -1091,7 +1176,11 @@
     if (b) { e.preventDefault(); e.stopPropagation(); showPreview(b); return; }
     if (previewBox && !e.target.closest('.tx-preview')) hidePreview();
   }, true);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePreview(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    hidePreview();
+    document.querySelectorAll('.filter-box[open]').forEach((box) => { box.open = false; box.querySelector('summary').focus(); });
+  });
 
   const dirBadge = (dir) => (dir ? `<span class="dir dir-${dir}">${t(`dir.${dir}`)}</span>` : '');
   const typeCell = (x, viewer) => {
@@ -1109,34 +1198,96 @@
 
   // Without a miner no blocks are created. The overview says so directly; the same limit applies to the node's hashrate estimate.
   const STALLED_S = 180;
-  const RIBBON_BLOCKS = 6;
+  const RIBBON_BLOCKS = 4;
   const HOME_ROWS = 6;
 
-  const ribbon = (blocks) => `<div class="ribbon" aria-label="${t('nav.blocks')}">${blocks.map((b) => `<a class="ribbon-item" href="/block/${b.number}"><strong>#${num(b.number)}</strong><span>${ago(b.timestamp)} · ${num(b.txCount)} tx</span></a>`).join('')}</div>`;
+  /** The newest blocks as a short chain in the band. The newest comes first in the page and is drawn at the end of the chain. */
+  const ribbon = (blocks) => `<div class="ribbon" aria-label="${t('nav.blocks')}">${blocks.map((b, i) => `<a class="ribbon-item${i === 0 ? ' newest' : ''}" href="/block/${b.number}"><strong>#${num(b.number)}</strong><span>${esc(fill('home.txsOnly', { n: num(b.txCount) }))}</span><small data-ago="${b.timestamp}">${ago(b.timestamp)}</small></a>`).join('')}</div>`;
 
-  /** The band below the search: what changes with every block. The search stays outside so a query being typed does not disappear. */
-  function homeRibbon(blocks) {
-    const tip = blocks[0];
+  /** How far the next block is: the target block time minus the time since the newest one. */
+  const nextBlock = (tip) => {
+    const since = Math.max(0, Date.now() / 1000 - tip.timestamp);
+    const target = stats?.blockTimeTarget || 15;
+    const rest = target - since;
+    return { width: Math.min(100, (since / target) * 100), text: rest > 1 ? fill('home.eta', { s: num(Math.round(rest)) }) : t('home.any') };
+  };
+
+  /** The live line under the search: the network, the newest block and the next one. The search stays outside so a query being typed does not disappear. */
+  function homePulse(s, tip) {
     const stalled = tip && Date.now() / 1000 - tip.timestamp > STALLED_S;
-    return `${stalled ? `<p class="notice">${esc(fill('home.stalled', { t: ago(tip.timestamp) }))}</p>` : ''}${ribbon(blocks)}`;
+    const net = s.network === 'mainnet' ? 'Mainnet' : s.network === 'testnet' ? 'Testnet' : s.network;
+    const next = tip && !stalled ? nextBlock(tip) : null;
+    return `<div class="pulse"><span class="live${stalled ? ' stalled' : ''}"><i></i>${esc(net)}</span>
+      ${tip ? `<span>${t('t.block')} <a href="/block/${tip.number}">#${num(tip.number)}</a> · <span data-ago="${tip.timestamp}">${ago(tip.timestamp)}</span></span>` : ''}
+      ${next ? `<span class="next"><span>${t('home.next')}</span><span class="next-bar" aria-hidden="true"><i id="next-bar" style="width:${next.width.toFixed(1)}%"></i></span><span id="next-left">${esc(next.text)}</span></span>` : ''}
+    </div>${stalled ? `<p class="notice">${esc(fill('home.stalled', { t: ago(tip.timestamp) }))}</p>` : ''}`;
   }
 
-  /** Summary: transactions, fee now, safe block and a 14-day transaction chart. */
+  // Once a second: ages on the overview and the bar to the next block. Only the overview has them; other pages cost nothing.
+  let homeTip = null;
+  let homeClock = null;
+  function homeSecond() {
+    if (route().name !== 'home' || hiddenTab()) return;
+    document.querySelectorAll('#app [data-ago]').forEach((el) => { el.textContent = ago(Number(el.dataset.ago)); });
+    const bar = $('next-bar');
+    if (!bar || !homeTip) return;
+    const next = nextBlock(homeTip);
+    bar.style.width = `${next.width.toFixed(1)}%`;
+    $('next-left').textContent = next.text;
+  }
+
   /** The gas price changes with block utilisation (EIP-1559). In a quiet network it is at the minimum; the home page says so, so it does not look fixed. */
   // The node calls the network busy from half-full blocks, which pool share batches alone reach. The price only matters once the base fee
   // has really risen, so the home page says busy only above 1.5 gwei.
   const BUSY_BASE_FEE = 1_500_000_000n;
-  const gasState = (s) => (s.fullness === undefined ? '' : `<small>${esc(s.congested && BigInt(s.baseFee ?? 0) > BUSY_BASE_FEE ? t('home.gasBusy')
-    : fill('home.gasCalm', { p: (s.fullness * 100).toLocaleString(locale(), { maximumFractionDigits: 1 }) }))}</small>`);
-  function homeStats(s, a) {
+  const gasState = (s) => {
+    if (s.fullness === undefined) return '';
+    if (s.congested && BigInt(s.baseFee ?? 0) > BUSY_BASE_FEE) return `<small>${esc(t('home.gasBusy'))}</small>`;
+    const p = (s.fullness * 100).toLocaleString(locale(), { maximumFractionDigits: 1 });
+    return `<small title="${esc(fill('home.gasCalm', { p }))}">${esc(fill('home.gasLow', { p }))}</small>`;
+  };
+
+  const STAT_ICON = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const STAT_ICONS = {
+    supply: STAT_ICON('<circle cx="9" cy="9" r="6"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/>'),
+    height: STAT_ICON('<path d="M12 2l9 5v10l-9 5-9-5V7l9-5zM3 7l9 5 9-5M12 12v10"/>'),
+    txs: STAT_ICON('<path d="M7 7h11l-3-3M17 17H6l3 3"/>'),
+    gas: STAT_ICON('<path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l3.5-4.5"/><circle cx="12" cy="14" r="1.2"/>'),
+    rate: STAT_ICON('<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>'),
+    safe: STAT_ICON('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>'),
+    wallet: STAT_ICON('<path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4h-12A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/><path d="M21 11h-4a2 2 0 0 0 0 4h4v-4z"/>'),
+    users: STAT_ICON('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/>'),
+    pool: STAT_ICON('<path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>'),
+    clock: STAT_ICON('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    pie: STAT_ICON('<path d="M12 3a9 9 0 1 0 9 9h-9V3z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15V3.5z"/>'),
+    fee: STAT_ICON('<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'),
+    pending: STAT_ICON('<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>'),
+    size: STAT_ICON('<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'),
+    chart: STAT_ICON('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
+  };
+  const stat = (key, label, value, more = '') => `<div class="home-stat stat-${key}"><span class="stat-icon">${STAT_ICONS[key]}</span><div><span>${label}</span><strong>${value}</strong>${more}</div></div>`;
+
+  /** Summary: supply, height, transactions, gas price, hashrate, the safe block and a 14-day transaction chart. */
+  function homeStats(s, a, days) {
     const base = BigInt(s.baseFee ?? 0);
-    const tip = (k) => BigInt(s.tips?.[k] ?? 0);
-    return `<div class="card home-stats">
-      <div class="home-stat"><span>${t('home.txs')}</span><strong>${num(s.txCount ?? a?.txCount ?? 0)}</strong><small>${esc(fill('home.tps', { tps: (a?.tps ?? 0).toLocaleString(locale(), { maximumFractionDigits: 3 }), day: num(a?.txs ?? 0) }))}</small></div>
-      <div class="home-stat"><span>${t('home.gas')}</span><strong>${gwei(base + tip('normal'))} gwei</strong><small>${esc(fill('home.gasParts', { base: gwei(base), slow: gwei(tip('slow')), normal: gwei(tip('normal')), fast: gwei(tip('fast')) }))}</small>${gasState(s)}</div>
-      <div class="home-stat"><span>${t('home.safe')}</span><strong>${a ? blockLink(a.safe) : '—'}</strong><small>${a ? `${esc(t('home.final'))} ${blockLink(a.finalized)}` : ''}</small></div>
-      <div class="home-stat home-chart"><span>${t('home.chart')}</span><div class="plot plot-small" id="home-plot"></div></div>
-    </div>`;
+    const tip = BigInt(s.tips?.normal ?? 0);
+    const cap = BigInt(s.maxSupply ?? 0);
+    const share = cap ? Number((BigInt(s.supply ?? 0) * 1_000_000n) / cap) / 10_000 : null;
+    return `<section class="card home-stats" aria-label="${t('nav.overview')}">
+      <div class="stat-col">
+        ${stat('supply', t('m.supply'), `${aet(s.supply, 0)} ${esc(coin())}`, share === null ? '' : `<small>${share.toLocaleString(locale(), { maximumFractionDigits: 2 })} % ${esc(t('m.ofMax'))}</small>`)}
+        ${stat('height', t('m.height'), `<a href="/block/${s.height}">${num(s.height)}</a>`, `<small>${esc(fill('home.blockTime', { s: (s.avgBlockTime ?? 0).toLocaleString(locale(), { maximumFractionDigits: 1 }), n: num(s.blockTimeTarget ?? 15) }))}</small>`)}
+      </div>
+      <div class="stat-col">
+        ${stat('txs', t('home.txs'), num(s.txCount ?? a?.txCount ?? 0), `<small>${esc(fill('home.tps', { tps: (a?.tps ?? 0).toLocaleString(locale(), { maximumFractionDigits: 3 }), day: num(a?.txs ?? 0) }))}</small>`)}
+        ${stat('gas', t('home.gas'), `${gwei(base + tip)} gwei`, `<small title="${esc(fill('home.gasParts', { base: gwei(base), slow: gwei(BigInt(s.tips?.slow ?? 0)), normal: gwei(tip), fast: gwei(BigInt(s.tips?.fast ?? 0)) }))}">${esc(fill('home.gasShort', { base: gwei(base), tip: gwei(tip) }))}</small>${gasState(s)}`)}
+      </div>
+      <div class="stat-col">
+        ${stat('rate', t('m.hashrate'), rate(s.hashrate), `<small>${t('m.difficulty')} ${compact(s.difficulty)}</small>`)}
+        ${stat('safe', t('home.safe'), a ? blockLink(a.safe) : '—', a ? `<small>${esc(t('home.final'))} ${blockLink(a.finalized)}</small>` : '')}
+      </div>
+      <div class="home-chart"><div class="chart-head">${t('home.chart')}</div><div class="plot plot-small" id="home-plot"></div></div>
+    </section>`;
   }
 
   /** Latest blocks: who mined it, how many transactions, in how many seconds and the actual reward including fees. */
@@ -1145,7 +1296,7 @@
     const solve = prev ? b.timestamp - prev.timestamp : null;
     return `<div class="latest-row rowlink" data-href="/block/${b.number}">
       <span class="row-icon">${BLOCK_ICON}</span>
-      <div class="latest-main">${blockLink(b.number)}<small>${ago(b.timestamp)}</small></div>
+      <div class="latest-main">${blockLink(b.number)}<small data-ago="${b.timestamp}">${ago(b.timestamp)}</small></div>
       <div class="latest-mid"><span>${t('home.miner')} ${whoLink(b.miner, typeCtx.pools ?? new Map())}</span><small>${esc(fill(solve === null ? 'home.txsOnly' : 'home.txsIn', { n: num(b.txCount), s: num(solve ?? 0) }))}</small></div>
       <span class="latest-value" title="${esc(t('home.rewardTitle'))}">${aet(b.income ?? b.reward, 4)} ${esc(coin())}</span>
     </div>`;
@@ -1163,43 +1314,131 @@
     for (const x of list) previews.set(x.hash.toLowerCase(), x);
     if (!list.length && all.length) return `<div class="empty">${t('home.noOtherTxs')}</div>`;
     return list.length ? `<div class="latest-list">${list.map((x) => `<div class="latest-row rowlink" data-href="/tx/${esc(x.hash)}">
-      <span class="row-icon">${TX_ICON}</span>
-      <div class="latest-main">${txLink(x.hash)}<small>${ago(x.timestamp)}</small></div>
+      <span class="row-icon round">${TX_ICON}</span>
+      <div class="latest-main">${txLink(x.hash)}<span class="sub-line"><span class="method">${esc(methodName(x))}</span><small data-ago="${x.timestamp}">${ago(x.timestamp)}</small></span></div>
       <div class="latest-mid"><span>${t('t.from')} ${addrLink(x.from)}</span><span>${t('t.to')} ${x.to ? addrLink(x.to) : '—'}</span></div>
-      <div class="latest-end"><span class="latest-value">${aet(x.value, 4)} ${esc(coin())}</span><span class="method">${esc(methodName(x))}</span></div>
+      <span class="latest-value">${aet(x.value, 4)} ${esc(coin())}</span>
     </div>`).join('')}</div>` : `<div class="empty">${t('x.noTxs')}</div>`;
   };
 
-  function homeLive(s, blocks, txs, a) {
-    return `${homeStats(s, a)}
-      <div class="metric-grid">
-        ${metric(t('m.height'), num(s.height))}
-        ${metric(t('m.hashrate'), rate(s.hashrate))}
-        ${metric(t('m.supply'), `${aet(s.supply, 2)} <em>${esc(s.currency)}</em>`)}
-        ${metric(t('nh.time'), `${s.avgBlockTime.toLocaleString(locale(), { maximumFractionDigits: 1 })} s`)}
-      </div>
+  /**
+   * Who mined the last 24 hours: pools by name, Stratum pools by their operator's wallet, solo miners as one group. The split changes
+   * slowly, so it is read again only every 20 blocks; the overview itself refreshes with every block.
+   */
+  const SPLIT_EVERY = 20;
+  const SPLIT_ROWS = 5;
+  let splitCache = null;
+  async function homeSplit(height) {
+    if (splitCache && splitCache.network === stats?.network && height - splitCache.height < SPLIT_EVERY && height >= splitCache.height) return splitCache.data;
+    const now = Math.floor(Date.now() / 1000);
+    const [top, shares] = await Promise.all([rpc('aether_pools', [{ limit: TOP_POOLS, seconds: 86400 }]).catch(() => ({ items: [] })), rpc('aether_minerShares', [{ from: now - 86400, to: now }])]);
+    const total = shares.work || 1;
+    const named = new Map(top.items.filter((p) => p.work > 0).map((p) => [p.address.toLowerCase(), p]));
+    const rows = [];
+    const solo = { name: t('pools.solo'), slot: 0, blocks: 0, work: 0, hashrate: 0, count: 0, href: '/miners' };
+    const rest = { name: t('pools.otherPools'), slot: 0, blocks: 0, work: 0, hashrate: 0, count: 0, href: '/pools#all-pools' };
+    for (const x of shares.items) {
+      const lower = x.address.toLowerCase();
+      const pool = named.get(lower);
+      const sp = !x.pool && stratumPools.get(lower);
+      const part = { blocks: x.blocks, work: x.work, hashrate: x.hashrate };
+      if (pool) rows.push({ ...part, name: String(pool.name), sub: `<span class="hash">${esc(short(pool.address, 8))}</span>`, slot: pool.order < SHARE_SLOTS - 1 ? pool.order + 1 : 0, fee: percent(pool.feeBps), href: `/pool/${pool.address}` });
+      else if (sp) rows.push({ ...part, name: sp.name, sub: esc(sp.website ? sp.website.replace(/^https:\/\//, '') : t('pools.stratumOne')), slot: 0, fee: sp.fee ?? '—', href: `/address/${x.address}` });
+      else {
+        const group = x.pool ? rest : solo;
+        group.blocks += x.blocks; group.work += x.work; group.hashrate += x.hashrate; group.count += 1;
+      }
+    }
+    rows.sort((a, b) => b.work - a.work);
+    // More named pools than fit are folded into Other pools, like on the pools page.
+    for (const r of rows.splice(SPLIT_ROWS)) { rest.blocks += r.blocks; rest.work += r.work; rest.hashrate += r.hashrate; rest.count += 1; }
+    if (solo.work) rows.push({ ...solo, sub: esc(fill('pools.soloCount', { n: num(solo.count) })), fee: '—' });
+    if (rest.work) rows.push({ ...rest, sub: esc(fill('pools.otherCount', { n: num(rest.count) })), fee: '—' });
+    const data = { blocks: shares.blocks, rows: rows.map((r) => ({ ...r, share: r.work / total })) };
+    splitCache = { network: stats?.network, height, data };
+    return data;
+  }
+
+  const splitPct = (v) => (v * 100).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: v > 0 && v < 0.1 ? 2 : 1 });
+  function homeSplitCard(split) {
+    const header = `<div class="card-header"><h2>${t('pools.split')}<span class="card-sub">${t('f.r24h')}</span></h2><a class="text-link" href="/pools">${t('sec.viewAll')}</a></div>`;
+    if (!split?.blocks) return `<div class="card home-split">${header}<div class="empty">${t('charts.empty')}</div></div>`;
+    const bar = split.rows.filter((r) => r.share > 0).map((r) => `<i class="series-${r.slot}" style="flex:${r.share.toFixed(5)} 1 0" title="${esc(r.name)}: ${splitPct(r.share)} %"></i>`).join('');
+    const body = split.rows.map((r) => `<tr class="rowlink" data-href="${esc(r.href)}">
+      <td><div class="share-name"><i class="series-dot series-${r.slot}"></i><div><a href="${esc(r.href)}">${esc(r.name)}</a><small>${r.sub}</small></div></div></td>
+      <td class="num"><b>${splitPct(r.share)} %</b></td><td class="num hide-sm">${num(r.blocks)}</td><td class="num hide-sm">${rate(BigInt(Math.round(r.hashrate)))}</td><td class="num">${esc(r.fee)}</td></tr>`).join('');
+    return `<div class="card home-split">${header}
+      <div class="share-bar home-bar" role="img" aria-label="${esc(split.rows.map((r) => `${r.name} ${splitPct(r.share)} %`).join(', '))}">${bar}</div>
+      <div class="table-wrap"><table><thead><tr><th>${t('pools.name')}</th><th class="num">${t('t.share')}</th><th class="num hide-sm">${t('t.blocks')}</th><th class="num hide-sm">${t('pools.hash')}</th><th class="num">${t('pools.fee')}</th></tr></thead><tbody>${body}</tbody></table></div>
+      <p class="split-note">${t('pools.splitNote')}</p></div>`;
+  }
+
+  /** The network's hashrate over 14 days, a day per point, and the same numbers as a table. */
+  let rateTable = false;
+  let rateDays = null;
+  const dayLabel = (sec) => new Date(sec * 1000).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  const drawRate = () => {
+    if (rateDays?.items.length && $('rate-plot') && !rateTable) lineChart($('rate-plot'), rateDays.items, rateDays.bucket, (p) => p.hashrate, (v) => rate(BigInt(Math.round(v))));
+  };
+  /** The table and the chart are two views of the same days; switching does not ask the node again. */
+  function toggleRateTable(button) {
+    rateTable = !rateTable;
+    button.setAttribute('aria-pressed', String(rateTable));
+    $('rate-plot').hidden = rateTable;
+    document.querySelector('.rate-table').hidden = !rateTable;
+    drawRate();
+  }
+  function homeRateCard(s, days) {
+    const list = days.filter((p) => p.blocks > 0);
+    const peak = list.reduce((a, p) => (!a || p.hashrate > a.hashrate ? p : a), null);
+    const low = list.reduce((a, p) => (!a || p.hashrate < a.hashrate ? p : a), null);
+    const hr = (v) => rate(BigInt(Math.round(v)));
+    return `<div class="card home-rate">
+      <div class="card-header"><h2>${t('home.rateTitle')}<span class="card-sub">${t('home.rateSub')}</span></h2><button type="button" class="text-link" data-rate-table aria-pressed="${rateTable}">${t('charts.viewTable')}</button></div>
+      <div class="rate-now">${rate(s.hashrate)}<small>${t('home.now')}</small></div>
+      <div class="plot plot-rate" id="rate-plot"${rateTable ? ' hidden' : ''}></div>
+      <div class="table-wrap rate-table"${rateTable ? '' : ' hidden'}><table><thead><tr><th>${t('f.time')}</th><th class="num">${t('m.hashrate')}</th><th class="num">${t('t.blocks')}</th></tr></thead><tbody>${[...list].reverse().map((p) => `<tr><td>${esc(dayLabel(p.day))}</td><td class="num">${hr(p.hashrate)}</td><td class="num">${num(p.blocks)}</td></tr>`).join('')}</tbody></table></div>
+      <dl class="rate-facts">
+        <div><dt>${t('charts.peak')}</dt><dd>${peak ? `${hr(peak.hashrate)} <small>${esc(dayLabel(peak.day))}</small>` : '—'}</dd></div>
+        <div><dt>${t('home.low')}</dt><dd>${low ? `${hr(low.hashrate)} <small>${esc(dayLabel(low.day))}</small>` : '—'}</dd></div>
+        <div><dt>${t('m.difficulty')}</dt><dd>${compact(s.difficulty)}</dd></div>
+      </dl></div>`;
+  }
+
+  function homeLive(s, blocks, txs, a, days, split) {
+    return `${homeStats(s, a, days)}
       <div class="two-col home-lists">
-        <div class="card"><div class="card-header"><h2>${t('home.latestBlocks')}</h2><a class="text-link" href="/blocks">${t('sec.viewAll')}</a></div>${latestBlocks(blocks)}</div>
-        <div class="card"><div class="card-header"><h2>${t('home.latestTxs')}</h2><span class="card-actions"><button type="button" class="text-link" data-toggle-shares>${t(showShares() ? 'home.hideShares' : 'home.showShares')}</button><a class="text-link" href="/txs">${t('sec.viewAll')}</a></span></div>${latestTxs(txs)}</div>
-      </div>`;
+        <div class="card"><div class="card-header"><h2>${t('home.latestBlocks')}</h2></div>${latestBlocks(blocks)}<a class="card-foot" href="/blocks">${t('sec.viewAll')}</a></div>
+        <div class="card"><div class="card-header"><h2>${t('home.latestTxs')}</h2><button type="button" class="switch" role="switch" aria-checked="${showShares()}" data-toggle-shares><i aria-hidden="true"></i>${t('home.showShares')}</button></div>${latestTxs(txs)}<a class="card-foot" href="/txs">${t('sec.viewAll')}</a></div>
+      </div>
+      <div class="two-col home-mining">${homeSplitCard(split)}${homeRateCard(s, days)}</div>`;
   }
 
   async function pageHome(silent) {
     if (!silent) app.innerHTML = skeleton();
     try {
       const now = Math.floor(Date.now() / 1000);
+      // 14 whole days ending now: the last day is a complete 24 hours, not a day that has only just begun.
       const [s, blocks, txs, a, history] = await Promise.all([rpc('aether_stats'), rpc('aether_recentBlocks', [HOME_ROWS + 1, 0]), rpc('aether_recentTxs', [100]).then(async (recent) => (showShares() ? recent : [...recent, ...((await rpc('aether_txs', [{ kind: 'transfer', limit: HOME_ROWS }]).catch(() => null))?.items ?? [])])),
-        rpc('aether_activity').catch(() => null), rpc('aether_chartSeries', [{ from: now - 14 * 86400, to: now, bucket: 86400 }]).catch(() => null), typeContext()]);
+        rpc('aether_activity').catch(() => null), rpc('aether_chartSeries', [{ from: now - 14 * 86400, to: now - 1, bucket: 86400 }]).catch(() => null), typeContext()]);
       stats = s;
+      const split = await homeSplit(Number(s.height)).catch(() => null);
       if (route().name !== 'home') return;
       if (!$('home-live')) {
-        app.innerHTML = `<section class="hero"><div class="hero-inner"><h1>${t('home.title')}</h1>
+        app.innerHTML = `<section class="hero"><div class="hero-inner"><div class="hero-main"><h1>${t('home.title')}</h1><p class="hero-sub">${t('home.sub')}</p>
           <form class="hero-search js-search has-filter" role="search">${filterSelect()}<input type="text" autocomplete="off" spellcheck="false" placeholder="${t('search.ph')}" aria-label="${t('search.ph')}"><button type="submit" title="${t('search.go')}" aria-label="${t('search.go')}">${SEARCH_ICON}</button></form>
-          <div id="home-ribbon"></div></div></section><div id="home-live"></div>`;
+          <div id="home-pulse"></div></div><div id="home-ribbon"></div></div></section><div id="home-live"></div>`;
       }
-      $('home-ribbon').innerHTML = homeRibbon(blocks.slice(0, RIBBON_BLOCKS));
-      $('home-live').innerHTML = homeLive(s, blocks, txs, a);
-      if (history?.items?.length && $('home-plot')) lineChart($('home-plot'), history.items, history.bucket, (p) => p.txs, (v) => num(Math.round(v)), { small: true });
+      // A point is the 24 hours that end at its date; the last one ends now.
+      const days = (history?.items ?? []).map((p) => ({ ...p, day: history.from + (Math.floor((p.time - history.from) / history.bucket) + 1) * history.bucket }));
+      rateDays = { items: days.filter((p) => p.blocks > 0), bucket: history?.bucket ?? 86400 };
+      homeTip = blocks[0] ?? null;
+      $('home-pulse').innerHTML = homePulse(s, homeTip);
+      $('home-ribbon').innerHTML = ribbon(blocks.slice(0, RIBBON_BLOCKS));
+      $('home-live').innerHTML = homeLive(s, blocks, txs, a, days, split);
+      homeClock ??= setInterval(homeSecond, 1000);
+      if (days.length && $('home-plot')) lineChart($('home-plot'), days, history.bucket, (p) => p.txs, (v) => num(Math.round(v)));
+      drawRate();
     } catch (e) { if (!silent) app.innerHTML = errorBox(e.message); }
   }
 
@@ -1223,10 +1462,13 @@
   const select = (name, label, options, q) => `<label>${label}<select name="${name}">${options.map(([v, l]) => `<option value="${esc(v)}" ${v === (q.get(name) ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const rangeFields = (q) => `${select('range', t('f.range'), rangeOptions(), q)}${q.get('range') === 'custom' ? `<label>${t('f.from')}<input type="date" name="from" value="${esc(q.get('from') ?? '')}"></label><label>${t('f.to')}<input type="date" name="to" value="${esc(q.get('to') ?? '')}"></label>` : ''}`;
   const orderField = (q) => select('order', t('f.order'), [['', t('f.newest')], ['asc', t('f.oldest')]], q);
-  /** Filters stay hidden until someone needs them. They stay open only when one of them is active. */
+  /**
+   * Filters wait behind one button in the list's toolbar and open as a panel under it. An active filter marks the button
+   * with a dot and the count above the list says how many records match, so the panel does not cover the results.
+   */
   const filterForm = (fields, q) => {
     const active = [...q.keys()].some((k) => k !== 'tab' && k !== 'page');
-    return `<details class="filter-box"${active ? ' open' : ''}><summary>${t('f.filter')}${CHEVRON}</summary><form class="filters" id="filters">${fields}<button type="submit" class="primary-btn">${t('f.apply')}</button>${active ? `<button type="button" class="ghost-btn" id="filters-reset">${t('f.reset')}</button>` : ''}</form></details>`;
+    return `<details class="filter-box"><summary>${t('f.filter')}${active ? `<i class="filter-dot" title="${esc(t('f.reset'))}"></i>` : ''}${CHEVRON}</summary><form class="filters" id="filters">${fields}<button type="submit" class="primary-btn">${t('f.apply')}</button>${active ? `<button type="button" class="ghost-btn" id="filters-reset">${t('f.reset')}</button>` : ''}</form></details>`;
   };
 
   /** Filters live in the page address, so they can be bookmarked, shared and the back button works. */
@@ -1255,6 +1497,8 @@
     return `${cap}<div class="pager">${page > 1 ? `<a class="ghost-btn" href="${esc(link(page - 1))}">${prev}</a>` : ''}<span class="hint">${fill('x.page', { n: num(page), of: num(last) })}</span>${page < last ? `<a class="ghost-btn" href="${esc(link(page + 1))}">${next}</a>` : ''}</div>`;
   }
 
+  /** A list in a card: the result count and the filters in a row on top, then the table and the pages. */
+  const listCard = (tools, body) => `<div class="card list-card"><div class="list-tools">${tools}</div>${body}</div>`;
   /** The node counts results only up to 100,000; pagination needs no more. Above this limit the page says so. */
   const countLine = (n, capped = false) => `<p class="result-count">${fill(capped ? 'f.resultsMore' : 'f.results', { n: num(n) })}</p>`;
   /** Blocks: miner with the pool name, gas used with utilisation, base fee and the actual reward including fees. */
@@ -1298,11 +1542,11 @@
       fromBlock: q.get('fromBlock') || undefined, toBlock: q.get('toBlock') || undefined, order: q.get('order') || undefined, ...timeFilter(q),
     }]), rpc('aether_activity').catch(() => null), typeContext()]);
     app.innerHTML = `${head(t('nav.blocks'))}${blockSummary(a)}
-      ${filterForm(`<label>${t('f.miner')}<input class="wide" name="miner" value="${esc(miner ?? '')}" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
+      ${listCard(`${countLine(res.total, res.capped)}${filterForm(`<label>${t('f.miner')}<input class="wide" name="miner" value="${esc(miner ?? '')}" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
         <label>${t('f.fromBlock')}<input class="narrow" name="fromBlock" inputmode="numeric" value="${esc(q.get('fromBlock') ?? '')}" autocomplete="off"></label>
         <label>${t('f.toBlock')}<input class="narrow" name="toBlock" inputmode="numeric" value="${esc(q.get('toBlock') ?? '')}" autocomplete="off"></label>
-        ${select('txs', t('f.content'), [['', t('f.all')], ['with', t('f.withTx')], ['empty', t('f.emptyOnly')]], q)}${rangeFields(q)}${orderField(q)}${bad ? `<span class="filter-error">${t('f.badAddress')}</span>` : ''}`, q)}
-      ${countLine(res.total, res.capped)}<div class="card">${res.items.length ? blockTable(res.items) : noResults()}${pagerLinks('/blocks', q, res.total)}</div>`;
+        ${select('txs', t('f.content'), [['', t('f.all')], ['with', t('f.withTx')], ['empty', t('f.emptyOnly')]], q)}${rangeFields(q)}${orderField(q)}${bad ? `<span class="filter-error">${t('f.badAddress')}</span>` : ''}`, q)}`,
+        `${res.items.length ? blockTable(res.items) : noResults()}${pagerLinks('/blocks', q, res.total)}`)}`;
     bindFilters('/blocks');
   }
 
@@ -1406,17 +1650,17 @@
 
   /** 24-hour traffic summary above the transaction list. */
   const txSummary = (a) => (a ? `<div class="metric-grid">
-      ${metric(t('m.txs24'), num(a.txs), esc(fill('m.tps', { tps: a.tps.toLocaleString(locale(), { maximumFractionDigits: 3 }) })))}
-      ${metric(t('m.pending1h'), num(a.pendingHour), esc(fill('m.pendingAll', { n: num(a.pending) })))}
-      ${metric(t('m.fees24'), `${aet(a.fees, 6)} <em>${esc(coin())}</em>`)}
-      ${metric(t('m.avgFee24'), `${aet(a.avgFee, 8)} <em>${esc(coin())}</em>`)}
+      ${metricWith('txs', t('m.txs24'), num(a.txs), esc(fill('m.tps', { tps: a.tps.toLocaleString(locale(), { maximumFractionDigits: 3 }) })))}
+      ${metricWith('pending', t('m.pending1h'), num(a.pendingHour), esc(fill('m.pendingAll', { n: num(a.pending) })))}
+      ${metricWith('fee', t('m.fees24'), `${aet(a.fees, 6)} <em>${esc(coin())}</em>`)}
+      ${metricWith('gas', t('m.avgFee24'), `${aet(a.avgFee, 8)} <em>${esc(coin())}</em>`)}
     </div>` : '');
   /** 24-hour block summary: utilisation, safe block, rewards and pool blocks instead of MEV, which does not exist here. */
   const blockSummary = (a) => (a ? `<div class="metric-grid">
-      ${metric(t('m.util24'), pctOf(a.utilization, 1), esc(fill('m.blocks24', { n: num(a.blocks) })))}
-      ${metric(t('m.safe'), blockLink(a.safe), esc(fill('m.finalNote', { n: `#${num(a.finalized)}` })))}
-      ${metric(t('m.rewards24'), `${aet(a.rewards, 2)} <em>${esc(coin())}</em>`, esc(t('m.rewardsNote')))}
-      ${metric(t('m.poolBlocks24'), num(a.poolBlocks), esc(fill('m.poolShare', { p: pctOf(a.poolBlocks, a.blocks) })))}
+      ${metricWith('gas', t('m.util24'), pctOf(a.utilization, 1), esc(fill('m.blocks24', { n: num(a.blocks) })))}
+      ${metricWith('safe', t('m.safe'), blockLink(a.safe), esc(fill('m.finalNote', { n: `#${num(a.finalized)}` })))}
+      ${metricWith('supply', t('m.rewards24'), `${aet(a.rewards, 2)} <em>${esc(coin())}</em>`, esc(t('m.rewardsNote')))}
+      ${metricWith('pool', t('m.poolBlocks24'), num(a.poolBlocks), esc(fill('m.poolShare', { p: pctOf(a.poolBlocks, a.blocks) })))}
     </div>` : '');
 
   async function pageTxs(q) {
@@ -1425,8 +1669,8 @@
     const bad = address && !ethers.isAddress(address);
     const [res, a] = await Promise.all([bad ? { total: 0, items: [] } : rpc('aether_txs', [txQuery(q, address)]), rpc('aether_activity').catch(() => null), typeContext()]);
     app.innerHTML = `${head(t('nav.txs'))}${txSummary(a)}
-      ${filterForm(`${txFilterFields(q, true)}${bad ? `<span class="filter-error">${t('f.badAddress')}</span>` : ''}`, q)}
-      ${countLine(res.total, res.capped)}<div class="card">${res.items.length ? txTable(res.items) : noResults()}${pagerLinks('/txs', q, res.total)}</div>`;
+      ${listCard(`${countLine(res.total, res.capped)}${filterForm(`${txFilterFields(q, true)}${bad ? `<span class="filter-error">${t('f.badAddress')}</span>` : ''}`, q)}`,
+        `${res.items.length ? txTable(res.items) : noResults()}${pagerLinks('/txs', q, res.total)}`)}`;
     bindFilters('/txs');
   }
 
@@ -1804,7 +2048,7 @@
     let body = '';
     if (tab === 'mined') {
       const res = await rpc('aether_blocks', [{ limit: PAGE, offset: (pageOf(q) - 1) * PAGE, miner: a, order: q.get('order') || undefined, ...timeFilter(q) }]);
-      body = `${filterForm(`${rangeFields(q)}${orderField(q)}`, q)}<div class="card">${res.items.length ? blockTable(res.items) : noResults()}${pagerLinks(base, q, res.total)}</div>`;
+      body = listCard(`${countLine(res.total, res.capped)}${filterForm(`${rangeFields(q)}${orderField(q)}`, q)}`, `${res.items.length ? blockTable(res.items) : noResults()}${pagerLinks(base, q, res.total)}`);
     } else if (tab === 'pool') {
       const res = await rpc('aether_poolPayouts', [a, PAGE, (pageOf(q) - 1) * PAGE]);
       body = `<p class="result-count">${t('addr.poolTotal')}: <strong>${aet(res.sum, 4)} ${unit}</strong></p><div class="card">${res.items.length ? `<div class="table-wrap"><table><thead><tr><th>${t('t.hash')}</th><th>${t('t.age')}</th><th>${t('t.block')}</th><th>${t('nav.pools')}</th><th>${t('t.value')}</th></tr></thead><tbody>
@@ -1830,15 +2074,15 @@
       body = `<div class="card">${rows.length ? `<div class="table-wrap"><table><thead><tr><th>${t('pools.name')}</th><th>${t('token.symbol')}</th><th>${t('t.balance')}</th><th>${t('t.address')}</th></tr></thead><tbody>${rows.map((r) => `<tr class="rowlink" data-href="/token/${esc(r.address)}"><td><a href="/token/${esc(r.address)}">${esc(r.name)}</a></td><td>${esc(r.symbol)}</td><td>${esc(r.value)}</td><td>${addrLink(r.address)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('addr.noTokens')}</div>`}</div>`;
     } else {
       const res = await rpc('aether_txs', [txQuery(q, a)]);
-      body = `${filterForm(txFilterFields(q, false), q)}${countLine(res.total)}<div class="card">${res.items.length ? txTable(res.items, a) : noResults()}${pagerLinks(base, q, res.total)}</div>`;
+      body = listCard(`${countLine(res.total)}${filterForm(txFilterFields(q, false), q)}`, `${res.items.length ? txTable(res.items, a) : noResults()}${pagerLinks(base, q, res.total)}`);
     }
-    app.innerHTML = `<div class="page-head"><div class="address-head">${avatar(a, 'large')}<div style="min-width:0"><span class="address-kind">${kind}</span><h1>${esc(label ?? (name ? `${name}.qu` : short(a, 12)))}</h1>
+    app.innerHTML = `${crumbs(esc(label ?? (name ? `${name}.qu` : a)))}<div class="page-head"><div class="address-head">${avatar(a, 'large')}<div style="min-width:0"><span class="address-kind">${kind}</span><h1>${esc(label ?? (name ? `${name}.qu` : short(a, 12)))}</h1>
         <div class="address-line"><span class="hash">${esc(a)}</span>${copyBtn(a)}<button class="copy-btn" id="show-qr" title="${t('addr.qr')}">▦</button></div></div></div></div>
       <div class="metric-grid">
-        ${metric(t('t.balance'), `${aet(info.balance, 4)} <em>${unit}</em>`)}
-        ${metric(t('nav.txs'), num(txCount), `${num(info.received.count)} ${t('f.in').toLowerCase()} · ${num(info.sent.count)} ${t('f.out').toLowerCase()}`)}
-        ${metric(t('addr.mined'), num(info.mined.blocks), info.mined.last ? `${t('t.last')} #${num(info.mined.last)}` : '')}
-        ${metric(t('addr.income'), `${wei(info.mined.income, 4)} <em>${unit}</em>`)}
+        ${metricWith('wallet', t('t.balance'), `${aet(info.balance, 4)} <em>${unit}</em>`)}
+        ${metricWith('txs', t('nav.txs'), num(txCount), `${num(info.received.count)} ${t('f.in').toLowerCase()} · ${num(info.sent.count)} ${t('f.out').toLowerCase()}`)}
+        ${metricWith('height', t('addr.mined'), num(info.mined.blocks), info.mined.last ? `${t('t.last')} #${num(info.mined.last)}` : '')}
+        ${metricWith('supply', t('addr.income'), `${wei(info.mined.income, 4)} <em>${unit}</em>`)}
       </div>
       ${poolInfo ? `<div class="card pool-note"><p>${esc(fill('addr.poolNote', { name: poolInfo.name }))}</p>
         <p class="muted">${esc(fill('addr.poolNumbers', { blocks: num(info.mined.blocks), income: `${wei(info.mined.income, 4)} ${coin()}`, paid: `${aet(poolInfo.totalPaid, 4)} ${coin()}` }))}</p>
@@ -2130,6 +2374,22 @@
     parent?.appendChild(el);
     return el;
   };
+  /** A smooth curve through the points that never overshoots them (monotone cubic), so a peak in the chart is a real peak. */
+  const smoothPath = (pts) => {
+    const n = pts.length;
+    const dx = [];
+    const m = [];
+    for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / (dx[i] || 1); }
+    const tan = [m[0]];
+    for (let i = 1; i < n - 1; i++) tan[i] = m[i - 1] * m[i] <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+    tan[n - 1] = m[n - 2];
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const h = dx[i] / 3;
+      d += `C${(pts[i][0] + h).toFixed(1)},${(pts[i][1] + h * tan[i]).toFixed(1)} ${(pts[i + 1][0] - h).toFixed(1)},${(pts[i + 1][1] - h * tan[i + 1]).toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+    }
+    return d;
+  };
   const shortNum = (v) => {
     const a = Math.abs(v);
     if (a >= 1e12) return `${(v / 1e12).toFixed(1)} T`;
@@ -2294,7 +2554,9 @@
     const tick = o.tick ?? (o.fit && Math.abs(top) < 1e3 ? fitTick : shortNum);
     for (let i = 0; i <= 3; i++) {
       const value = low + step * i;
-      svgEl('line', { class: 'grid', x1: pad.l, x2: w - pad.r, y1: y(value), y2: y(value) }, svg);
+      // Hairlines; the lowest one is the axis and a little darker.
+      const line = Math.round(y(value)) + 0.5;
+      svgEl('line', { class: i ? 'grid' : 'axis', x1: pad.l, x2: w - pad.r, y1: line, y2: line }, svg);
       svgEl('text', { class: 'tick', x: pad.l - 7, y: y(value) + 3, 'text-anchor': 'end' }, svg).textContent = tick(value);
     }
     const labels = t1 > t0 ? Math.min(5, Math.floor((w - pad.l) / 90)) : 0;
@@ -2307,16 +2569,22 @@
     items.forEach((p, i) => {
       const gap = i && p.time - items[i - 1].time > bucket * 2.5;
       if (!i || gap) paths.push([]);
-      paths.at(-1).push(`${x(p.time).toFixed(1)},${y(values[i]).toFixed(1)}`);
+      paths.at(-1).push([x(p.time), y(values[i])]);
     });
+    // A faint wash under the line down to the axis, then the line itself, 2 px.
+    const floor = y(low).toFixed(1);
     for (const part of paths) {
       if (part.length < 2) {
-        const [cx, cy] = part[0].split(',');
-        svgEl('circle', { class: 'dot', cx, cy, r: 3 }, svg);
+        svgEl('circle', { class: 'dot', cx: part[0][0].toFixed(1), cy: part[0][1].toFixed(1), r: 3 }, svg);
         continue;
       }
-      svgEl('path', { class: 'series', d: `M${part.join('L')}` }, svg);
+      const d = smoothPath(part);
+      svgEl('path', { class: 'area', d: `${d}L${part.at(-1)[0].toFixed(1)},${floor}L${part[0][0].toFixed(1)},${floor}Z` }, svg);
+      svgEl('path', { class: 'series', d }, svg);
     }
+    // The newest value is marked, so the eye finds "now" without hovering.
+    const end = paths.at(-1).at(-1);
+    svgEl('circle', { class: 'end', cx: end[0].toFixed(1), cy: end[1].toFixed(1), r: 3.5 }, svg);
     const cross = svgEl('line', { class: 'cross', y1: pad.t, y2: h - pad.b, visibility: 'hidden' }, svg);
     const dot = svgEl('circle', { class: 'dot', r: 4, visibility: 'hidden' }, svg);
     const tip = document.createElement('div');
@@ -2396,14 +2664,14 @@
     const toolbar = `<div class="chart-toolbar"><div class="seg" role="group" aria-label="${t('f.range')}">${CHART_RANGES.map(([id]) => seg(link(id, table), names[id], id === range)).join('')}</div>
       <div class="seg" role="group">${seg(link(range, false), t('nav.charts'), !table)}${seg(link(range, true), t('charts.viewTable'), table)}</div></div>`;
     const totals = `<div class="metric-grid">
-      ${metric(t('t.blocks'), num(blocks))}${metric(t('charts.txs'), num(sum((p) => p.txs)))}
-      ${metric(t('nh.time'), blocks ? metrics[0][3](sum((p) => p.blockTime * p.blocks) / blocks) : '—')}
-      ${metric(t('charts.peak'), s.items.length ? metrics[1][3](Math.max(...s.items.map((p) => p.hashrate))) : '—')}</div>`;
+      ${metricWith('height', t('t.blocks'), num(blocks))}${metricWith('txs', t('charts.txs'), num(sum((p) => p.txs)))}
+      ${metricWith('clock', t('nh.time'), blocks ? metrics[0][3](sum((p) => p.blockTime * p.blocks) / blocks) : '—')}
+      ${metricWith('rate', t('charts.peak'), s.items.length ? metrics[1][3](Math.max(...s.items.map((p) => p.hashrate))) : '—')}</div>`;
     const body = !s.items.length ? `<div class="card"><div class="chart-empty">${t('charts.empty')}</div></div>`
       : table ? `<div class="card chart-table" id="chart-table"><div class="table-wrap"><table><thead><tr><th>${t('f.time')}</th><th>${t('t.blocks')}</th>${metrics.map(([, title]) => `<th class="num">${title}</th>`).join('')}</tr></thead><tbody>
         ${[...s.items].reverse().map((p) => `<tr><td>${esc(new Date(p.time * 1000).toLocaleString(locale()))}</td><td>${num(p.blocks)}</td>${metrics.map(([,, read, format]) => `<td class="num">${read(p) === null ? '—' : esc(format(read(p)))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`
-        : `<div class="chart-grid">${metrics.map(([id, title]) => `<div class="card chart-card"><div class="card-header"><h2>${title}</h2><span class="chart-value" id="now-${id}"></span></div><div class="card-body"><div class="plot" id="plot-${id}"></div></div></div>`).join('')}</div>`;
-    app.innerHTML = `${head(t('nav.charts'))}${toolbar}${totals}${body}`;
+        : `<div class="chart-grid">${metrics.map(([id, title]) => `<div class="card chart-card"><div class="card-header"><h2>${title}</h2><div class="chart-now"><span class="chart-value" id="now-${id}"></span><small id="high-${id}"></small></div></div><div class="card-body"><div class="plot" id="plot-${id}"></div></div></div>`).join('')}</div>`;
+    app.innerHTML = `${head(t('nav.charts'), t('charts.sub'))}${toolbar}${totals}${body}`;
     if (table || !s.items.length) return;
     const draw = () => {
       for (const [id,, read, format, tick] of metrics) {
@@ -2413,6 +2681,8 @@
         const last = read(s.items.at(-1));
         // The chart is history, the number on top is for now: after mining stops it must not show the last known hashrate.
         $(`now-${id}`).textContent = id === 'rate' ? rate(stats?.hashrate ?? 0) : last === null ? '' : format(last);
+        const high = Math.max(...s.items.map(read).filter((v) => v !== null));
+        $(`high-${id}`).textContent = high > 0 ? fill('charts.high', { v: format(high) }) : '';
       }
     };
     draw();
@@ -2486,10 +2756,10 @@
     else if (find) found = `<div class="card miner-found"><span>${t('miners.notFound')}</span></div>`;
     app.innerHTML = `${head(t('nav.miners'), t('miners.sub'), `<a class="ghost-btn" href="/mining">${t('nav.mining')}</a>`)}
       <div class="metric-grid">
-        ${metric(t('miners.total'), num(res.total))}
-        ${metric(t('miners.active'), num(res.active))}
-        ${metric(t('miners.blocks'), num(res.blocks))}
-        ${metric(t('pools.top'), leader ? sharePct(share(leader)) : '—', leader ? esc(name(leader.address) ?? short(leader.address, 8)) : '')}
+        ${metricWith('users', t('miners.total'), num(res.total))}
+        ${metricWith('rate', t('miners.active'), num(res.active))}
+        ${metricWith('height', t('miners.blocks'), num(res.blocks))}
+        ${metricWith('pie', t('pools.top'), leader ? sharePct(share(leader)) : '—', leader ? esc(name(leader.address) ?? short(leader.address, 8)) : '')}
       </div>
       <form class="inline-search" id="miner-find" role="search"><input name="address" value="${esc(find)}" placeholder="${t('miners.find')}" aria-label="${t('miners.find')}" spellcheck="false" autocomplete="off"><button class="ghost-btn" type="submit">${t('search.go')}</button></form>
       ${found}
@@ -3564,10 +3834,10 @@
     const hiddenNote = listing.hidden ? `<p class="muted list-cap">${esc(fill(showAll ? 'pools.hiddenShown' : 'pools.hidden', { n: num(listing.hidden) }))} <a href="${esc(allLink())}">${t(showAll ? 'pools.hideIdle' : 'pools.showHidden')}</a></p>` : '';
     app.innerHTML = `${head(t('nav.pools'), t('pools.sub'), `<a class="primary-btn" href="/pools/new">${t('pools.create')}</a>`)}
       <div class="metric-grid">
-        ${metric(t('m.hashrate'), rate(stats.hashrate))}
-        ${metric(t('pools.topNow'), leader ? `<span class="${leader.share > MAJORITY ? 'bad-text' : ''}">${pct(leader.share)} %</span>` : '—', leader ? esc(leader.name) : '')}
-        ${metric(t('t.blocks'), num(shares.blocks))}
-        ${metric(t('pools.count'), num(listing.live))}
+        ${metricWith('rate', t('m.hashrate'), rate(stats.hashrate))}
+        ${metricWith('pie', t('pools.topNow'), leader ? `<span class="${leader.share > MAJORITY ? 'bad-text' : ''}">${pct(leader.share)} %</span>` : '—', leader ? esc(leader.name) : '')}
+        ${metricWith('height', t('t.blocks'), num(shares.blocks))}
+        ${metricWith('pool', t('pools.count'), num(listing.live))}
       </div>
       ${leader && leader.share > MAJORITY && stats.network === 'mainnet' ? `<div class="notice">${esc(fill('pools.warn', { name: leader.name, p: pct(leader.share) }))}</div>` : ''}
       <div class="card">
@@ -3778,10 +4048,10 @@
     const names = { '1h': t('f.r1h'), '24h': t('f.r24h'), '7d': t('f.r7d'), '30d': t('f.r30d'), all: t('f.all') };
     const toolbar = `<div class="chart-toolbar"><div class="seg" role="group" aria-label="${t('f.range')}">${CHART_RANGES.map(([id]) => `<a href="/pool/${esc(address)}?view=charts&range=${id}" class="${id === range ? 'active' : ''}">${esc(names[id])}</a>`).join('')}</div></div>`;
     const totals = `<div class="metric-grid">
-      ${metric(t('pool.c.blocks'), num(sum((x) => x.blocks)))}
-      ${metric(t('pool.c.payouts'), num(payouts), s.capped ? esc(t('pool.c.capped')) : '')}
-      ${metric(t('pool.c.paid'), amount(sum((x) => qu(x.paid))))}
-      ${metric(t('pool.c.every'), often)}</div>`;
+      ${metricWith('height', t('pool.c.blocks'), num(sum((x) => x.blocks)))}
+      ${metricWith('txs', t('pool.c.payouts'), num(payouts), s.capped ? esc(t('pool.c.capped')) : '')}
+      ${metricWith('supply', t('pool.c.paid'), amount(sum((x) => qu(x.paid))))}
+      ${metricWith('clock', t('pool.c.every'), often)}</div>`;
     const body = !s.items.length ? `<div class="card"><div class="chart-empty">${t('charts.empty')}</div></div>`
       : `<div class="chart-grid">${metrics.map(([id, title]) => `<div class="card chart-card"><div class="card-header"><h2>${title}</h2><span class="chart-value" id="now-${id}"></span></div><div class="card-body"><div class="plot" id="plot-${id}"></div></div></div>`).join('')}</div>`;
     app.innerHTML = `${head(esc(p.name), t('pool.safe'))}${poolViews(address, 'charts')}${toolbar}${totals}${body}`;
@@ -3869,10 +4139,10 @@
     app.innerHTML = `${head(esc(display?.name || p.name), t('pool.safe'))}${display?.name ? `<p class="muted">${esc(fill('pool.contractName', { name: p.name }))}</p>` : ''}${poolViews(address, '')}
       ${created ? `<div class="card created-card"><h2>${t('pool.createdTitle')}</h2><ol class="steps-note"><li>${t('pool.after1')}</li><li>${t('pool.after2')}</li><li>${t('pool.after3')}</li>${url ? '' : `<li>${t('pool.after4')}</li>`}</ol></div>` : ''}
       <div class="metric-grid">
-        ${metric(t('pools.fee'), percent(p.feeBps))}
-        ${metric(t('pool.share24'), day && day.work ? `${(day.share * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} %` : '—', day ? esc(fill('pool.blocks24', { n: num(day.blocks) })) : '')}
-        ${metric(minersLabel, num(minerList.total ?? miners.length), local ? esc(fill('pool.devicesSub', { n: num(local.workers ?? 0) })) : '')}
-        ${metric(t('pools.paid'), `${aet(p.totalPaid, 4)} ${unit}`, esc(fill('pool.windowSub', { n: num(windowMinutes(p.roundBlocks, p.windowRounds)) })))}
+        ${metricWith('fee', t('pools.fee'), percent(p.feeBps))}
+        ${metricWith('pie', t('pool.share24'), day && day.work ? `${(day.share * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} %` : '—', day ? esc(fill('pool.blocks24', { n: num(day.blocks) })) : '')}
+        ${metricWith('users', minersLabel, num(minerList.total ?? miners.length), local ? esc(fill('pool.devicesSub', { n: num(local.workers ?? 0) })) : '')}
+        ${metricWith('supply', t('pools.paid'), `${aet(p.totalPaid, 4)} ${unit}`, esc(fill('pool.windowSub', { n: num(windowMinutes(p.roundBlocks, p.windowRounds)) })))}
       </div>
       ${day && day.share > 0.5 ? `<div class="notice">${esc(fill('pool.majority', { share: `${(day.share * 100).toLocaleString(locale(), { maximumFractionDigits: 1 })} %` }))}</div>` : ''}
       <div class="pool-columns">
@@ -4023,10 +4293,10 @@
     app.innerHTML = `${head(t('nav.mempool'), t('mp.sub'))}
       ${stalled ? `<div class="notice">${t('tx.noMiner')}</div>` : ''}
       <div class="metric-grid">
-        ${metric(t('mp.count'), num(res.total), esc(fill('mp.countSub', { max: num(res.max) })))}
-        ${metric(t('mp.size'), size)}
-        ${metric(t('mp.tip'), res.tips ? `${gwei(res.tips.median)} <em>gwei</em>` : '—', res.tips ? esc(fill('mp.tipRange', { min: gwei(res.tips.min), max: gwei(res.tips.max) })) : '')}
-        ${metric(t('mp.oldest'), res.oldest ? ago(res.oldest) : '—')}
+        ${metricWith('pending', t('mp.count'), num(res.total), esc(fill('mp.countSub', { max: num(res.max) })))}
+        ${metricWith('size', t('mp.size'), size)}
+        ${metricWith('gas', t('mp.tip'), res.tips ? `${gwei(res.tips.median)} <em>gwei</em>` : '—', res.tips ? esc(fill('mp.tipRange', { min: gwei(res.tips.min), max: gwei(res.tips.max) })) : '')}
+        ${metricWith('clock', t('mp.oldest'), res.oldest ? ago(res.oldest) : '—')}
       </div>
       <div class="card"><div class="card-header"><div class="seg">${seg('fee', t('mp.byFee'))}${seg('time', t('f.newest'))}</div></div>
         ${res.items.length ? `<div class="table-wrap"><table><thead><tr><th>${t('t.hash')}</th><th>${t('mp.waiting')}</th><th>${t('t.from')}</th><th>${t('t.to')}</th><th class="num">${t('t.value')}</th><th class="num">${t('mp.tipCol')}</th><th>${t('mp.state')}</th></tr></thead><tbody>
@@ -4056,30 +4326,43 @@
   const PEER_PAGE = 10;
   async function pageNetwork(q = new URLSearchParams()) {
     app.innerHTML = skeleton();
-    // An older node does not know aether_endpoints; the page then shows only the address it was opened from.
-    const [s, peers, ends] = await Promise.all([rpc('aether_stats'), rpc('aether_peers'), rpc('aether_endpoints').catch(() => null)]);
+    // An older node does not know aether_endpoints, aether_signals or aether_watch; the page then leaves out what it cannot show.
+    const [s, peers, ends, sig, w] = await Promise.all([rpc('aether_stats'), rpc('aether_peers'), rpc('aether_endpoints').catch(() => null),
+      rpc('aether_signals').catch(() => null), rpc('aether_watch').catch(() => null)]);
+    if (route().name !== 'network') return;
     const url = (u) => `<span class="hash">${esc(u)}</span>${copyBtn(u)}`;
     const rpcRows = [['RPC', url(rpcBase)]];
     for (const u of ends?.lan ?? []) if (u !== rpcBase) rpcRows.push([t('net.rpcLan'), url(u)]);
     if (ends?.public && ends.public !== rpcBase) rpcRows.push([t(ends.access?.nat === 'double' ? 'net.rpcPublicFwd' : 'net.rpcPublic'), url(ends.public)]);
     if (ends && !ends.restricted && !ends.lan.length) rpcRows.push([t('net.rpcLan'), `<span class="muted">${t('net.rpcOnlyHere')}</span>`]);
-    app.innerHTML = `${head(t('net.title'), '', `<button class="ghost-btn" id="add-net">${t('wallet.add')}</button>`)}
-      <div class="card">${kv([['Network', esc(s.network)], ['Chain ID', num(s.chainId)], ...rpcRows, ['Genesis', `<span class="hash">${esc(short(s.genesisHash, 22))}</span>`], ['Node', esc(s.version)], [t('nh.peers'), num(s.peers)]])}
-      <p class="muted">${t('net.rpcHint')}</p></div>
-      ${peerCard(peers, s.height, q)}`;
-    $('add-net').onclick = () => addNetwork().catch((e) => toast(esc(e.message)));
+    const netName = s.network === 'mainnet' ? 'Mainnet' : s.network === 'testnet' ? 'Testnet' : s.network;
+    const info = `<div class="card net-info"><div class="card-header"><h2><i class="status-dot${s.network === 'mainnet' ? '' : ' testnet'}"></i>${esc(netName)}</h2></div>
+      ${kv([['Network', esc(s.network)], ['Chain ID', num(s.chainId)], ...rpcRows, ['Genesis', `<span class="hash">${esc(short(s.genesisHash, 22))}</span>`], ['Node', esc(s.version)], [t('nh.peers'), num(s.peers)]])}
+      <p class="muted">${t('net.rpcHint')}</p></div>`;
     // Who serves this page's data, and the visitor's own node. Only on a public domain; in the app and on a node the page uses that node.
-    if (EXPECT) {
-      const source = rpcBase === userNode ? 'net.srcOwn' : isLocal(rpcBase) ? 'net.srcLocal' : NODES.includes(rpcBase) ? 'net.srcMain' : 'net.srcCommunity';
-      app.insertAdjacentHTML('beforeend', `<div class="card serve-card"><div class="card-header"><h2>${esc(t('net.nodes'))}</h2></div>
-        <div class="serve-grid">
+    const source = rpcBase === userNode ? 'net.srcOwn' : isLocal(rpcBase) ? 'net.srcLocal' : NODES.includes(rpcBase) ? 'net.srcMain' : 'net.srcCommunity';
+    const serve = EXPECT ? `<div class="card serve-card"><div class="card-header"><h2>${esc(t('net.nodes'))}</h2></div>
+        <div class="serve-grid two">
           <div class="serve-tile"><span>${esc(t('net.readsFrom'))}</span><strong class="hash">${esc(new URL(rpcBase).host)}</strong><small>${esc(t(source))}</small></div>
           <div class="serve-tile"><span>${esc(t('net.communityOnline'))}</span><strong id="community-live">…</strong><small>${esc(t('net.communityNote'))}</small></div>
-          <div class="serve-tile serve-cta"><span>${esc(t('net.keepTitle'))}</span><p>${esc(t('net.keepShort'))}</p><a class="text-link" href="https://quinvium.com/download/">${esc(t('net.getApp'))} →</a></div>
         </div>
+        <div class="serve-tile serve-cta"><span>${esc(t('net.keepTitle'))}</span><p>${esc(t('net.keepShort'))}</p><a class="text-link" href="https://quinvium.com/download/">${esc(t('net.getApp'))} →</a></div>
         <details class="own-node"${userNode ? ' open' : ''}><summary>${esc(t('net.ownSummary'))}</summary>
           <form class="inline-search" id="own-node"><input name="url" placeholder="https://node.example.org" value="${esc(userNode ?? '')}" aria-label="${esc(t('net.ownNode'))}" autocomplete="off" spellcheck="false"><button type="submit" class="primary-btn">${esc(t('net.ownSave'))}</button>${userNode ? `<button type="button" class="ghost-btn" id="own-reset">${esc(t('net.ownReset'))}</button>` : ''}</form>
-          <p class="tool-note">${esc(t('net.ownHint'))}</p></details></div>`);
+          <p class="tool-note">${esc(t('net.ownHint'))}</p></details></div>` : '';
+    // Fork signalling (docs/GOVERNANCE.md).
+    const rows = sig ? sig.signals.map((x) => `<tr><td><b>QIP-${num(x.qip)}</b></td><td class="num">${num(x.blocks)}</td><td class="num">${(x.share * 100).toFixed(1)} %</td><td class="num">${num(x.miners)}</td></tr>`).join('') : '';
+    const signals = sig ? `<div class="card sig-card"><div class="card-header"><h2>${t('sig.title')}</h2></div>
+        <p class="muted">${fill('sig.sub', { n: num(sig.blocks) })}</p>
+        <div class="serve-grid two"><div class="serve-tile"><span>${t('sig.checked')}</span><strong>${num(sig.blocks)}</strong></div><div class="serve-tile"><span>${t('sig.count')}</span><strong>${num(sig.signals.length)}</strong></div></div>
+        ${rows ? `<div class="table-wrap"><table><thead><tr><th>${t('sig.proposal')}</th><th class="num">${t('t.blocks')}</th><th class="num">${t('t.share')}</th><th class="num">${t('sig.miners')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">${t('sig.none')}</p>`}
+        <a class="text-link card-end" href="https://github.com/Lakylife/quinvium/blob/main/docs/GOVERNANCE.md" rel="noopener">${t('sig.how')} →</a></div>` : '';
+    // Two cards side by side have the same height; a card without its pair takes the whole width.
+    const pair = (a, b) => (a && b ? `<div class="two-col net-pair">${a}${b}</div>` : a || b);
+    app.innerHTML = `${head(t('net.title'), '', `<button class="primary-btn" id="add-net">${t('wallet.add')}</button>`)}
+      ${pair(info, w ? watchCard(w) : '')}${peerCard(peers, s.height, q)}${pair(serve, signals)}`;
+    $('add-net').onclick = () => addNetwork().catch((e) => toast(esc(e.message)));
+    if (EXPECT) {
       // Which of the known community nodes answer right now, on this chain; the dead ones are forgotten.
       const known = [...community];
       Promise.all(known.map(async (u) => ((await sameChain(u)) && (await post(u, 'eth_blockNumber').then((h) => h != null).catch(() => false))))).then((alive) => {
@@ -4100,36 +4383,38 @@
       };
       if ($('own-reset')) $('own-reset').onclick = () => { store.del(USER_NODE_KEY); store.del('aether.rpc'); location.reload(); };
     }
-    // Fork signalling (docs/GOVERNANCE.md). An older node does not know the method; the card then stays hidden.
-    const sig = await rpc('aether_signals').catch(() => null);
-    if (sig && route().name === 'network') {
-      const rows = sig.signals.map((x) => `<tr><td><b>QIP-${num(x.qip)}</b></td><td class="num">${num(x.blocks)}</td><td class="num">${(x.share * 100).toFixed(1)} %</td><td class="num">${num(x.miners)}</td></tr>`).join('');
-      app.insertAdjacentHTML('beforeend', `<div class="card"><div class="card-header"><h2>${t('sig.title')}</h2><a class="text-link" href="https://github.com/Lakylife/quinvium/blob/main/docs/GOVERNANCE.md" rel="noopener">${t('sig.how')} →</a></div>
-        <p class="muted">${fill('sig.sub', { n: num(sig.blocks) })}</p>
-        <div class="serve-grid two"><div class="serve-tile"><span>${t('sig.checked')}</span><strong>${num(sig.blocks)}</strong></div><div class="serve-tile"><span>${t('sig.count')}</span><strong>${num(sig.signals.length)}</strong></div></div>
-        ${rows ? `<div class="table-wrap"><table><thead><tr><th>${t('sig.proposal')}</th><th class="num">${t('t.blocks')}</th><th class="num">${t('t.share')}</th><th class="num">${t('sig.miners')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">${t('sig.none')}</p>`}</div>`);
-    }
-    // Watch (packages/node/src/watch): do peers have the same blocks, do the website and Explorer match GitHub. An older node does not know it.
-    const w = await rpc('aether_watch').catch(() => null);
-    if (w && route().name === 'network') app.insertAdjacentHTML('beforeend', watchCard(w));
   }
 
-  /** Connected nodes by pages, the furthest ahead first; versions at a glance and how far a node is behind. */
+  const PEER_VERSIONS = 4;   // more versions than this are folded into Other, so the colours stay distinguishable
+  const versionOfAgent = (agent) => String(agent ?? '').replace(/^quin[tv]ium-node\//, 'v');
+  /** Connected nodes by pages, the furthest ahead first; the versions they run and whether each one is in sync. */
   function peerCard(peers, height, q) {
     const list = [...peers].sort((a, b) => (b.height ?? 0) - (a.height ?? 0));
-    const versions = new Map();
-    for (const p of list) versions.set(p.agent, (versions.get(p.agent) ?? 0) + 1);
+    const counts = new Map();
+    for (const p of list) counts.set(versionOfAgent(p.agent), (counts.get(versionOfAgent(p.agent)) ?? 0) + 1);
+    // Newest version first; its colour stays with the version, not with how many nodes run it.
+    const ordered = [...counts].sort(([a], [b]) => b.localeCompare(a, 'en', { numeric: true }));
+    const shown = ordered.slice(0, PEER_VERSIONS).map(([v, n], i) => ({ v, n, slot: i + 1 }));
+    const rest = ordered.slice(PEER_VERSIONS);
+    if (rest.length) shown.push({ v: t('net.other'), n: rest.reduce((sum, [, n]) => sum + n, 0), slot: 0, more: rest.map(([v, n]) => `${v} · ${num(n)}`).join(', ') });
+    const share = (n) => `${Math.round((n / (list.length || 1)) * 100)} %`;
     const pages = Math.max(1, Math.ceil(list.length / PEER_PAGE));
     const page = Math.min(pageOf(q), pages);
     const first = (page - 1) * PEER_PAGE;
-    const behind = (p) => { const d = height - (p.height ?? 0); return d > 2 ? `<span class="muted small"> · ${esc(fill('net.behind', { n: num(d) }))}</span>` : ''; };
-    return `<div class="card"><div class="card-header"><h2>${t('net.peersTitle')} <span class="hint">${num(list.length)}</span></h2>
-      <div class="chips">${[...versions].map(([v, n]) => `<span class="badge">${esc(String(v).replace('quintium-node/', 'v'))} · ${num(n)}</span>`).join('')}</div></div>
-      <div class="table-wrap"><table><thead><tr><th>${list.some((p) => p.address) ? t('t.address') : 'ID'}</th><th>Agent</th><th class="num">${t('m.height')}</th></tr></thead><tbody>
-      ${list.slice(first, first + PEER_PAGE).map((p) => `<tr><td class="hash">${esc(p.address ?? short(p.id ?? '', 16))}</td><td>${esc(p.agent)}</td><td class="num">${num(p.height)}${behind(p)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">—</td></tr>'}</tbody></table></div>
-      ${pagerLinks('/network', q, list.length, true, PEER_PAGE)}</div>`;
+    const behind = list.filter((p) => height - (p.height ?? 0) > 2).length;
+    const sync = (p) => { const d = height - (p.height ?? 0); return d > 2 ? `<span class="badge pending">${esc(fill('net.behind', { n: num(d) }))}</span>` : `<span class="badge ok">${t('net.inSync')}</span>`; };
+    const versions = list.length ? `<div class="peer-versions">
+        <div class="share-bar home-bar" role="img" aria-label="${esc(shown.map((x) => `${x.v} ${share(x.n)}`).join(', '))}">${shown.map((x) => `<i class="series-${x.slot}" style="flex:${x.n} 1 0" title="${esc(x.v)}: ${share(x.n)}"></i>`).join('')}</div>
+        <div class="table-wrap"><table><thead><tr><th>${t('net.version')}</th><th class="num">${t('net.nodesCol')}</th><th class="num">${t('t.share')}</th></tr></thead><tbody>
+        ${shown.map((x) => `<tr><td><div class="share-name"><i class="series-dot series-${x.slot}"></i><div><b>${esc(x.v)}</b>${x.more ? `<small>${esc(x.more)}</small>` : ''}</div></div></td><td class="num">${num(x.n)}</td><td class="num">${share(x.n)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="serve-grid two peer-facts"><div class="serve-tile"><span>${t('net.inSync')}</span><strong>${fill('net.communityOf', { n: num(list.length - behind), total: num(list.length) })}</strong></div><div class="serve-tile"><span>${t('net.behindTitle')}</span><strong>${num(behind)}</strong></div></div></div>` : '';
+    return `<div class="card peer-card"><div class="card-header"><h2>${t('net.peersTitle')} <span class="hint">${num(list.length)}</span></h2>${pagerLinks('/network', q, list.length, true, PEER_PAGE)}</div>
+      <div class="peer-grid${versions ? '' : ' single'}">${versions}
+      <div class="table-wrap"><table><thead><tr><th>${list.some((p) => p.address) ? t('t.address') : 'ID'}</th><th>${t('net.version')}</th><th class="num">${t('m.height')}</th><th>${t('net.sync')}</th></tr></thead><tbody>
+      ${list.slice(first, first + PEER_PAGE).map((p) => `<tr><td class="hash">${esc(p.address ?? short(p.id ?? '', 16))}</td><td title="${esc(p.agent)}">${esc(versionOfAgent(p.agent))}</td><td class="num">${num(p.height)}</td><td>${sync(p)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">—</td></tr>'}</tbody></table></div></div></div>`;
   }
 
+  /** The network watch as a short list of checks: green when all is well, amber when something needs a look. */
   function watchCard(w) {
     const c = w.chain;
     const site = w.sites;
@@ -4138,14 +4423,17 @@
     if (c?.minority) warn.push(t('watch.minority'));
     if (nodeCheck.outliers.length) warn.push(fill('watch.explorerNodes', { list: nodeCheck.outliers.map((u) => new URL(u).host).join(', ') }));
     const changed = site?.changed?.length ? `<ul class="watch-list">${site.changed.map((x) => `<li><span class="hash">${esc(x.url)}</span></li>`).join('')}</ul>` : '';
-    return `<div class="card"><div class="card-header"><h2>${t('watch.title')}</h2></div><p class="muted">${t('watch.sub')}</p>
-      ${warn.map((x) => `<p class="notice">${esc(x)}</p>`).join('')}${changed}</div>
-      <div class="metric-grid">
-        ${metric(t('watch.peers'), c ? `${num(c.agree)} / ${num(c.checked)}` : '—')}
-        ${metric(t('watch.differ'), c ? num(c.differ) : '—')}
-        ${metric(t('watch.incidents'), c ? num(c.incidents.length) : '—')}
-        ${metric(t('watch.sites'), esc(siteText))}
-      </div>`;
+    const mark = { ok: '<path d="M6 12.5l4 4 8-9"/>', warn: '<path d="M12 7v6M12 17v.01"/>', idle: '<path d="M7 12h10"/>' };
+    const check = (state, value, label) => `<li class="check ${state}"><span class="check-icon" aria-hidden="true">${STAT_ICON(mark[state])}</span><div><strong>${value}</strong><small>${label}</small></div></li>`;
+    const state = (ok, known = true) => (!known ? 'idle' : ok ? 'ok' : 'warn');
+    return `<div class="card watch-card"><div class="card-header"><h2>${t('watch.title')}</h2></div>
+      ${warn.map((x) => `<p class="notice">${esc(x)}</p>`).join('')}
+      <ul class="checks">
+        ${check(state(c && c.agree === c.checked, Boolean(c?.checked)), c ? `${num(c.agree)} / ${num(c.checked)}` : '—', t('watch.peers'))}
+        ${check(state(c && !c.differ, Boolean(c)), c ? num(c.differ) : '—', t('watch.differ'))}
+        ${check(state(c && !c.incidents.length, Boolean(c)), c ? num(c.incidents.length) : '—', t('watch.incidents'))}
+        ${check(state(site?.ok, Boolean(site && site.checkedAt !== null)), esc(siteText), t('watch.sites'))}
+      </ul>${changed}<p class="muted watch-note">${t('watch.sub')}</p></div>`;
   }
 
   // ------------------------------------------------------------- tokeny a most
@@ -4314,15 +4602,15 @@
       body = `<div class="card">${res.items.length ? `<div class="table-wrap"><table><thead><tr><th>${t('t.hash')}</th><th>${t('t.age')}</th><th>${t('t.block')}</th><th>${t('t.from')}</th><th>${t('t.to')}</th><th class="num">${t('t.value')}</th></tr></thead><tbody>
         ${res.items.map((x) => `<tr class="rowlink" data-href="/tx/${esc(x.hash)}"><td>${txLink(x.hash)}</td><td title="${esc(when(x.timestamp))}">${ago(x.timestamp)}</td><td>${blockLink(x.number)}</td><td>${x.from === ethers.ZeroAddress ? `<span class="badge">${t('tokens.mint')}</span>` : addrLink(x.from)}</td><td>${x.to === ethers.ZeroAddress ? `<span class="badge">${t('tokens.burn')}</span>` : addrLink(x.to)}</td><td class="num">${units(x.value, decimals, 6)} ${label}</td></tr>`).join('')}</tbody></table></div>` : noResults()}${pagerLinks(base, q, res.total)}</div>`;
     }
-    app.innerHTML = `<div class="page-head"><div class="address-head"><div class="token-cell">${tokenIcon({ symbol })}</div><div style="min-width:0"><h1>${esc(name)} (${label})</h1>
+    app.innerHTML = `${crumbs(esc(name))}<div class="page-head"><div class="address-head"><div class="token-cell">${tokenIcon({ symbol })}</div><div style="min-width:0"><h1>${esc(name)} (${label})</h1>
         <div class="address-line"><span class="hash">${esc(address)}</span>${copyBtn(address)}</div></div></div>
         <div class="page-head-right">${entry ? tokenBadge(Number(entry.kind)) : `<span class="badge bad">${t('tokens.notListed')}</span>`}${embedded ? '' : `<button type="button" class="ghost-btn" id="watch-token">${esc(fill('wallet.addToken', { symbol }))}</button>`}</div></div>
       ${entry ? '' : `<div class="notice">${t('tokens.unlisted')}</div>`}
       <div class="metric-grid">
-        ${metric(t('t.supply'), `${units(supply, decimals, 4)} <em>${label}</em>`)}
-        ${metric(t('tokens.holders'), `${num(info.holders)}${info.complete ? '' : '+'}`)}
-        ${metric(t('tokens.transfers'), num(info.transfers))}
-        ${metric(t('tokens.price'), pool ? `${units(pool.price, 18, 6)} <em>${unit}</em>` : '—', pool ? `${t('tokens.liquidity')} ${units(pool.reserveCoin * 2n, 18, 2)} ${unit}` : t('tokens.noPool'))}
+        ${metricWith('supply', t('t.supply'), `${units(supply, decimals, 4)} <em>${label}</em>`)}
+        ${metricWith('users', t('tokens.holders'), `${num(info.holders)}${info.complete ? '' : '+'}`)}
+        ${metricWith('txs', t('tokens.transfers'), num(info.transfers))}
+        ${metricWith('chart', t('tokens.price'), pool ? `${units(pool.price, 18, 6)} <em>${unit}</em>` : '—', pool ? `${t('tokens.liquidity')} ${units(pool.reserveCoin * 2n, 18, 2)} ${unit}` : t('tokens.noPool'))}
       </div>
       <div class="card">${kv([[t('tokens.contract'), addrLink(address)], [t('tokens.decimals'), num(decimals)], entry && [t('t.issuer'), esc(entry.issuer)], pool && [t('nav.swap'), `<a href="/swap">${esc(coin())} / ${label}</a>`]])}</div>
       <div class="tabs">${tabLink('transfers', t('tokens.transfers'), info.transfers)}${tabLink('holders', t('tokens.holders'), info.holders)}</div>${body}`;
@@ -5340,8 +5628,12 @@
     const index = Math.min(Math.max(Number(q.get('pair') ?? 0) || 0, 0), pairs.length - 1);
     const pair = pairs[index];
     const tab = (i, x) => `<a class="tab${i === index ? ' active' : ''}" href="/p2p?pair=${i}${previous ? '&exchange=previous' : ''}">${esc(coin())} / ${esc(x.symbol)} <small>${esc(x.network)}</small></a>`;
-    app.innerHTML = `<div class="p2p-page">${title}<div id="p2p-previous"></div>${pairs.length > 1 ? `<div class="tabs">${pairs.map((x, i) => tab(i, x)).join('')}</div>` : ''}<div id="p2p-body"><div id="p2p-market"><div class="card">${'<div class="skel skel-row"></div>'.repeat(6)}</div></div><div id="p2p-act" class="p2p-act"></div><div id="p2p-lists"></div></div></div>`;
+    app.innerHTML = `<div class="p2p-page">${title}<div id="p2p-previous"></div>${pairs.length > 1 ? `<div class="tabs">${pairs.map((x, i) => tab(i, x)).join('')}</div>` : ''}<div id="p2p-body"><div id="p2p-market"><div class="card">${'<div class="skel skel-row"></div>'.repeat(6)}</div></div>
+      <div class="p2p-grid"><div id="p2p-lists" class="p2p-lists"></div><div id="p2p-act" class="p2p-act"></div></div>
+      <div class="p2p-trades" id="p2p-trades"><div id="p2p-mine-box"></div><div id="p2p-done"></div></div><div id="p2p-how"></div></div></div>`;
 
+    $('p2p-how').innerHTML = `<div class="card how-card"><div class="card-header"><h2>${t('p2p.howTitle')}</h2><span class="tool-note">${t('p2p.contract')}: ${addrLink(address)}</span></div><ol class="steps-note">
+      <li>${esc(t('p2p.how1'))}</li><li>${esc(fill('p2p.how2', { symbol: pair.symbol, network: pair.network, coin: coin() }))}</li><li>${esc(fill('p2p.how3', { symbol: pair.symbol, coin: coin() }))}</li></ol></div>`;
     const ex = at('P2PExchange', address);
     if (previous) {
       $('p2p-previous').innerHTML = `<div class="notice">${esc(t('p2p.prevHere'))} <a href="/p2p${index ? `?pair=${index}` : ''}">${esc(t('p2p.prevBack'))}</a></div>`;
@@ -5423,10 +5715,12 @@
       const rows = levels(list, sells);
       const total = rows.at(-1)?.depth ?? 1n;
       const shown = expanded[side] ? rows : rows.slice(0, P2P_LEVELS);
-      const more = rows.length > P2P_LEVELS ? `<button type="button" class="text-btn" data-expand="${side}">${expanded[side] ? esc(t('p2p.showLess')) : esc(fill('p2p.showAll', { n: num(rows.length) }))}</button>` : '';
-      return `<div class="card book-card ${sells ? 'ask' : 'bid'}"><div class="card-header"><h2>${heading}</h2><span class="muted">${esc(fill('p2p.offerCount', { n: num(list.length) }))}</span></div>
-        ${rows.length ? `<div class="table-wrap${expanded[side] ? ' scroll-box' : ''}"><table class="compact book ${sells ? 'asks' : 'bids'}"><thead><tr><th class="num">${t('tokens.price')}</th><th class="num">${esc(coin())}</th><th class="num">${t('p2p.total')} ${symbol}</th><th class="num">${t('p2p.offers')}</th></tr></thead><tbody>
-        ${shown.map((l) => `<tr class="pick" data-side="${side}" data-price="${l.price}" title="${esc(t('p2p.clickHint'))}" style="--depth:${Number((l.depth * 1000n) / total) / 10}%"><td class="num price">${priceText(Number(ethers.formatUnits(l.price, pair.decimals)))}</td><td class="num">${units(l.qu, 18, 4)}</td><td class="num">${units(l.other, pair.decimals, 4)}</td><td class="num">${num(l.count)}</td></tr>`).join('')}</tbody></table></div>${more}`
+      // Sells are listed from the highest price down, so the cheapest one sits just above the middle of the book.
+      if (sells) shown.reverse();
+      const more = rows.length > P2P_LEVELS ? `<button type="button" class="text-btn book-more" data-expand="${side}">${expanded[side] ? esc(t('p2p.showLess')) : esc(fill('p2p.showAll', { n: num(rows.length) }))}</button>` : '';
+      return `<div class="card book-card ${sells ? 'ask' : 'bid'}"><div class="book-label"><h3>${heading}</h3><span class="muted">${esc(fill('p2p.offerCount', { n: num(list.length) }))}</span></div>
+        ${sells ? more : ''}${rows.length ? `<div class="table-wrap${expanded[side] ? ' scroll-box' : ''}"><table class="compact book ${sells ? 'asks' : 'bids'}"><thead><tr><th class="num">${t('tokens.price')}</th><th class="num">${esc(coin())}</th><th class="num">${t('p2p.total')} ${symbol}</th><th class="num">${t('p2p.offers')}</th></tr></thead><tbody>
+        ${shown.map((l) => `<tr class="pick" data-side="${side}" data-price="${l.price}" title="${esc(t('p2p.clickHint'))}" style="--depth:${Number((l.depth * 1000n) / total) / 10}%"><td class="num price">${priceText(Number(ethers.formatUnits(l.price, pair.decimals)))}</td><td class="num">${units(l.qu, 18, 4)}</td><td class="num">${units(l.other, pair.decimals, 4)}</td><td class="num">${num(l.count)}</td></tr>`).join('')}</tbody></table></div>${sells ? '' : more}`
     : `<div class="empty">${t('p2p.noOffers')}</div>`}</div>`;
     };
     const plot = () => {
@@ -5449,26 +5743,33 @@
       const change = move === null ? '—' : `<span class="${move >= 0 ? 'up' : 'down'}">${move >= 0 ? '+' : ''}${(move * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} %</span>`;
       const range = recent.length ? `${priceText(Math.min(...recent.map((x) => x.price)))} – ${priceText(Math.max(...recent.map((x) => x.price)))}` : '—';
       $('p2p-market').innerHTML = `<div class="card market">
-          <div class="market-head"><div class="market-name"><h2>${esc(coin())} / ${symbol}</h2><span class="muted">${esc(pair.network)}</span></div>
+          <div class="market-top"><div class="market-head"><div class="market-name"><h2>${esc(coin())} / ${symbol}</h2><span class="muted">${esc(pair.network)}</span></div>
             <div class="market-price"><strong>${last ? priceText(last.price) : '—'}</strong><small>${unit}</small></div></div>
-          <p class="market-note">${t('p2p.chartNote')}</p>
           <div class="market-stats">
             ${metric(t('swap.change'), change)}
             ${metric(t('p2p.range'), range)}
             ${metric(t('swap.volume'), `${units(recent.reduce((s, x) => s + x.other, 0n), pair.decimals, 2)}${state.partial ? '+' : ''} <em>${symbol}</em>`, `${esc(t('p2p.tradesShort'))}: ${num(recent.length)}`)}
             ${metric(t('p2p.open'), num(offers.length), esc(spread))}
-          </div>
+          </div></div>
           <div class="market-chart"><div class="chart-toolbar"><h3>${t('swap.priceChart')} <span class="live-dot" title="${esc(t('p2p.live'))}"></span></h3><div class="seg" role="group" aria-label="${esc(t('p2p.interval'))}">${P2P_INTERVALS.map(([s, label]) => `<button type="button" data-interval="${s}" class="${s === interval ? 'active' : ''}">${label}</button>`).join('')}</div></div>
             <div class="plot candles" id="p2p-plot"></div></div>
+          <p class="market-note">${t('p2p.chartNote')}</p>
         </div>`;
-      $('p2p-lists').innerHTML = `<div class="p2p-book">${book('asks', t('p2p.asks'), asks, true)}${book('bids', t('p2p.bids'), bids, false)}</div>
-        <div class="card trades-card"><div class="card-header"><h2>${t('p2p.trades')}</h2>${trades.length ? `<span class="muted">${esc(fill('p2p.tradesTotal', { n: `${num(state.filledTotal)}` }))}</span>` : ''}</div>
+      const priceOfLevel = (p) => (p === null ? '—' : priceText(Number(ethers.formatUnits(p, pair.decimals))));
+      const gap = ask !== null && bid !== null && ask > 0n ? `${((Number(ask - bid) / Number(ask)) * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} %` : '—';
+      const tone = last && trades[1] ? (last.price >= trades[1].price ? ' up' : ' down') : '';
+      $('p2p-lists').innerHTML = `<div class="p2p-book"><div class="card-header"><h2>${t('p2p.book')}</h2><span class="muted">${esc(fill('p2p.bookCount', { a: num(asks.length), b: num(bids.length) }))}</span></div>
+          ${book('asks', t('p2p.asks'), asks, true)}
+          <div class="book-mid"><div class="book-last"><strong class="${tone}">${last ? priceText(last.price) : '—'}</strong><small>${t('p2p.lastTrade')}</small></div>
+            <dl class="book-best"><div><dt>${t('p2p.bestSell')}</dt><dd class="ask">${priceOfLevel(ask)}</dd></div><div><dt>${t('p2p.bestBuy')}</dt><dd class="bid">${priceOfLevel(bid)}</dd></div><div><dt>${t('p2p.spreadShort')}</dt><dd>${gap}</dd></div></dl></div>
+          ${book('bids', t('p2p.bids'), bids, false)}
+          <p class="book-foot">${t('p2p.pickHint')}</p></div>`;
+      const askBox = $('p2p-lists').querySelector('.ask .scroll-box');
+      if (askBox) askBox.scrollTop = askBox.scrollHeight;
+      $('p2p-done').innerHTML = `<div class="card trades-card"><div class="card-header"><h2>${t('p2p.trades')}</h2>${trades.length ? `<span class="muted">${esc(fill('p2p.tradesTotal', { n: `${num(state.filledTotal)}` }))}</span>` : ''}</div>
           ${trades.length ? `<div class="table-wrap scroll-box"><table class="compact"><thead><tr><th>${t('t.age')}</th><th class="num">${esc(coin())}</th><th class="num">${symbol}</th><th class="num">${t('tokens.price')}</th></tr></thead><tbody>
           ${trades.slice(0, P2P_TRADE_ROWS).map((x) => `<tr class="rowlink" data-href="/tx/${esc(x.hash)}" title="${esc(when(x.time))}"><td>${ago(x.time)}</td><td class="num">${units(x.qu, 18, 4)}</td><td class="num">${units(x.other, pair.decimals, 4)}</td><td class="num">${priceText(x.price)}</td></tr>`).join('')}</tbody></table></div>`
-          : `<div class="empty">${t('p2p.noTrades')}</div>`}</div>
-        <div class="card"><div class="card-header"><h2>${t('p2p.howTitle')}</h2></div><ol class="steps-note">
-          <li>${esc(t('p2p.how1'))}</li><li>${esc(fill('p2p.how2', { symbol: pair.symbol, network: pair.network, coin: coin() }))}</li><li>${esc(fill('p2p.how3', { symbol: pair.symbol, coin: coin() }))}</li></ol>
-          <p class="tool-note">${t('p2p.contract')}: ${addrLink(address)}</p></div>`;
+          : `<div class="empty">${t('p2p.noTrades')}</div>`}</div>`;
       plot();
       $('p2p-body').querySelectorAll('tr.pick').forEach((r) => r.addEventListener('click', () => takeDialog(r.dataset.side, BigInt(r.dataset.price))));
       $('p2p-body').querySelectorAll('[data-expand]').forEach((b) => b.addEventListener('click', () => { expanded[b.dataset.expand] = !expanded[b.dataset.expand]; draw(); }));
@@ -5499,9 +5800,10 @@
           ${amountField}${field('price', fill('p2p.price', v))}${field('min', fill('p2p.min', v))}
           <label class="trade-input">${esc(t('p2p.valid'))}<select name="days">${[1, 7, 30, 90].map((n) => `<option value="${n}"${n === 7 ? ' selected' : ''}>${esc(t(`p2p.d${n}`))}</option>`).join('')}</select></label>
           <p class="tool-note" id="p2p-total"></p><p class="tool-hint" id="p2p-note"></p>
-          <button type="button" class="primary-btn p2p-go" id="p2p-post">${esc(t('p2p.post'))}</button><div class="tool-output hidden"></div></form></div>
-      <div class="card p2p-mine-card"><div class="card-header"><h2>${esc(t('p2p.mine'))}</h2></div><div id="p2p-mine"></div></div>`
+          <button type="button" class="primary-btn p2p-go" id="p2p-post">${esc(t('p2p.post'))}</button><div class="tool-output hidden"></div></form></div>`
       : `<div class="notice">${esc(fill('p2p.noTrading', v))}</div>`;
+    $('p2p-mine-box').innerHTML = tradable ? `<div class="card p2p-mine-card"><div class="card-header"><h2>${esc(t('p2p.mine'))}</h2></div><div id="p2p-mine"></div></div>` : '';
+    $('p2p-trades').classList.toggle('pair', tradable);
     const key = (kind, hash) => `quinvium.p2p.${kind}.${stats.chainId}.${address}.${hash}`.toLowerCase();
     const secretOf = (hash) => store.get(key('secret', hash));
     /** A new secret is saved before it is used, so a closed page never loses the key to coins already locked. */
@@ -5834,7 +6136,7 @@
       if (!box || (mineState.busy && !force)) return;
       let html;
       if (!mineState.me) {
-        html = `<p class="tool-hint">${esc(t('p2p.connectHint'))}</p><button type="button" class="ghost-btn" data-connect>${esc(t('p2p.connect'))}</button>`;
+        html = `<p class="tool-hint">${esc(t('p2p.connectHint'))}</p>`;
       } else {
         const trades = mineState.trades.map((x) => {
           const s = stepOf(x);
@@ -5892,7 +6194,6 @@
     $('p2p-mine')?.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.connect !== undefined) { await connect().catch(() => {}); await refreshMine(); return; }
       if (b.dataset.copy) {
         const x = mineState.trades.find((y) => String(y.id) === b.dataset.copy);
         await navigator.clipboard?.writeText(secretOf(x.tr.hashlock)).catch(() => {});
@@ -5984,6 +6285,7 @@
     }
 
     /** A price level of the book opens its offers; choosing one asks only for the amount. */
+    let openTake = null;
     function takeDialog(sideName, price) {
       if (!tradable) { toast(esc(fill('p2p.noTrading', v))); return; }
       const sells = sideName === 'asks';
@@ -5991,22 +6293,30 @@
       if (!list.length) return;
       const me = (mineState.me ?? '').toLowerCase();
       const priceShown = priceText(Number(ethers.formatUnits(price, pair.decimals)));
+      openTake?.();
       const box = document.createElement('div');
-      box.className = 'modal-backdrop';
-      box.innerHTML = `<div class="modal p2p-take" role="dialog" aria-modal="true" aria-label="${esc(t('p2p.take'))}">
-        <div class="picker-head"><h2>${esc(fill('p2p.takeTitle', { price: priceShown, symbol: pair.symbol }))}</h2><button type="button" class="wallet-x" data-close aria-label="${t('wallet.close')}">×</button></div>
+      box.className = 'card p2p-take-card';
+      box.innerHTML = `<div class="p2p-take" role="region" aria-label="${esc(t('p2p.take'))}">
+        <div class="card-header"><h2 tabindex="-1">${esc(fill('p2p.takeTitle', { price: priceShown, symbol: pair.symbol }))}</h2><button type="button" class="text-link" data-close>+ ${esc(t('p2p.newOffer'))}</button></div>
         <div class="p2p-take-body"><div class="table-wrap"><table class="compact"><thead><tr><th>${esc(t('p2p.maker'))}</th><th class="num">${esc(t('p2p.remaining'))}</th><th class="num">${esc(t('p2p.minShort'))}</th><th></th></tr></thead><tbody>
         ${list.map((x, i) => {
     const own = x.o.maker.toLowerCase() === me;
     return `<tr><td class="hash">${esc(short(x.o.maker, 6))}${own ? ` <em class="muted">${esc(t('p2p.yours'))}</em>` : ''}</td><td class="num">${units(x.o.remaining, 18, 4)}</td><td class="num">${x.o.minAmount > 0n ? units(x.o.minAmount, 18, 4) : '—'}</td>
           <td class="num"><button type="button" class="ghost-btn" data-pick="${i}"${own ? ' disabled' : ''}>${esc(t('p2p.choose'))}</button></td></tr>`;
   }).join('')}</tbody></table></div>
-        <form class="p2p-take-form" hidden><label class="trade-input">${esc(fill('p2p.amount', v))}<input name="amount" inputmode="decimal" autocomplete="off"></label>
+        <form class="p2p-take-form" hidden><div data-facts></div><label class="trade-input">${esc(fill('p2p.amount', v))}<input name="amount" inputmode="decimal" autocomplete="off"></label>
           <p class="tool-note" data-total></p><p class="tool-hint">${esc(fill(sells ? 'p2p.takeNoteBuy' : 'p2p.takeNoteSell', v))}</p><p class="tool-hint" data-need hidden></p>
           <button type="button" class="primary-btn p2p-go ${sells ? 'buy' : 'sell'}" data-go>${esc(fill(sells ? 'p2p.takeBuy' : 'p2p.takeSell', v))}</button><div class="tool-output hidden"></div></form></div></div>`;
-      const close = () => { box.remove(); document.removeEventListener('keydown', esc_); };
+      const newOffer = $('p2p-act').querySelector('.p2p-new');
+      const close = () => {
+        box.remove();
+        document.removeEventListener('keydown', esc_);
+        if (newOffer) newOffer.hidden = false;
+        if (openTake === close) openTake = null;
+      };
       const esc_ = (e) => { if (e.key === 'Escape') close(); };
       document.addEventListener('keydown', esc_);
+      openTake = close;
       const f = box.querySelector('form');
       let chosen = null;
       const total = () => {
@@ -6018,6 +6328,10 @@
         box.querySelector('.table-wrap').hidden = list.length === 1;
         box.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('active', Number(b.dataset.pick) === list.indexOf(x)));
         f.hidden = false;
+        // The chosen offer: who posted it, how much is left, the smallest trade and until when it is valid.
+        f.querySelector('[data-facts]').innerHTML = kv([[esc(t('p2p.maker')), `<a class="hash" href="/address/${esc(x.o.maker)}">${esc(short(x.o.maker, 6))}</a>`],
+          [esc(t('p2p.remaining')), `${units(x.o.remaining, 18, 4)} ${esc(coin())}`], [esc(t('p2p.minShort')), x.o.minAmount > 0n ? `${units(x.o.minAmount, 18, 4)} ${esc(coin())}` : '—'],
+          [esc(t('p2p.until')), esc(when(x.o.expiresAt))]]);
         f.amount.value = ethers.formatEther(x.o.remaining).replace(/\.0$/, '');
         total();
         f.amount.focus();
@@ -6034,7 +6348,7 @@
         }).catch(() => {});
       }
       box.addEventListener('click', async (e) => {
-        if (e.target === box || e.target.closest('[data-close]')) { close(); return; }
+        if (e.target.closest('[data-close]')) { close(); return; }
         const p = e.target.closest('[data-pick]');
         if (p) { pick(list[Number(p.dataset.pick)]); return; }
         const go = e.target.closest('[data-go]');
@@ -6048,7 +6362,12 @@
         });
         if (ok) { close(); toast(esc(t('p2p.taken'))); await refreshMine(); await forceOffers(); $('p2p-mine')?.scrollIntoView({ block: 'nearest' }); }
       });
-      document.body.appendChild(box);
+      $('p2p-act').prepend(box);
+      if (newOffer) newOffer.hidden = true;
+      // On a narrow screen the panel is under the order book: it comes into view.
+      const top = box.getBoundingClientRect().top;
+      if (top < 0 || top > innerHeight - 160) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      box.querySelector('h2').focus({ preventScroll: true });
       const own = list.filter((x) => x.o.maker.toLowerCase() !== me);
       if (own.length === 1 && list.length === 1) pick(own[0]);
     }
@@ -6057,6 +6376,7 @@
     draw();
     drawMine(true);
     // Live: every new block reads the trades again; the page is redrawn only when something changed.
+    walletTick = () => { if (route().name === 'p2p' && !mineState.busy) refreshMine(); };
     pageTick = async () => {
       if (route().name !== 'p2p') return;
       if (await load()) draw(); else plot();
@@ -6123,14 +6443,19 @@
       else if (renderDone === renderSeq) render();
     }
   }
-  async function renderPage() {
-    const r = route();
-    pageTick = null;
-    hidePreview();
-    previews.clear();
+  /** Highlights the page in the menu, again also when placeNav has moved a link under More after the page was drawn. */
+  function markNav(r = route()) {
     const active = NAV_PARENT[r.name] ?? r.name;
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === active));
     document.querySelectorAll('.nav-group').forEach((g) => g.classList.toggle('active', g.dataset.group.split(',').includes(active)));
+  }
+  async function renderPage() {
+    const r = route();
+    pageTick = null;
+    walletTick = null;
+    hidePreview();
+    previews.clear();
+    markNav(r);
     document.body.classList.toggle('home', r.name === 'home');
     document.body.classList.toggle('hive', embedded && HIVE_PAGES.has(r.name));
     closeNav();
@@ -6178,17 +6503,17 @@
       link.remove();
       more.dataset.group += `,${id}`;
     }
+    markNav();
   }
 
   function theme(v) {
     document.documentElement.setAttribute('data-theme', v);
     store.set('aether.theme', v);
-    document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === v)));
   }
 
   /** Header menus: only one is open at a time; a click outside or Escape closes it. */
   function menus() {
-    const pairs = [['net-btn', 'net-pop'], ['hnet-btn', 'hnet-pop'], ['lang-btn', 'lang-pop']];
+    const pairs = [['hnet-btn', 'hnet-pop'], ['lang-btn', 'lang-pop']];
     const closeAll = () => {
       for (const [b, p] of pairs) { $(p).classList.remove('open'); $(b).setAttribute('aria-expanded', 'false'); }
       $('account-pop').classList.remove('open');
@@ -6212,7 +6537,6 @@
       applyLang();
       render();
     });
-    $('net-pop').addEventListener('click', () => closeAll());
     $('hnet-pop').addEventListener('click', () => closeAll());
   }
 
@@ -6342,9 +6666,8 @@
     applyLang();
     menus();
     try { contracts = await (await fetch('/contracts.json', { cache: 'no-cache' })).json(); } catch { contracts = {}; }
-    document.querySelectorAll('[data-theme-set]').forEach((b) => { b.onclick = () => theme(b.dataset.themeSet); });
+    $('theme-btn').onclick = () => theme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
 
-    $('footer-year').textContent = String(new Date().getFullYear());
     $('to-top').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
     $('login-btn').onclick = () => (account && !wrongNetwork() ? $('account-pop').classList.toggle('open') : connect().catch(() => { /* průvodce už vše řekl */ }));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') walletCancel(); });
@@ -6353,11 +6676,11 @@
     // Labels differ in length between languages, so the menu also folds whenever it does not fit next to the search.
     const navOverflows = () => {
       const nav = $('main-nav');
-      const search = document.querySelector('.header-search');
+      const tools = document.querySelector('.head-tools');
       if (nav.scrollWidth > nav.clientWidth + 1) return true;
-      if (!search) return false;
+      if (!tools) return false;
       const n = nav.getBoundingClientRect();
-      const r = search.getBoundingClientRect();
+      const r = tools.getBoundingClientRect();
       return document.documentElement.dir === 'rtl' ? n.left < r.right - 1 : n.right > r.left + 1;
     };
     const compactNav = () => {

@@ -8,11 +8,11 @@
 <link rel="preload" href="/ethers.umd.min.js?v=532950515f" as="script">
 <link rel="preload" href="/config.js?v=d2097c2fc2" as="script">
 <link rel="preload" href="/qrcode.js?v=18ae399f81" as="script">
-<link rel="preload" href="/i18n.js?v=f5c0cac567" as="script">
-<link rel="preload" href="/i18n-more.js?v=8c9a1a2097" as="script">
+<link rel="preload" href="/i18n.js?v=101d1242d5" as="script">
+<link rel="preload" href="/i18n-more.js?v=e3fddca531" as="script">
 <link rel="preload" href="/docs.js?v=b031170d70" as="script">
 <link rel="preload" href="/profiles.js?v=25480496f2" as="script">
-<link rel="preload" href="/app.js?v=8a87f39d87" as="script">
+<link rel="preload" href="/app.js?v=5ecae63b26" as="script">
 <link rel="preload" href="/contracts.json" as="fetch" crossorigin>
 <link rel="preload" href="/deployments.json" as="fetch" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -31,16 +31,40 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@Quinvium">
 <meta name="twitter:image" content="https://quinvium.com/og.png">
-<link rel="stylesheet" href="/styles.css?v=9220d260a9">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=f2d1af9976">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%220%22 y=%220%22 width=%2264%22 height=%2264%22 rx=%2214.4%22 fill=%22%230B1622%22/%3E%3Cpath transform=%22translate%287.13 7.13%29 scale%280.78%29%22 d=%22M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z%22 fill=%22%23FFCD02%22/%3E%3C/svg%3E">
 </head>
 <body>
+
+<div class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="ticker embedded-hide" id="ticker">
+      <span><span data-t="t.block">Block</span> <a id="tb-height" href="/blocks">—</a></span>
+      <i class="tb-dot" aria-hidden="true"></i>
+      <span><span data-t="t.gas">Gas</span> <b id="tb-gas">—</b></span>
+      <i class="tb-dot tb-wide" aria-hidden="true"></i>
+      <span class="tb-wide"><span data-t="m.hashrate">Hashrate</span> <b id="tb-rate">—</b></span>
+    </div>
+    <form class="header-search js-search" role="search">
+      <input class="js-search-input" type="text" placeholder="Block, transaction, address…" autocomplete="off" spellcheck="false" data-t-ph="search.ph" aria-label="Search">
+      <button type="submit" data-t-title="search.go" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.800-3.800"/></svg></button>
+    </form>
+    <div class="topbar-tools embedded-hide">
+      <div class="pop-wrap" id="lang-wrap">
+        <button class="tb-btn" id="lang-btn" aria-haspopup="menu" aria-expanded="false" title="Language" aria-label="Language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="lang-label">EN</span></button>
+        <div class="pop" id="lang-pop" role="menu"></div>
+      </div>
+      <button type="button" class="tb-btn theme-btn" id="theme-btn" title="Light or dark" aria-label="Light or dark"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z"/></svg></button>
+    </div>
+  </div>
+</div>
 
 <header class="app-header">
   <div class="header-inner">
     <a class="app-brand" href="/">
       <span class="brand-symbol"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="0" y="0" width="64" height="64" rx="14.4" fill="#0B1622"/><path transform="translate(7.13 7.13) scale(0.78)" d="M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z" fill="#FFCD02"/></svg></span>
-      <span class="brand-copy"><strong>Quinvium</strong></span>
+      <span class="brand-copy"><strong>Quinvium</strong><span class="brand-tag">Explorer</span></span>
     </a>
     <button class="icon-button menu-toggle" id="menu-btn" aria-label="Menu" aria-expanded="false" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav class="main-nav" id="main-nav" aria-label="Main">
@@ -77,11 +101,9 @@
         </div>
       </div>
     </nav>
-    <form class="header-search js-search" role="search">
-      <input class="js-search-input" type="text" placeholder="Block, transaction, address…" autocomplete="off" spellcheck="false" data-t-ph="search.ph" aria-label="Search">
-    </form>
+    <div class="head-tools">
     <div class="pop-wrap embedded-hide" id="hnet-wrap">
-      <button class="chip net-icon" id="hnet-btn" aria-haspopup="menu" aria-expanded="false" title="Mainnet" aria-label="Network"><svg class="net-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2 6.3 15.8M13.2 7.2l4.5 8.6M7.5 18h9"/></svg><i class="net-dot" id="hnet-dot"></i><span class="sr-only" id="hnet-label">Mainnet</span><svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.500 3 3 3-3"/></svg></button>
+      <button class="icon-button net-icon" id="hnet-btn" aria-haspopup="menu" aria-expanded="false" title="Mainnet" aria-label="Network"><svg class="net-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2 6.3 15.8M13.2 7.2l4.5 8.6M7.5 18h9"/></svg><i class="net-dot" id="hnet-dot"></i><span class="sr-only" id="hnet-label">Mainnet</span></button>
       <div class="pop net-pop" id="hnet-pop" role="menu">
         <button role="menuitemradio" data-net="mainnet"><i class="net-dot"></i>Mainnet</button>
         <button role="menuitemradio" data-net="testnet"><i class="net-dot testnet"></i>Testnet</button>
@@ -90,6 +112,7 @@
     <div class="pop-wrap" id="account-wrap">
       <button class="login-button" id="login-btn">Connect wallet</button>
       <div class="pop account-pop" id="account-pop" role="menu"></div>
+    </div>
     </div>
   </div>
 </header>
@@ -102,7 +125,7 @@
   <div class="footer-inner">
     <div class="footer-main">
       <div class="footer-brand">
-        <a class="footer-logo" href="/"><span class="brand-symbol"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="0" y="0" width="64" height="64" rx="14.4" fill="#0B1622"/><path transform="translate(7.13 7.13) scale(0.78)" d="M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z" fill="#FFCD02"/></svg></span><strong>Quinvium Explorer</strong></a>
+        <a class="footer-logo" href="/"><span class="brand-symbol"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="0" y="0" width="64" height="64" rx="14.4" fill="#0B1622"/><path transform="translate(7.13 7.13) scale(0.78)" d="M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z" fill="#FFCD02"/></svg></span><strong>Quinvium</strong><span class="brand-tag">Explorer</span></a>
         <p data-t="foot.about">Explorer for the Quinvium network: blocks, transactions, addresses, tokens and mining. Data comes straight from the node.</p>
         <p class="strip-stats"><span class="strip-node"><i class="status-dot" id="node-dot"></i><span id="footer-net">—</span></span><span id="footer-status">—</span></p>
       </div>
@@ -110,30 +133,11 @@
         <div><h2 class="footer-title" data-t="nav.blockchain">Blockchain</h2><a href="/blocks" data-t="nav.blocks">Blocks</a><a href="/txs" data-t="nav.txs">Transactions</a><a href="/mempool" data-t="nav.mempool">Pending</a><a href="/richlist" data-t="nav.richlist">Rich list</a><a href="/tokens" data-t="nav.tokens">Tokens</a></div>
         <div><h2 class="footer-title" data-t="side.network">Network</h2><a href="/network" data-t="foot.status">Network status</a><a href="/charts" data-t="nav.charts">Charts</a><a href="/miners" data-t="nav.miners">Miners</a><a href="/pools" data-t="nav.pools">Pools</a><a href="/mining" data-t="nav.mining">Start mining</a></div>
         <div><h2 class="footer-title" data-t="foot.tools">Tools</h2><a href="/swap" data-t="nav.swap">Swap</a><a href="/p2p" data-t="nav.p2p">P2P</a><a href="/bridge" data-t="nav.bridge">Bridge</a><a href="/apps" data-t="nav.apps">Apps</a><a href="/api" data-t="nav.api">Developers</a></div>
-      </nav>
+      <div><h2 class="footer-title" data-t="foot.community">Community</h2><div class="footer-social"><a href="https://quinvium.com" rel="noopener" aria-label="quinvium.com" title="quinvium.com"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c2.8 3 4 6.4 4 10s-1.2 7-4 10c-2.8-3-4-6.4-4-10s1.2-7 4-10z"/></svg></a><a href="https://x.com/Quinvium" rel="noopener me" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></a><a href="https://t.me/Quinvium" rel="noopener me" aria-label="Telegram" title="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a><a href="https://github.com/Lakylife/quinvium" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a><a href="https://bitcointalk.org/index.php?topic=5600215.0" rel="noopener" aria-label="Bitcointalk" title="Bitcointalk"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.638 14.904c-1.602 6.43-8.113 10.34-14.542 8.736C2.67 22.05-1.244 15.525.362 9.105 1.962 2.67 8.475-1.243 14.9.358c6.43 1.605 10.342 8.115 8.738 14.548v-.002zm-6.35-4.613c.24-1.59-.974-2.45-2.64-3.03l.54-2.153-1.315-.33-.525 2.107c-.345-.087-.705-.167-1.064-.25l.526-2.127-1.32-.33-.54 2.165c-.285-.067-.565-.132-.84-.2l-1.815-.45-.35 1.407s.975.225.955.236c.535.136.63.486.615.766l-1.477 5.92c-.075.166-.24.406-.614.314.015.02-.96-.24-.96-.24l-.66 1.51 1.71.426.93.242-.54 2.19 1.32.327.54-2.17c.36.1.705.19 1.05.273l-.51 2.154 1.32.33.545-2.19c2.24.427 3.93.257 4.64-1.774.57-1.637-.03-2.58-1.217-3.196.854-.193 1.5-.76 1.68-1.93h.01zm-3.01 4.22c-.404 1.64-3.157.75-4.05.53l.72-2.9c.896.23 3.757.67 3.33 2.37zm.41-4.24c-.37 1.49-2.662.735-3.405.55l.654-2.64c.744.18 3.137.524 2.75 2.084v.006z"/></svg></a></div></div></nav>
     </div>
     <div class="footer-bar">
-      <p class="footer-meta"><span>© <span id="footer-year">2026</span> Quinvium</span><span id="footer-chain"></span><span id="footer-ver"></span><span class="footer-social"><a href="https://quinvium.com" rel="noopener" aria-label="quinvium.com" title="quinvium.com"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c2.8 3 4 6.4 4 10s-1.2 7-4 10c-2.8-3-4-6.4-4-10s1.2-7 4-10z"/></svg></a><a href="https://x.com/Quinvium" rel="noopener me" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></a><a href="https://t.me/Quinvium" rel="noopener me" aria-label="Telegram" title="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a><a href="https://github.com/Lakylife/quinvium" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a><a href="https://bitcointalk.org/index.php?topic=5600215.0" rel="noopener" aria-label="Bitcointalk" title="Bitcointalk"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.638 14.904c-1.602 6.43-8.113 10.34-14.542 8.736C2.67 22.05-1.244 15.525.362 9.105 1.962 2.67 8.475-1.243 14.9.358c6.43 1.605 10.342 8.115 8.738 14.548v-.002zm-6.35-4.613c.24-1.59-.974-2.45-2.64-3.03l.54-2.153-1.315-.33-.525 2.107c-.345-.087-.705-.167-1.064-.25l.526-2.127-1.32-.33-.54 2.165c-.285-.067-.565-.132-.84-.2l-1.815-.45-.35 1.407s.975.225.955.236c.535.136.63.486.615.766l-1.477 5.92c-.075.166-.24.406-.614.314.015.02-.96-.24-.96-.24l-.66 1.51 1.71.426.93.242-.54 2.19 1.32.327.54-2.17c.36.1.705.19 1.05.273l-.51 2.154 1.32.33.545-2.19c2.24.427 3.93.257 4.64-1.774.57-1.637-.03-2.58-1.217-3.196.854-.193 1.5-.76 1.68-1.93h.01zm-3.01 4.22c-.404 1.64-3.157.75-4.05.53l.72-2.9c.896.23 3.757.67 3.33 2.37zm.41-4.24c-.37 1.49-2.662.735-3.405.55l.654-2.64c.744.18 3.137.524 2.75 2.084v.006z"/></svg></a></span></p>
-    <div class="strip-actions">
-      <div class="embedded-hide footer-prefs">
-      <div class="pop-wrap" id="net-wrap">
-        <button class="chip" id="net-btn" aria-haspopup="menu" aria-expanded="false" title="Network"><i class="net-dot" id="net-dot"></i><span id="net-label">Testnet</span><svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.500 3 3 3-3"/></svg></button>
-        <div class="pop net-pop" id="net-pop" role="menu">
-          <button role="menuitemradio" data-net="mainnet" id="net-mainnet"><i class="net-dot"></i>Mainnet</button>
-          <button role="menuitemradio" data-net="testnet" id="net-testnet"><i class="net-dot testnet"></i>Testnet</button>
-        </div>
-      </div>
-      <div class="pop-wrap" id="lang-wrap">
-        <button class="chip" id="lang-btn" aria-haspopup="menu" aria-expanded="false" title="Language" aria-label="Language"><span id="lang-label">EN</span><svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.500 3 3 3-3"/></svg></button>
-        <div class="pop" id="lang-pop" role="menu"></div>
-      </div>
-      <div class="theme-switch" id="theme-switch" role="group" aria-label="Theme">
-        <button data-theme-set="light" aria-label="Light" title="Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg></button>
-        <button data-theme-set="dark" aria-label="Dark" title="Dark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.500 14.300A8.500 8.500 0 0 1 9.700 3.500a8.500 8.500 0 1 0 10.800 10.800z"/></svg></button>
-      </div>
-      </div>
-      <button type="button" class="chip" id="to-top"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8.500V1.500M2 4.500l3-3 3 3"/></svg><span data-t="foot.top">Back to top</span></button>
-    </div>
+      <p class="footer-meta"><span data-t="foot.open">Open, decentralised software. No company, no owner.</span><span id="footer-chain"></span><span id="footer-ver"></span></p>
+      <button type="button" class="to-top" id="to-top"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8.500V1.500M2 4.500l3-3 3 3"/></svg><span data-t="foot.top">Back to top</span></button>
     </div>
   </div>
 </footer>
@@ -143,10 +147,10 @@
 <script src="/ethers.umd.min.js?v=532950515f"></script>
 <script src="/config.js?v=d2097c2fc2"></script>
 <script src="/qrcode.js?v=18ae399f81"></script>
-<script src="/i18n.js?v=f5c0cac567"></script>
-<script src="/i18n-more.js?v=8c9a1a2097"></script>
+<script src="/i18n.js?v=101d1242d5"></script>
+<script src="/i18n-more.js?v=e3fddca531"></script>
 <script src="/docs.js?v=b031170d70"></script>
 <script src="/profiles.js?v=25480496f2"></script>
-<script src="/app.js?v=8a87f39d87"></script>
+<script src="/app.js?v=5ecae63b26"></script>
 </body>
 </html>
