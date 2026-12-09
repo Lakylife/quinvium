@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests">
 <title>Quinvium：用显卡挖矿的区块链</title>
 <meta name="description" content="Quinvium（QU）是带有 EVM 的可编程工作量证明网络。无预挖，每块 4 QU，上限 6400 万。">
-<meta name="theme-color" content="#0b1622">
+<meta name="theme-color" content="#ffcd02">
 <link rel="canonical" href="https://quinvium.com/zh/">
 <link rel="alternate" hreflang="en" href="https://quinvium.com/">
 <link rel="alternate" hreflang="cs" href="https://quinvium.com/cs/">
@@ -35,238 +35,107 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://quinvium.com/#website","name":"Quinvium","url":"https://quinvium.com/","description":"A programmable proof-of-work blockchain mined on graphics cards.","inLanguage":"zh","sameAs":["https://github.com/Lakylife/quinvium","https://x.com/Quinvium","https://t.me/Quinvium","https://bitcointalk.org/index.php?topic=5600215.0"]},{"@type":"WebPage","@id":"https://quinvium.com/#page","url":"https://quinvium.com/","name":"Quinvium: the blockchain mined on graphics cards","description":"Quinvium (QU) is a programmable proof-of-work network with the EVM. No premine, 4 QU per block, capped at 64 million.","isPartOf":{"@id":"https://quinvium.com/#website"},"inLanguage":"zh"}]}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/site.css">
-<script src="/theme.js"></script>
-<script src="/site.js" defer></script>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=a0be55cb89">
+<script src="/theme.js?v=e1d04a1cdb"></script>
+<script src="/site.js?v=4e13f6d049" defer></script>
+<script src="/home.js?v=86aa11a496" defer></script>
 </head>
-<body data-lang="zh" class="home-page">
-<a class="skip" href="#main">跳到内容</a>
-<header class="top">
-  <div class="wrap top-in">
-    <a class="brand" href="/zh/"><img src="/logo.svg" alt="" width="30" height="30"><span>Quinvium</span></a>
-    <nav class="nav" id="nav" aria-label="主菜单"><div class="nav-in"><div class="ng"><button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng0">了解<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ng-panel" id="ng0"><a class="ni" href="/zh/about/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><strong>关于</strong><small>Quinvium 是什么以及如何启动</small></span></a><a class="ni" href="/zh/whitepaper/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6zM14 3v6h6M9 15l2 2 4-4"/></svg><span><strong>白皮书</strong><small>设计、共识与货币政策</small></span></a><a class="ni" href="/zh/tokenomics/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/></svg><span><strong>代币经济</strong><small>供应、奖励与手续费</small></span></a><a class="ni" href="/zh/security/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg><span><strong>安全</strong><small>现状、审查与风险</small></span></a><a class="ni" href="/zh/roadmap/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7l10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg><span><strong>路线图</strong><small>已完成的和接下来的</small></span></a><a class="ni" href="/zh/faq/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span><strong>常见问题</strong><small>常见问题的简短回答</small></span></a></div></div><div class="ng"><button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng1">使用<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ng-panel" id="ng1"><a class="ni" href="/zh/wallets/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 7l12-4v4M16 13h2"/></svg><span><strong>钱包</strong><small>钱包与添加网络</small></span></a><a class="ni" href="/zh/ecosystem/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zM3 7l9 5 9-5M12 12v10"/></svg><span><strong>生态</strong><small>内置应用、兑换与工具</small></span></a><a class="ni" href="/zh/download/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg><span><strong>下载</strong><small>macOS、Windows 和 Chrome 应用</small></span></a></div></div><div class="ng"><a class="ng-btn" href="/zh/mining/">挖矿</a></div><div class="ng"><button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng3">开发<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ng-panel" id="ng3"><a class="ni" href="/zh/developers/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><span><strong>开发者</strong><small>指南、RPC 与合约地址</small></span></a><a class="ni" href="/zh/developers/#parameters"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span><strong>网络参数</strong><small>链 ID、RPC 与种子节点</small></span></a><a class="ni" href="https://testnet.quinvium.com"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg><span><strong>测试网</strong><small>使用 tQU 的测试网络</small></span></a></div></div><div class="ng"><a class="ng-btn" href="https://explorer.quinvium.com">浏览器<svg class="ic ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div><a class="btn primary lg nav-dl" href="/zh/download/">下载<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></nav>
-    <div class="tools">
-      <div class="lang-menu" data-lang-menu><button type="button" class="tool-btn" aria-expanded="false" aria-controls="langs" aria-label="语言"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="lang-code" translate="no">ZH</span></button><div class="lang-panel" id="langs" role="menu" translate="no"><a role="menuitem" href="/" hreflang="en" lang="en" data-l>English<small>en</small></a><a role="menuitem" href="/cs/" hreflang="cs" lang="cs" data-l>Čeština<small>cs</small></a><a role="menuitem" href="/de/" hreflang="de" lang="de" data-l>Deutsch<small>de</small></a><a role="menuitem" href="/es/" hreflang="es" lang="es" data-l>Español<small>es</small></a><a role="menuitem" href="/fr/" hreflang="fr" lang="fr" data-l>Français<small>fr</small></a><a role="menuitem" href="/ja/" hreflang="ja" lang="ja" data-l>日本語<small>ja</small></a><a role="menuitem" href="/zh/" hreflang="zh" lang="zh" data-l aria-current="true">中文<small>zh</small></a><a role="menuitem" href="/ar/" hreflang="ar" lang="ar" data-l>العربية<small>ar</small></a></div></div>
-      <button type="button" class="tool-btn theme-btn" data-theme-toggle aria-label="切换浅色和深色模式" title="切换浅色和深色模式"><span class="sun"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="moon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z"/></svg></span></button>
-      <a class="btn primary md head-dl" href="/zh/download/">下载<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <button class="menu" id="menu" aria-label="菜单" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+<body data-page="home" data-live="blocks">
+<a class="skip" href="#p-home">跳到内容</a>
+<header class="nav" id="nav">
+  <div class="in">
+    <a class="logo" href="/zh/"><img src="/logo.svg" alt="" width="28" height="28">Quinvium</a>
+    <nav class="grp l" aria-label="主导航"><button class="top" type="button" data-m="learn" aria-expanded="false">了解</button><button class="top" type="button" data-m="use" aria-expanded="false">使用</button><a class="top" href="/zh/mining/" data-m="">挖矿</a><button class="top" type="button" data-m="build" aria-expanded="false">开发</button><a class="top" href="https://explorer.quinvium.com" data-m="">浏览器</a></nav>
+    <div class="grp">
+      <button class="top l" type="button" data-m="lang" aria-expanded="false" aria-label="语言"><span translate="no">ZH</span></button>
+      <button class="top tg" type="button" id="theme" aria-label="深色或浅色主题"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg></button>
+      <a class="btn dl l" href="/zh/download/"><span>下载</span></a>
+      <button class="top s mb" type="button" data-m="all" aria-expanded="false" aria-label="菜单"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16M4 15.5h16"/></svg></button>
     </div>
   </div>
+  <div class="fly" data-f="learn"><div class="wrap"><a href="/zh/about/"><b>关于</b><span>Quinvium 是什么，如何启动</span></a><a href="/zh/whitepaper/"><b>白皮书</b><span>设计、共识与货币政策</span></a><a href="/zh/tokenomics/"><b>代币经济</b><span>供应、奖励与手续费</span></a><a href="/zh/security/"><b>安全</b><span>现状、审查与风险</span></a><a href="/zh/roadmap/"><b>路线图</b><span>已完成的与接下来的</span></a><a href="/zh/faq/"><b>常见问题</b><span>常见疑问的简短回答</span></a></div></div><div class="fly" data-f="use"><div class="wrap"><a href="/zh/wallets/"><b>Quinvium Wallet</b><span>手机、电脑与浏览器</span></a><a href="/zh/ecosystem/"><b>生态</b><span>内置应用、兑换与工具</span></a><a href="/zh/download/"><b>下载</b><span>适用于 macOS、Windows 和 Chrome 的应用</span></a></div></div><div class="fly" data-f="build"><div class="wrap"><a href="/zh/developers/"><b>开发者</b><span>指南、RPC 与合约地址</span></a><a href="/zh/developers/#parameters"><b>网络参数</b><span>链 ID、RPC 与种子节点</span></a><a href="https://testnet.quinvium.com"><b>测试网</b><span>使用 tQU 的测试网络</span></a></div></div>
+  <div class="fly" data-f="lang"><div class="wrap" translate="no"><a href="/" hreflang="en" lang="en" data-l><b>English</b></a><a href="/cs/" hreflang="cs" lang="cs" data-l><b>Čeština</b></a><a href="/de/" hreflang="de" lang="de" data-l><b>Deutsch</b></a><a href="/es/" hreflang="es" lang="es" data-l><b>Español</b></a><a href="/fr/" hreflang="fr" lang="fr" data-l><b>Français</b></a><a href="/ja/" hreflang="ja" lang="ja" data-l><b>日本語</b></a><a href="/zh/" hreflang="zh" lang="zh" data-l aria-current="true"><b>中文</b></a><a href="/ar/" hreflang="ar" lang="ar" data-l><b>العربية</b></a></div></div>
+  <div class="fly" data-f="all"><div class="wrap mob"><div><p class="mg">了解</p><a href="/zh/about/">关于</a><a href="/zh/whitepaper/">白皮书</a><a href="/zh/tokenomics/">代币经济</a><a href="/zh/security/">安全</a><a href="/zh/roadmap/">路线图</a><a href="/zh/faq/">常见问题</a></div><div><p class="mg">使用</p><a href="/zh/wallets/">Quinvium Wallet</a><a href="/zh/ecosystem/">生态</a><a href="/zh/download/">下载</a></div><div><p class="mg">挖矿</p><a href="/zh/mining/">挖矿</a></div><div><p class="mg">开发</p><a href="/zh/developers/">开发者</a><a href="/zh/developers/#parameters">网络参数</a><a href="https://testnet.quinvium.com">测试网</a></div><div><p class="mg">浏览器</p><a href="https://explorer.quinvium.com">explorer.quinvium.com</a></div><div class="langs" translate="no"><a href="/" hreflang="en" lang="en" data-l><b>English</b></a><a href="/cs/" hreflang="cs" lang="cs" data-l><b>Čeština</b></a><a href="/de/" hreflang="de" lang="de" data-l><b>Deutsch</b></a><a href="/es/" hreflang="es" lang="es" data-l><b>Español</b></a><a href="/fr/" hreflang="fr" lang="fr" data-l><b>Français</b></a><a href="/ja/" hreflang="ja" lang="ja" data-l><b>日本語</b></a><a href="/zh/" hreflang="zh" lang="zh" data-l aria-current="true"><b>中文</b></a><a href="/ar/" hreflang="ar" lang="ar" data-l><b>العربية</b></a></div></div></div>
 </header>
-<main id="main">
+<main id="p-home">
+<!-- Home: the film of the mine, the chain of live blocks, and one scene per thing you can do -->
+<section id="film"><div class="pin">
+  <canvas id="reel" role="img" aria-label="一块显卡变成了微缩矿场。小小的矿工从一个风扇里挖出黄色方块。随着滚动，镜头绕着它飞行，夜幕降临，风扇亮起，最后停在地面上的区块链条前。"></canvas>
+  <img id="first" src="/img/hero_day.webp" alt="" fetchpriority="high">
+  <div class="cap c0"><h1>用显卡 <br class="l">挖的区块链</h1><p>一个拥有完整 EVM 的开放工作量证明网络。无预挖、无预售、无所有者。</p><div class="row"><a class="btn k" href="/zh/wallets/">开始使用</a><a class="btn o" href="https://explorer.quinvium.com">打开浏览器</a></div></div>
+  <div class="cap c1 z85c523"><b data-live="guesses">每秒数十亿次猜测。</b><span>那是整个网络在同时挖掘。</span></div>
+  <div class="cap c2 z85c523"><b>从不打烊。</b><span>大约每 15 秒一个新区块。</span></div>
+  <div id="links"><div id="tiles"></div></div>
+  <div class="cap c3 z85c523"><p class="num" data-live="latest">最新区块</p><b class="num" data-live="big">–</b></div>
+  <div id="stats" class="num"><div><b data-live="height">–</b><p>区块</p></div><div><b data-live="hashrate">–</b><p>算力</p></div><div><b data-live="blocktime">–</b><p>平均出块时间</p></div><div><b data-live="supply">–</b><p>已挖出的 QU</p></div></div>
+</div></section>
 
+<section id="word"><div class="pin">
+  <p id="say"><span>没有人抢跑。</span> <span>没有预挖，没有预售。</span> <span>没有公司，也没有所有者。</span> <span>现存的每一个 QU，</span> <span>都由<b>亲自到场的人</b>挖出。</span></p>
+  <div class="facts"><p><b>靠工作，不靠财富。</b>区块由完成的工作量支撑，而不是由质押的多少决定。</p><p><b>手续费归矿工。</b>不会被销毁，谁挖出区块就全部归谁。</p><p><b>代码公开。</b>代码以 MIT 许可证发布在 <a href="https://github.com/Lakylife/quinvium">GitHub</a> 上。</p></div>
+</div></section>
 
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <a class="live-chip" href="https://explorer.quinvium.com"><span class="live-dot" data-live-dot></span><span class="live-label" data-hero-status data-before="主网于 2026 年 11 月 14 日启动" data-on="主网已上线">主网已上线</span><span class="live-block" data-hero-block>区块 <b data-hero-height>…</b></span><span class="live-go" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-      <h1>用显卡挖矿的区块链</h1>
-      <p class="lead">Quinvium 是拥有完整 EVM 的开放工作量证明网络。无预挖、无预售，使用您熟悉的钱包。</p>
-      <div class="row-btns"><a class="btn primary lg" href="/zh/wallets/">开始使用<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn secondary lg" href="https://explorer.quinvium.com">打开浏览器<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
-    </div>
-    <div class="hero-art">
-      <div aria-hidden="true"><svg viewBox="0 0 480 440" class="art">
-  <polygon class="p1 drift" points="240.0,20.0 417.5,122.5 417.5,327.5 240.0,430.0 62.5,327.5 62.5,122.5"/>
-  <polygon class="p2 drift2" points="320.0,86.4 400.0,225.0 320.0,363.6 160.0,363.6 80.0,225.0 160.0,86.4"/>
-  <polygon class="p3" points="240.0,113.0 337.0,169.0 337.0,281.0 240.0,337.0 143.0,281.0 143.0,169.0"/>
-  <polygon class="f1 float" points="76.2,50.7 98.5,70.7 92.3,100.1 63.8,109.3 41.5,89.3 47.7,59.9"/>
-  <polygon class="f2 float2" points="407.0,324.3 444.4,330.9 457.4,366.6 433.0,395.7 395.6,389.1 382.6,353.4"/>
-  <polygon class="f3 float" points="439.0,74.4 448.0,90.0 439.0,105.6 421.0,105.6 412.0,90.0 421.0,74.4"/>
-  <polygon class="f4 float2" points="60.0,354.0 73.9,362.0 73.9,378.0 60.0,386.0 46.1,378.0 46.1,362.0"/>
-  <g class="orbit"><circle class="o" cx="240" cy="20" r="7"/><circle class="o o2" cx="445" cy="225" r="5"/></g>
-  <g transform="translate(180 165) scale(1.875)"><path class="mark" d="M26.33 36.92L28.75 39.63L37.24 48.48L46.52 58.68L58.57 58.68L46.87 45.48L40.38 38.28L39.46 37.49L38.88 37.14L38.03 36.92L30.54 36.92L30.47 36.85L30.32 36.92L28.9 36.92L28.83 36.85L28.68 36.92ZM32.39 2.75L30.75 2.75L30.04 2.89L29.04 3.18L28.04 3.68L18.55 9.88L8.64 16.59L7.71 17.23L7.21 17.8L6.57 18.66L5.78 20.16L5.64 20.73L5.43 21.8L5.43 42.42L5.71 43.99L6.35 45.55L6.99 46.41L8.28 47.7L15.34 52.4L27.4 60.39L28.54 60.96L29.9 61.25L32.04 61.18L32.89 60.96L34.1 60.39L41.31 55.19L35.82 49.05L35.6 49.12L32.61 51.26L31.82 51.69L31.46 51.83L30.47 51.83L29.61 51.48L21.26 45.77L15.98 42.27L15.27 41.49L14.84 40.63L14.56 39.56L14.56 25.15L14.7 24.51L15.06 23.65L15.34 23.3L16.2 22.44L26.33 15.73L30.39 13.02L31.39 12.74L31.82 12.74L32.61 12.95L34.89 14.38L38.6 16.95L46.09 21.94L47.37 23.08L47.73 23.8L47.94 24.87L47.94 40.2L47.73 41.42L47.37 42.13L46.52 42.92L51.94 48.98L52.08 49.19L52.23 49.19L54.51 47.62L55.36 46.98L55.94 46.41L56.86 44.98L57.15 44.2L57.43 42.7L57.43 21.8L57.22 20.59L56.93 19.66L56.36 18.59L55.79 17.8L54.94 16.95L53.22 15.73L38.88 6.1L34.68 3.46L33.82 3.04Z"/></g>
-</svg></div>
-      <div class="chain" data-chain data-explorer="https://explorer.quinvium.com" aria-label="最新区块"><span class="chain-title">最新区块</span><div class="chain-row" data-chain-row></div></div>
-    </div>
-  </div>
+<section id="jobs">
+  <h2 class="h2 up">选个活儿干。</h2>
+  <article class="job z56c725"><div class="tx side tl"><h3>挖矿。</h3><p>一块至少 2 GB 显存的普通 AMD 或 NVIDIA 显卡就够了。</p><a class="btn k" href="/zh/mining/">如何挖矿</a></div><img src="/img/mine.webp" data-par="60" alt="微缩矿工们挥镐敲打从显卡风扇中升起的深色六棱柱。" class="wide"></article><div class="gap"></div>
+  <article class="job ze367fc"><div class="tx side"><h3>在上面构建。</h3><p class="z901576">Solidity、ethers.js 和 Hardhat 无需改动即可使用。把它们指向公共 RPC，然后部署。</p><a class="btn y" href="/zh/developers/">开发者指南</a></div><div class="code mono" translate="no"><img src="/img/dev.webp" alt="A developer with a laptop and a white dog sit on top of the code window."><i>const</i> qu = <i>new</i> ethers.JsonRpcProvider(
+  <u>'https://rpc.quinvium.com'</u>, <u>52401</u>);
+<i>const</i> me = <i>new</i> ethers.Wallet(key, qu);
+<i>const</i> app = <i>new</i> ethers.ContractFactory(
+  abi, bytecode, me);
+<i>await</i> app.deploy();
+<i>// goes into block <span data-live="next">–</span></i></div></article><div class="gap"></div>
+  <article class="job z1563be"><img src="/img/summit.webp" data-par="40" alt="夜里，一位头灯发亮的矿工站在山顶的 Quinvium 旗帜旁。" class="peak"><div class="tx side"><h3>让它保持在线。</h3><p class="zf6a667">在 Quinvium 应用中共享你的节点。如果主服务器宕机，它可以为本网站、浏览器和钱包提供服务。</p><a class="btn y" href="/zh/download/">获取应用</a></div></article><div class="gap"></div>
+  <article class="job z8b6a84"><div class="tx mid"><h3>转账。</h3><p class="z3c8175">无需账户，无需许可。只有你持有密钥。</p><a class="btn k" href="#wallet">查看钱包</a></div><img class="z6b97cd" src="/img/send.webp" data-par="30" alt="一个微缩小人把一块黄色 Quinvium 方块递给另一个人。"></article>
 </section>
 
-<section class="statbar-wrap">
-  <div class="wrap">
-    <div class="statbar" data-live>
-      <div><i class="st-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zM3 7l9 5 9-5M12 12v10"/></svg></i><span>区块高度</span><strong data-m="height" class="sk"></strong></div>
-      <div><i class="st-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></i><span>算力</span><strong data-m="hashrate" class="sk"></strong></div>
-      <div><i class="st-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><span>平均出块时间</span><strong data-m="blocktime" class="sk"></strong></div>
-      <div><i class="st-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/></svg></i><span>已挖出供应量</span><strong data-m="supply" class="sk"></strong></div>
-    </div>
-    <p class="live-note" data-live-note data-before="主网于 2026 年 11 月 14 日 00:00（CET）启动后，数字开始更新。" data-off="目前没有节点响应。" data-on="实时来自网络，每 15 秒刷新。"></p>
-    <div class="keep">
-      <span class="keep-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>
-      <div class="keep-copy">
-        <h3>让 Quinvium 保持在线</h3>
-        <p>在 Quinvium 应用中共享您的节点。主服务器宕机时，它会为本网站、Explorer 和钱包提供数据。</p>
-      </div>
-      <div class="keep-side">
-        <span class="keep-count" data-community-count hidden></span>
-        <a class="btn primary" href="/zh/download/">获取应用<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </div>
-    </div>
-  </div>
-</section>
+<section id="wallet"><div class="pin">
+  <div class="wt wl" data-a="-1" data-b=".24"><h2>Quinvium Wallet。</h2><p class="lead">一个 QU 钱包。属于你，为这个网络而生。</p><a class="btn t" href="/zh/wallets/">获取钱包</a></div>
+  <div class="wt wr z85c523" data-a=".24" data-b=".5"><h3>输入、核对、发送。</h3><p class="lead">选择你想要的速度。按普通手续费，通常会进入下一个区块，大约 15 秒后。</p></div>
+  <div class="wt wl z85c523" data-a=".5" data-b=".76"><h3>密钥留在你手里。</h3><p class="lead">签名在你的设备上完成。别人无法转走你的 QU，也无法冻结它。</p></div>
+  <div class="wt wr z85c523" data-a=".76" data-b="2"><ul class="plat"><li>iPhone<span>钱包，尚未上架</span></li><li>Android<span>钱包，尚未上架</span></li><li>macOS<span>钱包、节点、挖矿</span></li><li>Windows<span>钱包、节点、挖矿</span></li><li>Chrome<span>用于网页应用的钱包</span></li></ul></div>
+  <div id="phone" aria-hidden="true"></div>
+</div></section>
 
-<section class="sec reveal">
-  <div class="wrap">
-    <div class="sec-head"><h2>为什么选择 Quinvium</h2><p>由矿工保护、懂以太坊的人都能使用的网络。</p></div>
-    <div class="bento">
-      <article class="tile t-blue span-6 rows-2">
-        <div class="tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></div>
-        <h3>完整 EVM，熟悉的工具</h3>
-        <p>Solidity、ethers.js、Hardhat 和 MetaMask 无需修改即可使用。指向公共 RPC 即可部署。</p>
-        <pre class="mini"><code>const provider = new ethers.JsonRpcProvider(
-  'https://rpc.quinvium.com', 52401);
-await provider.getBlockNumber();</code></pre>
-        <div class="row-btns"><button type="button" class="btn primary md" data-add="main">添加到 MetaMask<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-        <p class="msg" data-add-msg></p>
-      </article>
-      <a class="tile t-amber span-6 go" href="/zh/mining/">
-        <div class="tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l7-7M14 4l6 6-3 1-4-4 1-3zM9 9l6 6"/></svg></div>
-        <h3>用显卡挖矿</h3>
-        <p>在普通 AMD 或 NVIDIA 显卡上运行 Ethash。区块以完成的工作为依据，而非质押规模。</p>
-        <span class="go-arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="tile t-amber span-3 go" href="/zh/tokenomics/">
-        <div class="tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7h6l-3-7zM19 7l-3 7h6l-3-7z"/></svg></div>
-        <h3>公平启动</h3>
-        <p>无预挖、无预售、无公司、无所有者。</p>
-        <span class="go-arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <article class="tile t-green span-3">
-        <div class="tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/></svg></div>
-        <h3>手续费归矿工</h3>
-        <p>手续费不会被销毁，全部归出块矿工。</p>
-      </article>
-    </div>
-  </div>
-</section>
+<section id="demo"><div class="wrap">
+  <div class="two"><div><h2 class="h2">就在这里挖一个区块。</h2><p class="lead">你的浏览器不断猜数字，直到区块哈希以四个零开头。这就是工作量证明：难以找到，易于验证。</p><div class="row zc82273"><button class="btn y zd3675b" id="go">开始挖矿</button><a class="lnk" href="/zh/mining/">真正去挖矿</a></div></div><div class="blk" id="blk"><img src="/img/block_off.webp" alt=""><img id="lit" src="/img/block_on.webp" alt=""></div></div>
+  <div id="hash" class="mono" aria-hidden="true" translate="no"><b></b><span></span></div>
+  <div class="under"><p class="num" id="say2" role="status">开头出现四个零，就赢得这个区块。</p><span id="mine6"></span></div>
+  <small>这只是演示，只在本页面运行，不会赚到 QU。一块显卡每秒能猜数千万次。</small>
+</div></section>
 
-<section class="sec tint">
-  <div class="wrap">
-    <div class="sec-head"><h2>一分钟上手</h2><p>网络是开放的，无需账户或许可。</p></div>
-    <ol class="stepper">
-      <li><span class="n">1</span><div><h3>获取钱包</h3><p>Quinvium 应用、Wpayin、Chrome 钱包或 MetaMask。</p><a class="btn link" href="/zh/wallets/">选择钱包<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></li>
-      <li><span class="n">2</span><div><h3>添加网络</h3><p>一键将 Quinvium 主网添加到 MetaMask。</p><button type="button" class="btn link" data-add="main">添加到 MetaMask<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></li>
-      <li><span class="n">3</span><div><h3>挖矿或探索</h3><p>在应用中开启挖矿，或在浏览器中查看链。</p><a class="btn link" href="/zh/mining/">如何挖矿<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></li>
-    </ol>
-    <p class="msg" data-add-msg></p>
-  </div>
-</section>
+<section id="supply"><div class="pin"><div class="wrap">
+  <div class="hd"><h2 class="h2">6400 万 QU。<br>永不增发。</h2><p class="lead">规则写在节点代码里。如今每个区块奖励 4 QU，每 800 万个区块（约 3.8 年）减半一次。</p></div>
+  <div class="read num"><div><p>启动后</p><b data-s="y"></b></div><div><p>区块奖励</p><b data-s="r"></b></div><div><p>届时已挖出</p><b data-s="s"></b></div></div>
+  <div id="plot"><svg viewBox="0 0 1240 340" preserveAspectRatio="none" role="img" aria-label="32 年内的已挖 QU：3.8 年第一次减半时 3200 万，7.6 年第二次减半时 4800 万，之后越来越慢地接近 6400 万。"><path d="M0 20H1240M0 180H1240"/><path id="hv"/><path class="f" id="ar"/><path class="c" d="M0 340H1240"/><path class="c" id="cv"/></svg><span id="dotp"></span></div>
+  <div class="ax num"><span>启动</span><span>8 年</span><span>16</span><span>24</span><span>32</span></div>
+  <p class="num zf02004">目前已挖出 <span data-live="pct">–</span>。曲线按 15 秒目标出块时间计算。难度在每个区块后根据最近 60 个区块调整（LWMA）。</p>
+</div></div></section>
 
-<section class="sec reveal">
-  <div class="wrap">
-    <div class="sec-head"><h2>可验证的发行</h2><p>规则写在节点代码中。难度在每个区块后根据最近 60 个区块调整（LWMA）。</p></div>
-    <div class="bento">
-      <a class="tile t-amber span-8 rows-2 go" href="/zh/tokenomics/">
-        <h3>随时间挖出的 QU</h3>
-        <figure class="chart"><svg viewBox="0 0 560 260" role="img" aria-label="自启动以来按年份的已挖 QU（百万）">
-  <line class="gl" x1="44" x2="550" y1="240" y2="240"/><text x="36" y="244" text-anchor="end">0</text><line class="gl" x1="44" x2="550" y1="185" y2="185"/><text x="36" y="189" text-anchor="end">16</text><line class="gl" x1="44" x2="550" y1="130" y2="130"/><text x="36" y="134" text-anchor="end">32</text><line class="gl" x1="44" x2="550" y1="75" y2="75"/><text x="36" y="79" text-anchor="end">48</text><line class="gl" x1="44" x2="550" y1="20" y2="20"/><text x="36" y="24" text-anchor="end">64</text><line class="hv" x1="108.13718666666666" x2="108.13718666666666" y1="20" y2="240"/><line class="hv" x1="172.27437333333333" x2="172.27437333333333" y1="20" y2="240"/><line class="hv" x1="236.41155999999998" x2="236.41155999999998" y1="20" y2="240"/><line class="hv" x1="300.54874666666666" x2="300.54874666666666" y1="20" y2="240"/><polygon class="area" points="44,240 44.0,240.0 52.4,225.5 60.9,211.1 69.3,196.6 77.7,182.1 86.2,167.7 94.6,153.2 103.0,138.8 111.5,127.1 119.9,119.9 128.3,112.7 136.8,105.4 145.2,98.2 153.6,91.0 162.1,83.8 170.5,76.5 178.9,72.1 187.4,68.5 195.8,64.9 204.2,61.3 212.7,57.7 221.1,54.1 229.5,50.4 238.0,47.2 246.4,45.4 254.8,43.6 263.3,41.7 271.7,39.9 280.1,38.1 288.6,36.3 297.0,34.5 305.4,33.2 313.9,32.3 322.3,31.4 330.7,30.5 339.2,29.6 347.6,28.7 356.0,27.8 364.5,26.9 372.9,26.4 381.3,26.0 389.8,25.5 398.2,25.1 406.6,24.6 415.1,24.2 423.5,23.7 431.9,23.4 440.4,23.1 448.8,22.9 457.2,22.7 465.7,22.5 474.1,22.2 482.5,22.0 491.0,21.8 499.4,21.6 507.8,21.5 516.3,21.4 524.7,21.3 533.1,21.2 541.6,21.1 550.0,21.0 550,240"/><polyline class="ln" points="44.0,240.0 52.4,225.5 60.9,211.1 69.3,196.6 77.7,182.1 86.2,167.7 94.6,153.2 103.0,138.8 111.5,127.1 119.9,119.9 128.3,112.7 136.8,105.4 145.2,98.2 153.6,91.0 162.1,83.8 170.5,76.5 178.9,72.1 187.4,68.5 195.8,64.9 204.2,61.3 212.7,57.7 221.1,54.1 229.5,50.4 238.0,47.2 246.4,45.4 254.8,43.6 263.3,41.7 271.7,39.9 280.1,38.1 288.6,36.3 297.0,34.5 305.4,33.2 313.9,32.3 322.3,31.4 330.7,30.5 339.2,29.6 347.6,28.7 356.0,27.8 364.5,26.9 372.9,26.4 381.3,26.0 389.8,25.5 398.2,25.1 406.6,24.6 415.1,24.2 423.5,23.7 431.9,23.4 440.4,23.1 448.8,22.9 457.2,22.7 465.7,22.5 474.1,22.2 482.5,22.0 491.0,21.8 499.4,21.6 507.8,21.5 516.3,21.4 524.7,21.3 533.1,21.2 541.6,21.1 550.0,21.0"/><text x="44" y="258" text-anchor="middle">0</text><text x="128.33333333333331" y="258" text-anchor="middle">5</text><text x="212.66666666666666" y="258" text-anchor="middle">10</text><text x="297" y="258" text-anchor="middle">15</text><text x="381.3333333333333" y="258" text-anchor="middle">20</text><text x="465.6666666666667" y="258" text-anchor="middle">25</text><text x="550" y="258" text-anchor="middle">30</text>
-</svg><figcaption>自启动以来按年份的已挖 QU（百万）；竖线表示奖励减半。</figcaption></figure>
-        <span class="go-arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <div class="tile t-amber span-2 num"><strong>4 QU</strong><span>区块奖励</span></div>
-      <div class="tile t-amber span-2 num"><strong>15 秒</strong><span>目标出块时间</span></div>
-      <div class="tile t-amber span-2 num"><strong>800 万</strong><span>每次减半的区块数</span></div>
-      <div class="tile t-amber span-2 num"><strong>6400 万</strong><span>QU 上限</span></div>
-    </div>
-  </div>
-</section>
+<section id="tools"><div class="pin"><div class="wrap">
+  <h2>内置十二个合约。<span>它们没有所有者，谁也无法关闭。</span></h2>
+  <p id="list"><button type="button" data-i="0">公证、</button> <button type="button" data-i="1">.qu 域名、</button> <button type="button" data-i="2">凭证、</button> <button type="button" data-i="3">供应链、</button> <button type="button" data-i="4">托管、</button> <button type="button" data-i="5">投票、</button> <button type="button" data-i="6">代币工厂、</button> <button type="button" data-i="7">NFT 收藏、</button> <button type="button" data-i="8">多签、</button> <button type="button" data-i="9">包装 QU、</button> <button type="button" data-i="10">批量调用、</button> <button type="button" data-i="11">矿池工厂。</button></p>
+  <div class="det"><p class="dd" data-i="0">证明某份文件在某个区块时间已经存在。</p><p class="dd" data-i="1" hidden>用易读的名称代替地址。</p><p class="dd" data-i="2" hidden>签发和撤销凭证。</p><p class="dd" data-i="3" hidden>逐步记录一批货物的历程。</p><p class="dd" data-i="4" hidden>满足条件时才放款。</p><p class="dd" data-i="5" hidden>链上投票与表决。</p><p class="dd" data-i="6" hidden>不写代码也能发行自己的 ERC-20 代币。</p><p class="dd" data-i="7" hidden>你自己的 ERC-721 收藏。</p><p class="dd" data-i="8" hidden>需要多个签名的钱包。</p><p class="dd" data-i="9" hidden>作为 ERC-20 代币的 QU（WQU）。</p><p class="dd" data-i="10" hidden>一次调用完成多次读取。</p><p class="dd" data-i="11" hidden>通过合约支付的矿池。</p><a class="lnk mono" id="da" href="https://explorer.quinvium.com" translate="no"></a></div>
+</div></div></section>
 
-<section class="sec tint">
-  <div class="wrap">
-    <div class="sec-head row"><div><h2>最新区块</h2><p>直接来自主网。</p></div><a class="btn link" href="https://explorer.quinvium.com">全部在浏览器中<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
-    <div class="blocklist" data-blocks data-txs="tx" data-ago="ago" data-miner="miner" data-explorer="https://explorer.quinvium.com"><p class="empty">正在加载最新区块…</p></div>
-  </div>
-</section>
+<section id="start"><div class="wrap">
+  <h2 class="h2 up">一分钟上手。</h2>
+  <ol class="steps"><li class="up"><h3>1. 获取 Quinvium Wallet</h3><p>网络已经预先设置好。无需账户。</p><a class="lnk" href="/zh/wallets/">获取钱包</a></li><li class="up za51df1"><h3>2. 挖出你的第一个 QU</h3><p>在 macOS 或 Windows 应用中开启挖矿，或请朋友转给你一些。</p><a class="lnk" href="/zh/mining/">如何挖矿</a></li><li class="up z20e79a"><h3>3. 看着它发生</h3><p>每个区块和每笔转账都是公开的。在浏览器中跟踪你的那一笔。</p><a class="lnk" href="https://explorer.quinvium.com">打开浏览器</a></li></ol>
+  <div class="faq"><div class="up"><h2 class="zbaf1b4">直截了当的回答。</h2><a class="lnk mt14" href="/zh/faq/">全部问题</a></div><div class="up">
+    <details open><summary>做过审计吗？</summary><p>内部审查有，独立审计尚未进行。Quinvium 是实验性软件。</p></details>
+    <details><summary>如何获得 QU？</summary><p>通过挖矿、从持有 QU 的人那里转账，或在 Explorer 中与他人进行 P2P 交易获得。没有预售，项目也不运营任何交易所。</p></details>
+    <details><summary>启动前有人获得币了吗？</summary><p>没有。创世区块没有任何余额，每个 QU 都是由任何人挖出的。</p></details>
+    <details><summary>我需要哪个钱包？</summary><p>Quinvium Wallet。只有你持有密钥，钱包从不把它们发送到任何地方。</p></details>
+  </div></div>
+</div></section>
 
-<section class="sec reveal">
-  <div class="wrap">
-    <div class="sec-head"><h2>内置于网络</h2><p>十二个合约内置于网络中。它们没有所有者，任何人都无法关闭它们。</p></div>
-    <div class="applist"><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6zM14 3v6h6M9 15l2 2 4-4"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae00000000000000000000000000000000000001"><strong>公证</strong></a><small>证明文件在某个区块时间已经存在。</small></span><button type="button" class="copy" data-copy="0xae00000000000000000000000000000000000001" aria-label="复制公证合约地址" title="0xae00000000000000000000000000000000000001"><code>0xae00…0001</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae00000000000000000000000000000000000002"><strong>.qu 名称</strong></a><small>用易读的名称代替地址。</small></span><button type="button" class="copy" data-copy="0xae00000000000000000000000000000000000002" aria-label="复制 .qu 名称合约地址" title="0xae00000000000000000000000000000000000002"><code>0xae00…0002</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae00000000000000000000000000000000000003"><strong>证书</strong></a><small>颁发和撤销证书。</small></span><button type="button" class="copy" data-copy="0xae00000000000000000000000000000000000003" aria-label="复制证书合约地址" title="0xae00000000000000000000000000000000000003"><code>0xae00…0003</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4h14v12H1zM15 9h4l3 3v4h-7M5.5 19.5a2 2 0 1 0 0-.01M18.5 19.5a2 2 0 1 0 0-.01"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae00000000000000000000000000000000000004"><strong>供应链</strong></a><small>货物的逐步流转记录。</small></span><button type="button" class="copy" data-copy="0xae00000000000000000000000000000000000004" aria-label="复制供应链合约地址" title="0xae00000000000000000000000000000000000004"><code>0xae00…0004</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae00000000000000000000000000000000000005"><strong>托管</strong></a><small>满足条件时释放付款。</small></span><button type="button" class="copy" data-copy="0xae00000000000000000000000000000000000005" aria-label="复制托管合约地址" title="0xae00000000000000000000000000000000000005"><code>0xae00…0005</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae00000000000000000000000000000000000006"><strong>投票</strong></a><small>链上调查与投票。</small></span><button type="button" class="copy" data-copy="0xae00000000000000000000000000000000000006" aria-label="复制投票合约地址" title="0xae00000000000000000000000000000000000006"><code>0xae00…0006</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae00000000000000000000000000000000000007"><strong>代币工厂</strong></a><small>无需写代码即可创建自己的 ERC-20 代币。</small></span><button type="button" class="copy" data-copy="0xae00000000000000000000000000000000000007" aria-label="复制代币工厂地址" title="0xae00000000000000000000000000000000000007"><code>0xae00…0007</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae00000000000000000000000000000000000008"><strong>NFT 合集</strong></a><small>你自己的 ERC-721 合集。</small></span><button type="button" class="copy" data-copy="0xae00000000000000000000000000000000000008" aria-label="复制 NFT 合集地址" title="0xae00000000000000000000000000000000000008"><code>0xae00…0008</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-6"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae00000000000000000000000000000000000009"><strong>多签</strong></a><small>需要多个签名的钱包。</small></span><button type="button" class="copy" data-copy="0xae00000000000000000000000000000000000009" aria-label="复制多签地址" title="0xae00000000000000000000000000000000000009"><code>0xae00…0009</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae0000000000000000000000000000000000000a"><strong>Wrapped QU（WQU）</strong></a><small>作为 ERC-20 代币的 QU。</small></span><button type="button" class="copy" data-copy="0xae0000000000000000000000000000000000000a" aria-label="复制 Wrapped QU（WQU）地址" title="0xae0000000000000000000000000000000000000a"><code>0xae00…000a</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7l10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae0000000000000000000000000000000000000b"><strong>Multicall</strong></a><small>一次调用完成多次读取。</small></span><button type="button" class="copy" data-copy="0xae0000000000000000000000000000000000000b" aria-label="复制 Multicall 地址" title="0xae0000000000000000000000000000000000000b"><code>0xae00…000b</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div><div class="appitem"><span class="ai-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zM3 7l9 5 9-5M12 12v10"/></svg></span><span class="ai-txt"><a href="https://explorer.quinvium.com/address/0xae0000000000000000000000000000000000000c"><strong>矿池工厂</strong></a><small>通过合约付款的矿池。</small></span><button type="button" class="copy" data-copy="0xae0000000000000000000000000000000000000c" aria-label="复制矿池工厂地址" title="0xae0000000000000000000000000000000000000c"><code>0xae00…000c</code><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div></div>
-  </div>
-</section>
-
-<section class="sec tint">
-  <div class="wrap">
-    <div class="sec-head"><h2>生态</h2><p>帮助你接入网络的工具。</p></div>
-    <div class="bento">
-      <a class="tile t-green span-6 go" href="/zh/download/">
-        <div class="tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zM3 7l9 5 9-5M12 12v10"/></svg></div>
-        <h3>Quinvium 应用</h3>
-        <p>适用于 macOS 和 Windows 的钱包、全节点、GPU 挖矿和浏览器。</p>
-        <span class="go-arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="tile t-green span-3 go" href="/zh/wallets/">
-        <div class="tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 7l12-4v4M16 13h2"/></svg></div>
-        <h3>Wpayin</h3>
-        <p>适用于 iOS 和 Android 的移动钱包。</p>
-        <span class="go-arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="tile t-blue span-3 go" href="https://explorer.quinvium.com">
-        <div class="tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div>
-        <h3>浏览器</h3>
-        <p>区块、交易和地址。</p>
-        <span class="go-arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
-      </a>
-      <a class="tile t-neutral span-6 go" href="/zh/developers/">
-        <div class="tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div>
-        <h3>面向开发者</h3>
-        <p>主网和测试网的公共 RPC、合约地址和 JSON-RPC 文档。</p>
-        <span class="go-arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="tile t-neutral span-6 go" href="/zh/ecosystem/">
-        <div class="tile-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>
-        <h3>P2P 兑换与 Swap</h3>
-        <p>在 Explorer 中直接与他人用 QU 兑换 USDT。Swap 仅在测试网上。</p>
-        <span class="go-arrow" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-    </div>
-  </div>
-</section>
-
-<section class="sec reveal">
-  <div class="wrap narrow-wrap">
-    <div class="sec-head"><h2>常见问题</h2></div>
-    <details class="qa"><summary>如何获得 QU？</summary><div>通过挖矿、从持有 QU 的人那里转账，或在 Explorer 中与他人进行 P2P 交易获得。没有预售，项目也不运营任何交易所。</div></details>
-    <details class="qa"><summary>启动前有人获得币了吗？</summary><div>没有。创世区块没有任何余额，每个 QU 都是由任何人挖出的。</div></details>
-    <details class="qa"><summary>MetaMask 能用吗？</summary><div>可以，和任何 EVM 网络一样。用上面的按钮添加网络。</div></details>
-    <details class="qa"><summary>做过审计吗？</summary><div>内部审查有，独立审计尚未进行。Quinvium 是实验性软件。</div></details>
-    <p><a class="btn link" href="/zh/faq/">全部问题<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
-  </div>
-</section>
-
-<section class="sec reveal">
-  <div class="wrap">
-    <div class="cta-box">
-      <div><h2>加入网络</h2><p>运行节点、开始挖矿或部署你的第一个合约。</p></div>
-      <div class="row-btns"><a class="btn primary lg" href="/zh/download/">下载应用<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-    </div>
-  </div>
-</section>
+<section id="crew"><h2>这里有你的位置。</h2><p>运行节点、开始挖矿或部署你的第一个合约。</p><div class="row"><a class="btn k" href="/zh/download/">下载应用</a><a class="btn o" href="https://t.me/Quinvium">加入 Telegram</a></div><div id="team" role="img" aria-label="十个微缩小人和一只狗站成一排挥手。他们中间的空位上，一顶头盔放在地上等着。"></div></section>
 </main>
-<footer class="foot">
-  <div class="wrap">
-    <div class="foot-top">
-      <div class="foot-brand">
-        <a class="brand" href="/zh/"><img src="/logo.svg" alt="" width="36" height="36"><span>Quinvium</span></a>
-        <p>可编程的工作量证明区块链。用显卡挖矿，向所有人开放，不属于任何人。</p>
-        <div class="foot-chips"><span>链 ID 52401</span><span>QU</span><span>工作量证明 + EVM</span></div>
-        <div class="foot-actions">
-          <button type="button" class="btn secondary md" data-add="main">添加到 MetaMask</button>
-          <a class="btn secondary md" href="https://github.com/Lakylife/quinvium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>源代码</a>
-        </div>
-        <p class="msg" data-add-msg></p>
-      </div>
-      <nav class="foot-cols" aria-label="页脚">
-        <div><h4>了解</h4><a href="/zh/about/">关于</a><a href="/zh/whitepaper/">白皮书</a><a href="/zh/tokenomics/">代币经济</a><a href="/zh/roadmap/">路线图</a><a href="/zh/faq/">常见问题</a></div>
-        <div><h4>使用</h4><a href="/zh/wallets/">钱包</a><a href="/zh/download/">下载</a><a href="/zh/ecosystem/">生态</a><a href="https://explorer.quinvium.com">浏览器</a></div>
-        <div><h4>挖矿与开发</h4><a href="/zh/mining/">挖矿</a><a href="/zh/developers/">开发者</a><a href="https://explorer.quinvium.com/api">文档与 API</a><a href="https://testnet.quinvium.com">测试网</a></div>
-        <div><h4>社区</h4><a href="https://x.com/Quinvium" rel="me">X（Twitter）</a><a href="https://t.me/Quinvium" rel="me">Telegram</a><a href="https://bitcointalk.org/index.php?topic=5600215.0">Bitcointalk</a><a href="https://github.com/Lakylife/quinvium">GitHub</a><a href="https://github.com/Lakylife/quinvium/releases">版本发布</a><a href="https://github.com/Lakylife/quinvium/issues">报告问题</a><a href="/zh/security/">安全</a><a href="/zh/contact/">联系</a></div>
-      </nav>
-    </div>
-    <div class="foot-status" data-foot-status><span class="dot" data-foot-dot></span><span data-foot-text>主网</span><span class="sep">·</span><a href="https://rpc.quinvium.com/health">rpc.quinvium.com</a></div>
-    <div class="foot-base">
-      <span>开放、去中心化的软件。没有公司，没有所有者。<a href="https://github.com/Lakylife/quinvium/blob/main/LICENSE">MIT 许可证</a>。</span> <span><a href="/zh/legal/">免责声明</a> · <a href="/zh/privacy/">隐私</a> · 无 Cookie，无跟踪。</span>
-    </div>
-  </div>
-</footer>
+<footer><div class="wrap">
+  <div class="g"><div><b>了解</b><a href="/zh/about/">关于</a><a href="/zh/whitepaper/">白皮书</a><a href="/zh/tokenomics/">代币经济</a><a href="/zh/roadmap/">路线图</a><a href="/zh/faq/">常见问题</a></div><div><b>使用</b><a href="/zh/wallets/">Quinvium Wallet</a><a href="/zh/download/">下载</a><a href="/zh/ecosystem/">生态</a><a href="https://explorer.quinvium.com">浏览器</a></div><div><b>挖矿与开发</b><a href="/zh/mining/">挖矿</a><a href="/zh/developers/">开发者</a><a href="https://explorer.quinvium.com/api">文档与 API</a><a href="https://testnet.quinvium.com">测试网</a></div><div><b>社区</b><a href="https://x.com/Quinvium" rel="me">X (Twitter)</a><a href="https://t.me/Quinvium" rel="me">Telegram</a><a href="https://bitcointalk.org/index.php?topic=5600215.0">Bitcointalk</a><a href="https://github.com/Lakylife/quinvium">GitHub</a></div><div><b>帮助</b><a href="https://github.com/Lakylife/quinvium/releases">版本发布</a><a href="https://github.com/Lakylife/quinvium/issues">报告问题</a><a href="/zh/security/">安全</a><a href="/zh/contact/">联系</a></div></div>
+  <div class="e num"><p>开放、去中心化的软件。没有公司，没有所有者。链 ID 52401，区块 #<span data-live="height">–</span>。</p><p><a href="https://github.com/Lakylife/quinvium/blob/main/LICENSE">MIT 许可证</a>、<a href="/zh/legal/">免责声明</a>、<a href="/zh/privacy/">隐私</a>。无 Cookie，无跟踪。</p></div>
+</div></footer>
+<div hidden id="strings"><p data-k="now">刚刚</p><p data-k="s">{n} 秒前</p><p data-k="min">{n} 分钟前</p><p data-k="h">{n} 小时前</p><p data-k="mined">正在挖</p><p data-k="tx">{n} 笔交易，{t}</p><p data-k="latest">最新区块，{t}</p><p data-k="guesses">每秒 {n} 次猜测。</p><p data-k="mining">挖矿中…</p><p data-k="again">挖下一个</p><p data-k="found">猜了 {n} 次后找到。</p><p data-k="guess">第 {n} 次</p><p data-k="day1">第一天</p><p data-k="solo">单独挖矿的话，大约每 {t}能找到一个区块。</p><p data-k="down">目前没有节点响应。</p></div>
 </body>
 </html>
