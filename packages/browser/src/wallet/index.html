@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<!-- The wallet reads the chain from the network's public nodes and community nodes (https), or a node on this computer. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Quinvium Wallet</title>
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../vendor/wallet/popup.css">
+<link rel="stylesheet" href="wallet.css">
+</head>
+<body>
+<main id="app"></main>
+<script src="../vendor/wallet/ethers.umd.min.js"></script>
+<script src="../vendor/wallet/i18n.js"></script>
+<script src="../vendor/wallet/qrcode.js"></script>
+<script src="../vendor/wallet/jsqr.js"></script>
+<script src="../vendor/wallet/qr-tools.js"></script>
+<script src="shim.js"></script>
+<script src="../vendor/wallet/background.js"></script>
+<script src="../vendor/wallet/popup.js"></script>
+</body>
+</html>

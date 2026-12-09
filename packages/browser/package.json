@@ -1,0 +1,18 @@
+{
+  "name": "quinvium-browser",
+  "productName": "Quinvium Browser",
+  "version": "0.1.0",
+  "description": "Quinvium Browser: a web browser with the Quinvium wallet and .qu names built in (prototype)",
+  "author": "Quinvium",
+  "license": "MIT",
+  "private": true,
+  "main": "src/main.cjs",
+  "scripts": {
+    "vendor": "node scripts/prepare.mjs",
+    "start": "node scripts/prepare.mjs && electron .",
+    "test": "node --test test/*.test.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.7.0"
+  }
+}

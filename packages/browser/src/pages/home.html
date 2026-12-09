@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New tab</title>
+<link rel="icon" href="/assets/q.svg">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/assets/pages.css">
+</head>
+<body>
+<header class="tape" id="tape"><span class="tape-empty" data-i18n="home.blocks"></span></header>
+<main class="wrap">
+  <section class="hero">
+    <img class="mark" src="/assets/q.svg" alt="">
+    <h1 id="greeting"></h1>
+    <p class="lead" data-i18n="home.lead"></p>
+    <form class="search" id="search" role="search" autocomplete="off">
+      <input id="q" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="home.search" data-i18n-label="home.search">
+      <button class="button primary" type="submit" data-i18n="home.go"></button>
+    </form>
+  </section>
+  <p class="warn-box offline" id="offline" hidden data-i18n="home.offline"></p>
+  <section class="stats">
+    <div class="stat"><span class="label" data-i18n="home.height"></span><span class="value" id="height">–</span><span class="sub" id="height-sub"></span></div>
+    <div class="stat"><span class="label" data-i18n="home.blockTime"></span><span class="value" id="time">–</span><span class="sub" id="time-sub"></span></div>
+    <div class="stat"><span class="label" data-i18n="home.hashrate"></span><span class="value" id="rate">–</span><span class="sub" data-i18n="home.hashrateSub"></span></div>
+    <div class="stat dark"><span class="label" data-i18n="home.node"></span><span class="value" id="node">–</span><span class="sub" data-i18n="home.nodeSub"></span></div>
+  </section>
+  <section class="tiles">
+    <a class="tile" href="https://explorer.quinvium.com/">
+      <span class="ic hex"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
+      <span><strong data-i18n="tile.explorer"></strong><small data-i18n="tile.explorerSub"></small></span>
+    </a>
+    <a class="tile" href="https://explorer.quinvium.com/p2p">
+      <span class="ic hex"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c0-3 2-5 5-5s5 2 5 5M12 20c0-3 2-5 5-5s5 2 5 5"/></svg></span>
+      <span><strong data-i18n="tile.p2p"></strong><small data-i18n="tile.p2pSub"></small></span>
+    </a>
+    <a class="tile" href="https://explorer.quinvium.com/swap">
+      <span class="ic hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>
+      <span><strong data-i18n="tile.swap"></strong><small data-i18n="tile.swapSub"></small></span>
+    </a>
+    <a class="tile" href="https://explorer.quinvium.com/pools">
+      <span class="ic hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 4.3v8.6L12 20.2l-7.5-4.3V7.3z"/><circle cx="12" cy="11.8" r="2.4"/></svg></span>
+      <span><strong data-i18n="tile.pools"></strong><small data-i18n="tile.poolsSub"></small></span>
+    </a>
+    <a class="tile" id="tile-mining" href="https://quinvium.com/mining">
+      <span class="ic hex"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="9" cy="12" r="2.2"/><circle cx="15.5" cy="12" r="2.2"/><path d="M6 17v3M18 17v3"/></svg></span>
+      <span><strong data-i18n="tile.mining"></strong><small data-i18n="tile.miningSub"></small></span>
+    </a>
+    <a class="tile" href="https://explorer.quinvium.com/apps">
+      <span class="ic hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5 12.5 20a1.8 1.8 0 0 1-2.5 0l-6-6V4h10l6 6a1.8 1.8 0 0 1 0 2.5z"/><circle cx="8.5" cy="8.5" r="1.5"/></svg></span>
+      <span><strong data-i18n="tile.names"></strong><small data-i18n="tile.namesSub"></small></span>
+    </a>
+  </section>
+</main>
+<footer class="foot" id="footer"></footer>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/navigation.js"></script>
+<script src="/assets/home.js"></script>
+</body>
+</html>
