@@ -62,6 +62,56 @@ try {
   await page.waitForFunction(() => /^\/block\/\d+$/.test(location.pathname), null, { timeout: 15000 });
   await page.goBack();
   await page.waitForFunction(() => location.pathname === '/blocks', null, { timeout: 15000 });
+
+  // Miners: the Mining badge is a whole pill with its text inside, not the bare 8 px dot of the P2P chart.
+  await page.goto(`${RPC}/miners`);
+  await page.waitForSelector('.badge.miner-state.ok', { timeout: 15000 }).catch(() => {});
+  const badge = await page.evaluate(() => {
+    const b = document.querySelector('.badge.miner-state.ok');
+    return b && { height: Math.round(b.getBoundingClientRect().height), fits: b.scrollWidth <= b.clientWidth + 1 };
+  });
+  if (!badge || badge.height < 16 || !badge.fits) { failed += 1; console.log(`[FAIL] the Mining badge on Miners is broken: ${JSON.stringify(badge)}`); }
+
+  // Start mining: a long fee, as miners.science has for solo and PPLNS, stays inside its pool card.
+  await page.goto(`${RPC}/mining`);
+  await page.waitForSelector('.pick .pick-fee', { timeout: 15000 }).catch(() => {});
+  const fits = await page.evaluate(() => {
+    const fee = document.querySelector('.pick .pick-fee');
+    if (!fee) return null;
+    fee.previousElementSibling.textContent = 'miners.science';
+    fee.textContent = '0.35 % solo · 0.85 % PPLNS';
+    const card = fee.closest('.pick-b');
+    return card.scrollWidth <= card.clientWidth + 1;
+  });
+  if (!fits) { failed += 1; console.log(`[FAIL] a long pool fee sticks out of its card on Start mining (${fits})`); }
+
+  // Address: the tile, the Transactions tab and the list count the same transactions, failed incoming ones included.
+  // A contract that always reverts gets two calls that fail.
+  const wallet = ethers.Wallet.fromPhrase('test test test test test test test test test test test junk').connect(new ethers.JsonRpcProvider(RPC, undefined, { staticNetwork: true, pollingInterval: 200 }));
+  const reverter = (await (await wallet.sendTransaction({ data: '0x6005600c60003960056000f360006000fd', gasLimit: 100000 })).wait()).contractAddress;
+  for (let i = 0; i < 2; i++) await (await wallet.sendTransaction({ to: reverter, data: '0x12345678', gasLimit: 60000 })).wait().catch(() => {});
+  for (const q of ['', '?tab=code']) {
+    await page.goto(`${RPC}/address/${reverter}${q}`);
+    await page.waitForSelector('.tabs a', { timeout: 15000 }).catch(() => {});
+    const counts = await page.evaluate(() => {
+      const n = (el) => (el ? Number(el.textContent.replace(/[^0-9]/g, '')) : null);
+      return { tile: n(document.querySelector('.metric-grid > :nth-child(2) strong, .metric-grid > :nth-child(2) .metric-value')), tab: n(document.querySelector('.tabs a small')), list: n(document.querySelector('.list-title + .count b')) };
+    });
+    const shown = [counts.tile, counts.tab, ...(q ? [] : [counts.list])];
+    if (shown.some((x) => x !== 2)) { failed += 1; console.log(`[FAIL] address ${q || 'list'}: the transaction counts differ ${JSON.stringify(counts)}`); }
+  }
+
+  // With a slow node, another page shows its outline at once instead of the previous page under the new address.
+  await page.goto(`${RPC}/miners`);
+  await page.waitForSelector('#app h1');
+  await page.route('**/*', async (route) => { if (route.request().method() === 'POST') await new Promise((r) => { setTimeout(r, 1500); }); await route.continue().catch(() => {}); });
+  await page.evaluate(() => { const a = document.createElement('a'); a.href = '/charts'; document.body.append(a); a.click(); a.remove(); });
+  await page.waitForTimeout(300);
+  const early = await page.evaluate(() => ({ h1: document.querySelector('#app h1')?.textContent ?? null, outline: !!document.querySelector('#app .skel') }));
+  if (early.h1 || !early.outline) { failed += 1; console.log(`[FAIL] the previous page stays in view while Charts loads: ${JSON.stringify(early)}`); }
+  await page.waitForFunction(() => document.querySelector('#app h1') && !document.querySelector('#app .skel'), null, { timeout: 60000 }).catch(() => {});
+  await page.unroute('**/*');
+
   const LANGS = ['en', 'cs', 'de', 'es', 'fr', 'ja', 'zh', 'ar'];
   for (const lang of LANGS) {
     await page.evaluate((l) => localStorage.setItem('aether.lang', l), lang);
