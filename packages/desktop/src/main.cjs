@@ -1,5 +1,5 @@
 // Main process of the Quinvium app: manages the node, the miner and the window.
-const { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, shell, Tray } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, shell, Tray } = require('electron');
 const { spawn, execFile } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -670,15 +670,26 @@ function createWindow() {
   win.on('close', (e) => {
     if (quitting || !tray) return;
     e.preventDefault();
-    win.hide();
-    if (process.platform === 'darwin') app.dock?.hide();
-    if (!loadSettings().trayNoticeShown) {
-      saveSettings({ trayNoticeShown: true });
-      if (Notification.isSupported()) {
-        new Notification({ title: T('Quinvium běží dál', 'Quinvium keeps running'), body: process.platform === 'darwin' ? T('Uzel i těžba pokračují. Otevřít nebo ukončit Quinvium jde ikonou Q v horní liště.', 'The node and mining continue. Open or quit Quinvium from the Q icon in the menu bar.') : T('Uzel i těžba pokračují. Otevřít nebo ukončit Quinvium jde ikonou Q u hodin.', 'The node and mining continue. Open or quit Quinvium from the Q icon next to the clock.') }).show();
-      }
-    }
+    hideToTray();
   });
+}
+
+let dockRetry = null;
+/** Hides the window (and the Dock icon) into the tray; the node and mining go on. The first time tells how to open or quit. */
+function hideToTray() {
+  if (win && !win.isDestroyed()) win.hide();
+  if (process.platform === 'darwin') {
+    app.dock?.hide();
+    // Electron ignores hiding the Dock icon within a second of showing it (a macOS workaround), so a window closed or a Quit
+    // right after Open Quinvium would leave the icon in the Dock: one more try once that second has passed.
+    clearTimeout(dockRetry);
+    dockRetry = setTimeout(() => { if (win && !win.isDestroyed() && !win.isVisible()) app.dock?.hide(); }, 1500);
+  }
+  if (loadSettings().trayNoticeShown) return;
+  saveSettings({ trayNoticeShown: true });
+  if (Notification.isSupported()) {
+    new Notification({ title: T('Quinvium běží dál', 'Quinvium keeps running'), body: process.platform === 'darwin' ? T('Uzel i těžba pokračují. Otevřít nebo ukončit Quinvium jde ikonou Q v horní liště.', 'The node and mining continue. Open or quit Quinvium from the Q icon in the menu bar.') : T('Uzel i těžba pokračují. Otevřít nebo ukončit Quinvium jde ikonou Q u hodin.', 'The node and mining continue. Open or quit Quinvium from the Q icon next to the clock.') }).show();
+  }
 }
 
 /** Shows the window again, also after it was hidden into the tray. */
@@ -820,7 +831,8 @@ function trayMenu() {
     { label: T('Otevřít Quinvium', 'Open Quinvium'), click: showWindow },
     { type: 'separator' },
     { label: T('Spouštět po přihlášení', 'Start at login'), type: 'checkbox', checked: !!login.openAtLogin, click: (item) => setStartAtLogin(item.checked) },
-    { label: T('Ukončit Quinvium', 'Quit Quinvium'), click: () => app.quit() },
+    // The only Quit that ends the node and mining too: Quit in the Dock or the window's menu only closes the window.
+    { id: 'quit', label: T('Ukončit Quinvium', 'Quit Quinvium'), click: () => quitCompletely() },
   ]);
 }
 
@@ -857,7 +869,8 @@ function createTray() {
   // On Windows a click opens the window, the menu is on the right button. On macOS a click opens the menu.
   if (isWin) tray.on('click', showWindow);
   refreshTray();
-  globalThis.quinviumTray = { labels: () => trayMenu().items.map((i) => i.label).filter(Boolean), iconEmpty: () => trayIcon().isEmpty() };   // read by test/tray.mjs
+  // Read by the tests (test/tray.mjs); click('quit') is how they end the app, as a person does in the tray menu.
+  globalThis.quinviumTray = { labels: () => trayMenu().items.map((i) => i.label).filter(Boolean), iconEmpty: () => trayIcon().isEmpty(), click: (id) => trayMenu().getMenuItemById(id)?.click() };
 }
 
 // Every 3 s; while the node has not answered yet, every second, so the window is ready the moment the node is.
@@ -961,7 +974,7 @@ async function updateNow() {
     fs.rmSync(zip, { force: true });
     if (miner.proc) saveSettings({ resume: { address: miner.address, device: miner.device } });
     app.relaunch();
-    app.quit();
+    quitCompletely();
   } catch (e) {
     updating = false;
     update.downloading = false;
@@ -1059,19 +1072,56 @@ const confirmHealthy = () => {
 };
 setTimeout(confirmHealthy, HEALTHY_MS);
 
-app.whenReady().then(() => { createTray(); createWindow(); startAtLoginByDefault(); refreshCli(); });
+app.whenReady().then(() => { createTray(); createWindow(); startAtLoginByDefault(); refreshCli(); endWithSystem(); });
 app.on('second-instance', showWindow);
 app.on('activate', () => { if (Date.now() - hiddenSince > 5000) showWindow(); });
 // Without the tray (tests) closing the last window ends the app as before.
 app.on('window-all-closed', () => { if (!tray) app.quit(); });
-let quitting = false;
-app.on('before-quit', async (e) => {
-  if (quitting) return;
+
+// ---- quitting ---------------------------------------------------------------------------------------------------
+// Quit in the Dock, Cmd+Q and Quit or Exit in the window's menu only close the window, like its close button: the node and
+// mining keep running in the menu bar / next to the clock. Quinvium ends completely only through Quit Quinvium in the
+// tray menu, an update that restarts it, the end of the system session (log out, restart, shut down) or a signal
+// (SIGTERM from the system or an install script, Ctrl+C in a terminal).
+let ending = false;     // the next quit ends Quinvium completely
+let quitting = false;   // mining and the node are stopping
+let stopped = false;    // both have stopped: the app closes
+function quitCompletely() {
+  ending = true;
+  app.quit();
+}
+
+function endWithSystem() {
+  if (isWin) return;   // Windows ends the app itself at log off and shut down, without asking it to quit
+  // macOS announces a log out, restart or shut down just before it asks the app to quit, with the same request as Quit in
+  // the Dock. Quinvium then ends completely, so it never holds up the log out.
+  if (process.platform === 'darwin') {
+    powerMonitor.on('shutdown', () => {
+      ending = true;
+      // A log out that another app cancelled: a later Quit in the Dock again only closes the window.
+      setTimeout(() => { if (!quitting) ending = false; }, 120_000);
+    });
+  }
+  // Linux ends apps at log out and shut down with SIGTERM. Registered after start, so they replace Electron's own handlers,
+  // which only ask to quit and so would hide the window.
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(signal, quitCompletely);
+}
+
+app.on('before-quit', (e) => {
+  if (stopped) return;
   e.preventDefault();
+  if (quitting) return;   // already ending: the app closes once mining and the node have stopped
+  if (tray && !ending) { hideToTray(); return; }
   quitting = true;
   share.status = 'off';
   share.tunnel?.stop();
-  await stop(miner.proc);
-  await stop(node.proc);
-  app.quit();
+  (async () => {
+    try {
+      await stop(miner.proc);
+      await stop(node.proc);
+    } finally {
+      stopped = true;
+      app.quit();
+    }
+  })();
 });

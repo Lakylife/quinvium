@@ -15,9 +15,13 @@ const server = createServer(async (req, res) => {
   if (req.method === 'POST') {   // the page asks its own origin for JSON-RPC, as with a node
     const chunks = [];
     for await (const c of req) chunks.push(c);
-    const r = await fetch(RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: Buffer.concat(chunks) }).catch(() => null);
-    res.writeHead(r?.status ?? 502, { 'Content-Type': 'application/json' });
-    res.end(r ? Buffer.from(await r.arrayBuffer()) : '{}');
+    // A slow public node must not hold the browser's few connections to this server: after 20 s the page gets an error,
+    // as from a node that does not answer. So does an error page instead of JSON (Cloudflare while the node is down)
+    // and an answer cut off half way: the layout is checked either way.
+    const r = await fetch(RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: Buffer.concat(chunks), signal: AbortSignal.timeout(20000) }).catch(() => null);
+    const body = r && /json/i.test(r.headers.get('content-type') ?? '') ? await r.arrayBuffer().catch(() => null) : null;
+    res.writeHead(body ? r.status : 502, { 'Content-Type': 'application/json' });
+    res.end(body ? Buffer.from(body) : '{}');
     return;
   }
   const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -28,7 +32,8 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
-const call = (method, params = []) => fetch(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }).then((r) => r.json()).then((j) => j.result);
+// Without an answer from the node the pages below use a zero address and block 1: the layout does not depend on chain data.
+const call = (method, params = []) => fetch(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }).then((r) => r.json()).then((j) => j?.result, () => undefined);
 const head = await call('eth_getBlockByNumber', ['latest', false]);
 const miner = head?.miner ?? '0x0000000000000000000000000000000000000000';
 const pages = ['/', '/blocks', `/block/${Number(head?.number ?? 1)}`, '/txs', `/address/${miner}`, '/mempool', '/richlist', '/network', '/charts', '/miners', '/pools', '/mining', '/tokens', '/swap', '/bridge', '/apps', '/api'];
