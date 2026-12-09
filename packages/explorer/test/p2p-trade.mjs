@@ -119,8 +119,9 @@ try {
     const f = S.page.locator('#p2p-form');
     await f.locator('[name=amount]').fill('1000');
     await f.locator('[name=price]').fill('0,005');
+    await f.locator('details.adv summary').click();
     await f.locator('[name=min]').fill('100');
-    assert.match(await S.page.locator('#p2p-total').innerText(), /Celkem 5 USDT/);
+    assert.match(await S.page.locator('#p2p-total').innerText(), /Dostanete 5 USDT/);
     await S.page.click('#p2p-post');
     await f.getByText('Nabídka je v knize nabídek.').waitFor({ timeout: 30000 });
     await mine(S.page).getByText('Moje nabídky').waitFor();
@@ -132,7 +133,7 @@ try {
     assert.equal(offer.counterChainId, B.id);
   });
 
-  await step('Max fills the amount: all QU less the fees when selling, what the USDT pays for when buying; selling is red, buying green', async () => {
+  await step('Max fills the amount: all QU less the fees when selling, what the USDT pays for when buying; the button keeps the site colour', async () => {
     const f = K.page.locator('#p2p-form');
     const amount = () => f.locator('[name=amount]').inputValue();
     const colour = () => K.page.evaluate(() => getComputedStyle(document.getElementById('p2p-post')).backgroundColor);
@@ -141,24 +142,25 @@ try {
     const all = await A.provider.getBalance(buyer.address) - 2n * 10n ** 16n;
     assert.equal(ethers.parseEther(await amount()), all - (all % 10n ** 12n));
     assert.match(await K.page.locator('#p2p-bal').innerText(), /d?QU$/);
-    assert.equal(await colour(), 'rgb(180, 35, 24)');
+    assert.equal(await colour(), 'rgb(11, 107, 203)');
     await f.locator('[data-side=buy]').click();
     await f.locator('[name=price]').fill('0,005');
     await f.locator('#p2p-max').click();
     await K.page.waitForFunction(() => document.querySelector('#p2p-form [name=amount]').value === '20000');
     assert.equal(await K.page.locator('#p2p-bal').innerText(), '100 USDT');
-    assert.equal(await colour(), 'rgb(6, 118, 71)');
+    assert.equal(await colour(), 'rgb(11, 107, 203)');
+    assert.match(await K.page.locator('#p2p-total').innerText(), /^Zaplatíte 100 USDT a dostanete 20\s000 d?QU$/);
   });
 
   const quBefore = await A.provider.getBalance(buyer.address);
   await step('the buyer clicks the price, takes 400 QU and locks 2 USDT on the other chain', async () => {
     await K.page.reload();
-    const row = K.page.locator('.book.asks tbody tr.pick').first();
+    const row = K.page.locator('.ob-list.asks .ob-row').first();
     await row.waitFor();
     await row.click();
     const dialog = K.page.locator('.p2p-take');
     await dialog.locator('[name=amount]').fill('400');
-    assert.match(await dialog.locator('[data-total]').innerText(), /Celkem 2 USDT/);
+    assert.match(await dialog.locator('[data-total]').innerText(), /Zaplatíte 2 USDT a dostanete 400 d?QU/);
     await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
     await dialog.waitFor({ state: 'detached', timeout: 30000 });
     await waitText(K.page, /Krok 2 ze 3/);
@@ -207,14 +209,18 @@ try {
   });
 
   await step('the completed trade is on the chart and the offer has 600 QU left', async () => {
-    await S.page.locator('.trades-card tbody tr').first().waitFor({ timeout: 20000 });
-    assert.equal(await S.page.locator('.trades-card tbody tr').count(), 1);
-    assert.match(await S.page.locator('.market-price strong').innerText(), /0,005/);
-    assert.match(await S.page.locator('.book.asks tbody tr').first().innerText(), /600/);
+    // The seller's own trades are shown first; the completed ones are one click away.
+    await S.page.locator('[data-tlist=done]').click();
+    await S.page.locator('#p2p-done tbody tr').first().waitFor({ timeout: 20000 });
+    assert.equal(await S.page.locator('#p2p-done tbody tr').count(), 1);
+    assert.match(await S.page.locator('.mk-price strong').innerText(), /0,005/);
+    assert.match(await S.page.locator('.ob-list.asks .ob-row').first().innerText(), /600/);
+    await S.page.locator('[data-tlist=mine]').click();
+    await mine(S.page).waitFor();
   });
 
   await step('the seller never locks: after the deadlines the buyer takes the USDT back with one button', async () => {
-    await K.page.locator('.book.asks tbody tr.pick').first().click();
+    await K.page.locator('.ob-list.asks .ob-row').first().click();
     const dialog = K.page.locator('.p2p-take');
     await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
     await dialog.waitFor({ state: 'detached', timeout: 30000 });
@@ -243,7 +249,7 @@ try {
   const fund = async (value) => (await A.connect(admin).sendTransaction({ to: poor.address, value })).wait();
   await step('a buyer with no QU is told how much QU buying needs; nothing is signed and no trade starts', async () => {
     assert.equal(await A.provider.getBalance(poor.address), 0n);
-    await P.page.locator('.book.asks tbody tr.pick').first().click();
+    await P.page.locator('.ob-list.asks .ob-row').first().click();
     const dialog = P.page.locator('.p2p-take');
     await dialog.getByText(/Na nákup potřebuje tato peněženka asi/).waitFor({ timeout: 30000 });
     await dialog.locator('[name=amount]').fill('200');
@@ -259,7 +265,7 @@ try {
     await fund(3n * await stepsFee());
     await P.page.reload();
     await P.page.locator('#p2p-form').waitFor();
-    await P.page.locator('.book.asks tbody tr.pick').first().click();
+    await P.page.locator('.ob-list.asks .ob-row').first().click();
     const dialog = P.page.locator('.p2p-take');
     await dialog.locator('[name=amount]').fill('200');
     assert.equal(await dialog.locator('[data-need]').isHidden(), true);

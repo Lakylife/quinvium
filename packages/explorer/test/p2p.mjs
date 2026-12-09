@@ -91,22 +91,24 @@ try {
     await go('/p2p');
     const text = await page.locator('#app').innerText();
     assert.match(text, /QU \/ USDT/);
-    assert.equal(await page.locator('.trades-card tbody tr').count(), 21, 'all 21 completed trades, read in pages of 4');
-    const stats = await page.locator('.market-stats').innerText(); assert.match(stats, /Obchody: 21/, `unfinished trade is not counted: ${stats}`);
-    const [asks, bids] = await page.locator('.p2p-book .card').all();
-    assert.equal(await asks.locator('tbody tr').count(), 15, 'the first 15 price levels');
-    assert.equal(await bids.locator('tbody tr').count(), 1);
+    assert.equal(await page.locator('#p2p-done tbody tr').count(), 21, 'all 21 completed trades, read in pages of 4');
+    const stats = await page.locator('.mk-stats').innerText(); assert.match(stats, /Obchody: 21/, `unfinished trade is not counted: ${stats}`);
+    const asks = page.locator('.ob-list.asks');
+    const bids = page.locator('.ob-list.bids');
+    assert.equal(await asks.locator('.ob-row').count(), 15, 'the first 15 price levels');
+    assert.equal(await bids.locator('.ob-row').count(), 1);
     // Sells are listed from the highest price down: the cheapest one is last, just above the middle of the book.
-    assert.match(await asks.locator('tbody tr').last().innerText(), /^0,00666667\s+500\s/, 'cheapest ask next to the spread, the cancelled one is gone');
-    assert.match(await asks.innerText(), /Nabídek: 27/);
-    const twice = await asks.locator('tbody tr', { hasText: /^0,00719424/ }).innerText();
-    assert.match(twice, /15\s+0,1079\s+2$/, `two offers at one price are one level: ${twice}`);
+    assert.match(await asks.locator('.ob-row').last().innerText(), /^0,00666667\s+500\s/, 'cheapest ask next to the spread, the cancelled one is gone');
+    assert.match(await page.locator('.p2p-book .pc-meta').innerText(), /^27 prodej · 1 nákup$/);
+    const twice = asks.locator('.ob-row', { hasText: /^0,00719424/ });
+    assert.match(await twice.innerText(), /^0,00719424\s+15\s+0,1079$/, 'two offers at one price are one level');
+    assert.match(await twice.getAttribute('title'), /^Nabídek: 2 · /, 'the level says how many offers it joins');
     await asks.locator('[data-expand]').click();
-    assert.equal(await page.locator('.p2p-book .card').first().locator('tbody tr').count(), 22, 'show all: 22 levels');
+    assert.equal(await page.locator('.ob-list.asks .ob-row').count(), 22, 'show all: 22 levels');
     const up = await page.locator('#p2p-plot rect.candle.up:not(.vol)').count();
     const down = await page.locator('#p2p-plot rect.candle.down:not(.vol)').count();
     assert.ok(up > 0 && down > 0 && up + down >= 13 && up + down <= 15, `candles: ${up} up, ${down} down`);
-    assert.match(await page.locator('.market-price strong').innerText(), /0,00625/);
+    assert.match(await page.locator('.mk-price strong').innerText(), /0,00625/);
     await page.click('[data-interval="14400"]');
     assert.ok(await page.locator('#p2p-plot rect.candle:not(.vol)').count() < up + down, '4H candles join hours');
     await page.click('[data-interval="3600"]');
@@ -116,14 +118,15 @@ try {
   await step('a new trade shows up without reloading the page', async () => {
     await trade(30n, USD / 120n, true, true);
     await A.mine();
-    await page.waitForFunction(() => document.querySelector('.market-price strong')?.textContent.includes('0,00833'), null, { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('.mk-price strong')?.textContent.includes('0,00833'), null, { timeout: 20000 });
   });
 
   await step('all languages and a narrow screen', async () => {
-    for (const [lang, word] of [['en', 'Completed trades'], ['de', 'Abgeschlossene'], ['ja', '完了した取引'], ['ar', 'الصفقات المكتملة']]) {
+    for (const [lang, word] of [['en', 'P2P market'], ['de', 'P2P-Markt'], ['ja', 'P2Pマーケット'], ['ar', 'سوق P2P']]) {
       await page.evaluate((l) => localStorage.setItem('aether.lang', l), lang);
       await go('/p2p');
-      await page.locator('h2', { hasText: word }).waitFor();
+      await page.locator('h1', { hasText: word }).waitFor();
+      await page.locator('.p2p-book .ob-row').first().waitFor();
     }
     await page.evaluate(() => localStorage.setItem('aether.lang', 'cs'));
     await page.setViewportSize({ width: 390, height: 800 });
