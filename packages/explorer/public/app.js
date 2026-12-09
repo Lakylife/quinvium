@@ -809,14 +809,51 @@
   // A configured node that did not answer is left out for a few minutes, also after a reload of the tab: a server that is off
   // behind a proxy does not refuse the request, it lets it hang, and every page would wait for it again.
   // Only the fact that a node is down is remembered. The node that replaces it is checked again each time.
-  const DEAD_MS = 180_000;
+  // A node that fails again soon after it came back (an overloaded server that keeps freezing) is left out longer each time:
+  // 3, then 10, then 30 minutes. Until that time is up the regular check does not bring it back, or the page would return to
+  // it every minute, wait for it and switch away again.
+  const DEAD_STEPS = [180_000, 600_000, 1_800_000];
+  const FLAP_MS = 600_000;
   const DEAD_KEY = `quinvium.deadNodes.${location.hostname}`;
-  const dead = (() => { try { return new Map(Object.entries(JSON.parse(sessionStorage.getItem(DEAD_KEY) ?? '{}') ?? {})); } catch { return new Map(); } })();
+  const STRIKES_KEY = `quinvium.nodeStrikes.${location.hostname}`;
+  const loadMap = (key) => { try { return new Map(Object.entries(JSON.parse(sessionStorage.getItem(key) ?? '{}') ?? {})); } catch { return new Map(); } };
+  const saveMap = (key, map) => { try { sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(map))); } catch { /* private window */ } };
+  const dead = loadMap(DEAD_KEY);
+  /** Per configured node: how many failures in a row came soon after it was back, and since when it is back (or will be). */
+  const strikes = loadMap(STRIKES_KEY);
   const isDead = (url) => Number(dead.get(url) ?? 0) > Date.now();
+  const longDead = (url) => isDead(url) && Number(strikes.get(url)?.n ?? 0) > 1;
+  /** down: the node failed. Not down: it answered the regular check and is back. */
   function setDead(url, down) {
     if (!NODES.includes(url) || (!down && !dead.has(url))) return;
-    if (down) dead.set(url, Date.now() + DEAD_MS); else dead.delete(url);
-    try { sessionStorage.setItem(DEAD_KEY, JSON.stringify(Object.fromEntries(dead))); } catch { /* private window */ }
+    const prev = strikes.get(url);
+    if (down) {
+      // Other requests that waited for it report the same outage.
+      if (isDead(url)) return;
+      const since = Date.now() - Number(prev?.back ?? 0);
+      // Failed within ten minutes of coming back: longer. Failed while it was only tried again for want of another node: the same.
+      const n = !prev ? 1 : since < 0 ? Number(prev.n) : since < FLAP_MS ? Math.min(Number(prev.n) + 1, DEAD_STEPS.length) : 1;
+      const until = Date.now() + DEAD_STEPS[n - 1];
+      dead.set(url, until);
+      strikes.set(url, { n, back: until });
+    } else {
+      dead.delete(url);
+      if (prev) strikes.set(url, { ...prev, back: Date.now() });
+    }
+    saveMap(DEAD_KEY, dead);
+    saveMap(STRIKES_KEY, strikes);
+  }
+  /** No other node answers: the one left out is tried again, without counting it as back. */
+  const tryAgain = (url) => { if (dead.delete(url)) saveMap(DEAD_KEY, dead); };
+  // The switch to a community node or to the visitor's own computer is said once; a node that keeps failing does not repeat it.
+  const SAID_KEY = `quinvium.nodeSaid.${location.hostname}`;
+  const SAY_EVERY_MS = 1_800_000;
+  function sayNode(text) {
+    let last = 0;
+    try { last = Number(sessionStorage.getItem(SAID_KEY) ?? 0); } catch { /* private window */ }
+    if (Date.now() - last < SAY_EVERY_MS) return;
+    try { sessionStorage.setItem(SAID_KEY, String(Date.now())); } catch { /* private window */ }
+    toast(text);
   }
   const candidates = () => (NODES.length ? [...new Set([...NODES, ...(localWanted ? LOCAL : []), ...community])] : []);
   const savedRpc = store.get('aether.rpc');
@@ -862,10 +899,12 @@
     let LIST = candidates();
     if (LIST.length < 2 && !LOCAL.length) return Promise.resolve(false);
     picking ??= (async () => {
-      const probe = async (url) => (!(skipDead && isDead(url)) && (await sameChain(url)) ? post(url, 'eth_blockNumber').then((h) => Number(BigInt(h))).catch(() => -1) : -1);
+      const probe = async (url, anyway) => ((anyway || !((skipDead && isDead(url)) || longDead(url))) && (await sameChain(url)) ? post(url, 'eth_blockNumber').then((h) => Number(BigInt(h))).catch(() => -1) : -1);
       // The block of each node and, once it answers on the right chain, the release it runs.
-      const look = async (url) => { const h = await probe(url); return [h, h >= 0 ? await nodeVersion(url) : null]; };
-      const seen = await Promise.all(LIST.map(look));
+      const look = async (url, anyway = false) => { const h = await probe(url, anyway); return [h, h >= 0 ? await nodeVersion(url) : null]; };
+      const seen = await Promise.all(LIST.map((url) => look(url)));
+      // Nothing else answers: a node left out for longer is asked after all.
+      if (!skipDead && !seen.some(([h]) => h >= 0)) await Promise.all(LIST.map(async (url, i) => { if (longDead(url)) seen[i] = await look(url, true); }));
       const heights = seen.map(([h]) => h);
       const versions = seen.map(([, v]) => v);
       heights.forEach((h, i) => { if (h >= 0) setDead(LIST[i], false); });
@@ -873,7 +912,7 @@
       if (!localWanted && LOCAL.length && !LIST.some((url, i) => heights[i] >= 0 && NODES.includes(url))) {
         localWanted = true;
         LIST = [...LIST, ...LOCAL];
-        for (const [h, v] of await Promise.all(LOCAL.map(look))) { heights.push(h); versions.push(v); }
+        for (const [h, v] of await Promise.all(LOCAL.map((url) => look(url)))) { heights.push(h); versions.push(v); }
       }
       // Community nodes never vote against the network's own nodes: anyone can announce several of them, and a majority
       // of announced nodes must not be able to declare the network's own node an outlier. They count only among themselves,
@@ -913,17 +952,27 @@
       rpcBase = LIST[heights.findIndex((h, i) => h === best && pool(i))];
       // Only the network's own nodes are remembered; a community node is used for this visit.
       if (NODES.includes(rpcBase)) store.set('aether.rpc', rpcBase);
-      else if (!ownAny) toast(esc(isLocal(rpcBase) ? t('net.local') : fill('net.community', { host: new URL(rpcBase).host })));
+      else if (!ownAny) sayNode(esc(isLocal(rpcBase) ? t('net.local') : fill('net.community', { host: new URL(rpcBase).host })));
       live();
       return true;
     })().finally(() => { picking = null; });
     return picking;
   }
 
-  // A request that takes longer is not given up as long as the node answers a simple question meanwhile.
+  // A request that takes longer is not given up as long as the node keeps answering a simple question meanwhile.
   const SLOW_MS = 1500;
+  const CHECK_EVERY_MS = 5000;
   const MAX_WAIT_MS = 45_000;
-  /** One request to one node. It fails when the node is down or silent, not when a query merely takes long. */
+  /** Whether a node answers eth_blockNumber now. Requests waiting for the same node share one question. */
+  const liveChecks = new Map();
+  function answers(base) {
+    if (!liveChecks.has(base)) {
+      liveChecks.set(base, post(base, 'eth_blockNumber').then((h) => h != null, () => false)
+        .finally(() => { setTimeout(() => liveChecks.delete(base), 1000); }));
+    }
+    return liveChecks.get(base);
+  }
+  /** One request to one node. It fails when the node is down or goes silent, not when a query merely takes long. */
   async function ask(base, body) {
     const stop = new AbortController();
     let done = false;
@@ -932,10 +981,10 @@
     // Without other nodes (the Explorer in the app or on one's own node) there is nowhere to switch to.
     if (!NODES.length) return answer;
     const silent = (async () => {
+      const end = Date.now() + SLOW_MS + MAX_WAIT_MS;
       await sleep(SLOW_MS);
-      if (done) return;
-      const alive = await post(base, 'eth_blockNumber').then((h) => h != null, () => false);
-      if (alive && !done) await sleep(MAX_WAIT_MS);
+      // Asked again every few seconds: a node that freezes while the query waits is left within seconds, not after the whole wait.
+      while (!done && Date.now() < end && await answers(base)) await Promise.race([answer.catch(() => {}), sleep(CHECK_EVERY_MS)]);
       if (done) return;
       stop.abort();
       throw new Error('Failed to fetch: the node does not answer');
@@ -953,7 +1002,7 @@
       community = [...new Set([...community, ...siteNodes])].slice(0, 16);
       return rpcBase !== from || pickNode(true);
     };
-    if (isDead(rpcBase) && !(await move(rpcBase))) setDead(rpcBase, false);
+    if (isDead(rpcBase) && !(await move(rpcBase))) tryAgain(rpcBase);
     const base = rpcBase;
     let res = null;
     let error = null;
@@ -963,7 +1012,7 @@
     if (NODES.length && res?.status === 429) return (await pickNode()) ? ask(rpcBase, body) : res;
     setDead(base, true);
     if (!(await move(base))) {
-      setDead(base, false);
+      tryAgain(base);
       if (error) throw error;
       return res;
     }
@@ -1464,10 +1513,55 @@
     return walletFlow.promise;
   }
 
+  /** Requests that only the wallet answers: the account, its network, signatures, sending and its own settings. */
+  const WALLET_ONLY = /^(eth_(accounts|requestAccounts|chainId|sendTransaction|sign\w*)|personal_\w+|wallet_\w+)$/;
+  /** A node's fee suggestion above this (a normal one is a few gwei) is not passed on; the wallet then works out the fee itself. */
+  const MAX_FEE_SUGGESTION = 100n * 10n ** 9n;
+  /**
+   * The wallet for this network's transactions: it signs and sends them, and the newest block, the gas, the fee and the
+   * receipt come from the node this page reads from. Left to itself, ethers asks the wallet's own node for the block and
+   * the gas before the wallet is asked at all, and the wallet then asks it for the fee (MetaMask keeps the node it got when
+   * the network was added, rpc.quinvium.com). When that node is overloaded, the wallet window opens a minute later or never,
+   * and the button seems to do nothing. The wallet still sends the signed transaction through its own node.
+   */
+  class WalletProvider extends ethers.BrowserProvider {
+    async send(method, params) {
+      if (WALLET_ONLY.test(method)) return super.send(method, params);
+      try {
+        const result = await provider().send(method, params);
+        // A transaction the wallet has just sent can reach the page's node a moment later; the wallet's node has it already.
+        if (result == null && method === 'eth_getTransactionByHash') return await Promise.race([super.send(method, params), sleep(3000).then(() => null)]).catch(() => null);
+        return result;
+      } catch (e) {
+        // A revert is the answer. Anything else (the page's node is busy or does not know the method): the wallet asks its own node, as before.
+        if (/^eth_(call|estimateGas)$/.test(method) && typeof e?.data === 'string') throw e;
+        return super.send(method, params);
+      }
+    }
+  }
+  class WalletSigner extends ethers.JsonRpcSigner {
+    async sendTransaction(tx) {
+      // The fee from the page's node too, so the wallet does not wait for its own node before it opens its window.
+      if (tx.gasPrice == null && tx.maxFeePerGas == null) {
+        const fee = await this.provider.getFeeData().catch(() => null);
+        if (fee?.maxFeePerGas && fee.maxPriorityFeePerGas != null && fee.maxPriorityFeePerGas <= fee.maxFeePerGas && fee.maxFeePerGas <= MAX_FEE_SUGGESTION) {
+          tx = { ...tx, maxFeePerGas: fee.maxFeePerGas, maxPriorityFeePerGas: fee.maxPriorityFeePerGas };
+        }
+      }
+      return super.sendTransaction(tx);
+    }
+  }
+
   async function signer() {
     await connect();
-    return new ethers.BrowserProvider(wallet()).getSigner();
+    const p = new WalletProvider(wallet());
+    return new WalletSigner(p, (await p.getSigner()).address);
   }
+
+  /** Where the wallet's window is when it does not come forward by itself. Nothing for WalletConnect: the request is on the phone. */
+  const walletWhere = () => (window.aether?.isDesktop ? t('wallet.whereApp') : chosen?.id === 'walletconnect' ? '' : fill('wallet.whereExt', walletNames()));
+  /** Under a button at once after the click: the wallet window may take a moment, and it may open behind the browser. */
+  const showWalletWait = (out, title = t('wallet.waiting')) => showTx(out, 'sent', { title, note: out.closest('td') ? '' : walletWhere() });
 
   // ------------------------------------------------------------- overview
   const blockRows = (list) => (list.length ? `<div class="activity-list">${list.map((b) => `
@@ -3660,11 +3754,12 @@
     fail: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   };
   /** tx is the sent transaction or its hash. A transaction on another chain (Bridge, P2P) gets no link: this Explorer does not have it. */
-  function txNotice(state, { tx = null, block = null, title = '', note = '' } = {}) {
+  function txNotice(state, { tx = null, block = null, title = '', note } = {}) {
     const hash = typeof tx === 'string' ? tx : tx?.hash ?? null;
     const here = tx?.chainId == null || !stats || Number(tx.chainId) === Number(stats.chainId);
     const head = title || (state === 'sent' ? t('tool.sent') : state === 'done' ? t('txn.done') : hash ? t('txn.failed') : t('txn.notSent'));
-    const text = note || (state === 'sent' ? t('txn.wait') : '');
+    // An empty note leaves the line out; without one, a sent transaction says that it waits for a block.
+    const text = note ?? (state === 'sent' ? t('txn.wait') : '');
     const meta = [
       block != null && here && `<span>${esc(fill('txn.block', { block: num(block) }))}</span>`,
       hash && here && `<a href="/tx/${esc(hash)}">${esc(t('txn.view'))} <span class="txn-hash">${esc(short(hash, 6))}</span> →</a>`,
@@ -4169,6 +4264,7 @@
             show(resultHtml(await task.read(v)));
             return;
           }
+          showWalletWait(out);
           const s = await signer();
           if (go.dataset.finish) v.finish = true;
           tx = await task.run(v, s, (text) => show(esc(text)));
@@ -4426,12 +4522,15 @@
     button.addEventListener('click', async () => {
       if (button.disabled) return;
       button.disabled = true;
-      out.className = 'tool-output hidden';
+      showWalletWait(out);
       let key = null;
       let tx = null;
       try {
         const s = await signer();
-        if (once && await pendingCall(once, await s.getAddress())) { await lockWhilePending(button, out, once); return; }
+        if (once && await pendingCall(once, await s.getAddress())) {
+          if (!(await lockWhilePending(button, out, once))) out.className = 'tool-output hidden';
+          return;
+        }
         tx = await send(s);
         if (once) { key = pendingKey(once, tx.from); store.set(key, tx.hash); button.textContent = t('tx.waitPrev'); }
         showTx(out, 'sent', { tx });
@@ -7084,6 +7183,8 @@
       const show = (text, cls = '') => {
         if (text?.tx) { waiting = text.r ? null : text.tx; last = text.r ? text : null; showTx(out, text.r ? 'done' : 'sent', { tx: text.tx, block: text.r?.blockNumber }); return; }
         if (cls === 'good' && last) { showTx(out, 'done', { tx: last.tx, block: last.r.blockNumber, note: text }); return; }
+        // A step under way waits for the wallet: a clear notice with where its window is, not a line of grey text.
+        if (!cls) { showWalletWait(out, text); return; }
         out.textContent = text; out.className = `tool-output ${cls}`;
       };
       button.disabled = true;
