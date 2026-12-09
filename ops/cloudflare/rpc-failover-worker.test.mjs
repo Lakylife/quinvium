@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 const G = '0x49c889ad9d4f44869cf7f97a6e079a50dbf13974263b1afedec3b774ebeeac39';
-let originUp = true; let calls = [];
+let originUp = true; let originHead = 1000; let calls = [];
 // Community nodes: chain ID, head and the hash they report for any block above genesis.
 const nodes = {
   'good.example.org': { id: '0xccb1', head: 1000, hash: '0xaa' },
@@ -20,6 +20,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (host === 'rpc.quinvium.com') {
     if (!originUp) throw new Error('down');
     if (!body) return new Response('ok');
+    if (body.method === 'eth_blockNumber') return ok(`0x${originHead.toString(16)}`);
     return body.method === 'quinvium_publicNodes' ? ok(gossip.map((u) => ({ url: u }))) : ok('0x100');
   }
   if (url === 'https://explorer.quinvium.com/nodes.json') return new Response('not found', { status: 404 });
@@ -44,6 +45,17 @@ r = await w.fetch(new Request('https://rpc-backup.quinvium.com/health'));
 assert.equal(r.status, 200); assert.deepEqual((await r.json()).nodes, ['good.example.org']);
 originUp = true; reset();
 r = await w.fetch(new Request('https://rpc-backup.quinvium.com/health')); assert.equal(r.status, 200); assert.equal(await r.text(), 'ok');
+
+// The server answers but is stuck on an old block (its node lost its peers): the community serves until it catches up.
+reset(); originHead = 900;
+r = await w.fetch(req()); assert.equal((await r.json()).result, 'answer from good.example.org');
+r = await w.fetch(new Request('https://rpc-backup.quinvium.com/health')); assert.equal((await r.json()).ok, true);
+originHead = 995; reset();
+r = await w.fetch(req()); assert.equal((await r.json()).result, '0x100', 'a server within MAX_LAG blocks serves again');
+// With no healthy community node to compare with, a lagging server still serves rather than nobody.
+reset(); originHead = 900; const keep = listed; listed = ['https://wrong.example.org']; const keepGossip = gossip; gossip = [];
+r = await w.fetch(req()); assert.equal((await r.json()).result, '0x100');
+listed = keep; gossip = keepGossip; originHead = 1000; reset();
 
 // Without a server of our own (PRIMARY=none), served as rpc.quinvium.com: never a request to rpc.quinvium.com itself.
 // Anyone's node counts once it is on mainnet, near the best head and on the majority's branch: a lagging node and a node
