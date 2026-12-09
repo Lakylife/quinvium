@@ -15,7 +15,9 @@ const server = createServer(async (req, res) => {
   if (req.method === 'POST') {   // the page asks its own origin for JSON-RPC, as with a node
     const chunks = [];
     for await (const c of req) chunks.push(c);
-    const r = await fetch(RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: Buffer.concat(chunks) }).catch(() => null);
+    // A slow public node must not hold the browser's few connections to this server: after 20 s the page gets an error,
+    // as from a node that does not answer.
+    const r = await fetch(RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: Buffer.concat(chunks), signal: AbortSignal.timeout(20000) }).catch(() => null);
     res.writeHead(r?.status ?? 502, { 'Content-Type': 'application/json' });
     res.end(r ? Buffer.from(await r.arrayBuffer()) : '{}');
     return;

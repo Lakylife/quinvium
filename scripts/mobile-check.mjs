@@ -16,7 +16,15 @@ export async function checkPages(base, paths, { label = '', settle = 800, sizes 
       const ctx = await browser.newContext({ viewport: { width, height }, isMobile: width < 900, hasTouch: true, deviceScaleFactor: 1 });
       const page = await ctx.newPage();
       for (const path of paths) {
-        await page.goto(base + path, { waitUntil: 'networkidle' }).catch(() => {});
+        // Wait for the page that was asked for. If goto gave up while that page was still on its way, the check would read
+        // the previous page and break when the late one arrives. A page that polls a node is never network-idle, so that
+        // is only a short extra wait.
+        const loaded = await page.goto(base + path, { waitUntil: 'load', timeout: 90000 }).then(() => true, (e) => {
+          problems.push(`${label}${path} @${width}x${height}: did not load (${e.message.split('\n')[0]})`);
+          return false;
+        });
+        if (!loaded) continue;
+        await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(settle);
         const found = await page.evaluate(() => {
           const W = document.documentElement.clientWidth;
