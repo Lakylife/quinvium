@@ -2629,7 +2629,12 @@
   async function pageAddress(a, q) {
     app.innerHTML = skeleton();
     const tab = q.get('tab') ?? 'txs';
-    const [info] = await Promise.all([rpc('aether_addressInfo', [a]), typeContext()]);
+    // The count of transactions is the one the list shows: every transaction of the address, failed ones included. The node's summary
+    // leaves out failed incoming ones, so the count comes from the list query; the open list without filters brings it along anyway.
+    const TX_FILTERS = ['range', 'status', 'min', 'order', 'direction', 'kind'];
+    const listsAll = tab === 'txs' && !TX_FILTERS.some((k) => q.get(k));
+    const [info, , counted] = await Promise.all([rpc('aether_addressInfo', [a]), typeContext(), listsAll ? null : rpc('aether_txs', [{ address: a, limit: 1 }]).catch(() => null)]);
+    let every = counted;
     // A pool receives block rewards from the network and pays out inside the contract: this is not visible in transactions; the page says so.
     const [isPool, operated] = await Promise.all([
       info.isContract ? poolVersion(a).then((v) => v > 0) : false,
@@ -2645,6 +2650,9 @@
     const label = labelOf(a);
     const kind = isPool ? t('addr.poolContract') : label ? t('addr.system') : info.isContract ? t('addr.contract') : t('addr.account');
     const txCount = info.sent.count + info.received.count - (info.selfCount ?? 0);
+    // Above 100,000 the list stops counting; then the summary's count is the closer one.
+    const allTxs = () => (every && !every.capped ? every.total : txCount);
+    const incoming = () => (every && !every.capped ? Math.max(0, every.total - info.sent.count + (info.selfCount ?? 0)) : info.received.count);
     const unit = esc(coin());
     const base = `/address/${a}`;
     const tabLink = (id, text, n) => `<a href="${base}?tab=${id}" class="${tab === id ? 'active' : ''}">${text}${n === undefined ? '' : `<small>${num(n)}</small>`}</a>`;
@@ -2677,8 +2685,9 @@
       body = `<div class="card">${rows.length ? `<div class="table-wrap"><table><thead><tr><th>${t('pools.name')}</th><th>${t('token.symbol')}</th><th>${t('t.balance')}</th><th>${t('t.address')}</th></tr></thead><tbody>${rows.map((r) => `<tr class="rowlink" data-href="/token/${esc(r.address)}"><td><a href="/token/${esc(r.address)}">${esc(r.name)}</a></td><td>${esc(r.symbol)}</td><td>${esc(r.value)}</td><td>${addrLink(r.address)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('addr.noTokens')}</div>`}</div>`;
     } else {
       const res = await rpc('aether_txs', [txQuery(q, a)]);
-      const filtered = ['range', 'status', 'min', 'order', 'direction', 'kind'].some((k) => q.get(k));
-      body = listCard(`<div class="tbar-l"><h2 class="list-title">${t('nav.txs')}</h2><span class="count">${filtered ? fill('f.results', { n: `<b>${num(res.total)}</b>` }) : fill('addr.txTotal', { n: `<b>${num(res.total)}</b>` })}</span></div>
+      const filtered = TX_FILTERS.some((k) => q.get(k));
+      if (!filtered) every = res;
+      body = listCard(`<div class="tbar-l"><h2 class="list-title">${t('nav.txs')}</h2><span class="count">${filtered ? fill('f.results', { n: `<b>${num(res.total)}</b>` }) : fill('addr.txTotal', { n: `<b>${num(allTxs())}</b>` })}</span></div>
         <div class="tbar-r">${filterForm(txFilterFields(q, false), q)}${pagerTop(base, q, res.total)}</div>`,
         `${res.items.length ? txTable(res.items, a) : emptyState('swap', esc(t(filtered ? 'f.none' : 'addr.noTxs')))}${pagerLinks(base, q, res.total)}`);
     }
@@ -2703,14 +2712,14 @@
     app.innerHTML = `${head(title, '', right, { pic: avatar(a, 'large'), after: tag, line, crumb: a, cls: 'address-head' })}
       <div class="metric-grid">
         ${metricWith('wallet', t('t.balance'), `${aet(info.balance, 4)} <em>${unit}</em>`, isPool ? esc(t('addr.notPaid')) : info.isContract ? '' : esc(t('addr.spendable')))}
-        ${metricWith('txs', t('nav.txs'), num(txCount), `${num(info.received.count)} ${t('f.in').toLowerCase()} · ${num(info.sent.count)} ${t('f.out').toLowerCase()}`)}
+        ${metricWith('txs', t('nav.txs'), num(allTxs()), `${num(incoming())} ${t('f.in').toLowerCase()} · ${num(info.sent.count)} ${t('f.out').toLowerCase()}`)}
         ${metricWith('height', t('addr.mined'), num(info.mined.blocks), info.mined.blocks ? esc(fill('addr.minedSub', { amount: `${wei(info.mined.income, 4)} ${coin()}` })) : esc(t('addr.neverMined')))}
         ${metricWith('users', t('addr.poolTab'), num(info.poolPayouts ?? 0), esc(t(info.poolPayouts ? 'addr.payoutsSub' : 'addr.noneYet')))}
       </div>
       ${poolInfo ? `<div class="notice info pool-note">${IC.info}<div><p>${esc(fill('addr.poolNote', { name: poolInfo.name }))}</p>
         <p class="muted">${esc(fill('addr.poolNumbers', { blocks: num(info.mined.blocks), income: `${wei(info.mined.income, 4)} ${coin()}`, paid: `${aet(poolInfo.totalPaid, 4)} ${coin()}` }))}</p>
         <a class="text-link" href="/pool/${esc(a)}">${t('addr.poolOpen')}</a></div></div>` : ''}
-      <div class="tabs">${tabLink('txs', t('nav.txs'), txCount)}${tabLink('transfers', t('addr.transfersTab'), info.tokenTransfers ?? 0)}${tabLink('mined', t('addr.mined'), info.mined.blocks)}${info.poolPayouts || tab === 'pool' ? tabLink('pool', t('addr.poolTab'), info.poolPayouts ?? 0) : ''}${info.tokens.length || tab === 'tokens' ? tabLink('tokens', t('addr.tokens'), info.tokens.length) : ''}${info.isContract ? tabLink('code', t('src.tab')) : ''}</div>
+      <div class="tabs">${tabLink('txs', t('nav.txs'), allTxs())}${tabLink('transfers', t('addr.transfersTab'), info.tokenTransfers ?? 0)}${tabLink('mined', t('addr.mined'), info.mined.blocks)}${info.poolPayouts || tab === 'pool' ? tabLink('pool', t('addr.poolTab'), info.poolPayouts ?? 0) : ''}${info.tokens.length || tab === 'tokens' ? tabLink('tokens', t('addr.tokens'), info.tokens.length) : ''}${info.isContract ? tabLink('code', t('src.tab')) : ''}</div>
       ${body}
       ${owned.length ? `<div class="card"><div class="card-header"><h2>${t('addr.pools')}</h2></div><div class="table-wrap"><table><thead><tr><th>${t('pools.name')}</th><th class="num">${t('pools.fee')}</th><th class="num">${t('pools.paid')}</th><th class="num">${t('addr.poolFeeOwed')}</th></tr></thead><tbody>
         ${owned.map((x) => `<tr class="rowlink" data-href="/pool/${esc(x.pool)}"><td><a href="/pool/${esc(x.pool)}">${esc(x.name ?? short(x.pool, 10))}</a></td><td class="num">${x.feeBps !== undefined ? percent(x.feeBps) : '—'}</td><td class="num">${x.totalPaid !== undefined ? `${aet(x.totalPaid, 4)} ${unit}` : '—'}</td><td class="num">${aet(x.owed, 4)} ${unit}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
@@ -3361,7 +3370,7 @@
     }
     const title = inPool && !ctx.pools.has(a) ? fill('miners.poolOn', { pool: ctx.pools.get(inPool) ?? short(inPool, 10) }) : t(hint);
     const label = inPool && !ctx.pools.has(a) ? t('miners.inPool') : t(on ? 'miners.mining' : 'miners.idle');
-    return `<span class="badge miner-state ${on ? 'ok live-dot' : 'idle'}" title="${esc(title)}">${esc(label)}</span>`;
+    return `<span class="badge miner-state ${on ? 'ok live' : 'idle'}" title="${esc(title)}">${esc(label)}</span>`;
   };
   /** Addresses that sent shares to any pool in the last hour, with the pool. */
   async function poolActivity(pools, height) {
@@ -7276,6 +7285,8 @@
   // (for example "Cannot set properties of null" from an element that disappeared) and if it still finishes later, the new one is drawn again.
   let renderSeq = 0;
   let renderDone = 0;
+  // The page drawn last. Another page shows its outline at once, so a slow node never leaves the previous page in view under the new address.
+  let drawnRoute = '';
   /** Title, description and canonical address of the page for search engines and shared links. */
   function pageMeta() {
     const h1 = app.querySelector('h1')?.textContent?.trim();
@@ -7315,6 +7326,7 @@
     document.body.classList.toggle('home', r.name === 'home');
     document.body.classList.toggle('hive', embedded && HIVE_PAGES.has(r.name));
     closeNav();
+    if (r.name !== drawnRoute) { drawnRoute = r.name; app.innerHTML = skeleton(); }
     {
       switch (r.name) {
         case 'home': return await pageHome();

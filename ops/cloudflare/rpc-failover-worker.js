@@ -9,8 +9,8 @@
 //   - a head at most MAX_LAG blocks behind the best head it sees,
 //   - the same block at a settled height as the majority of the nodes (a node on a fork or lying about the chain drops out).
 // A node that fails a check or a request is skipped until the next check. Requests are spread at random over the healthy nodes.
-// PRIMARY (a Worker variable, default https://rpc.quinvium.com/) is asked first while it exists; set it to "none" when our
-// server is gone. The Worker never sends a request to its own host name. No keys and no state except
+// PRIMARY (a Worker variable, default https://rpc.quinvium.com/) is asked first while it exists and keeps up with the network
+// (a server that answers with an old block is skipped too); set it to "none" when our server is gone. The Worker never sends a request to its own host name. No keys and no state except
 // a short in-memory cache.
 
 const CHAIN_ID = 52401n;
@@ -34,12 +34,14 @@ const json = { 'Content-Type': 'application/json', ...cors };
 
 let list = { at: 0, nodes: [] };
 let health = { at: 0, healthy: [], head: 0n };
+let primaryCheck = { at: 0, behind: false };
 const onChainAt = new Map();   // url -> time of the last successful chain ID and genesis check
 
 /** For tests: forget everything cached. */
 export function reset() {
   list = { at: 0, nodes: [] };
   health = { at: 0, healthy: [], head: 0n };
+  primaryCheck = { at: 0, behind: false };
   onChainAt.clear();
 }
 
@@ -118,6 +120,23 @@ async function healthyNodes(primary, skip) {
   return healthy;
 }
 
+/**
+ * Whether the primary server answers but is stuck behind the network: more than MAX_LAG blocks behind the best head of the
+ * healthy community nodes. On 8 December 2026 the server's node lost its peers and answered for half an hour with an old
+ * block; this Worker passed the old block on, because it only skipped a server that did not answer. Checked once per
+ * HEALTH_TTL_MS. Without healthy community nodes there is nothing to compare with, and the server keeps serving.
+ */
+async function primaryBehind(primary, skip) {
+  if (Date.now() - primaryCheck.at < HEALTH_TTL_MS) return primaryCheck.behind;
+  primaryCheck = { at: Date.now(), behind: primaryCheck.behind };   // concurrent requests do not repeat the check
+  let behind = false;
+  if ((await healthyNodes(primary, skip)).length) {
+    try { behind = BigInt(await call(primary, 'eth_blockNumber')) + MAX_LAG < health.head; } catch { /* a dead server is caught below */ }
+  }
+  primaryCheck = { at: Date.now(), behind };
+  return behind;
+}
+
 async function fromCommunity(primary, skip, body) {
   const healthy = (await healthyNodes(primary, skip)).slice().sort(() => Math.random() - 0.5);
   for (const url of healthy.slice(0, MAX_TRIES)) {
@@ -137,8 +156,9 @@ export default {
     const skip = new Set([self, 'rpc.quinvium.com', 'rpc-backup.quinvium.com', primary && hostOf(primary)].filter(Boolean));
     const path = new URL(request.url).pathname;
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const usePrimary = primary && !(await primaryBehind(primary, skip));
     if (request.method !== 'POST') {
-      if (primary) {
+      if (usePrimary) {
         // /health and other plain pages: the primary server while it answers.
         try {
           const r = await fetch(new URL(path, primary).href, { signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS) });
@@ -151,7 +171,7 @@ export default {
     }
     const body = await request.text();
     if (body.length > MAX_BODY) return new Response('request too large', { status: 413, headers: cors });
-    if (primary) {
+    if (usePrimary) {
       try {
         const r = await fetch(primary, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS) });
         // The server's own answers, including its rate limit (429), pass on; only a dead or broken server is skipped.

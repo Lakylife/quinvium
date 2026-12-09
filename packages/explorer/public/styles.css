@@ -1609,7 +1609,10 @@ body.embedded.hive .p2p-page > .tabs a.active { box-shadow: inset 0 -3px 0 var(-
 .h-num { color: var(--text-3); font-weight: 600; }
 .page-head-right .ic { width: 16px; height: 16px; }
 .badge .ic { width: 13px; height: 13px; stroke-width: 2.2; }
-.badge.live-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* A miner that is mining: a dot with a ring that spreads out, as in the design. The class is not live-dot, which is a bare 8 px dot. */
+.badge.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) { .badge.live::before { animation: live-ping 2s ease-out infinite; } }
+@keyframes live-ping { 0% { box-shadow: 0 0 0 0 rgba(18, 183, 106, 0.55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(18, 183, 106, 0); } }
 .badge.idle { background: var(--surface-2); color: var(--text-3); }
 
 /* A list in a card: the toolbar (views, search, filters, count, pages), the table and a tinted foot. */
@@ -1737,11 +1740,12 @@ td .hash.mono { font-family: var(--mono); font-size: 12.5px; letter-spacing: -.0
 .picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .pick { position: relative; display: block; cursor: pointer; }
 .pick input { position: absolute; opacity: 0; pointer-events: none; }
-.pick-b { display: grid; gap: 4px; height: 100%; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); }
+.pick-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; height: 100%; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); }
 .pick:hover .pick-b { background: var(--surface-3); }
 .pick input:checked + .pick-b { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
 .pick input:focus-visible + .pick-b { outline: 2px solid var(--accent); outline-offset: 3px; }
-.pick-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+/* A long fee (solo and PPLNS) moves under the name instead of sticking out of the card. */
+.pick-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
 .pick-h b { min-width: 0; overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .pick-fee { color: var(--text-2); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .pick small { color: var(--text-3); font-size: 12.5px; }
