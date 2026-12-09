@@ -76,7 +76,8 @@ test('seed with a pinned key: the right key passes, a foreign one does not', asy
   const reasons = [];
   wrong.net.on('peer-disconnected', (_, reason) => reasons.push(reason));
   assert.ok(await until(() => reasons.length > 0));
-  assert.match(reasons[0], /different key/);
+  // Only disconnected, not banned: a seed address whose server got another key must stay reachable as an ordinary peer.
+  assert.equal(reasons[0], 'the seed presented a different key');
   assert.equal(wrong.net.peerCount, 0);
   await stopAll(good, wrong, b);
 });

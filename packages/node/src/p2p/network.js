@@ -32,6 +32,7 @@ const BAN_MS = 3_600_000;
 // A pinned seed that proved its key is only paused: it may be the node's only way into the network,
 // and banning it for an hour would leave a mining node alone on its own fork.
 const SEED_BAN_MS = 60_000;
+const SEED_KEY_MISMATCH = 'the seed presented a different key';
 const MAX_HEADERS = 256;
 const MAX_BLOCKS = 64;
 const MAX_BLOCKS_BYTES = 8 * 1024 * 1024;
@@ -427,7 +428,7 @@ export class Network extends EventEmitter {
     }
     if (!verifyHello(publicKey, signature, peer.channel.transcript(), !peer.channel.initiator)) return 'invalid identity signature';
     if (!equal(nodeId, nodeIdOf(publicKey))) return 'node ID does not match the key';
-    if (pinned && !equal(pinned, publicKey)) return 'the seed presented a different key';
+    if (pinned && !equal(pinned, publicKey)) return SEED_KEY_MISMATCH;
     peer.verified = true;
     peer.pinnedSeed = !!pinned;
     peer.publicKey = publicKey;
@@ -451,7 +452,10 @@ export class Network extends EventEmitter {
     if (Buffer.compare(nodeId, this.nodeId) === 0) return peer.disconnect('connection to itself');
     const refused = this._checkIdentity(peer, nodeId, idKey, idSig, peer.listenPort);
     if (refused) {
-      if (/signature|key/.test(refused)) peer.misbehave(100, refused);
+      // A seed address that answers with another valid key is a real node, not an attacker: the server behind the address
+      // changed (a new key, or the pinned key moved to another server). Banning the address for an hour cut such a node off
+      // from every peer that pins the old key, again after each ban ran out (8 December 2026). It is only not used as a seed.
+      if (/signature|key/.test(refused) && refused !== SEED_KEY_MISMATCH) peer.misbehave(100, refused);
       return peer.disconnect(refused);
     }
     peer.features = features?.length ? features[0] : 0;
