@@ -16,7 +16,7 @@ const norm = (s) => s.replace(/\s+/g, ' ').trim();
 const wordy = (s) => {
   const text = norm(s.replace(/<[^>]+>/g, ' '));
   if (!/\p{L}{2,}/u.test(text)) return false;
-  if (/^(https?:\/\/|0x[0-9a-f]|[\w.-]+\.(com|org|io|json|js|css|png|svg|pdf|qu|zip|exe|gz|txt|ttf)\b)/i.test(text) && !/\s/.test(text)) return false;
+  if (/^(https?:\/\/|wss?:\/\/|0x[0-9a-f]|[\w.-]+\.(com|org|io|json|js|css|png|svg|pdf|qu|zip|exe|gz|txt|ttf)\b)/i.test(text) && !/\s/.test(text)) return false;
   if (/^[\d.,]+\s*(kB|MB|GB)$/.test(text)) return false;   // file sizes
   return true;
 };

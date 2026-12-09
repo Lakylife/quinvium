@@ -38,7 +38,7 @@ test('built pages: language, direction, alternates and links stay in the languag
     assert.match(html, new RegExp(`<html lang="${l}"${l === 'ar' ? ' dir="rtl"' : ''}>`));
     assert.match(html, /hreflang="x-default"/);
     assert.match(html, new RegExp(`href="/${l}/download/"`), 'internal links point to the same language');
-    assert.match(html, /href="\/quinvium-whitepaper.pdf"|href="\/Quinvium-Symbol.ttf"|href="\/site.css"/, 'files are not prefixed');
+    assert.match(html, /href="\/quinvium-whitepaper.pdf"|href="\/Quinvium-Symbol.ttf"|href="\/site.css(\?v=\w+)?"/, 'files are not prefixed');
   }
   const sitemap = readFileSync(join(pub, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /hreflang="ar" href="https:\/\/quinvium.com\/ar\/"/);

@@ -1,6 +1,6 @@
 # Quinvium: A Programmable Proof-of-Work Network for GPU Miners
 
-**Whitepaper, version 1.0 · 14 November 2026**
+**Whitepaper, version 1.1 · 9 December 2026**
 
 Mainnet genesis: 14 November 2026, 00:00 CET (13 November 2026, 23:00 UTC)
 Genesis hash: `0x49c889ad9d4f44869cf7f97a6e079a50dbf13974263b1afedec3b774ebeeac39`
@@ -243,7 +243,7 @@ All software is written for the project:
 - **Node** (JavaScript, Node.js 24): consensus, EVM, P2P, JSON-RPC with WebSocket subscriptions, Stratum, a pool server and a built-in Explorer.
 - **Miner** (Rust): `quintium-miner` for graphics cards.
 - **Desktop app** (macOS, Windows): wallet, full node, mining, Explorer and swap in one application.
-- **Wallets:** the Quinvium wallet for Chrome and Wpayin for iOS and Android; any EVM wallet such as MetaMask also works.
+- **Wallets:** Quinvium Wallet, in the desktop app, for Chrome and for iOS and Android.
 - **Explorer:** blocks, transactions, addresses, tokens, network apps and documentation in eight languages, including right-to-left Arabic.
 - **Command line:** the `quinvium` command for wallets, transfers and every network app.
 
@@ -271,7 +271,7 @@ Quinvium is not a company. There is no foundation, no owner, no admin key and no
 
 Intentions, not promises:
 
-- **Done:** node, EVM, GPU mining and contract pools, Explorer, desktop app, Chrome wallet, Wpayin integration, command line, public testnet, mainnet launch on 14 November 2026.
+- **Done:** node, EVM, GPU mining and contract pools, Explorer, desktop app, Chrome wallet, command line, public testnet, mainnet launch on 14 November 2026, Quinvium Wallet for iOS and Android.
 - **Next:** an independent security audit; a second public node with another provider; the update-signing key off the development machine and remote updates switched back on; signed Windows and macOS builds and the wallet in the Chrome Web Store.
 - **Later:** swap and a verified token list on mainnet under multisig governance; a bridge with independent validators; state pruning, snapshot sync and compact blocks; sampled-share verification for contract pools.
 
