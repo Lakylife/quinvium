@@ -44,6 +44,11 @@ test('built pages: language, direction, alternates and links stay in the languag
   assert.match(sitemap, /hreflang="ar" href="https:\/\/quinvium.com\/ar\/"/);
 });
 
+// site.js writes live numbers into every [data-live] element. On the body that would replace the whole page with a number.
+test('live numbers fill only their own places, never the page', () => {
+  for (const f of english) assert.doesNotMatch(readFileSync(f, 'utf8').match(/<body[^>]*>/)[0], /data-live=/, f);
+});
+
 test('a translation never touches code', () => {
   const html = '<p>Run <code>quinvium --help</code> now</p><pre>Run it</pre><script>var Run = 1</script>';
   const out = translateHtml(html, { 'Run <code>quinvium --help</code> now': 'Spusťte <code>quinvium --help</code> hned', 'Run it': 'X' });
