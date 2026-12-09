@@ -248,7 +248,9 @@ export class RpcServer {
       }
       let answer = kept ?? (key === null ? undefined : this._keptAnswer(key));
       if (!answer) {
-        answer = Promise.resolve().then(() => fn(params, caller));
+        // Called here, where the method was checked, not in a callback: a method that throws at once lands in the catch
+        // below and is never kept.
+        answer = Promise.resolve(fn(params, caller));
         if (key !== null) this._keepAnswer(key, answer);
       }
       const result = await answer;
