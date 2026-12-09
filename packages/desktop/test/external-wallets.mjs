@@ -133,6 +133,8 @@ try {
   await step('bez chyb v aplikaci', async () => assert.deepEqual(errors, []));
 } finally {
   await outsider?.close().catch(() => {});
+  // Quit Quinvium in the tray menu ends the app; app.close() alone asks it to quit, which only hides the window into the tray.
+  await app.evaluate(() => globalThis.quinviumTray?.click('quit')).catch(() => {});
   await app.close().catch(() => {});
 }
 const ok = results.filter(Boolean).length;
