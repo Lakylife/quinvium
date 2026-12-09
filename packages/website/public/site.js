@@ -72,7 +72,8 @@
   const supply = (n) => { const e = Math.floor(n / 8e6); return 64e6 * (1 - 0.5 ** e) + (n - e * 8e6) * 4 * 0.5 ** e; };
   const rate = (v) => { const U = ['H/s', 'kH/s', 'MH/s', 'GH/s', 'TH/s', 'PH/s']; let i = 0; while (v >= 1000 && i < U.length - 1) { v /= 1000; i += 1; } return `${num(v, v < 10 ? 2 : 1)} ${U[i]}`; };
   // How much each page shows (build.mjs): the height in the footer, the network's statistics, or the latest blocks too.
-  const level = body.dataset.live || 'height';
+  // The level sits in data-level, not data-live: put() below fills every [data-live] element, and it must not fill the body.
+  const level = body.dataset.level || 'height';
   const live = { ok: false, h: null, bt: null, hashrate: null, blocks: [] };
   const subs = [];
   QU.live = live;

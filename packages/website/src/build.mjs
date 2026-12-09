@@ -165,7 +165,7 @@ for (const p of [...PAGES, NOT_FOUND]) {
 <script src="/theme.js?v=VER_theme"></script>
 <script src="/site.js?v=VER_site" defer></script>${id === 'home' ? '\n<script src="/home.js?v=VER_home" defer></script>' : ''}
 </head>
-<body data-page="${id}" data-live="${p.live ?? 'height'}">
+<body data-page="${id}" data-level="${p.live ?? 'height'}">
 <a class="skip" href="#p-${id}">Skip to content</a>
 ${header(p)}
 <main id="p-${id}">
