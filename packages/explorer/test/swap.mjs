@@ -377,15 +377,19 @@ try {
     assert.match(text, /Cena gasu/);
     assert.match(text, /Typ\s+Swap/, 'typ transakce je Swap');
     assert.match(await page.locator('.tx-summary').innerText(), /→/, 'věta říká, co se za co směnilo');
-    await page.click('details.fold summary');
+    // Events have their own tab.
+    await page.click('.tabs a[href*="tab=logs"]');
     await page.locator('.log-list b', { hasText: 'Swap' }).first().waitFor();
     const block = Number(swap.blockNumber);
     await page.goto(`${url}/#/block/${block}`);
-    await page.locator('#block-txs tbody tr').first().waitFor();
+    // The roots and the rest sit under More details; the transactions of the block have their own tab.
+    await page.click('.kv-more summary');
     const blockText = await page.locator('#app').innerText();
-    assert.match(blockText, /Těžař celkem/);
-    assert.match(blockText, /vytěžen za \d+ s/);
+    assert.match(blockText, /Odměna za blok/);
+    assert.match(blockText, /Vytěžil[\s\S]*za \d+ s/);
     assert.match(blockText, /Transactions root/);
+    await page.click('.tabs a[href*="tab=txs"]');
+    await page.locator('#block-txs tbody tr').first().waitFor();
     assert.ok(await page.locator(`#block-txs a[href="/tx/${swap.hash}"]`).count(), 'transakce je v seznamu bloku');
     // Wallet in the Explorer: type and direction for each transaction, token transfers including from foreign transactions.
     await page.goto(`${url}/#/address/${user.address}`);

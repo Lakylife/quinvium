@@ -302,6 +302,8 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
       ['quinvium_watch', '[]', L('Hlídání: mají uzly na usazené výšce stejný blok, hluboké přepisy, shoduje se web a Explorer s GitHubem. Uzly jsou jen podle klíče, bez IP adres', 'Watch: do peers have the same block at a settled height, deep reorganisations, do the website and Explorer match GitHub. Peers by key only, no IP addresses')],
       ['quinvium_nodeInfo', '[]', L('Identita uzlu: veřejný klíč a záznam seedu `klíč@HOST:port`', 'Node identity: public key and seed entry `key@HOST:port`')],
       ['quinvium_publicNodes', '[]', L('Ověřené veřejné uzly komunity (adresa, ID uzlu, výška), které sdílejí svůj uzel přes tunel', 'Verified public community nodes (URL, node ID, height) that share their node through a tunnel')],
+      ['quinvium_sendSignedCall', '[{ to, data }]', L('Podepsaný krok kupujícího v P2P (`takeFor`, `reportCounterLockFor` nebo `claimFor`) z peněženky, která nemá QU na poplatek. Uzel ho vyzkouší na nejnovějším stavu, drží ho do jeho lhůty a předá ostatním uzlům. Vrátí jeho klíč', 'A P2P buyer’s signed step (`takeFor`, `reportCounterLockFor` or `claimFor`) from a wallet that has no QU for the fee. The node tries it on the newest state, keeps it until its deadline and passes it on to peers. Returns its key')],
+      ['quinvium_signedCalls', '[contract]', L('Podepsané kroky P2P, které čekají na odesílatele: `[{ to, data, deadline }]`, nejnovější první', 'Signed P2P steps waiting for a sender: `[{ to, data, deadline }]`, newest first')],
       ['quinvium_setPublicUrl', '[url]', L('Ohlásí veřejnou adresu tohoto uzlu ostatním, nebo ji s `null` zruší. Jen z tohoto počítače', 'Announces the public URL of this node to the others, or withdraws it with `null`. Only from this computer')],
       ['quinvium_endpoints', '[]', L('Adresy RPC uzlu pro tento počítač, místní síť a internet. Volající z internetu vidí jen veřejnou adresu', 'The node’s RPC addresses for this computer, the local network and the internet. Callers from the internet see only the public address')],
       ['quinvium_suggest', '[query, {type, limit}]', L('Návrhy při psaní do hledání: blok podle čísla, blok nebo transakce podle hashe a známé adresy podle začátku. `type` je `blocks`, `txs` nebo `addresses`', 'Suggestions while typing a search: a block by number, a block or transaction by hash and known addresses by their first digits. `type` is `blocks`, `txs` or `addresses`')],
@@ -324,6 +326,7 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
   const CLI_OPTIONS = [
     ['--network', L('Síť: `mainnet`, `testnet` nebo `dev`, výchozí mainnet', 'Network: `mainnet`, `testnet` or `dev`, default mainnet')],
     ['--data-dir', L('Složka dat, výchozí `~/.aether/<síť>`', 'Data folder, default `~/.aether/<network>`')],
+    ['--prune', L('Drží stav jen nejnovějších 1 024 bloků. Data jsou mnohem menší, staré zůstatky a `eth_call` v minulosti ale potřebují archivní uzel', 'Keeps the state of only the newest 1,024 blocks. The data is much smaller, but old balances and `eth_call` in the past need an archive node')],
     ['--seeds', L('Další uzly pro první kontakt, `host:port,host:port`', 'Extra bootstrap nodes, `host:port,host:port`')],
     ['--p2p-port', L('Port sítě', 'P2P port')],
     ['--rpc-port', L('Port JSON-RPC a exploreru', 'JSON-RPC and explorer port')],
@@ -335,6 +338,7 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
     ['--tunnel-port', L('Port jen pro tento počítač, na který vede tunel (Sdílet uzel veřejně). Vše na něm se bere jako cizí, limit podle `Cf-Connecting-IP`', 'A local-only port that a tunnel leads to (Share node publicly). Everything on it counts as foreign, limited per `Cf-Connecting-IP`')],
     ['--exit-with-parent', L('Uzel skončí, když se zavře jeho standardní vstup. Aplikace Quinvium tak po pádu nenechá běžet uzel, který drží porty', 'The node stops when its standard input closes. This way the Quinvium app does not leave a node running and holding the ports after a crash')],
     ['--upnp', L('Otevře v routeru přes UPnP jen port pro spojení mezi uzly, aby se k uzlu mohly připojit ostatní. RPC, Explorer a Stratum zůstávají zavřené', 'Opens only the port for connections between nodes in the router (UPnP), so other nodes can connect to this one. RPC, the Explorer and Stratum stay closed')],
+    ['--max-inbound', L('Kolik uzlů se smí připojit k tomuto uzlu, výchozí 32', 'How many peers may connect to this node, default 32')],
     ['--stratum-port', L('Port pro minery', 'Miner port')],
     ['--stratum-host', L('Adresa Stratum, `0.0.0.0` pro minery v síti', 'Stratum bind address, `0.0.0.0` for networked miners')],
     ['--stratum-sessions', L('Kolik zařízení obslouží Stratum, výchozí 1024. Změřeno 10 000', 'How many devices Stratum serves, default 1024. Measured at 10,000')],
@@ -578,7 +582,7 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
   }
 
   function render(ctx) {
-    const { app, lang, esc, head, copyBtn, contracts, rpc, section } = ctx;
+    const { app, lang, esc, head, copyBtn, contracts, rpc, section, headOpts = {} } = ctx;
     // The developer documentation is in Czech and English; the other languages show English.
     const pick = (v) => (typeof v === 'string' ? v : v?.[lang] ?? v?.en ?? v?.cs ?? '');
     const values = networkValues(ctx);
@@ -646,7 +650,7 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
 
     const toc = SECTIONS.map((s) => `<a href="/api/${s.id}" data-doc="${s.id}">${esc(pick(s.title))}</a>`).join('');
     app.innerHTML = `${head(lang === 'cs' ? 'Dokumentace' : 'Documentation',
-      lang === 'cs' ? `Jak stavět na síti Quinvium. Příklady jsou doplněné pro síť ${esc(values.network)} a uzel ${esc(values.rpc)}.` : `How to build on Quinvium. Examples are filled in for the ${esc(values.network)} network and node ${esc(values.rpc)}.`)}
+      lang === 'cs' ? `Jak stavět na síti Quinvium. Příklady jsou doplněné pro síť ${esc(values.network)} a uzel ${esc(values.rpc)}.` : `How to build on Quinvium. Examples are filled in for the ${esc(values.network)} network and node ${esc(values.rpc)}.`, '', headOpts)}
       <div class="docs-layout">
         <nav class="docs-toc">${toc}</nav>
         <div class="docs-main">${SECTIONS.map((s) => `<section class="card prose doc-section" id="doc-${s.id}"><h2>${esc(pick(s.title))}</h2>${s.blocks.map(blockHtml).join('')}</section>`).join('')}</div>
@@ -669,11 +673,30 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
       }
     });
 
+    // The contents mark the section being read. A section opened by its address stays marked until the reader scrolls
+    // away from it: a short section near the end never reaches the top of the window.
     const current = section && SECTIONS.some((s) => s.id === section) ? section : null;
-    if (current) {
-      app.querySelector(`[data-doc="${current}"]`)?.classList.add('active');
-      document.getElementById(`doc-${current}`)?.scrollIntoView({ block: 'start' });
-    }
+    const nav = app.querySelector('.docs-toc');
+    const links = [...nav.querySelectorAll('a[data-doc]')];
+    const parts = SECTIONS.map((s) => document.getElementById(`doc-${s.id}`));
+    const mark = (id) => links.forEach((a) => {
+      a.classList.toggle('active', a.dataset.doc === id);
+      if (a.dataset.doc === id) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    });
+    mark(current ?? SECTIONS[0].id);
+    if (current) document.getElementById(`doc-${current}`)?.scrollIntoView({ block: 'start' });
+    let pinned = current ? scrollY : null;
+    const spy = () => {
+      if (!nav.isConnected) { removeEventListener('scroll', spy); return; }
+      if (pinned !== null && Math.abs(scrollY - pinned) < 40) return;
+      pinned = null;
+      const line = (parseFloat(getComputedStyle(document.body).getPropertyValue('--header-height')) || 64) + 24;
+      let id = SECTIONS[0].id;
+      parts.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= line) id = SECTIONS[i].id; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) id = SECTIONS[SECTIONS.length - 1].id;
+      mark(id);
+    };
+    addEventListener('scroll', spy, { passive: true });
   }
 
   window.AetherDocs = { render, EXAMPLES, RPC_GROUPS, CLI_OPTIONS, SECTIONS, networkValues };

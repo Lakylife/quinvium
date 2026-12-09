@@ -145,7 +145,7 @@ try {
     await page.getByText('V okně poolu zatím nikdo neposlal podíl.').waitFor();
     await page.goto(`${RPC}/#/pools`);
     // A pool without a block or miners in 48 hours is not offered; it can be shown, and its page stays open.
-    await page.locator('#all-pools h2', { hasText: 'Všechny pooly (0)' }).waitFor();
+    await page.locator('#all-pools h2', { hasText: /Pooly s kontraktem\s*0$/ }).waitFor();
     assert.equal(await page.locator('#all-pools tr[data-href]', { hasText: 'Domácí pool' }).count(), 0, 'nečinný pool v seznamu není');
     await page.getByText('Skryto poolů bez serveru nebo bez činnosti za posledních 48 hodin: 1.').waitFor();
     await page.fill('#pool-find input[name=q]', pool);
