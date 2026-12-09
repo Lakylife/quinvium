@@ -20,6 +20,9 @@ const GENESIS = '0x49c889ad9d4f44869cf7f97a6e079a50dbf13974263b1afedec3b774ebeea
 const NODES_JSON = ['https://explorer.quinvium.com/nodes.json', 'https://quinvium.com/nodes.json'];
 const ORIGIN_TIMEOUT_MS = 6_000;
 const NODE_TIMEOUT_MS = 8_000;
+// Health checks (chain ID, head, settled block, node lists, the primary server's head): a node that is well answers these in
+// well under a second, and a check waits for its slowest node, so one node that hangs must not hold up the round.
+const CHECK_TIMEOUT_MS = 3_000;
 const LIST_TTL_MS = 5 * 60_000;      // how long the list of community nodes is kept
 const HEALTH_TTL_MS = 60_000;        // how often heads and the settled block are compared
 const CHAIN_TTL_MS = 10 * 60_000;    // how often chain ID and genesis are checked again
@@ -75,7 +78,7 @@ const clean = (items, skip) => (Array.isArray(items) ? items : [])
 async function communityNodes(primary, skip) {
   if (Date.now() - list.at < LIST_TTL_MS && list.nodes.length) return list.nodes;
   const found = new Set(list.nodes);
-  const gossip = (src) => call(src, 'quinvium_publicNodes').then((r) => clean(r, skip).forEach((u) => found.add(u))).catch(() => {});
+  const gossip = (src) => call(src, 'quinvium_publicNodes', [], CHECK_TIMEOUT_MS).then((r) => clean(r, skip).forEach((u) => found.add(u))).catch(() => {});
   await Promise.all([
     ...NODES_JSON.map((src) => fetch(src, { signal: AbortSignal.timeout(NODE_TIMEOUT_MS), cf: { cacheTtl: 300 } })
       .then((r) => r.json()).then((d) => clean(d?.[String(CHAIN_ID)], skip).forEach((u) => found.add(u))).catch(() => {})),
@@ -90,7 +93,7 @@ async function communityNodes(primary, skip) {
 async function onMainnet(url) {
   if (Date.now() - (onChainAt.get(url) ?? 0) < CHAIN_TTL_MS) return true;
   try {
-    const [id, block] = await Promise.all([call(url, 'eth_chainId'), call(url, 'eth_getBlockByNumber', ['0x0', false])]);
+    const [id, block] = await Promise.all([call(url, 'eth_chainId', [], CHECK_TIMEOUT_MS), call(url, 'eth_getBlockByNumber', ['0x0', false], CHECK_TIMEOUT_MS)]);
     const ok = BigInt(id) === CHAIN_ID && String(block?.hash).toLowerCase() === GENESIS;
     if (ok) onChainAt.set(url, Date.now()); else onChainAt.delete(url);
     return ok;
@@ -100,17 +103,20 @@ async function onMainnet(url) {
 /** Nodes on mainnet, close to the best head and agreeing with the majority on a settled block. */
 async function healthyNodes(primary, skip) {
   if (Date.now() - health.at < HEALTH_TTL_MS) return health.healthy;
+  // While the check runs, other requests keep the last healthy nodes instead of each starting a check of their own; only a
+  // Worker that has none yet waits for it.
+  if (health.healthy.length) health = { ...health, at: Date.now() };
   const nodes = (await communityNodes(primary, skip)).slice().sort(() => Math.random() - 0.5).slice(0, MAX_NODES);
   const heads = (await Promise.all(nodes.map(async (url) => {
-    if (!(await onMainnet(url))) return null;
-    try { return { url, head: BigInt(await call(url, 'eth_blockNumber')) }; } catch { return null; }
+    const [ok, head] = await Promise.all([onMainnet(url), call(url, 'eth_blockNumber', [], CHECK_TIMEOUT_MS).then(BigInt).catch(() => null)]);
+    return ok && head !== null ? { url, head } : null;
   }))).filter(Boolean);
   if (!heads.length) { health = { at: Date.now(), healthy: [], head: 0n }; return []; }
   const best = heads.reduce((m, n) => (n.head > m ? n.head : m), 0n);
   const near = heads.filter((n) => n.head + MAX_LAG >= best);
   // The settled block must be the same on all of them: the majority decides, a node on another branch drops out.
   const height = `0x${(best > MAX_LAG + SETTLED ? best - MAX_LAG - SETTLED : 0n).toString(16)}`;
-  const hashes = await Promise.all(near.map((n) => call(n.url, 'eth_getBlockByNumber', [height, false]).then((b) => String(b?.hash).toLowerCase()).catch(() => null)));
+  const hashes = await Promise.all(near.map((n) => call(n.url, 'eth_getBlockByNumber', [height, false], CHECK_TIMEOUT_MS).then((b) => String(b?.hash).toLowerCase()).catch(() => null)));
   const votes = new Map();
   hashes.forEach((h) => { if (h) votes.set(h, (votes.get(h) ?? 0) + 1); });
   const [winner, count] = [...votes].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
@@ -127,16 +133,28 @@ async function healthyNodes(primary, skip) {
  * an hour with an old block; on 9 December it did not answer for hours, and every request waited ORIGIN_TIMEOUT_MS for it
  * before a community node answered, too long for wallets. Checked once per HEALTH_TTL_MS. Without healthy community nodes
  * there is nothing to compare with or to fall back on, and the server keeps being asked.
+ * The server is asked at the same time as the community nodes are checked, not after them. A Worker that has checked before
+ * answers with what it knew and checks again in the background (waitUntil), so no request waits for a server that hangs; only
+ * a fresh Worker, which knows nothing yet, waits for its first check.
  */
-async function primaryBehind(primary, skip) {
+async function primaryBehind(primary, skip, ctx) {
   if (Date.now() - primaryCheck.at < HEALTH_TTL_MS) return primaryCheck.behind;
+  const known = primaryCheck.at > 0;
   primaryCheck = { at: Date.now(), behind: primaryCheck.behind };   // concurrent requests do not repeat the check
-  let behind = false;
-  if ((await healthyNodes(primary, skip)).length) {
-    try { behind = BigInt(await call(primary, 'eth_blockNumber', [], ORIGIN_TIMEOUT_MS)) + MAX_LAG < health.head; } catch { behind = true; }
+  const check = (async () => {
+    const [healthy, head] = await Promise.all([
+      healthyNodes(primary, skip),
+      call(primary, 'eth_blockNumber', [], CHECK_TIMEOUT_MS).then(BigInt).catch(() => null),
+    ]);
+    const behind = healthy.length > 0 && (head === null || head + MAX_LAG < health.head);
+    primaryCheck = { at: Date.now(), behind };
+    return behind;
+  })();
+  if (known && ctx?.waitUntil) {
+    ctx.waitUntil(check.catch(() => {}));
+    return primaryCheck.behind;
   }
-  primaryCheck = { at: Date.now(), behind };
-  return behind;
+  return check;
 }
 
 /** The primary server failed a request: the next requests skip it until the next check, while a community node can serve. */
@@ -157,13 +175,13 @@ async function fromCommunity(primary, skip, body) {
 }
 
 export default {
-  async fetch(request, env = {}) {
+  async fetch(request, env = {}, ctx) {
     const self = new URL(request.url).hostname;
     const primary = primaryOf(env, self);
     const skip = new Set([self, 'rpc.quinvium.com', 'rpc-backup.quinvium.com', primary && hostOf(primary)].filter(Boolean));
     const path = new URL(request.url).pathname;
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    const usePrimary = primary && !(await primaryBehind(primary, skip));
+    const usePrimary = primary && !(await primaryBehind(primary, skip, ctx));
     if (request.method !== 'POST') {
       if (usePrimary) {
         // /health and other plain pages: the primary server while it answers.
