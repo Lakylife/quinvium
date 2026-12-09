@@ -202,7 +202,7 @@ test('the gatekeeper auto-answers members but never admins, and never twice', as
   assert.equal(sent[0].params.message_thread_id, 50);
   await g.handle({ update_id: 2, message: group({ message_id: 8, message_thread_id: 52, from: { id: 1 }, text: 'how do I mine QU?' }) });
   assert.equal(calls.filter((c) => c.method === 'sendMessage').length, 1, 'an admin gets no auto-answer');
-  await g.handle({ update_id: 3, message: mention('@quinviumbot how do I mine QU?', { message_thread_id: 53 }) });
+  await g.handle({ update_id: 3, message: mention('@quinviumbot how do I mine QU?', { message_id: 9, message_thread_id: 53 }) });
   assert.equal(calls.filter((c) => c.method === 'sendMessage').length, 2, 'a mention: exactly one answer');
 });
 
@@ -393,3 +393,96 @@ test('the rules steer ordinary app users away from source paths and tools they d
   assert.match(p, /app's own node being behind/);
 });
 
+
+// An admin who posts anonymously writes as the group: Telegram sends the message from the bot @GroupAnonymousBot.
+const ANON = { id: 1087968824, is_bot: true, first_name: 'Group', username: 'GroupAnonymousBot' };
+const asAnon = (o = {}) => ({ from: ANON, sender_chat: { id: Number(CHAT), type: 'supergroup', title: 'Quinvium Community' }, author_signature: 'miner', ...o });
+const ACE = { message_id: 40, from: { id: 5, first_name: 'ace' }, text: '矿机连上矿池，但是没有哈希率是什么原因?' };
+
+test('anonymous admins can call the bot; other bots and channels still cannot (seen 2026-12-09)', async () => {
+  const { anonymousAdmin, autoTrigger } = await import('../src/assistant.js');
+  const ctx = { me: ME, community: CHAT, topics: { announcements: 11, mining: 33, rules: 2 } };
+  assert.equal(anonymousAdmin(group(asAnon()), CHAT), true);
+  assert.equal(anonymousAdmin(group({ sender_chat: { id: -100777, type: 'channel' } }), CHAT), false, 'a member writing as their channel');
+  assert.deepEqual(trigger(mention(undefined, asAnon()), ctx), { question: 'what is the chain id?', repliedTo: null, where: 'group', admin: true });
+  assert.equal(trigger(mention(undefined, { from: { id: 136817688, is_bot: true }, sender_chat: { id: -100777, type: 'channel' } }), ctx), null, 'a channel is not an admin');
+  assert.equal(trigger(mention(undefined, { from: { id: 6, is_bot: true } }), ctx), null, 'other bots');
+  assert.equal(autoTrigger(group({ text: 'how do I mine QU?', ...asAnon() }), ctx), null, 'still no auto-answers for admins');
+  assert.deepEqual(trigger(mention('Kobold Pool @quinviumbot', asAnon({ reply_to_message: ACE })), ctx),
+    { question: 'Kobold Pool', repliedTo: ACE.text, where: 'group', memberMsg: 40, admin: true }, 'a note under a member\'s message');
+  assert.deepEqual(trigger(mention('@quinviumbot', { reply_to_message: ACE }), ctx), { question: ACE.text, repliedTo: null, where: 'group', memberMsg: 40 });
+  assert.equal(trigger(mention('and testnet? @quinviumbot', { reply_to_message: { message_id: 41, from: { id: ME.id }, text: 'Chain ID 52401.' } }), ctx).memberMsg, undefined, 'a reply to the bot is not a handover');
+  assert.ok(autoTrigger(group({ text: 'QU币怎么挖？' }), ctx), 'a full-width question mark is a question too');
+});
+
+test('a handover: an admin\'s note under a member\'s question gets the answer under that question, for that member', async () => {
+  const t = Date.UTC(2026, 11, 9, 18, 50);
+  const client = fakeClient(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: J('请检查矿池难度。') }], usage }));
+  const calls = [];
+  let sentId = 700;
+  const call = async (method, params) => { calls.push({ method, params }); return method === 'getChatMember' ? { status: params.user_id === 1 ? 'administrator' : 'member' } : { message_id: sentId++ }; };
+  const helper = assistant({ client, log: quiet, now: () => t });
+  const g = gatekeeper({ call, chatId: CHAT, log: quiet, assistant: helper, me: ME, now: () => t });
+  const sends = () => calls.filter((c) => c.method === 'sendMessage');
+
+  await g.handle({ update_id: 1, message: mention('Kobold Pool @quinviumbot', asAnon({ message_id: 41, reply_to_message: ACE })) });
+  assert.equal(sends().length, 1, 'an anonymous admin is answered');
+  assert.equal(sends()[0].params.reply_parameters.message_id, 40, 'under the member\'s question, so they see it');
+  assert.equal(sends()[0].params.message_thread_id, 50);
+  const content = client.calls[0].messages[0].content;
+  assert.match(content, /^Mode: handover\n/);
+  assert.match(content, /<replied_to>\n矿机连上矿池/);
+  assert.match(content, /<question>\nKobold Pool\n<\/question>/);
+  assert.match(client.calls[0].system[0].text, /Mode: handover/);
+  assert.equal(calls.filter((c) => c.method === 'getChatMember').length, 0, 'an anonymous admin needs no lookup');
+
+  await g.handle({ update_id: 2, message: mention('this one too @quinviumbot', { message_id: 42, from: { id: 1, first_name: 'Admin' }, reply_to_message: { ...ACE, message_id: 43 } }) });
+  assert.equal(sends().at(-1).params.reply_parameters.message_id, 43, 'a named admin hands over the same way');
+  assert.match(client.calls[1].messages[0].content, /^Mode: handover\n/);
+
+  await g.handle({ update_id: 3, message: mention('same for me on Windows? @quinviumbot', { message_id: 44, from: { id: 6, first_name: 'Eva' }, reply_to_message: { ...ACE, message_id: 45 } }) });
+  assert.equal(sends().at(-1).params.reply_parameters.message_id, 44, 'a member\'s own words stay their question');
+  assert.doesNotMatch(client.calls[2].messages[0].content, /Mode: handover/);
+
+  await g.handle({ update_id: 4, message: mention('@quinviumbot', { message_id: 46, from: { id: 6, first_name: 'Eva' }, reply_to_message: { ...ACE, message_id: 47 } }) });
+  assert.equal(sends().at(-1).params.reply_parameters.message_id, 47, 'a bare mention answers under the message it hands over');
+  assert.match(client.calls[3].messages[0].content, /<question>\n矿机连上矿池/);
+});
+
+test('an edit that adds the mention is answered once, within an hour; a repeated update is never answered twice', async () => {
+  const t = Date.UTC(2026, 11, 9, 18, 50);
+  const stateFile = join(dir, 'gatekeeper-edits.json');
+  const client = fakeClient();
+  const calls = [];
+  const call = async (method, params) => { calls.push({ method, params }); return method === 'getChatMember' ? { status: 'member' } : { message_id: 800 + calls.length }; };
+  const make = () => gatekeeper({ call, chatId: CHAT, stateFile, log: quiet, assistant: assistant({ client, log: quiet, now: () => t }), me: ME, now: () => t });
+  const g = make();
+  const sends = () => calls.filter((c) => c.method === 'sendMessage').length;
+  const sec = Math.floor(t / 1000);
+
+  await g.handle({ update_id: 1, message: group({ message_id: 60, text: 'Kobold Pool', date: sec }) });
+  assert.equal(sends(), 0, 'no mention yet');
+  await g.handle({ update_id: 2, edited_message: mention('Kobold Pool @quinviumbot', { message_id: 60, date: sec, edit_date: sec + 30 }) });
+  assert.equal(sends(), 1, 'the edit that adds the mention is answered');
+  await g.handle({ update_id: 3, edited_message: mention('Kobold Pool @quinviumbot!', { message_id: 60, date: sec, edit_date: sec + 60 }) });
+  assert.equal(sends(), 1, 'a second edit is not');
+  await g.handle({ update_id: 4, edited_message: mention('late @quinviumbot', { message_id: 61, date: sec - 7200, edit_date: sec }) });
+  assert.equal(sends(), 1, 'an old message edited later is not');
+  await g.handle({ update_id: 5, edited_message: group({ message_id: 62, text: 'how do I mine QU?', date: sec, edit_date: sec + 5 }) });
+  assert.equal(sends(), 1, 'an edit never gets an auto-answer');
+
+  await g.handle({ update_id: 6, message: mention(undefined, { message_id: 63 }) });
+  assert.equal(sends(), 2);
+  const again = make();
+  await again.handle({ update_id: 6, message: mention(undefined, { message_id: 63 }) });
+  assert.equal(sends(), 2, 'the same update again, after a restart: no second answer');
+  assert.deepEqual(JSON.parse(readFileSync(stateFile, 'utf8')).answered, [60, 63]);
+});
+
+test('admins get the help topic\'s hourly guard, as anonymous admins share one sender', async () => {
+  const client = fakeClient();
+  const a = assistant({ client, log: quiet, now: () => Date.UTC(2026, 11, 9, 19) });
+  for (let i = 0; i < HELP_PER_USER_HOUR; i++) assert.equal(await a.answer(ANON.id, { question: 'q', repliedTo: null, where: 'group', admin: true }), 'Chain ID 52401.');
+  assert.equal(await a.answer(ANON.id, { question: 'q', repliedTo: null, where: 'group', admin: true }), null);
+  assert.ok(HELP_PER_USER_HOUR > PER_USER_HOUR);
+});
