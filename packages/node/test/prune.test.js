@@ -31,7 +31,9 @@ test('pruning keeps the newest state, the blocks and the ability to add blocks; 
   const before = count();
 
   assert.equal(pruneChain(chain, { keep: 4, every: 1000 }), null, 'not due yet: fewer blocks than `every` since the start');
+  assert.ok(chain.store.nodes.map.size > 0, 'the blocks left state nodes in memory');
   const r = pruneChain(chain, { keep: 4, every: 10, path: join(dir, 'chain.db') });
+  assert.equal(chain.store.nodes.map.size, 0, 'the nodes in memory go with the pruned ones');
   assert.equal(r.head, Number(head.number));
   assert.equal(r.from, Number(head.number) - 3);
   assert.equal(stateFrom(chain.store), r.from);
