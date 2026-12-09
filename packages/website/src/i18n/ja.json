@@ -412,7 +412,7 @@
   "Solo": "ソロ",
   "You get the whole block and its fees, but with one card there can be a long wait between blocks.": "ブロックと手数料をすべて受け取れますが、カード 1 枚だとブロック間の待ち時間が長くなることがあります。",
   "Pool in a contract": "コントラクトのプール",
-  "The pool factory is built into the network. A pool counts miners’ shares and the contract pays out by them. The official pool ends on 12 December 2026: mine in a community pool such as Kobold Pool (<span class=\"mono\">qu.koboldpool.com:3780</span>, 0% fee), or run your own.": "プールファクトリーはネットワークに組み込まれています。プールがマイナーのシェアを数え、コントラクトがそれに応じて支払います。公式プールは 2026年12月12日に終了します。Kobold Pool（<span class=\"mono\">qu.koboldpool.com:3780</span>、手数料 0%）のようなコミュニティプールで掘るか、自分のプールを立ち上げてください。",
+  "The pool factory is built into the network. A pool counts miners’ shares and the contract pays out by them. Mine in the official pool (<span class=\"mono\">pool.quinvium.com:4444</span>, 1% fee), in a community pool such as Kobold Pool (<span class=\"mono\">qu.koboldpool.com:3780</span>, 0% fee), or run your own.": "プールファクトリーはネットワークに組み込まれています。プールがマイナーのシェアを数え、コントラクトがそれに応じて支払います。公式プール（<span class=\"mono\">pool.quinvium.com:4444</span>、手数料 1%）か、Kobold Pool（<span class=\"mono\">qu.koboldpool.com:3780</span>、手数料 0%）のようなコミュニティプールで掘るか、自分のプールを立ち上げてください。",
   "<a class=\"lnk\" href=\"https://explorer.quinvium.com/pools\">Pools in the Explorer</a>": "<a class=\"lnk\" href=\"https://explorer.quinvium.com/pools\">エクスプローラーのプール</a>",
   "From the command line.": "コマンドラインから。",
   "The node and <span class=\"mono\">quintium-miner</span> for graphics cards. The node also speaks Stratum on port 3333, so other Ethash miners work too.": "ノードと、グラフィックカード用の <span class=\"mono\">quintium-miner</span>。ノードはポート 3333 で Stratum も話すので、ほかの Ethash マイナーも使えます。",
