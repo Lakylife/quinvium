@@ -5,9 +5,9 @@
 /**
  * Pools the app may offer, per network. The address is checked against the network's pool factory before the offer.
  * The app's miner talks to a pool only through the Quinvium pool server API over HTTP(S) (aether_poolWork, aether_poolSubmit),
- * so list only a pool that runs the Quinvium pool server. Mainnet has none to offer for now: the official Quinvium Pool
- * server ends on 12 December 2026, and Kobold Pool accepts Stratum miners only, so the app's miner would fall back to solo
- * there without telling the user.
+ * so list only a pool that runs the Quinvium pool server. Mainnet offers none for now: the official Quinvium Pool was to end
+ * on 12 December 2026 and was taken out of the offer (it keeps running on a new server since 8 December 2026), and Kobold
+ * Pool accepts Stratum miners only, so the app's miner would fall back to solo there without telling the user.
  */
 const OFFICIAL_POOLS = {};
 const WARMUP_MS = 3 * 60_000;     // the DAG is ready and the hashrate has settled

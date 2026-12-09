@@ -88,15 +88,17 @@ Without a pool, a miner mines for its own address and receives the whole block r
 
 ## Community pools
 
-The official Quinvium Pool server shuts down on 12 December 2026. Mine in a community pool, or run your own (see *For operators* above):
+Besides the official pool below, you can mine in a community pool or run your own (see *For operators* above):
 
 | Pool | Contract | Stratum | Fee |
 | --- | --- | --- | --- |
 | Kobold Pool | `0x9b6424f43effce985f90dc996b7f3714dec57e5e` | `stratum+tcp://qu.koboldpool.com:3780` | 0 % |
 
-The user name is your address with a device name (`0xYOUR_ADDRESS.rig1`), any password works. Kobold Pool accepts Stratum miners only (ASICs and Ethash GPU miners): its server does not provide the Quinvium pool API (`aether_poolWork`), so the miner built into the Quinvium app cannot mine there and would fall back to solo. Until a community pool runs the Quinvium pool server, the app mines solo.
+The user name is your address with a device name (`0xYOUR_ADDRESS.rig1`), any password works. Kobold Pool accepts Stratum miners only (ASICs and Ethash GPU miners): its server does not provide the Quinvium pool API (`aether_poolWork`), so the miner built into the Quinvium app cannot mine there and would fall back to solo. The app's miner can mine in the official pool below, which runs the Quinvium pool server.
 
-## The official pool (ends 12 December 2026)
+## The official pool
+
+The official Quinvium Pool keeps running: on 8 December 2026 its server moved to a new machine (the same addresses, the same contract), so it does not end on 12 December as announced earlier.
 
 Coins earned here stay in the contract: withdraw them with **Withdraw** on its pool page or `quinvium pool claim 0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8`.
 
