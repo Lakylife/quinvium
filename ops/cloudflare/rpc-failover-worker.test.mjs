@@ -57,6 +57,23 @@ reset(); originHead = 900; const keep = listed; listed = ['https://wrong.example
 r = await w.fetch(req()); assert.equal((await r.json()).result, '0x100');
 listed = keep; gossip = keepGossip; originHead = 1000; reset();
 
+// The server does not answer at all (9 December 2026, for hours): after one failed request the next ones skip it until the
+// next check instead of each waiting for it; at the check it stays skipped while it is silent and serves again once it answers.
+reset(); r = await w.fetch(req()); assert.equal((await r.json()).result, '0x100');
+originUp = false;
+r = await w.fetch(req()); assert.equal((await r.json()).result, 'answer from good.example.org');
+calls = [];
+r = await w.fetch(req()); assert.equal((await r.json()).result, 'answer from good.example.org');
+r = await w.fetch(new Request('https://rpc-backup.quinvium.com/health')); assert.equal((await r.json()).ok, true);
+assert.ok(!calls.some((u) => new URL(u).hostname === 'rpc.quinvium.com'), 'a server that did not answer is skipped until the next check');
+reset(); r = await w.fetch(req()); assert.equal((await r.json()).result, 'answer from good.example.org');
+originUp = true; reset(); r = await w.fetch(req()); assert.equal((await r.json()).result, '0x100');
+// With no healthy community node, a failed request does not make the server skipped: it is the only one left.
+reset(); listed = ['https://wrong.example.org']; gossip = []; originUp = false;
+r = await w.fetch(req()); assert.equal(r.status, 502);
+originUp = true; r = await w.fetch(req()); assert.equal((await r.json()).result, '0x100');
+listed = keep; gossip = keepGossip; reset();
+
 // Without a server of our own (PRIMARY=none), served as rpc.quinvium.com: never a request to rpc.quinvium.com itself.
 // Anyone's node counts once it is on mainnet, near the best head and on the majority's branch: a lagging node and a node
 // on another branch drop out.
