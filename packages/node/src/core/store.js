@@ -96,10 +96,16 @@ export class Store {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
     this.db.exec(SCHEMA);
+    // Speed of writing during sync. Only the connection's own settings: the file format and the data stay the same.
+    // 64 MB page cache (the default is 2 MB) keeps the upper levels of the state trie's index in memory; temporary
+    // sort tables live in memory; the WAL is copied into the database every 32 MB instead of every 4 MB.
+    if (path !== ':memory:') this.db.exec('PRAGMA cache_size=-65536; PRAGMA temp_store=MEMORY; PRAGMA wal_autocheckpoint=8192;');
+    this.depth = 0;
     const p = (sql) => this.db.prepare(sql);
     this.q = {
       kvGet: p('SELECT v FROM kv WHERE k=?'),
-      kvPut: p('INSERT OR REPLACE INTO kv VALUES(?,?)'),
+      // State nodes are addressed by their content: a key that is already there has the same value, so it is not written again.
+      kvPut: p('INSERT OR IGNORE INTO kv VALUES(?,?)'),
       metaGet: p('SELECT v FROM meta WHERE k=?'),
       metaPut: p('INSERT OR REPLACE INTO meta VALUES(?,?)'),
       blockPut: p('INSERT OR IGNORE INTO blocks(hash,number,parent,td,header,body,receipts) VALUES(?,?,?,?,?,?,NULL)'),
@@ -173,8 +179,14 @@ export class Store {
 
   close() { this.db.close(); }
 
+  /** One SQLite transaction. Nested calls join the outer one, so a block's state and its rows are committed together. */
   transaction(fn) {
+    if (this.depth > 0) {
+      this.depth += 1;
+      try { return fn(); } finally { this.depth -= 1; }
+    }
     this.db.exec('BEGIN IMMEDIATE');
+    this.depth = 1;
     try {
       const r = fn();
       this.db.exec('COMMIT');
@@ -182,6 +194,8 @@ export class Store {
     } catch (e) {
       this.db.exec('ROLLBACK');
       throw e;
+    } finally {
+      this.depth = 0;
     }
   }
 
