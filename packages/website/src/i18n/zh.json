@@ -412,7 +412,7 @@
   "Solo": "单独挖矿",
   "You get the whole block and its fees, but with one card there can be a long wait between blocks.": "你会获得整个区块及其手续费，但只有一张显卡时，两次出块之间可能要等很久。",
   "Pool in a contract": "合约中的矿池",
-  "The pool factory is built into the network. A pool counts miners’ shares and the contract pays out by them. The official pool ends on 12 December 2026: mine in a community pool such as Kobold Pool (<span class=\"mono\">qu.koboldpool.com:3780</span>, 0% fee), or run your own.": "矿池工厂内置于网络中。矿池统计矿工的份额，合约据此支付。官方矿池将于 2026年12月12日关闭：请到社区矿池挖矿，例如 Kobold Pool（<span class=\"mono\">qu.koboldpool.com:3780</span>，0% 手续费），或者自己运行一个。",
+  "The pool factory is built into the network. A pool counts miners’ shares and the contract pays out by them. Mine in the official pool (<span class=\"mono\">pool.quinvium.com:4444</span>, 1% fee), in a community pool such as Kobold Pool (<span class=\"mono\">qu.koboldpool.com:3780</span>, 0% fee), or run your own.": "矿池工厂内置于网络中。矿池统计矿工的份额，合约据此支付。请到官方矿池（<span class=\"mono\">pool.quinvium.com:4444</span>，1% 手续费）或社区矿池挖矿，例如 Kobold Pool（<span class=\"mono\">qu.koboldpool.com:3780</span>，0% 手续费），或者自己运行一个。",
   "<a class=\"lnk\" href=\"https://explorer.quinvium.com/pools\">Pools in the Explorer</a>": "<a class=\"lnk\" href=\"https://explorer.quinvium.com/pools\">浏览器中的矿池</a>",
   "From the command line.": "通过命令行。",
   "The node and <span class=\"mono\">quintium-miner</span> for graphics cards. The node also speaks Stratum on port 3333, so other Ethash miners work too.": "节点和用于显卡的 <span class=\"mono\">quintium-miner</span>。节点还在 3333 端口提供 Stratum，所以其他 Ethash 矿机程序也能用。",
