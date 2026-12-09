@@ -9,13 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { checkPages } from '../../../scripts/mobile-check.mjs';
 
 const pub = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
-// The public node, or its backup when the public node does not answer: an outage of one server must not fail a layout test.
-const NODES = process.env.QUINVIUM_RPC ? [process.env.QUINVIUM_RPC] : ['https://rpc.quinvium.com', 'https://rpc-backup.quinvium.com'];
-const mainnet = (url) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }), signal: AbortSignal.timeout(10000) })
-  .then((r) => r.json()).then((j) => j.result === '0xccb1', () => false);
-let RPC = NODES[0];
-for (const url of NODES) if (await mainnet(url)) { RPC = url; break; }
-if (RPC !== NODES[0]) console.log(`${NODES[0]} does not answer, the pages read from ${RPC}`);
+const RPC = process.env.QUINVIUM_RPC || 'https://rpc.quinvium.com';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.ttf': 'font/ttf' };
 const server = createServer(async (req, res) => {
   if (req.method === 'POST') {   // the page asks its own origin for JSON-RPC, as with a node
