@@ -67,6 +67,35 @@ export const HEAVY_METHODS = new Set([
 ]);
 /** Heavy requests of one foreign address that may wait for their turn; more are refused. */
 const MAX_HEAVY_WAITING = 32;
+
+/**
+ * Answers that depend only on the chain and the request, kept until the next block. Every open page of the website and the
+ * Explorer asks the same questions every 15 seconds (the newest blocks, statistics, pools, charts); on a server with 1 GB of
+ * memory each of them read the same blocks and ran the same index queries again, and the node fell behind (9 December 2026).
+ * Not here: anything that depends on the mempool, on this node's own peers or pool server, or on who is asking.
+ */
+export const BLOCK_CACHED_METHODS = new Set([
+  'eth_getBlockByNumber', 'eth_getBlockByHash', 'eth_getBlockReceipts', 'eth_getBlockTransactionCountByNumber', 'eth_getBlockTransactionCountByHash',
+  'eth_getTransactionReceipt', 'eth_call', 'eth_getBalance', 'eth_getCode', 'eth_getStorageAt', 'eth_getTransactionCount', 'eth_feeHistory',
+  ...['stats', 'activity', 'blocks', 'txs', 'recentBlocks', 'recentTxs', 'addressInfo', 'addressTxs', 'addressTransfers', 'tokenInfo', 'tokenTransfers',
+    'contractLogs', 'richList', 'charts', 'chartSeries', 'minedByDay', 'blockIncome', 'miners', 'minerList', 'minerShares', 'pools', 'poolsOf',
+    'poolMiners', 'poolPayouts', 'poolSeries', 'txError']
+    .flatMap((m) => [`aether_${m}`, `quintium_${m}`, `quinvium_${m}`]),
+]);
+/** Distinct answers kept for one block, and the longest request that is kept (the parameters are the key). */
+const MAX_CACHED = 256;
+const MAX_CACHED_PARAMS = 2048;
+/** Of those, answers that also show the mempool or the age of the newest block: kept a few seconds at most. */
+const BRIEF_ANSWERS = new Set(['aether_stats', 'aether_activity']);
+const BRIEF_ANSWER_MS = 5000;
+/**
+ * A request that waited longer than this between the proxy in front of the node (X-Request-Start, with --trust-proxy) and the
+ * node is answered 503 without being computed: its sender has most likely given up (the Explorer after 5 s, the website after
+ * 8 s), and computing it only delays everything behind it. On 9 December 2026 the public server worked through queues of
+ * over 100 such requests while nobody waited for them.
+ */
+const STALE_MS = 15_000;
+const STALE = '{"jsonrpc":"2.0","id":null,"error":{"code":-32005,"message":"the node is overloaded: try again or ask another node"}}';
 /** IPv6 addresses are counted by their /64 network: one connection usually has the whole network to itself. */
 export function limitKey(ip) {
   const v = String(ip ?? '').replace(/^::ffff:/i, '');
@@ -91,6 +120,43 @@ export class RpcServer {
     this.subs = new Map();
     this.nextSub = 1n;
     this.heavy = new Map();   // limit key -> { tail: Promise, waiting: number }
+    this.answers = new Map(); // method and parameters -> { answer: Promise, until } at the current head (BLOCK_CACHED_METHODS)
+    this.answersHead = null;
+  }
+
+  /** Key of a request whose answer is kept for the current block (BLOCK_CACHED_METHODS), otherwise null. */
+  _answerKey(method, params) {
+    if (!BLOCK_CACHED_METHODS.has(method)) return null;
+    const json = JSON.stringify(params);
+    // 'pending' depends on the mempool (eth_getTransactionCount counts the pending transactions of the sender).
+    if (json.length > MAX_CACHED_PARAMS || json.includes('"pending"')) return null;
+    // quintium_ and quinvium_ are other names of the aether_ methods: one answer serves all three.
+    return `${method.replace(/^(quintium|quinvium)_/, 'aether_')}:${json}`;
+  }
+
+  /** The answer kept for this request at the current head; a new block drops all of them. */
+  _keptAnswer(key) {
+    const head = this.node.chain?.head?.hash?.();
+    const headKey = head ? toHex(head) : null;
+    if (headKey !== this.answersHead) {
+      this.answers.clear();
+      this.answersHead = headKey;
+    }
+    const kept = this.answers.get(key);
+    if (kept && kept.until < Date.now()) {
+      this.answers.delete(key);
+      return undefined;
+    }
+    return kept?.answer;
+  }
+
+  /** Keeps a running answer, so the same request from other pages waits for it instead of computing it again. */
+  _keepAnswer(key, answer) {
+    if (this.answers.size >= MAX_CACHED) return;
+    const entry = { answer, until: BRIEF_ANSWERS.has(key.slice(0, key.indexOf(':'))) ? Date.now() + BRIEF_ANSWER_MS : Infinity };
+    this.answers.set(key, entry);
+    // An error is not kept: the next request tries again.
+    answer.catch(() => { if (this.answers.get(key) === entry) this.answers.delete(key); });
   }
 
   /**
@@ -166,14 +232,28 @@ export class RpcServer {
     if (typeof fn !== 'function') return { jsonrpc: '2.0', id, error: { code: -32601, message: `the method ${req.method} does not exist` } };
     if (!caller.local && (this.localOnly.has(req.method) || ALWAYS_LOCAL.has(req.method) || (caller.tunnel && MINING_METHODS.includes(req.method)))) return { jsonrpc: '2.0', id, error: { code: -32601, message: `the method ${req.method} is available only from the local network` } };
     const params = Array.isArray(req.params) ? req.params : [];
+    const key = this._answerKey(req.method, params);
+    const kept = key === null ? undefined : this._keptAnswer(key);
     let slot = null;
-    if (!caller.local && HEAVY_METHODS.has(req.method)) {
+    // An answer that is already there or on its way costs nothing, so it needs no turn among the caller's heavy requests.
+    if (!kept && !caller.local && HEAVY_METHODS.has(req.method)) {
       slot = this._heavySlot(caller);
       if (slot === null) return { jsonrpc: '2.0', id, error: { code: -32005, message: 'too many heavy requests at once, try again shortly' } };
     }
     try {
-      if (slot) await slot.turn;
-      const result = await fn(params, caller);
+      if (slot) {
+        await slot.turn;
+        // The client gave up while the request waited for its turn (the proxy in front stopped waiting): nobody reads the answer.
+        if (caller.gone) return { jsonrpc: '2.0', id, error: { code: -32005, message: 'the client has gone' } };
+      }
+      let answer = kept ?? (key === null ? undefined : this._keptAnswer(key));
+      if (!answer) {
+        // Called here, where the method was checked, not in a callback: a method that throws at once lands in the catch
+        // below and is never kept.
+        answer = Promise.resolve(fn(params, caller));
+        if (key !== null) this._keepAnswer(key, answer);
+      }
+      const result = await answer;
       return { jsonrpc: '2.0', id, result: result === undefined ? null : result };
     } catch (e) {
       if (e instanceof RpcError) return { jsonrpc: '2.0', id, error: { code: e.code, message: e.message, data: e.data } };
@@ -197,6 +277,18 @@ export class RpcServer {
       if (forwarded) return forwarded;
     }
     return req.socket.remoteAddress;
+  }
+
+  /**
+   * Milliseconds since the proxy on this computer passed the request on (X-Request-Start in milliseconds, Caddy's
+   * {time.now.unix_ms}); null without --trust-proxy, from elsewhere, or for a value in another unit or from another clock.
+   */
+  _queued(req) {
+    if (!this.trustProxy || !isLoopback(req.socket?.remoteAddress)) return null;
+    const start = Number(req.headers['x-request-start']);
+    if (!Number.isSafeInteger(start)) return null;
+    const waited = Date.now() - start;
+    return waited >= -5_000 && waited < 3_600_000 ? Math.max(0, waited) : null;
   }
 
   /**
@@ -385,6 +477,8 @@ export class RpcServer {
 
   _post(req, res) {
     const caller = this._caller(req);
+    // The connection closed before the answer: heavy requests still waiting for their turn are then not computed (call).
+    res.on('close', () => { if (!res.writableFinished) caller.gone = true; });
     const chunks = [];
     let size = 0;
     req.on('error', () => req.destroy());
@@ -395,6 +489,12 @@ export class RpcServer {
     });
     req.on('end', async () => {
       if (res.writableEnded) return;
+      const waited = this._queued(req);
+      if (waited !== null && waited > STALE_MS) {
+        res.writeHead(503, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(STALE) });
+        res.end(STALE);
+        return;
+      }
       let text;
       let status = 200;
       try {

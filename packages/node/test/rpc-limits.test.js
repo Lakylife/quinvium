@@ -92,3 +92,130 @@ test('coin supply as a plain number for trackers: total, circulating and maximum
   assert.equal(max.body, '64000000');
   assert.match(max.headers['Content-Type'], /text\/plain/);
 });
+
+test('the same question at the same block is computed once; a new block, an error or "pending" asks again', async () => {
+  let head = header(5000);
+  const moving = { ...node, chain: { ...chain, get head() { return head; } } };
+  const server = new RpcServer(moving, {});
+  let runs = 0;
+  server.methods.aether_richList = async ([n = 10] = []) => { runs += 1; await new Promise((r) => setTimeout(r, 10)); return { n, runs }; };
+  const ask = (method, params = [], ip = '198.51.100.1') => server.call({ jsonrpc: '2.0', id: 7, method, params }, { ip, local: false });
+  // Pages of different visitors that ask together share one computation.
+  const together = await Promise.all([ask('aether_richList'), ask('aether_richList', [], '198.51.100.2'), ask('aether_richList', [], '2001:db8::1')]);
+  assert.equal(runs, 1);
+  assert.deepEqual(together.map((r) => [r.id, r.result.runs]), [[7, 1], [7, 1], [7, 1]]);
+  assert.equal((await ask('quinvium_richList')).result.runs, 1, 'quinvium_ and aether_ are one method');
+  assert.equal((await ask('aether_richList', [5])).result.runs, 2, 'other parameters are another question');
+  head = header(5001);
+  assert.equal((await ask('aether_richList')).result.runs, 3, 'a new block asks again');
+  // An error is not kept.
+  let fail = true;
+  server.methods.eth_getBalance = async ([, tag]) => { runs += 1; if (fail) { fail = false; throw new Error('disk busy'); } return `0x${tag === 'pending' ? 1 : 2}`; };
+  assert.equal((await ask('eth_getBalance', ['0x01', 'latest'])).error.message, 'disk busy');
+  assert.equal((await ask('eth_getBalance', ['0x01', 'latest'])).result, '0x2');
+  assert.equal((await ask('eth_getBalance', ['0x01', 'latest'])).result, '0x2');
+  const before = runs;
+  await ask('eth_getBalance', ['0x01', 'pending']);
+  await ask('eth_getBalance', ['0x01', 'pending']);
+  assert.equal(runs, before + 2, '"pending" depends on the mempool and is never kept');
+  // Methods outside the list (the mempool, peers, mining) are never kept.
+  server.methods.eth_gasPrice = () => { runs += 1; return '0x1'; };
+  await ask('eth_gasPrice'); await ask('eth_gasPrice');
+  assert.equal(runs, before + 4);
+});
+
+test('statistics with the mempool and the age of the newest block are kept a few seconds at most', async (t) => {
+  const server = new RpcServer(node, {});
+  let runs = 0;
+  server.methods.aether_stats = () => { runs += 1; return { runs }; };
+  const ask = () => server.call({ jsonrpc: '2.0', id: 1, method: 'aether_stats', params: [] }, { ip: '198.51.100.1', local: false });
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  await ask(); await ask();
+  assert.equal(runs, 1);
+  now += 4000;
+  await ask();
+  assert.equal(runs, 1, 'within 5 s the same answer');
+  now += 2000;
+  assert.equal((await ask()).result.runs, 2, 'then a fresh one, even at the same block');
+});
+
+test('a kept answer needs no turn among heavy requests, and a heavy request of a client that has gone is not computed', async () => {
+  const server = new RpcServer(node, { trustProxy: true });
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const ran = [];
+  server.methods.eth_call = async ([tag]) => { ran.push(tag); if (tag === 'slow') await gate; return tag; };
+  const caller = { ip: '198.51.100.3', local: false };
+  assert.equal((await server.call({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: ['kept'] }, caller)).result, 'kept');
+  // The caller's heavy queue is full ...
+  const queued = Array.from({ length: 33 }, (_, i) => server.call({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [i ? `q${i}` : 'slow'] }, caller));
+  assert.equal((await server.call({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: ['other'] }, caller)).error?.code, -32005);
+  // ... yet the answer that is already there comes at once.
+  assert.equal((await server.call({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: ['kept'] }, caller)).result, 'kept');
+  release();
+  await Promise.all(queued);
+  assert.equal(server.heavy.size, 0);
+
+  // Through HTTP: the proxy in front gives up while the request waits behind a slow one of the same visitor.
+  const { EventEmitter } = await import('node:events');
+  let open;
+  const hold = new Promise((r) => { open = r; });
+  ran.length = 0;
+  server.methods.eth_call = async ([tag]) => { ran.push(tag); if (tag === 'first') await hold; return tag; };
+  const post = (tag) => {
+    const req = Object.assign(new EventEmitter(), { headers: { 'x-forwarded-for': '198.51.100.4' }, socket: { remoteAddress: '127.0.0.1' } });
+    const res = Object.assign(new EventEmitter(), { writableEnded: false, writableFinished: false, out: null });
+    res.done = new Promise((resolve) => {
+      res.writeHead = (status) => { res.status = status; };
+      res.end = (text) => { res.writableEnded = true; res.out = JSON.parse(text); resolve(); };
+    });
+    server._post(req, res);
+    req.emit('data', Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [tag] })));
+    req.emit('end');
+    return res;
+  };
+  const first = post('first');
+  const second = post('second');
+  await new Promise((r) => setImmediate(r));
+  second.emit('close');   // the connection closed before an answer
+  open();
+  await Promise.all([first.done, second.done]);
+  assert.equal(first.out.result, 'first');
+  assert.equal(second.out.error.message, 'the client has gone');
+  assert.deepEqual(ran, ['first'], 'the abandoned request was never computed');
+});
+
+test('a request that waited too long behind the proxy is answered 503 without being computed', async () => {
+  const { EventEmitter } = await import('node:events');
+  const send = async (server, headers, remoteAddress = '127.0.0.1') => {
+    const req = Object.assign(new EventEmitter(), { headers, socket: { remoteAddress } });
+    const res = Object.assign(new EventEmitter(), { writableEnded: false, writableFinished: false });
+    const done = new Promise((resolve) => {
+      res.writeHead = (status) => { res.status = status; };
+      res.end = (text) => { res.writableEnded = true; resolve({ status: res.status, body: JSON.parse(text) }); };
+    });
+    server._post(req, res);
+    req.emit('data', Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'eth_chainId', params: [] })));
+    req.emit('end');
+    return done;
+  };
+  const behindProxy = new RpcServer(node, { trustProxy: true });
+  let runs = 0;
+  behindProxy.methods.eth_chainId = () => { runs += 1; return '0xccb1'; };
+  const now = Date.now();
+  const late = await send(behindProxy, { 'x-forwarded-for': '198.51.100.5', 'x-request-start': String(now - 20_000) });
+  assert.equal(late.status, 503);
+  assert.equal(late.body.error.code, -32005);
+  assert.equal(runs, 0, 'not computed');
+  assert.equal((await send(behindProxy, { 'x-forwarded-for': '198.51.100.5', 'x-request-start': String(now - 2_000) })).body.result, '0xccb1');
+  // Not the proxy's header: in seconds or microseconds, from another address, or a node without --trust-proxy.
+  for (const start of [String(Math.floor(now / 1000) - 60), String(now * 1000), 'soon']) {
+    assert.equal((await send(behindProxy, { 'x-request-start': start })).status, 200, start);
+  }
+  assert.equal((await send(behindProxy, { 'x-request-start': String(now - 20_000) }, '198.51.100.6')).status, 200, 'only from this computer');
+  const direct = new RpcServer(node, {});
+  direct.methods.eth_chainId = () => '0xccb1';
+  assert.equal((await send(direct, { 'x-request-start': String(now - 20_000) })).status, 200, 'only with --trust-proxy');
+  assert.equal(runs, 5);
+});

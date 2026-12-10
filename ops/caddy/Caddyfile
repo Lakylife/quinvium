@@ -75,8 +75,25 @@ rpc.quinvium.com {
 Disallow: /
 ` 200
 	}
-	handle {
+	# WebSockets (live blocks in the Explorer) stay open for long and must not count toward the limit below.
+	@ws header Upgrade *
+	handle @ws {
 		reverse_proxy 127.0.0.1:8545
+	}
+	# At most 16 requests at once reach the node. The next one waits up to 3 s for a free place, then gets 503, and the
+	# Explorer, the website and rpc-backup.quinvium.com move to other nodes instead of queueing at a node that is stuck on
+	# its disk. Caddy counts requests per upstream address: "localhost" gives this limit a count of its own, apart from the
+	# WebSockets above. X-Request-Start lets the node (--trust-proxy) answer 503 right away to a request that has waited
+	# more than 15 s, whose sender has most likely given up.
+	handle {
+		reverse_proxy localhost:8545 {
+			header_up X-Request-Start {time.now.unix_ms}
+			unhealthy_request_count 16
+			lb_try_duration 3s
+			transport http {
+				response_header_timeout 30s
+			}
+		}
 	}
 }
 
@@ -104,6 +121,8 @@ Disallow: /
 ` 200
 	}
 	handle {
-		reverse_proxy 127.0.0.1:8555
+		reverse_proxy 127.0.0.1:8555 {
+			header_up X-Request-Start {time.now.unix_ms}
+		}
 	}
 }

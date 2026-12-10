@@ -91,6 +91,7 @@ export function pruneState(store, roots, { log = () => {}, path = null } = {}) {
     for (const root of roots) walkTrie(hex(root), true);
     db.exec('DROP TABLE kv; ALTER TABLE kv_keep RENAME TO kv');
     db.exec('COMMIT');
+    store.nodes?.clear();   // nodes kept in memory may be among the deleted ones
   } catch (e) {
     db.exec('ROLLBACK');
     throw e;
