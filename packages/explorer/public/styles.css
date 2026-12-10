@@ -1417,29 +1417,32 @@ button.text-link { background: none; border: 0; padding: 0; font: inherit; curso
 /* A long order book or trade list scrolls inside its card; the header stays. */
 .scroll-box { max-height: 480px; overflow-y: auto; }
 .scroll-box thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
-/* The order book beside the trade panel, both as tall as the taller one. */
-.p2p-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--gap); align-items: stretch; margin-bottom: var(--gap); }
+/* The order book beside the trade panel. Each is as tall as its own content, so a book with few offers has no empty band in it. */
+.p2p-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--gap); align-items: start; margin-bottom: var(--gap); }
 .p2p-lists, .p2p-act { display: flex; min-width: 0; flex-direction: column; gap: var(--gap); }
-.p2p-lists > .card, .p2p-act > .card, .p2p-act > .notice { flex: 1 1 auto; min-width: 0; margin: 0; }
+.p2p-lists > .card, .p2p-act > .card, .p2p-act > .notice { min-width: 0; margin: 0; }
 .p2p-act > [hidden] { display: none; }
 .p2p-book { overflow: hidden; }
-/* Sell offers above the spread, buy offers below. Each price level is a button: price, amount, total; behind it a bar
-   with the size of the level against the largest one on its side. */
+/* Sell offers above the spread, buy offers below, both right next to it. Each price level is a button: price, amount, total;
+   behind it a bar with the depth of the book up to that price (set in app.js as --d). */
 .ob-cols, .ob-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 var(--pad); }
 .ob-cols { height: 34px; align-items: center; border-bottom: 1px solid var(--line); color: var(--text-3); font-size: 12px; font-weight: 600; }
 .ob-cols span, .ob-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ob-cols span:not(:first-child), .ob-row span:not(:first-child) { text-align: end; }
-.ob-list { display: flex; flex: 1 1 auto; flex-direction: column; padding: 6px 0; }
-.ob-list.asks > :first-child { margin-top: auto; }
-.ob-list.scroll-box { flex: 0 1 auto; }
-.ob-row { position: relative; width: 100%; height: 32px; flex: none; align-items: center; margin: 0; border: 0; border-radius: 0; background: none; color: var(--text-2); font: inherit; font-size: 13.5px; font-variant-numeric: tabular-nums; text-align: start; cursor: pointer; }
-.ob-row::before { content: ""; position: absolute; top: 2px; bottom: 2px; inset-inline-end: 0; width: var(--d); background: var(--danger-soft); }
+.ob-list { display: flex; flex-direction: column; padding: 6px 0; }
+.ob-row { position: relative; isolation: isolate; width: 100%; height: 32px; flex: none; align-items: center; margin: 0; border: 0; border-radius: 0; background: none; color: var(--text-2); font: inherit; font-size: 13.5px; font-variant-numeric: tabular-nums; text-align: start; cursor: pointer; }
+.ob-row::before, .ob-row::after { content: ""; position: absolute; pointer-events: none; }
+.ob-row::before { top: 2px; bottom: 2px; inset-inline-end: 0; width: var(--d); background: var(--danger-soft); }
 .ob-row.bid::before { background: var(--success-soft); }
-.ob-row > span { position: relative; }
-.ob-row:hover { background: var(--sunk); }
+/* The bar can fill most of the row, so hover is drawn over it and the chosen level hides it. */
+.ob-row::after { inset: 0; }
+.ob-row > span { position: relative; z-index: 1; }
+.ob-row:hover::after { background: color-mix(in srgb, var(--text) 5%, transparent); }
 .ob-row:focus-visible { outline-offset: -2px; border-radius: 0; }
-.ob-row[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-[dir="rtl"] .ob-row[aria-pressed="true"] { box-shadow: inset -3px 0 0 var(--accent); }
+.ob-row[aria-pressed="true"] { background: var(--accent-soft); }
+.ob-row[aria-pressed="true"]::before { visibility: hidden; }
+.ob-row[aria-pressed="true"]::after { box-shadow: inset 3px 0 0 var(--accent); }
+[dir="rtl"] .ob-row[aria-pressed="true"]::after { box-shadow: inset -3px 0 0 var(--accent); }
 .ob-row .ob-p { font-weight: 600; }
 .ob-row.ask .ob-p, .ob-best .ask, .take-top .ask { color: var(--danger); }
 .ob-row.bid .ob-p, .ob-best .bid, .take-top .bid { color: var(--success); }
