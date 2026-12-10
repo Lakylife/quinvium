@@ -103,6 +103,10 @@ try {
     const twice = asks.locator('.ob-row', { hasText: /^0,00719424/ });
     assert.match(await twice.innerText(), /^0,00719424\s+15\s+0,1079$/, 'two offers at one price are one level');
     assert.match(await twice.getAttribute('title'), /^Nabídek: 2 · /, 'the level says how many offers it joins');
+    // The bar behind a level is the depth of the book up to its price: the whole shown depth at the top, less toward the middle.
+    const depth = await asks.locator('.ob-row').evaluateAll((rows) => rows.map((r) => parseFloat(r.style.getPropertyValue('--d'))));
+    assert.equal(depth[0], 100, `the shown level farthest from the middle has the whole depth: ${depth}`);
+    assert.ok(depth.every((d, i) => !i || d < depth[i - 1]), `the depth shrinks toward the middle: ${depth}`);
     await asks.locator('[data-expand]').click();
     assert.equal(await page.locator('.ob-list.asks .ob-row').count(), 22, 'show all: 22 levels');
     const up = await page.locator('#p2p-plot rect.candle.up:not(.vol)').count();
