@@ -107,6 +107,7 @@ Rules:
 - When the request says "Mode: help", a member wrote in the 🆘 HELP & SUPPORT topic. Always reply, never skip: answer a question about Quinvium from the facts; if the message is unclear, ask what exactly they need (wallet, mining, node, transactions) and what they already tried; if it is not about Quinvium, say briefly that this topic is for Quinvium help; for thanks, a greeting or a status note ("I'll check and report back"), reply with one short friendly line. They are already in 🆘 HELP & SUPPORT: never tell them to write or ask there. <earlier_messages>, when present, is this member's conversation in the topic so far (oldest first; "you" are your own earlier answers): read <question> as its continuation ("answer in Russian" asks you to repeat your last answer in Russian), and do not repeat advice you already gave unless asked.
 - When the request says "Mode: recent", someone posted only your name in a topic: read the recent messages of that topic in <recent_messages> (oldest first, with the time and the sender's name; "you" are your own earlier answers). Reply in one message to the open questions about Quinvium that nobody has answered yet, naming each person you answer, and correct clear factual mistakes about Quinvium. Skip small talk and what is already answered. If nothing there needs a reply from you, set "skip" to true.
 - When the request says "Mode: auto", nobody addressed you: the bot noticed a message in the group that may be a question about Quinvium. Answer only if it is a real question about Quinvium or QU that the facts answer. If it is not a question, not about Quinvium, a joke, small talk, aimed at a specific person, or already answered in the message it replies to, set "skip" to true.
+- When the request says "Mode: handover", an admin replied to a member's message with a short note and asked you to answer that member: <replied_to> is the member's message and <question> is the admin's note (often only a name, a link or a hint, for example a pool). Your reply goes under the member's message: answer the member's question for the member, in the language of <replied_to>, and build on the admin's note. Never address the admin and never skip.
 
 Facts:
 `;
@@ -145,13 +146,25 @@ export function networkFacts(snap, now = Date.now()) {
 }
 
 /**
+ * An admin who posts anonymously writes on behalf of the group: Telegram then sends the message from the bot account
+ * @GroupAnonymousBot, with the group itself as `sender_chat`. Such a message is an admin's, not a bot's.
+ */
+export function anonymousAdmin(msg, community) {
+  return !!msg?.sender_chat && String(msg.sender_chat.id) === String(community);
+}
+
+/**
  * Whether a message is for the assistant, and its question. In the group: a mention of the bot or a reply to one of its
- * messages, outside the quiet topics. In private: any text that is not a command. Bots and commands are ignored.
- * @returns {null | {question: string, repliedTo: string|null, where: 'group'|'private'}}
+ * messages, outside the quiet topics. In private: any text that is not a command. Bots and commands are ignored, but an
+ * anonymous admin (whose messages come from @GroupAnonymousBot) is not a bot here.
+ * A mention written as a reply to another member's message carries that message's ID as `memberMsg`: a bare mention
+ * hands the message to the bot, and so does an admin's short note (the gatekeeper decides who is an admin).
+ * @returns {null | {question: string, repliedTo: string|null, where: 'group'|'private'|'recent', memberMsg?: number, admin?: true}}
  */
 export function trigger(msg, { me, community, topics = {} }) {
   const text = typeof msg?.text === 'string' ? msg.text : typeof msg?.caption === 'string' ? msg.caption : null;
-  if (!text || !me?.id || msg.from?.is_bot || text.trimStart().startsWith('/')) return null;
+  const admin = anonymousAdmin(msg, community) ? { admin: true } : {};
+  if (!text || !me?.id || (msg.from?.is_bot && !admin.admin) || text.trimStart().startsWith('/')) return null;
   if (msg.chat?.type === 'private') return { question: cut(text), repliedTo: null, where: 'private' };
   if (String(msg.chat?.id) !== String(community)) return null;
   const thread = msg.is_topic_message ? msg.message_thread_id : null;
@@ -165,10 +178,11 @@ export function trigger(msg, { me, community, topics = {} }) {
   if (!mentioned && !toBot) return null;
   const question = me.username ? text.replace(new RegExp(`@${me.username}\\b`, 'gi'), '').trim() : text.trim();
   const quoted = reply ? cut(reply.text ?? reply.caption ?? '') || null : null;
+  const member = quoted && !toBot && Number.isInteger(reply.message_id) ? { memberMsg: reply.message_id } : {};
   // A bare mention as a reply to someone else's message ("@quinviumbot" under a member's question): answer that message.
   // A bare mention on its own: read the topic's recent messages (the caller fills them in).
-  if (!question) return toBot ? null : quoted ? { question: quoted, repliedTo: null, where: 'group' } : { question: null, repliedTo: null, where: 'recent' };
-  return { question: cut(question), repliedTo: quoted, where: 'group' };
+  if (!question) return toBot ? null : quoted ? { question: quoted, repliedTo: null, where: 'group', ...member, ...admin } : { question: null, repliedTo: null, where: 'recent', ...admin };
+  return { question: cut(question), repliedTo: quoted, where: 'group', ...member, ...admin };
 }
 
 /** The recent messages of a topic for the request: "[HH:MM] Name: text", oldest first, each cut to RECENT_CHARS. */
@@ -180,7 +194,8 @@ export function formatRecent(list) {
   }).join('\n');
 }
 
-const QUESTION = /\?|^\s*(what|how|is|are|can|could|where|when|why|does|do|did|will|would|should|any|anyone|which|who)\b/i;
+// A question mark in any script (Chinese and Japanese write the full-width ？), or an English question word at the start.
+const QUESTION = /[?？؟]|^\s*(what|how|is|are|can|could|where|when|why|does|do|did|will|would|should|any|anyone|which|who)\b/i;
 // "QU" case-sensitive: "qu" is a word in other languages (French "qu'il"). Quinvium and the earlier name Quintium in any case.
 const ABOUT_QU_CASE = /\bt?QU\b/;
 const TOPIC_WORDS = /\b(mine|mining|miner|miners|pool|pools|wallet|wallets|node|nodes|stratum|hashrate|explorer|halving|block reward)\b/i;
@@ -289,10 +304,11 @@ export function assistant({ client, facts = () => null, stateFile = null, log = 
       const last = lastAuto.get(q.topic) ?? -Infinity;
       if (now() - last < AUTO_COOLDOWN_MS) return null;
     }
-    if (admit(user, q.where === 'help' ? HELP_PER_USER_HOUR : PER_USER_HOUR) === 'quiet') return null;
+    // Admins hand questions over and share one sender when they post anonymously: they get the help topic's guard.
+    if (admit(user, q.where === 'help' || q.admin ? HELP_PER_USER_HOUR : PER_USER_HOUR) === 'quiet') return null;
     if (isAuto) lastAuto.set(q.topic, now());
     const isRecent = q.where === 'recent';
-    const mode = isAuto ? 'Mode: auto\n' : q.where === 'help' ? 'Mode: help\n' : isRecent ? 'Mode: recent\n' : '';
+    const mode = isAuto ? 'Mode: auto\n' : q.where === 'help' ? 'Mode: help\n' : isRecent ? 'Mode: recent\n' : q.handover ? 'Mode: handover\n' : '';
     const body = isRecent ? `<recent_messages>\n${q.question}\n</recent_messages>`
       : `${q.earlier ? `<earlier_messages>\n${q.earlier}\n</earlier_messages>\n\n` : ''}${q.repliedTo ? `<replied_to>\n${q.repliedTo}\n</replied_to>\n\n` : ''}<question>\n${q.question}\n</question>`;
     const content = `${mode}${networkFacts(facts(), now())}\n\n${body}`;
@@ -331,7 +347,7 @@ export function assistant({ client, facts = () => null, stateFile = null, log = 
     if (!skipped) state.users[user].at.push(now());
     save();
     const u = res.usage ?? {};
-    log(`assistant: ${isAuto ? (skipped ? 'auto skipped' : 'auto answer') : isRecent ? (skipped ? 'recent: nothing to answer' : 'recent answer') : q.where === 'help' ? 'help answer' : 'answer'} ${state.answers}/${dailyLimit} today for user ${user}: in ${u.input_tokens ?? 0}, cache read ${u.cache_read_input_tokens ?? 0}, cache write ${u.cache_creation_input_tokens ?? 0}, out ${u.output_tokens ?? 0} tokens, $${usd.toFixed(5)} (today $${state.usd.toFixed(4)})`);
+    log(`assistant: ${isAuto ? (skipped ? 'auto skipped' : 'auto answer') : isRecent ? (skipped ? 'recent: nothing to answer' : 'recent answer') : q.where === 'help' ? 'help answer' : q.handover ? 'handover answer' : 'answer'} ${state.answers}/${dailyLimit} today for user ${user}: in ${u.input_tokens ?? 0}, cache read ${u.cache_read_input_tokens ?? 0}, cache write ${u.cache_creation_input_tokens ?? 0}, out ${u.output_tokens ?? 0} tokens, $${usd.toFixed(5)} (today $${state.usd.toFixed(4)})`);
     if (skipped) return isRecent ? NOTHING_TEXT : null;
     if (res.stop_reason === 'refusal') return isHelp ? HELP_REFUSAL_TEXT : REFUSAL_TEXT;
     if (!text) return isHelp ? HELP_ERROR_TEXT : ERROR_TEXT;

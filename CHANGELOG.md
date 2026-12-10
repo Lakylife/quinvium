@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Announcer assistant: an admin who posts anonymously can call @quinviumbot. Telegram sends an anonymous admin's messages from the bot account @GroupAnonymousBot, and the assistant ignored every bot, so an admin's `Kobold Pool @quinviumbot` under a member's question got no answer. An admin's note under a member's question now hands it over: the answer goes under the question, to the member and in the member's language; a bare `@quinviumbot` under a message also answers under that message. A message edited within an hour so that it mentions the bot is answered once, and no message is answered twice. A full-width ？ counts as a question mark for auto-answers. No consensus change.
+
 ## 2.18.2 (10 December 2026)
 
 - Pools: the official Quinvium Pool keeps running. Its server moved to a new machine on 8 December 2026 with the same addresses and contract, so it does not end on 12 December as announced in 2.18.0; the website and docs list it again next to community pools. No consensus change.
