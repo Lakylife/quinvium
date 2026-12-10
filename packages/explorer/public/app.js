@@ -6565,7 +6565,7 @@
       return a || b;
     }
 
-    /** Offers at the same price are one level of the book, as on an exchange; the bar shows its size against the largest level on its side. */
+    /** Offers at the same price are one level of the book, as on an exchange; the best price first. */
     const levels = (list, sells) => {
       const map = new Map();
       for (const { o } of list) {
@@ -6575,14 +6575,19 @@
         l.count += 1;
         map.set(o.price, l);
       }
-      const sorted = [...map.values()].sort((a, b) => (sells ? (a.price < b.price ? -1 : 1) : (a.price > b.price ? -1 : 1)));
-      const max = sorted.reduce((m, l) => (l.qu > m ? l.qu : m), 0n) || 1n;
-      for (const l of sorted) l.bar = Math.max(2, Number((l.qu * 1000n) / max) / 10);
-      return sorted;
+      return [...map.values()].sort((a, b) => (sells ? (a.price < b.price ? -1 : 1) : (a.price > b.price ? -1 : 1)));
     };
     const book = (side, heading, list, sells) => {
       const rows = levels(list, sells);
       const shown = expanded[side] ? rows : rows.slice(0, P2P_LEVELS);
+      // The bar behind a level is the depth of the book: all the coins offered at this price or a better one, against all
+      // the shown levels of the side. It grows away from the middle, so one large offer does not leave the others as stubs.
+      const all = shown.reduce((s, l) => s + l.qu, 0n) || 1n;
+      let depth = 0n;
+      for (const l of shown) {
+        depth += l.qu;
+        l.bar = Math.max(2, Number((depth * 1000n) / all) / 10);
+      }
       // Sells are listed from the highest price down, so the cheapest one sits just above the middle of the book.
       if (sells) shown.reverse();
       const more = rows.length > P2P_LEVELS ? `<button type="button" class="link-btn ob-more" data-expand="${side}">${expanded[side] ? esc(t('p2p.showLess')) : esc(fill('p2p.showAll', { n: num(rows.length) }))}</button>` : '';

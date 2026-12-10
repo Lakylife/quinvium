@@ -157,6 +157,15 @@ try {
     await K.page.reload();
     const row = K.page.locator('.ob-list.asks .ob-row').first();
     await row.waitFor();
+    // A book with few offers is only as tall as they are, also beside the taller form: no empty band above or below them.
+    const band = await K.page.evaluate(() => [...document.querySelectorAll('.p2p-book .ob-list')].map((list) => {
+      const css = getComputedStyle(list);
+      const inside = list.lastElementChild.getBoundingClientRect().bottom - list.firstElementChild.getBoundingClientRect().top;
+      return Math.round(list.getBoundingClientRect().height - inside - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom));
+    }));
+    assert.deepEqual(band, [0, 0], `empty band in the sell and buy offers, px: ${band}`);
+    const height = (sel) => K.page.locator(sel).first().evaluate((e) => e.getBoundingClientRect().height);
+    assert.ok(await height('.p2p-book') < await height('.p2p-act > .card'), 'the book is not stretched to the height of the form');
     await row.click();
     const dialog = K.page.locator('.p2p-take');
     await dialog.locator('[name=amount]').fill('400');
