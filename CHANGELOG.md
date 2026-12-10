@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Announcer assistant: an admin who posts anonymously can call @quinviumbot. Telegram sends an anonymous admin's messages from the bot account @GroupAnonymousBot, and the assistant ignored every bot, so an admin's `Kobold Pool @quinviumbot` under a member's question got no answer. An admin's note under a member's question now hands it over: the answer goes under the question, to the member and in the member's language; a bare `@quinviumbot` under a message also answers under that message. A message edited within an hour so that it mentions the bot is answered once, and no message is answered twice. A full-width ？ counts as a question mark for auto-answers. No consensus change.
+- Explorer: the P2P order book is only as tall as its offers, so a book with few offers no longer has an empty band above the sell offers and below the buy offers. The bar behind a price now shows the depth of the book up to that price (all offered at it or a better one), so one large offer no longer leaves the others as short stubs at the edge, and the chosen price shows in blue without its bar.
 
 ## 2.18.2 (10 December 2026)
 
