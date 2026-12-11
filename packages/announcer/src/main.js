@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Quinvium announcer: reads the public RPC and posts important network events to Telegram and X.
+// Quinvium announcer: reads the public RPC and posts important network events to Telegram, X and Discord.
 // Usage: node packages/announcer/src/main.js [--once] [--dry-run]
 // Keys come only from environment variables (see packages/announcer/README.md); without them the channel only prints.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { MERGEABLE, PRIORITY, TELEGRAM_PER_HOUR, TOPIC, allowed, batchSmall, count, detect, initialState } from './events.js';
 import { telegramMessage, xMessage } from './format.js';
 import { telegram, x } from './channels.js';
+import { discord as makeDiscord, discordWebhooks } from './discord.js';
 import { dirname, join } from 'node:path';
 import { fromEnv as gatekeeperFromEnv, readTopics } from './gatekeeper.js';
 import { DAILY_LIMIT, assistant as makeAssistant } from './assistant.js';
@@ -108,6 +109,20 @@ const channels = DRY ? [telegram({}), x({})] : [
   x({ apiKey: env.X_API_KEY, apiSecret: env.X_API_SECRET, accessToken: env.X_ACCESS_TOKEN, accessSecret: env.X_ACCESS_SECRET }),
 ];
 
+/** Discord channels mirror the Telegram topics (src/discord.js); only topics with a webhook URL get posts. */
+const discord = makeDiscord({ webhooks: discordWebhooks(env), dry: DRY, log });
+/** After a Telegram post: the same event into its Discord channel. Best effort, never retried, so never posted twice. */
+export async function mirrorToDiscord(q, ch = discord) {
+  const topic = TOPIC[q.kind] ?? 'general';
+  if (!ch.has(topic)) return;
+  try {
+    await ch.send(topic, telegramMessage(q));
+    log(`discord${ch.dry ? ' (dry run)' : ''}: ${q.key} to ${topic}`);
+  } catch (err) {
+    log(`discord: ${q.key} failed: ${err.message}`);
+  }
+}
+
 /** The last snapshot, for the assistant's live numbers (it never calls the RPC itself). */
 let lastSnap = null;
 
@@ -153,6 +168,7 @@ export async function tick() {
         try {
           if (msg) await ch.send(msg);
           q.done.push(ch.name);
+          await mirrorToDiscord(q);
           log(`${ch.name}${ch.dry ? ' (dry run)' : ''}: ${q.key}${msg ? '' : ' (no P2P topic linked, not posted)'}`);
         } catch (err) {
           log(`${ch.name}: ${q.key} failed, will retry: ${err.message}`);
@@ -168,6 +184,7 @@ export async function tick() {
         if (!ch.dry) count(state, ch.name, now);
         if (ch.name === 'telegram') state.tgHour.n += 1;
         q.done.push(ch.name);
+        if (ch.name === 'telegram') await mirrorToDiscord(q);
         log(`${ch.name}${ch.dry ? ' (dry run)' : ''}: ${q.key}`);
       } catch (err) {
         log(`${ch.name}: ${q.key} failed, will retry: ${err.message}`);
@@ -186,7 +203,7 @@ export async function tick() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  log(`announcer: ${RPC}, state ${STATE}, telegram ${channels[0].dry ? 'dry run' : 'live'} to ${TO_COMMUNITY ? 'the community group' : TELEGRAM_TARGET}, x ${channels[1].dry ? 'dry run' : 'live'}`);
+  log(`announcer: ${RPC}, state ${STATE}, telegram ${channels[0].dry ? 'dry run' : 'live'} to ${TO_COMMUNITY ? 'the community group' : TELEGRAM_TARGET}, x ${channels[1].dry ? 'dry run' : 'live'}, discord ${discord.topics.length ? discord.topics.join('+') : 'off'}`);
   await tick();
   let busy = false;   // a slow round must not overlap with the next one
   // Its own long poll beside the announcement loop; its private messages do not use the channel limits.
