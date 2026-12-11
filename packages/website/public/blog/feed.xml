@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Quinvium blog</title>
+<link>https://quinvium.com/blog/</link>
+<atom:link href="https://quinvium.com/blog/feed.xml" rel="self" type="application/rss+xml"/>
+<description>News, releases and monthly reports from the Quinvium network.</description>
+<language>en</language>
+<lastBuildDate>Fri, 11 Dec 2026 12:00:00 GMT</lastBuildDate>
+<item>
+<title>The community Discord is open</title>
+<link>https://quinvium.com/blog/community-discord/</link>
+<guid isPermaLink="true">https://quinvium.com/blog/community-discord/</guid>
+<pubDate>Fri, 11 Dec 2026 12:00:00 GMT</pubDate>
+<description>Quinvium now has a free, community-run Discord server with channels for mining, pools, nodes, wallets, P2P trading and development, 15 language channels and the Quinvium Bot.</description>
+</item>
+<item>
+<title>Life of a Quinvium transaction</title>
+<link>https://quinvium.com/blog/life-of-a-transaction/</link>
+<guid isPermaLink="true">https://quinvium.com/blog/life-of-a-transaction/</guid>
+<pubDate>Fri, 11 Dec 2026 12:00:00 GMT</pubDate>
+<description>What happens in the 15 seconds after you press Send: signed on your device, spread across the network, sealed by a miner, checked by every node.</description>
+</item>
+<item>
+<title>Quinvium 2.18.2 and a network update</title>
+<link>https://quinvium.com/blog/quinvium-2-18-2/</link>
+<guid isPermaLink="true">https://quinvium.com/blog/quinvium-2-18-2/</guid>
+<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+<description>The app keeps running when you close the window, nodes on small servers stay responsive, the new Explorer inside the app, and no pool has a majority of the hashrate any more.</description>
+</item>
+<item>
+<title>Monthly report #1: 14 November – 8 December 2026</title>
+<link>https://quinvium.com/blog/monthly-report-1/</link>
+<guid isPermaLink="true">https://quinvium.com/blog/monthly-report-1/</guid>
+<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+<description>The first 25 days of Quinvium mainnet in numbers: 142,000 blocks, about 50 GH/s, the largest pool down from 95 % to 45 %, what shipped and what comes next.</description>
+</item>
+</channel>
+</rss>
