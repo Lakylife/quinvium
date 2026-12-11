@@ -125,6 +125,8 @@ export async function mirrorToDiscord(q, ch = discord) {
 
 /** The last snapshot, for the assistant's live numbers (it never calls the RPC itself). */
 let lastSnap = null;
+/** The announcer's last snapshot (null until the first round), for Discord's /stats. */
+export function latestSnapshot() { return lastSnap; }
 
 /** The community assistant (src/assistant.js) runs only with ANTHROPIC_API_KEY; the SDK is loaded only then. */
 export async function assistantFromEnv() {
