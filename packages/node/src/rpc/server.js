@@ -62,7 +62,7 @@ const TOO_MANY = { jsonrpc: '2.0', id: null, error: { code: -32005, message: 'to
 export const HEAVY_METHODS = new Set([
   'eth_call', 'eth_estimateGas', 'eth_getLogs', 'eth_getFilterLogs', 'eth_getFilterChanges', 'eth_feeHistory', 'eth_getProof',
   ...['activity', 'blocks', 'txs', 'addressInfo', 'tokenInfo', 'addressTransfers', 'tokenTransfers', 'contractLogs', 'minerShares',
-    'poolMiners', 'pools', 'minedByDay', 'txError', 'poolsOf', 'poolPayouts', 'chartSeries', 'minerList', 'poolSeries']
+    'poolMiners', 'pools', 'minedByDay', 'txError', 'poolsOf', 'poolPayouts', 'chartSeries', 'minerList', 'poolSeries', 'minerHashrates']
     .flatMap((m) => [`aether_${m}`, `quintium_${m}`, `quinvium_${m}`]),
 ]);
 /** Heavy requests of one foreign address that may wait for their turn; more are refused. */
@@ -79,7 +79,7 @@ export const BLOCK_CACHED_METHODS = new Set([
   'eth_getTransactionReceipt', 'eth_call', 'eth_getBalance', 'eth_getCode', 'eth_getStorageAt', 'eth_getTransactionCount', 'eth_feeHistory',
   ...['stats', 'activity', 'blocks', 'txs', 'recentBlocks', 'recentTxs', 'addressInfo', 'addressTxs', 'addressTransfers', 'tokenInfo', 'tokenTransfers',
     'contractLogs', 'richList', 'charts', 'chartSeries', 'minedByDay', 'blockIncome', 'miners', 'minerList', 'minerShares', 'pools', 'poolsOf',
-    'poolMiners', 'poolPayouts', 'poolSeries', 'txError']
+    'poolMiners', 'poolPayouts', 'poolSeries', 'txError', 'minerHashrates']
     .flatMap((m) => [`aether_${m}`, `quintium_${m}`, `quinvium_${m}`]),
 ]);
 /** Distinct answers kept for one block, and the longest request that is kept (the parameters are the key). */
