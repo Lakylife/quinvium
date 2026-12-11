@@ -66,6 +66,13 @@ test("a miner's share passes through the pool server into the contract; the pool
 
     const miners = await call('aether_poolMiners', [pool, 0]);
     assert.deepEqual(miners.items.map((m) => [m.miner.toLowerCase(), m.shares]), [[miner.toLowerCase(), 1]], 'podíl je v kontraktu');
+    // Who is mining now: the pool miner has a hashrate from the credit of its share, even without a block of its own.
+    const now = await call('aether_minerHashrates', [{ seconds: 3600 }]);
+    const me = now.items.find((m) => m.address.toLowerCase() === miner.toLowerCase());
+    assert.equal(me.pool.toLowerCase(), pool.toLowerCase());
+    assert.deepEqual([me.shares, me.blocks], [1, 0]);
+    assert.ok(BigInt(me.work) > 0n && BigInt(me.hashrate) === BigInt(me.work) / 3600n, 'výkon z kreditu podílu');
+    assert.ok(!now.items.some((m) => m.address.toLowerCase() === pool.toLowerCase()), 'kontrakt poolu sám mezi těžaři není');
     const info = await call('aether_poolInfo');
     assert.equal(info.address.toLowerCase(), pool.toLowerCase());
     assert.deepEqual(info.devices.map((d) => [d.miner.toLowerCase(), d.worker]), [[miner.toLowerCase(), 'rig1']], 'zařízení je mezi připojenými');
