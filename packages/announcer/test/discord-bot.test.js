@@ -50,7 +50,8 @@ test('immediate answers: PONG, the links at once, "thinking" for /ask and /stats
   assert.equal(empty.work, null);
   assert.equal(empty.response.data.flags, 64, 'only the member sees it');
   assert.equal(interactionResponse({ type: 2, data: { name: 'nope' } }).work, null);
-  assert.ok(LINKS.includes('https://quinvium.com/download/') && !/discord\.gg/.test(LINKS));
+  assert.ok(LINKS.split('\n').some((l) => l.startsWith('Download') && l.endsWith('<https://quinvium.com/download/>')));
+  assert.doesNotMatch(LINKS, /discord\.gg/);
 });
 
 test('/stats shows the live numbers, or says they are not there yet', () => {
