@@ -3,6 +3,7 @@
 // a node without the index returns only what this phone sent. Ported from the browser extension's activityFeed, with
 // pages: the list shows the newest rows and reads older ones when asked.
 import { AbiCoder, getAddress, id } from 'ethers';
+import { isPoisonRow } from './safety.js';
 
 const DROP_DEPTH = 3;   // nonces used this deep in the chain can no longer be undone by a reorganisation
 const LOCAL = 25;       // payments sent from this phone that are checked
@@ -271,7 +272,8 @@ export async function buildFeed({ call, net, address, pages, own }) {
     });
   }
   const edge = frontier(pages) * 1000;
-  const items = [...rows.values()].filter((r) => r.time && r.time >= edge).sort((x, y) => y.time - x.time);
+  // Zero-value token transfers the wallet did not send only plant look-alike addresses in the history.
+  const items = [...rows.values()].filter((r) => r.time && r.time >= edge && !isPoisonRow(r)).sort((x, y) => y.time - x.time);
   // The coin came back through an internal transfer (a swap to the coin, unwrapping): the Withdrawal event has the amount.
   const back = items.filter((r) => r.out && r.status === 'ok' && NATIVE_BACK.has(r.data) && !r.legs.some((l) => l.sign === 1 && !l.token));
   let reads = 0;

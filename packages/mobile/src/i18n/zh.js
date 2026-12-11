@@ -478,4 +478,9 @@ export default {
   'Account path': '账户路径',
   'License': '许可证',
   'Report a problem': '报告问题',
+  // Look-alike addresses (address poisoning)
+  "Careful: this address only looks like one you paid before.": "注意：此地址只是与您以前付款的地址相似。",
+  "Scammers create addresses with the same beginning and end. Compare every character with the recipient.": "骗子会生成开头和结尾相同的地址。请与收款人逐个字符核对。",
+  "You paid before:": "您以前付款的地址：",
+  "I checked the whole address with the recipient": "我已与收款人核对完整地址",
 };

@@ -492,4 +492,9 @@ export default {
   'Account path': 'Cesta k účtům',
   'License': 'Licence',
   'Report a problem': 'Nahlásit problém',
+  // Look-alike addresses (address poisoning)
+  "Careful: this address only looks like one you paid before.": "Pozor: tato adresa se jen podobá adrese, kterou jste už platili.",
+  "Scammers create addresses with the same beginning and end. Compare every character with the recipient.": "Podvodníci vytvářejí adresy se stejným začátkem i koncem. Porovnejte s příjemcem každý znak.",
+  "You paid before:": "Dříve jste platili:",
+  "I checked the whole address with the recipient": "Celou adresu jsem s příjemcem zkontroloval(a)",
 };

@@ -1,6 +1,7 @@
 // Wallet core. The phrase is encrypted with the password and after unlocking lives only in the browser's session memory.
-importScripts('ethers.umd.min.js');
+importScripts('ethers.umd.min.js', 'safety.js');
 const { ethers } = self;
+const SAFETY = self.quinviumSafety;
 
 const KDF_ITERATIONS = 600000;
 const AUTO_LOCK_MINUTES = 15;
@@ -235,7 +236,8 @@ function askUser(kind, origin, data) {
       return;
     }
     const id = nextApproval++;
-    approvals.set(id, { id, kind, origin, data, resolve, reject });
+    // How far the site can be trusted goes with every request, so the window can warn about look-alike sites.
+    approvals.set(id, { id, kind, origin, data: { ...data, trust: SAFETY.siteTrust(origin) }, resolve, reject });
     chrome.windows.create({ url: `popup.html#approval=${id}`, type: 'popup', width: 380, height: 640 }, (w) => {
       const a = approvals.get(id);
       if (a) a.windowId = w?.id;
@@ -378,6 +380,33 @@ async function withStatus(list, net) {
  * Addresses nothing comes back from: the zero address and the token contract itself. Both receive coins only by mistake,
  * typically after pasting a token address instead of the recipient's address.
  */
+/**
+ * Addresses this wallet has paid before (from this device's history and the node's index) and its own accounts.
+ * A new recipient is compared with them to catch look-alike addresses planted in the history.
+ */
+async function knownRecipients(net, from) {
+  const me = from.toLowerCase();
+  const known = new Set((await accountList()).map((a) => a.toLowerCase()));
+  for (const a of await local.get('activity', [])) {
+    if (a.chainId !== net.chainId || a.from?.toLowerCase() !== me) continue;
+    if (a.token?.to) known.add(a.token.to.toLowerCase());
+    else if (a.to && BigInt(a.value ?? 0) > 0n) known.add(a.to.toLowerCase());
+  }
+  const txs = await rpc('aether_txs', [{ address: from, limit: 50 }], net).catch(() => null);
+  for (const tx of txs?.items ?? []) if (tx.from?.toLowerCase() === me && tx.to && BigInt(tx.value ?? 0) > 0n) known.add(tx.to.toLowerCase());
+  return [...known];
+}
+
+/** Whether the wallet paid this address before, and the known address it only imitates, if any. */
+async function recipientCheck(to, net, from) {
+  if (!to || !ethers.isAddress(to) || !from) return { known: false, similar: null };
+  const known = await knownRecipients(net, from).catch(() => []);
+  const lower = to.toLowerCase();
+  if (known.includes(lower)) return { known: true, similar: null };
+  const similar = SAFETY.similarAddress(lower, known);
+  return { known: false, similar: similar ? ethers.getAddress(similar) : null };
+}
+
 function checkRecipient(to, token) {
   if (!ethers.isAddress(to)) throw new Error('Invalid recipient address');
   if (BigInt(to) === 0n) throw new Error('This is the zero address. Anything sent there is lost for good.');
@@ -492,7 +521,8 @@ async function activityFeed() {
       tokenTo: a.token?.to ?? null, local: a,
     });
   }
-  const items = [...rows.values()].filter((r) => r.time).sort((x, y) => y.time - x.time).slice(0, FEED.rows);
+  // Zero-value token transfers the wallet did not send only plant look-alike addresses in the history.
+  const items = [...rows.values()].filter((r) => r.time && !SAFETY.isPoisonRow(r)).sort((x, y) => y.time - x.time).slice(0, FEED.rows);
   // The main coin arrived through an internal transfer (swap to the coin, liquidity withdrawal, unwrapping): the Withdrawal event gives the amount.
   const back = items.filter((r) => r.out && r.status === 'ok' && NATIVE_BACK.has(r.data) && !r.legs.some((l) => l.sign === 1 && !l.token)).slice(0, FEED.receipts);
   await Promise.all(back.map(async (r) => {
@@ -601,7 +631,9 @@ async function dappRequest(port, method, params) {
       if (tx.from && tx.from.toLowerCase() !== from.toLowerCase()) throw rpcError(4100, 'This account is not allowed');
       const { prepared, fees, suggested } = await prepareTx(from, tx);
       if (await externalWallet()) return signAndSend(from, prepared);    // the wallet itself shows the confirmation
-      const answer = await askUser('transaction', origin, { from, tx: prepared, network: await currentNetwork(), fees, suggested });
+      const net = await currentNetwork();
+      const recipient = prepared.to && (!prepared.data || prepared.data === '0x') ? await recipientCheck(prepared.to, net, from) : null;
+      const answer = await askUser('transaction', origin, { from, tx: prepared, network: net, fees, suggested, similar: recipient?.similar ?? null });
       return signAndSend(from, applyFee(prepared, answer?.fee));
     }
     case 'personal_sign': {
@@ -811,8 +843,9 @@ const commands = {
     checkRecipient(to, token);
     const from = await selectedAddress();
     const tx = token ? tokenTransfer(token, to, value, decimals) : { to: ethers.getAddress(to), value: ethers.toBeHex(ethers.parseEther(value)) };
-    const { prepared, fees } = await prepareTx(from, tx);
-    return { gas: BigInt(prepared.gasLimit).toString(), fees };
+    const net = await currentNetwork();
+    const [{ prepared, fees }, recipient] = await Promise.all([prepareTx(from, tx), recipientCheck(to, net, from)]);
+    return { gas: BigInt(prepared.gasLimit).toString(), fees, ...recipient };
   },
   async addAccount() {
     const s = await secrets();

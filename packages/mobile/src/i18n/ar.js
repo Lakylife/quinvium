@@ -496,4 +496,9 @@ export default {
   'Account path': 'مسار الحسابات',
   'License': 'الترخيص',
   'Report a problem': 'الإبلاغ عن مشكلة',
+  // Look-alike addresses (address poisoning)
+  "Careful: this address only looks like one you paid before.": "انتبه: هذا العنوان يشبه فقط عنوانًا دفعت إليه سابقًا.",
+  "Scammers create addresses with the same beginning and end. Compare every character with the recipient.": "ينشئ المحتالون عناوين لها البداية والنهاية نفسها. قارن كل حرف مع المستلم.",
+  "You paid before:": "دفعت سابقًا إلى:",
+  "I checked the whole address with the recipient": "تحققت من العنوان كاملًا مع المستلم",
 };

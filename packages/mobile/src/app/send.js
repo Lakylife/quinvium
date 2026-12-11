@@ -7,6 +7,7 @@ import { recentRecipients } from '../core/activity.js';
 import { amountInput, formatAmount, formatExact, formatFee, localDecimal, parseAmount } from '../core/amounts.js';
 import { feeEstimates, HIGH_FEE, TIERS, tierCost } from '../core/fees.js';
 import { shortAddress } from '../core/format.js';
+import { similarAddress } from '../core/safety.js';
 import { checkRecipient, estimateGas, GAS_TRANSFER, maxSendable } from '../core/transfer.js';
 import { useSettings, useT, useTheme } from '../state/settings.js';
 import { useWallet } from '../state/wallet.js';
@@ -36,6 +37,7 @@ export default function Send() {
   const [review, setReview] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  const [checked, setChecked] = useState(false);
   const symbol = w.network.symbol;
   const from = w.account?.address;
   const balance = w.data.balance;
@@ -89,6 +91,10 @@ export default function Send() {
   const recent = useMemo(() => (from ? recentRecipients(w.data.feed?.items ?? [], sent, from) : []), [w.data.feed, sent, from]);
   const known = toAddress && (recent.includes(toAddress) || (w.data.feed?.items ?? []).some((r) => r.out && r.to === toAddress) || sent.some((a) => a.to?.toLowerCase() === toAddress.toLowerCase()));
   const self = toAddress && from && toAddress.toLowerCase() === from.toLowerCase();
+  // Every address paid before. A new one with the same start and end is most likely planted in the history by a scammer.
+  const paid = useMemo(() => (from ? recentRecipients(w.data.feed?.items ?? [], sent, from, 500) : []), [w.data.feed, sent, from]);
+  const similar = toAddress && !known && !self ? similarAddress(toAddress, paid) : null;
+  useEffect(() => setChecked(false), [toAddress]);
 
   const total = value !== null && cost ? value + cost.max : null;
   const short = total !== null && balance !== null && total > balance;
@@ -171,6 +177,8 @@ export default function Send() {
           />
           {toProblem ? (
             <T size={12} color={c.bad}>{toProblem === 'checksum' ? t('Check the address: one character looks wrong.') : toProblem === 'zero' ? t('Coins sent to the zero address are lost for good.') : t('This is not a Quinvium address. It starts with 0x and has 40 more characters.')}</T>
+          ) : similar ? (
+            <Hint icon="warning" color={c.bad}>{t('Careful: this address only looks like one you paid before.')}</Hint>
           ) : self ? (
             <Hint icon="info" color={c.warn}>{t('This is your own address.')}</Hint>
           ) : known ? (
@@ -259,8 +267,22 @@ export default function Send() {
             <SummaryRow label={t('Total')} bold><CoinText amount={formatExact((value ?? 0n) + (cost?.max ?? 0n), { lang })} symbol={symbol} size={13.5} weight={600} /></SummaryRow>
             {cost && cost.max > HIGH_FEE ? <T size={12.5} color={c.bad} style={{ marginTop: 12 }}>{t('The fee is unusually high. If you did not expect it, cancel and check the network.')}</T> : null}
             <T size={12.5} dim style={{ marginTop: 14, marginBottom: 18, lineHeight: 19 }}>{t('Check the address. Nobody can reverse a sent transaction, not even the network.')}</T>
+            {similar ? (
+              <View style={{ gap: 8, padding: 14, borderRadius: 14, backgroundColor: c.panel, marginBottom: 16 }}>
+                <T size={13.5} weight={600} color={c.bad}>{t('Careful: this address only looks like one you paid before.')}</T>
+                <T size={12.5} style={{ lineHeight: 18 }}>{t('Scammers create addresses with the same beginning and end. Compare every character with the recipient.')}</T>
+                <T size={12} dim>{t('You paid before:')}</T>
+                <T kind="mono" size={12.5} selectable>{similar}</T>
+                <Pressable onPress={() => setChecked((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+                  <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: checked ? c.accent : c.card2, alignItems: 'center', justifyContent: 'center' }}>
+                    {checked ? <Icon name="check" size={14} color={c.panel} strokeWidth={3} /> : null}
+                  </View>
+                  <T size={13} weight={500} style={{ flex: 1 }}>{t('I checked the whole address with the recipient')}</T>
+                </Pressable>
+              </View>
+            ) : null}
             {error ? <T size={13} color={c.bad} style={{ marginBottom: 12 }}>{error}</T> : null}
-            <Button title={bioLabel} icon={settings.biometrics && w.bioKind ? (w.bioKind === 'face' ? 'face' : 'fingerprint') : 'lock'} onPress={confirm} />
+            <Button title={bioLabel} disabled={!!similar && !checked} icon={settings.biometrics && w.bioKind ? (w.bioKind === 'face' ? 'face' : 'fingerprint') : 'lock'} onPress={confirm} />
             <Button kind="ghost" title={t('Cancel')} height={44} style={{ marginTop: 6 }} onPress={() => setReview(false)} />
           </View>
         ) : null}
