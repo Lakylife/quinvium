@@ -10,6 +10,7 @@ import { Network } from './p2p/network.js';
 import { NodeIdentity } from './p2p/identity.js';
 import { PublicAccess, isPublicIPv4 } from './p2p/upnp.js';
 import { WorkManager } from './mining/work.js';
+import { HashProofs } from './mining/hash-proofs.js';
 import { PoolServer } from './mining/pool.js';
 import { trustedFactories } from './mining/pool-factories.js';
 import { StratumServer } from './mining/stratum.js';
@@ -94,7 +95,17 @@ export class AetherNode extends EventEmitter {
       requireIdentity: o.requireIdentity ?? network.name === 'mainnet',
     });
     if (dataDir !== ':memory:') this.vm = new VmPool({ network, dbPath: join(dataDir, 'chain.db'), powDir: this.chain.pow.dir, log: this.log });
-    this.work = new WorkManager({ chain: this.chain, mempool: this.mempool, network: this.network, extra: o.extra ?? 'Quinvium', log: this.log });
+    // Hashrate proofs of solo miners (mining/hash-proofs.js): from this node's miners and from peers, kept for an hour.
+    this.hashProofs = new HashProofs({ chain: this.chain });
+    this.work = new WorkManager({ chain: this.chain, mempool: this.mempool, network: this.network, extra: o.extra ?? 'Quinvium', proofs: this.hashProofs, log: this.log });
+    this.work.on('proof', (header, credit) => this.network.sendHashProofs([{ header, credit }]));
+    this.network.on('hash-proofs', async (list, peer) => {
+      const fresh = [];
+      for (const p of list) {
+        try { if (await this.hashProofs.add(p.header, p.credit)) fresh.push(p); } catch { /* not checkable now: not passed on */ }
+      }
+      if (fresh.length) this.network.sendHashProofs(fresh, { except: peer });
+    });
     this.miningRpc = o.miningRpc ?? true;
     this.rpc = new RpcServer(this, {
       host: o.rpcHost ?? '127.0.0.1', port: o.rpcPort ?? network.ports.rpc, staticDir: o.staticDir ?? null, rateLimit: o.rateLimit ?? 0, trustProxy: o.trustProxy ?? false, publicMode: !!o.publicAccess, publicRateLimit: o.publicRateLimit, tunnelPort: o.tunnelPort ?? null, log: this.log,

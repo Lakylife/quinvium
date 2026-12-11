@@ -739,6 +739,7 @@
     last = s;
     seedSet = !!s.node.seed;
     if (!seedShown) { el('n-seed').value = s.node.seed; el('n-access').value = s.node.access ?? (s.node.share ? 'lan' : 'off'); el('n-public-host').value = s.node.publicHost ?? ''; el('n-upnp').checked = s.node.upnp !== false; el('m-power').value = s.miner.power; seedShown = true; }
+    el('m-proofs').checked = s.hashrateProofs !== false;
     el('m-power-value').textContent = `${el('m-power').value} %`;
     el('version').textContent = tr('Version {v}', { v: s.version });
     el('ob-version').textContent = tr('Starting Quinvium {v}', { v: s.version });
@@ -883,6 +884,7 @@
   el('s-about').onclick = () => window.showTab('about');
   el('m-power').oninput = () => { el('m-power-value').textContent = `${el('m-power').value} %`; };
   el('m-power').onchange = async () => { await d.setPower(el('m-power').value); refresh(); };
+  el('m-proofs').onchange = async () => { await d.setProofs(el('m-proofs').checked); refresh(); };
   el('m-wallet').onclick = () => window.showTab('wallet');
   el('s-wallet').onclick = () => window.showTab('wallet');
 

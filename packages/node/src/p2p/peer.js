@@ -47,6 +47,7 @@ const BUDGET = {
   [MSG.GET_TXS]: [16, 64],
   [MSG.NEW_BLOCK_HASH]: [4, 16],
   [MSG.SIGNED_CALLS]: [2, 16],
+  [MSG.HASH_PROOFS]: [8, 32],
 };
 
 export class Peer extends EventEmitter {

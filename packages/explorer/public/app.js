@@ -131,7 +131,8 @@
       'miners.findAny': 'Najít adresu nebo pool',
       'miners.now': 'Těží teď',
       'miners.nowCount': '{n} za poslední hodinu',
-      'miners.nowSub': 'Výkon za poslední hodinu. Těžař v poolu je tu podle podílů, které poslal do kontraktu poolu, i když sám blok nevytěžil: síť každý podíl ověřila, takže výkon nejde zfalšovat. Sólo těžař se tu zatím ukáže, až vytěží blok.',
+      'miners.nowSub': 'Výkon za poslední hodinu, i když těžař ještě nevytěžil blok. Těžař v poolu je tu podle podílů v kontraktu poolu, sólo těžař z aplikace podle důkazů práce, které jeho uzel posílá síti. Každý podíl i důkaz síť ověřila, takže výkon nejde zfalšovat. Kdo důkazy neposílá, se ukáže až s blokem.',
+      'miners.proofsN': '{n} důkazů práce',
       'miners.where': 'Kde těží',
       'miners.solo': 'Sólo',
       'miners.proof': 'Podle',
@@ -405,7 +406,8 @@
       'miners.findAny': 'Find an address or pool',
       'miners.now': 'Mining now',
       'miners.nowCount': '{n} in the last hour',
-      'miners.nowSub': 'Hashrate over the last hour. A pool miner shows up here from the shares it sent to the pool contract, even without a block of its own: the network verified every share, so the hashrate cannot be faked. A solo miner shows up here once it mines a block.',
+      'miners.nowSub': 'Hashrate over the last hour, even before a miner finds a block. A pool miner shows up from its shares in the pool contract, a solo miner in the app from the proofs of work its node sends to the network. The network verified every share and proof, so the hashrate cannot be faked. A miner that sends no proofs shows up once it mines a block.',
+      'miners.proofsN': '{n} proofs of work',
       'miners.where': 'Where',
       'miners.solo': 'Solo',
       'miners.proof': 'Based on',
@@ -3437,7 +3439,7 @@
       const sp = stratumPools.get(m.address.toLowerCase());
       return sp ? esc(sp.name) : esc(t('miners.solo'));
     };
-    const proof = (m) => (m.pool ? esc(fill('miners.sharesN', { n: num(m.shares) })) : `${esc(fill('miners.blocksN', { n: num(m.blocks) }))} <small class="muted">${esc(t('miners.fromBlocks'))}</small>`);
+    const proof = (m) => (m.pool ? esc(fill('miners.sharesN', { n: num(m.shares) })) : m.proofs ? esc(fill('miners.proofsN', { n: num(m.proofs) })) : `${esc(fill('miners.blocksN', { n: num(m.blocks) }))} <small class="muted">${esc(t('miners.fromBlocks'))}</small>`);
     const nowCard = live ? `<div class="card" id="miners-now"><div class="card-header"><h2>${t('miners.now')}<span class="card-sub">${esc(fill('miners.nowCount', { n: num(live.total) }))}</span></h2></div>
         <p class="muted card-note">${esc(t('miners.nowSub'))}</p>
         ${live.items.length ? `<div class="table-wrap"><table><thead><tr><th>${t('t.address')}</th><th>${t('miners.where')}</th><th class="num">${t('pool.hashrate')}</th><th class="c-sm">${t('miners.proof')}</th><th class="c-md">${t('t.last')}</th></tr></thead><tbody>
