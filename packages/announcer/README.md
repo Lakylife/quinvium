@@ -94,6 +94,23 @@ The SDK is a dependency of this package only: on the server run `npm ci --omit=d
 
 How it runs: a long poll of `getUpdates` (`message`, `edited_message`, `callback_query`, `chat_join_request`) beside the announcement loop. The update offset is saved in `gatekeeper.json` next to the state file (or `GATEKEEPER_STATE`), so a restart handles nothing twice. If the bot has a webhook, the gatekeeper says so in the log and stays off; it never deletes or sets a webhook. Its private messages do not count against the channel limits above. Repeated presses or `/start` within 5 seconds are ignored. The log shows user IDs only, never message texts or the token.
 
+## Discord mirror
+
+Every post that goes to a Telegram topic is also posted to the matching channel of the community Discord server. It uses Discord channel webhooks: no bot account, no permanent connection, nothing paid. A webhook can only post into its one channel.
+
+| Topic key | Discord channel | Secret with the webhook URL |
+| --- | --- | --- |
+| `announcements` | #announcements | `DISCORD_WEBHOOK_ANNOUNCEMENTS` |
+| `nodes` | #nodes-rpc | `DISCORD_WEBHOOK_NODES` |
+| `mining` | #mining-feed (read-only) | `DISCORD_WEBHOOK_MINING` |
+| `p2p` | #p2p-market | `DISCORD_WEBHOOK_P2P` |
+
+- A topic without a webhook gets nothing; with none set, Discord is off. Welcomes stay in Telegram.
+- Discord gets exactly what Telegram got, at the same time, within the same limits (digests included). A failed Discord post is logged and not retried, so nothing is ever posted twice.
+- Mentions are off (a post never pings `@everyone` or a role) and link previews are suppressed.
+
+Setup: in Discord, open the channel's settings → Integrations → Webhooks → New Webhook, name it "Quinvium Bot", copy its URL, then `npx wrangler secret put DISCORD_WEBHOOK_MINING` (and the others) in this folder. The URL contains the webhook's token: never put it in a file or a message.
+
 ## Running
 
 ```bash
