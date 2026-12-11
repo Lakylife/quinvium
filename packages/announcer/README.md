@@ -72,6 +72,16 @@ It then posts a short notice in the same topic ("your message was removed … Of
 - `COMMUNITY_MODERATION=off` turns it off.
 - Rights: **Delete messages** and **Ban users** (for the mute). Edited messages arrive only when the webhook lists `edited_message` (step 6 below).
 
+### Scam guard (Telegram and Discord)
+
+One list in `src/scam.js` is used in the Telegram group and on the Discord server, so a trick blocked in one place is blocked in the other. Look-alike letters (Cyrillic `е`, `і` …) and invisible characters are folded first.
+
+- **Ban at once** (message deleted, author banned with their messages): a link to a free host, a tunnel or a link shortener (`unaux.com`, `rf.gd`, `netlify.app`, `bit.ly` … see `BAD_HOSTS`) or to a bare IP address; a request for a seed phrase or a private key (a warning such as "never share your seed phrase" is fine); a scam phrase ("free mint", "claim your airdrop", "connect your wallet", "open a ticket", "DM me" … see `SCAM_PHRASES`) together with a hidden link or a link to another site.
+- **Delete** (with the usual notice and strike in Telegram, a one-hour timeout on Discord): a scam phrase alone, a hidden link to another site, or a name that pretends to be staff ("Support", "Admin", "Community-info", "OpenSea" …) with a link.
+- Admins and moderators are never checked.
+
+On Discord the guard runs every minute without a gateway connection (`src/discord-guard.js`): one request lists the channels with their last message and only channels with something new are read; Discord's own AutoMod blocks the same phrases instantly, the guard bans and catches what gets past it. It needs `DISCORD_GUILD_ID` (in `wrangler.toml`) and `DISCORD_BOT_TOKEN`, the bot in the server with View Channels, Read Message History, Manage Messages, Ban Members and Timeout Members and its role above the member roles, and **Message Content Intent** on (Developer Portal → Bot), otherwise Discord sends the messages empty.
+
 ### Community assistant (AI answers)
 
 With `ANTHROPIC_API_KEY` set, the bot answers questions with Claude Haiku 5.5 (`claude-haiku-5-5`, effort low):

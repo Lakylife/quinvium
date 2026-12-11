@@ -135,3 +135,24 @@ test('COMMUNITY_MODERATION=off turns it off and COMMUNITY_ALLOWED_LINKS adds sit
   assert.deepEqual(moderationFromEnv({}), { moderation: true, allowedLinks: [] });
   assert.deepEqual(moderationFromEnv({ COMMUNITY_MODERATION: 'off', COMMUNITY_ALLOWED_LINKS: 'https://a.org/, b.net/x' }), { moderation: false, allowedLinks: ['a.org', 'b.net/x'] });
 });
+
+test('a clear scam bans the member at once, a scam phrase alone is removed with a notice', async () => {
+  const api = mockApi();
+  const g = gatekeeper({ call: api.call, chatId: CHAT, log: quiet });
+  const text = 'Free mint with OpenSea! MINT HERE';
+  await g.handle({ update_id: 1, message: {
+    message_id: 60, chat: { id: Number(CHAT), type: 'supergroup' }, from: { id: USER, first_name: 'Community-info' },
+    text, entities: [{ type: 'text_link', offset: 24, length: 9, url: 'https://clicks0922.unaux.com/' }],
+  } });
+  assert.equal(api.of('deleteMessage').length, 1);
+  assert.deepEqual(api.of('banChatMember')[0].params, { chat_id: CHAT, user_id: USER, revoke_messages: true });
+  assert.equal(api.of('sendMessage').length, 0);
+
+  await g.handle({ update_id: 2, message: { message_id: 61, chat: { id: Number(CHAT), type: 'supergroup' }, from: { id: 778, first_name: 'Sam' }, text: 'problems with your wallet? dm me' } });
+  assert.equal(api.of('deleteMessage').length, 2);
+  assert.equal(api.of('banChatMember').length, 1);
+  assert.match(api.of('sendMessage')[0].params.text, /looks like a scam/);
+
+  await g.handle({ update_id: 3, message: { message_id: 62, chat: { id: Number(CHAT), type: 'supergroup' }, from: { id: ADMIN, first_name: 'L' }, text: 'never DM me for support, I never DM first' } });
+  assert.equal(api.of('deleteMessage').length, 2);   // admins are never moderated
+});

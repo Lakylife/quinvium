@@ -2,6 +2,7 @@
 //   - Every minute a Cron Trigger runs one announcer round (the same tick() as on a server) and sends a waiting welcome.
 //   - Telegram delivers the bot's updates to POST /telegram (a webhook with a secret token) instead of long polling.
 //   - Discord delivers its slash commands (/ask, /stats, /links) to POST /discord, signed by the application (src/discord-bot.js).
+//   - Every minute the Discord scam guard reads the server's new messages and removes scams (src/discord-guard.js, src/scam.js).
 //   - Everything runs in one Durable Object, one request at a time, so the state is never written by two rounds at once.
 //     The state files of the server version (state.json, gatekeeper.json, assistant.json) live in its storage
 //     (src/fs-shim.js); the in-memory caches (recent messages for the assistant, members) stay while the object is warm.
@@ -29,6 +30,7 @@ import security from '../../../SECURITY.md';
 import changelog from '../../../CHANGELOG.md';
 import { useBundledDocs } from './assistant.js';
 import { mount, preload } from './fs-shim.js';
+import { guardRound } from './discord-guard.js';
 import { askText, commandsHash, editReply, interactionResponse, NO_ASSISTANT_TEXT, QUIET_TEXT, registerCommands, statsText, verifyDiscord } from './discord-bot.js';
 
 const NODE_LISTS = ['https://explorer.quinvium.com/nodes.json', 'https://quinvium.com/nodes.json'];
@@ -152,6 +154,21 @@ export class Announcer extends DurableObject {
     } catch (e) { log('discord:', e.message); }
   }
 
+  /**
+   * The Discord scam guard (src/discord-guard.js), run as its own call every minute so it has its own request budget.
+   * Needs DISCORD_BOT_TOKEN and DISCORD_GUILD_ID; without them it does nothing.
+   */
+  async guard() {
+    const { DISCORD_BOT_TOKEN: botToken, DISCORD_GUILD_ID: guildId } = this.env;
+    if (!botToken || !guildId?.trim()) return;
+    const state = (await this.ctx.storage.get('discord-guard')) ?? {};
+    try {
+      const done = await guardRound({ botToken, guildId: guildId.trim(), state, log });
+      if (done.deleted || done.banned) log(`discord guard: read ${done.read}, deleted ${done.deleted}, banned ${done.banned}, timed out ${done.timedOut}`);
+    } catch (e) { log('discord guard:', e.message); }
+    await this.ctx.storage.put('discord-guard', state);
+  }
+
   /** Fills in a deferred Discord reply: /ask through the assistant, /stats from the last snapshot. */
   async discord({ command, user, question, token }) {
     await this.ready;
@@ -213,6 +230,7 @@ const one = (env) => env.ANNOUNCER.get(env.ANNOUNCER.idFromName('announcer'));
 export default {
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(one(env).tick());
+    ctx.waitUntil(one(env).guard());
   },
 
   async fetch(request, env, ctx) {
