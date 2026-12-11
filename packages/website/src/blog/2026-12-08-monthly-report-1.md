@@ -1,6 +1,7 @@
 ---
 title: "Monthly report #1: 14 November – 8 December 2026"
 date: 2026-12-08
+scene: halving
 description: The first 25 days of Quinvium mainnet in numbers: 142,000 blocks, about 50 GH/s, the largest pool down from 95 % to 45 %, what shipped and what comes next.
 ---
 

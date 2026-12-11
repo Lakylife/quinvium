@@ -24,26 +24,31 @@ export function readPosts(dir) {
     if (!f.startsWith(meta.date)) throw new Error(`blog/${f}: the file name does not start with its date ${meta.date}`);
     const slug = f.slice(11, -3);
     return { ...meta, slug, path: `/blog/${slug}/`, html: markdown(src.slice(fm[0].length)).html };
-  }).sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug));
 }
 
 const time = (d) => `<time datetime="${d}">${longDate(d)}</time>`;
-/** One post in a list: the date, the title and the description, all one link. */
-const card = (p) => `<li><a href="${p.path}"><p class="pd num">${time(p.date)}</p><h3>${esc(p.title)}</h3><p class="dim">${esc(p.description)}</p></a></li>`;
+// A post may name one of the site's 3D scenes (img/<scene>.webp) in its front matter; the blog's own scene is the default.
+const SCENE = 'dev';
+const scene = (p) => `/img/${p.scene ?? SCENE}.webp`;
+/** One post in a list: its scene, the date, the title and the description, all one link. `d` staggers the scroll reveal. */
+const card = (p, k = 0) => `<li class="up"${k ? ` style="--d: ${k}"` : ''}><a href="${p.path}"><span class="pi"><img src="${scene(p)}" alt="" loading="lazy"></span><span class="pt"><span class="pd num"><span>${time(p.date)}</span></span><b>${esc(p.title)}</b><span class="dim">${esc(p.description)}</span><span class="lnk">Read</span></span></a></li>`;
 
-/** The page /blog/. */
+/** The page /blog/: the newest post large, then the others. */
 export function blogIndex(posts) {
-  return `<section class="hero ct bh" data-nav="ink"><div class="wrap ht"><h1>Blog.</h1><p class="lead">News, releases and monthly reports from the Quinvium network.</p><div class="row"><a class="btn o" href="/blog/feed.xml">RSS feed</a></div></div></section>
-<section class="sec cw half"><div class="wrap"><ul class="posts">${posts.map(card).join('')}</ul></div></section>`;
+  const [top, ...rest] = posts;
+  return `<section class="hero cy bh" data-nav="ink"><div class="wrap bhw"><div class="ht"><h1>Blog.</h1><p class="lead">News, releases and monthly reports from the Quinvium network.</p><div class="row"><a class="btn k" href="${top ? top.path : '/blog/'}">Read the latest</a><a class="btn o" href="/blog/feed.xml">RSS feed</a></div></div><img src="/img/${SCENE}.webp" alt="A miniature miner types on a laptop with a dog beside them."></div></section>
+${top ? `<section class="sec cw half"><div class="wrap"><a class="feat up" href="${top.path}"><span class="pi"><img src="${scene(top)}" alt="" loading="lazy"></span><span class="pt"><span class="pd num"><span>Latest · ${time(top.date)}</span></span><b>${esc(top.title)}</b><span class="lead">${esc(top.description)}</span><span class="lnk">Read</span></span></a>${rest.length ? `<ul class="posts">${rest.map((p, k) => card(p, k % 3)).join('')}</ul>` : ''}</div></section>` : ''}`;
 }
 
 /** The page of one post, with the two posts around it. */
 export function blogPost(p, posts) {
   const i = posts.indexOf(p);
   const others = [posts[i - 1], posts[i + 1]].filter(Boolean);
-  return `<section class="hero ct bh" data-nav="ink"><div class="wrap ht"><p class="pd num"><a href="/blog/">Blog</a> · ${time(p.date)}</p><h1>${esc(p.title)}</h1><p class="lead">${esc(p.description)}</p></div></section>
+  return `<section class="hero cy bh" data-nav="ink"><div class="wrap bhw"><div class="ht"><p class="pd num"><span><a href="/blog/">Blog</a> · ${time(p.date)}</span></p><h1>${esc(p.title)}</h1><p class="lead">${esc(p.description)}</p></div><img src="${scene(p)}" alt=""></div></section>
 <section class="sec cw half"><div class="wrap"><article class="wp post">${p.html}</article></div></section>
-${others.length ? `<section class="sec ct half"><div class="wrap"><h2 class="ph2">More from the blog</h2><ul class="posts">${others.map(card).join('')}</ul><a class="lnk mt14" href="/blog/">All posts</a></div></section>` : ''}`;
+${others.length ? `<section class="sec ct half"><div class="wrap"><h2 class="ph2 up">More from the blog.</h2><ul class="posts">${others.map(card).join('')}</ul></div></section>` : ''}
+<section class="cw nextsec"><div class="wrap"><a class="next" href="/blog/"><span>Keep reading</span><b>All posts</b></a></div></section>`;
 }
 
 /** The latest posts on the home page. Titles stay in English on the translated home pages. */

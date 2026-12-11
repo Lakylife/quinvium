@@ -1,6 +1,7 @@
 ---
 title: The community Discord is open
 date: 2026-12-11
+scene: crew
 description: Quinvium now has a free, community-run Discord server with channels for mining, pools, nodes, wallets, P2P trading and development, 15 language channels and the Quinvium Bot.
 ---
 
