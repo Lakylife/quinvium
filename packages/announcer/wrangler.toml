@@ -1,6 +1,7 @@
 # The announcer as a Cloudflare Worker (free plan). Deploy from this folder: `npx wrangler deploy`.
 # Secrets (never in this file): `npx wrangler secret put NAME` for TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, ADMIN_TOKEN,
-# and optionally ANTHROPIC_API_KEY and the four X keys. See README.md, "Running as a Cloudflare Worker".
+# and optionally ANTHROPIC_API_KEY, the four X keys, DISCORD_WEBHOOK_ANNOUNCEMENTS|NODES|MINING|P2P and, for the slash
+# commands, DISCORD_APPLICATION_ID, DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN. See README.md, "Running as a Cloudflare Worker".
 name = "quinvium-announcer"
 main = "src/worker.js"
 compatibility_date = "2025-09-01"
@@ -27,4 +28,6 @@ new_sqlite_classes = ["Announcer"]
 
 [vars]
 COMMUNITY_CHAT_ID = "-1005888614238"
+# The Discord server the scam guard watches (src/discord-guard.js); it also needs DISCORD_BOT_TOKEN.
+DISCORD_GUILD_ID = "1580875822028431493"
 # QUINVIUM_RPC: leave unset to read from a healthy community node in nodes.json.

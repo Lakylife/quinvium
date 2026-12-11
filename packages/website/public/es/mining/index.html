@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests">
 <title>Minar Quinvium · Quinvium</title>
 <meta name="description" content="Cómo minar QU con una tarjeta gráfica: la app Quinvium, su propio nodo y minero, pools que pagan mediante un contrato.">
-<meta name="theme-color" content="#0b1622">
+<meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://quinvium.com/es/mining/">
 <link rel="alternate" hreflang="en" href="https://quinvium.com/mining/">
 <link rel="alternate" hreflang="cs" href="https://quinvium.com/cs/mining/">
@@ -35,105 +35,56 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://quinvium.com/#website","name":"Quinvium","url":"https://quinvium.com/","description":"A programmable proof-of-work blockchain mined on graphics cards.","inLanguage":"es","sameAs":["https://github.com/Lakylife/quinvium","https://x.com/Quinvium","https://t.me/Quinvium","https://bitcointalk.org/index.php?topic=5600215.0"]},{"@type":"WebPage","@id":"https://quinvium.com/mining/#page","url":"https://quinvium.com/mining/","name":"Mining Quinvium","description":"How to mine QU on a graphics card: the Quinvium app, your own node and miner, pools that pay out through a contract.","isPartOf":{"@id":"https://quinvium.com/#website"},"inLanguage":"es"}]}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/site.css">
-<script src="/theme.js"></script>
-<script src="/site.js" defer></script>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=a0be55cb89">
+<script src="/theme.js?v=e1d04a1cdb"></script>
+<script src="/site.js?v=22b0992776" defer></script>
 </head>
-<body data-lang="es">
-<a class="skip" href="#main">Saltar al contenido</a>
-<header class="top">
-  <div class="wrap top-in">
-    <a class="brand" href="/es/"><img src="/logo.svg" alt="" width="30" height="30"><span>Quinvium</span></a>
-    <nav class="nav" id="nav" aria-label="Menú principal"><div class="nav-in"><div class="ng"><button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng0">Aprender<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ng-panel" id="ng0"><a class="ni" href="/es/about/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><strong>Acerca de</strong><small>Qué es Quinvium y cómo se lanzó</small></span></a><a class="ni" href="/es/whitepaper/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6zM14 3v6h6M9 15l2 2 4-4"/></svg><span><strong>Whitepaper</strong><small>Diseño, consenso y política monetaria</small></span></a><a class="ni" href="/es/tokenomics/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/></svg><span><strong>Tokenómica</strong><small>Suministro, recompensas y comisiones</small></span></a><a class="ni" href="/es/security/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg><span><strong>Seguridad</strong><small>Estado, revisiones y riesgos</small></span></a><a class="ni" href="/es/roadmap/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 5-10 5L2 7l10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg><span><strong>Hoja de ruta</strong><small>Lo que está hecho y lo que viene</small></span></a><a class="ni" href="/es/faq/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span><strong>Preguntas frecuentes</strong><small>Respuestas breves a preguntas comunes</small></span></a></div></div><div class="ng"><button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng1">Usar<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ng-panel" id="ng1"><a class="ni" href="/es/wallets/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 7l12-4v4M16 13h2"/></svg><span><strong>Carteras</strong><small>Carteras y cómo añadir la red</small></span></a><a class="ni" href="/es/ecosystem/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zM3 7l9 5 9-5M12 12v10"/></svg><span><strong>Ecosistema</strong><small>Apps integradas, Swap y herramientas</small></span></a><a class="ni" href="/es/download/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg><span><strong>Descargar</strong><small>Apps para macOS, Windows y Chrome</small></span></a></div></div><div class="ng"><a class="ng-btn here" href="/es/mining/" aria-current="page">Minar</a></div><div class="ng"><button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng3">Construir<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ng-panel" id="ng3"><a class="ni" href="/es/developers/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><span><strong>Desarrolladores</strong><small>Guía, RPC y direcciones de contratos</small></span></a><a class="ni" href="/es/developers/#parameters"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span><strong>Parámetros de red</strong><small>Chain ID, RPC y semillas</small></span></a><a class="ni" href="https://testnet.quinvium.com"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg><span><strong>Testnet</strong><small>Red de pruebas con tQU</small></span></a></div></div><div class="ng"><a class="ng-btn" href="https://explorer.quinvium.com">Explorer<svg class="ic ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div><a class="btn primary lg nav-dl" href="/es/download/">Descargar<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></nav>
-    <div class="tools">
-      <div class="lang-menu" data-lang-menu><button type="button" class="tool-btn" aria-expanded="false" aria-controls="langs" aria-label="Idioma"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="lang-code" translate="no">ES</span></button><div class="lang-panel" id="langs" role="menu" translate="no"><a role="menuitem" href="/mining/" hreflang="en" lang="en" data-l>English<small>en</small></a><a role="menuitem" href="/cs/mining/" hreflang="cs" lang="cs" data-l>Čeština<small>cs</small></a><a role="menuitem" href="/de/mining/" hreflang="de" lang="de" data-l>Deutsch<small>de</small></a><a role="menuitem" href="/es/mining/" hreflang="es" lang="es" data-l aria-current="true">Español<small>es</small></a><a role="menuitem" href="/fr/mining/" hreflang="fr" lang="fr" data-l>Français<small>fr</small></a><a role="menuitem" href="/ja/mining/" hreflang="ja" lang="ja" data-l>日本語<small>ja</small></a><a role="menuitem" href="/zh/mining/" hreflang="zh" lang="zh" data-l>中文<small>zh</small></a><a role="menuitem" href="/ar/mining/" hreflang="ar" lang="ar" data-l>العربية<small>ar</small></a></div></div>
-      <button type="button" class="tool-btn theme-btn" data-theme-toggle aria-label="Cambiar entre modo claro y oscuro" title="Cambiar entre modo claro y oscuro"><span class="sun"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="moon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z"/></svg></span></button>
-      <a class="btn primary md head-dl" href="/es/download/">Descargar<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <button class="menu" id="menu" aria-label="Menú" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+<body data-page="mining" data-level="stats">
+<a class="skip" href="#p-mining">Saltar al contenido</a>
+<header class="nav" id="nav">
+  <div class="in">
+    <a class="logo" href="/es/"><img src="/logo.svg" alt="" width="28" height="28">Quinvium</a>
+    <nav class="grp l" aria-label="Navegación principal"><button class="top" type="button" data-m="learn" aria-expanded="false">Aprender</button><button class="top" type="button" data-m="use" aria-expanded="false">Usar</button><a class="top here" href="/es/mining/" data-m="" aria-current="page">Minar</a><button class="top" type="button" data-m="build" aria-expanded="false">Construir</button><a class="top" href="https://explorer.quinvium.com" data-m="">Explorer</a></nav>
+    <div class="grp">
+      <button class="top l" type="button" data-m="lang" aria-expanded="false" aria-label="Idioma"><span translate="no">ES</span></button>
+      <button class="top tg" type="button" id="theme" aria-label="Tema oscuro o claro"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg></button>
+      <a class="btn dl l" href="/es/download/"><span>Descargar</span></a>
+      <button class="top s mb" type="button" data-m="all" aria-expanded="false" aria-label="Menú"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16M4 15.5h16"/></svg></button>
     </div>
   </div>
+  <div class="fly" data-f="learn"><div class="wrap"><a href="/es/about/"><b>Acerca de</b><span>Qué es Quinvium y cómo empezó</span></a><a href="/es/whitepaper/"><b>Whitepaper</b><span>Diseño, consenso y política monetaria</span></a><a href="/es/tokenomics/"><b>Tokenómica</b><span>Emisión, recompensas y comisiones</span></a><a href="/es/security/"><b>Seguridad</b><span>Estado, revisiones y riesgos</span></a><a href="/es/roadmap/"><b>Hoja de ruta</b><span>Lo que está hecho y lo que viene</span></a><a href="/es/faq/"><b>Preguntas frecuentes</b><span>Respuestas breves a dudas comunes</span></a></div></div><div class="fly" data-f="use"><div class="wrap"><a href="/es/wallets/"><b>Quinvium Wallet</b><span>Teléfono, ordenador y navegador</span></a><a href="/es/ecosystem/"><b>Ecosistema</b><span>Apps integradas, Swap y herramientas</span></a><a href="/es/download/"><b>Descargar</b><span>Apps para macOS, Windows y Chrome</span></a></div></div><div class="fly" data-f="build"><div class="wrap"><a href="/es/developers/"><b>Desarrolladores</b><span>Guía, RPC y direcciones de contratos</span></a><a href="/es/developers/#parameters"><b>Parámetros de red</b><span>Chain ID, RPC y semillas</span></a><a href="https://testnet.quinvium.com"><b>Testnet</b><span>Red de pruebas con tQU</span></a></div></div>
+  <div class="fly" data-f="lang"><div class="wrap" translate="no"><a href="/mining/" hreflang="en" lang="en" data-l><b>English</b></a><a href="/cs/mining/" hreflang="cs" lang="cs" data-l><b>Čeština</b></a><a href="/de/mining/" hreflang="de" lang="de" data-l><b>Deutsch</b></a><a href="/es/mining/" hreflang="es" lang="es" data-l aria-current="true"><b>Español</b></a><a href="/fr/mining/" hreflang="fr" lang="fr" data-l><b>Français</b></a><a href="/ja/mining/" hreflang="ja" lang="ja" data-l><b>日本語</b></a><a href="/zh/mining/" hreflang="zh" lang="zh" data-l><b>中文</b></a><a href="/ar/mining/" hreflang="ar" lang="ar" data-l><b>العربية</b></a></div></div>
+  <div class="fly" data-f="all"><div class="wrap mob"><div><p class="mg">Aprender</p><a href="/es/about/">Acerca de</a><a href="/es/whitepaper/">Whitepaper</a><a href="/es/tokenomics/">Tokenómica</a><a href="/es/security/">Seguridad</a><a href="/es/roadmap/">Hoja de ruta</a><a href="/es/faq/">Preguntas frecuentes</a></div><div><p class="mg">Usar</p><a href="/es/wallets/">Quinvium Wallet</a><a href="/es/ecosystem/">Ecosistema</a><a href="/es/download/">Descargar</a></div><div><p class="mg">Minar</p><a href="/es/mining/">Minería</a></div><div><p class="mg">Construir</p><a href="/es/developers/">Desarrolladores</a><a href="/es/developers/#parameters">Parámetros de red</a><a href="https://testnet.quinvium.com">Testnet</a></div><div><p class="mg">Explorer</p><a href="https://explorer.quinvium.com">explorer.quinvium.com</a></div><div class="langs" translate="no"><a href="/mining/" hreflang="en" lang="en" data-l><b>English</b></a><a href="/cs/mining/" hreflang="cs" lang="cs" data-l><b>Čeština</b></a><a href="/de/mining/" hreflang="de" lang="de" data-l><b>Deutsch</b></a><a href="/es/mining/" hreflang="es" lang="es" data-l aria-current="true"><b>Español</b></a><a href="/fr/mining/" hreflang="fr" lang="fr" data-l><b>Français</b></a><a href="/ja/mining/" hreflang="ja" lang="ja" data-l><b>日本語</b></a><a href="/zh/mining/" hreflang="zh" lang="zh" data-l><b>中文</b></a><a href="/ar/mining/" hreflang="ar" lang="ar" data-l><b>العربية</b></a></div></div></div>
 </header>
-<main id="main">
-<section class="page-head"><div class="wrap"><h1>Minar Quinvium</h1><p class="lead">Una tarjeta gráfica, la app y una dirección de cobro. Nada más.</p></div></section>
-
-<section class="sec"><div class="wrap">
-  <h2>Lo que necesita</h2>
-  <div class="cards c3">
-    <article class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><h3>Una tarjeta gráfica</h3><p>AMD o NVIDIA con al menos 2 GB de memoria. Los datos del algoritmo (DAG) crecen con el tiempo, así que más memoria dura más. También se permiten ASIC de Ethash.</p></article>
-    <article class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 7l12-4v4M16 13h2"/></svg><h3>Una dirección de cobro</h3><p>Cualquier dirección 0x… de su cartera. Las recompensas se pagan directamente en ella.</p></article>
-    <article class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><h3>Una conexión</h3><p>El nodo se une a la red por sí solo a través de seed.quinvium.com.</p></article>
-  </div>
-
-  <h2>Minería en la app Quinvium</h2>
-  <ol class="numbered">
-    <li>Instale la app para macOS o Windows. <a href="/es/download/">Descargar</a></li>
-    <li>Elija la red Mainnet. La app inicia su propio nodo y descarga la cadena.</li>
-    <li>En Minería, introduzca su dirección de cobro y active la minería.</li>
-  </ol>
-
-  <h2>Su propio nodo y minero</h2>
-  <p>El nodo de línea de comandos y el minero para GPU <code>quintium-miner</code>:</p>
-  <pre><code>quintium-node --network mainnet --miner-address YOUR_ADDRESS
-quintium-miner --address YOUR_ADDRESS --node http://127.0.0.1:8545</code></pre>
-  <p>El nodo también ofrece Stratum (puerto 3333), así que funcionan otros mineros Ethash. Para mineros de su red local, inicie el nodo con <code>--stratum-host 0.0.0.0</code>.</p>
-
-  <h3>El nodo en Docker</h3>
-  <p>En un servidor o un ordenador con Docker, el nodo se ejecuta con un solo comando. La imagen es para amd64 y arm64; los datos se guardan en un volumen.</p>
-  <pre><code>docker run -d --name quinvium --restart unless-stopped   -p 30524:30524 -p 3333:3333 -p 127.0.0.1:8545:8545   -v quinvium-mainnet:/data ghcr.io/lakylife/quinvium-node:latest   --network mainnet --miner-address YOUR_ADDRESS --stratum-host 0.0.0.0</code></pre>
-  <p>Luego apunte su minero a <code>stratum+tcp://COMPUTER_ADDRESS:3333</code>. Sin <code>--miner-address</code> y el puerto 3333 es un nodo que ayuda a la red. Más opciones en <a href="https://github.com/Lakylife/quinvium/blob/main/docs/RUNNING-A-PUBLIC-NODE.md#docker">Running a public node</a>.</p>
-
-  <h2>En solitario o en pool</h2>
-  <div class="cards c2">
-    <article class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zM3 7l9 5 9-5M12 12v10"/></svg><h3>En solitario</h3><p>Recibe el bloque completo y sus comisiones, pero con una sola tarjeta puede pasar mucho tiempo entre bloques.</p></article>
-    <article class="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-6"/></svg><h3>Pool en contrato</h3><p>La fábrica de pools está integrada en la red. Un pool cuenta las participaciones de los mineros y el contrato paga las recompensas según ellas. El pool oficial termina el 12 de diciembre: mina en un pool de la comunidad como Kobold Pool (qu.koboldpool.com:3780, comisión 0 %) o crea el tuyo.</p></article>
-  </div>
-
-  <h2 id="run-a-pool">Gestionar un pool</h2>
-  <p>Un pool en Quinvium es un contrato inteligente de la fábrica de la red. Las recompensas van directamente al contrato, que las reparte según el trabajo demostrado (PPLNS); el operador solo puede cobrar su comisión fija, como máximo un 5 %.</p>
-  <ol class="steps3">
-    <li><span class="n">1</span><h3>Cree el contrato</h3><p>En el Explorer, Pools → Crear un pool, o bien:</p><pre><code>quinvium pool create --name "My Pool" \
-  --url https://pool.example.org --fee-percent 1</code></pre></li>
-    <li><span class="n">2</span><h3>Ejecute el servidor del pool</h3><p>Un nodo con --pool. La cuenta propia del nodo paga el gas de las participaciones; envíele algo de QU.</p><pre><code>node packages/node/src/cli.js --network mainnet \
-  --pool 0xPOOL --stratum-port 4444</code></pre></li>
-    <li><span class="n">3</span><h3>Atraiga mineros</h3><p>Los mineros se conectan con el minero o por Stratum y retiran sus ganancias en la app o en el Explorer.</p><pre><code>quintium-miner --address YOUR_ADDRESS \
-  --node https://pool.example.org --pool 0xPOOL</code></pre></li>
-  </ol>
-  <p class="row-btns"><a class="btn link" href="https://github.com/Lakylife/quinvium/blob/main/docs/POOLS.md">Guía completa de pools<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn link" href="https://explorer.quinvium.com/pools">Pools en el Explorer<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></p>
-
-  <h2>Dificultad</h2>
-  <p>La dificultad se ajusta tras cada bloque según los últimos 60 bloques (LWMA). Cuando entra potencia, los bloques se aceleran un rato y la dificultad se pone al día en minutos. Cuando sale, se estabiliza igual. La dificultad mínima es 2<sup>24</sup>.</p>
-
-  <h2>Preguntas sobre minería</h2>
-  <details class="qa"><summary>¿Cuánto minaré?</summary><div>Su parte de la tasa de hash de la red por 4 QU por bloque. Se crean unos 5.760 bloques al día, aproximadamente 23.040 QU para toda la red. La tasa de hash actual está en la página de inicio y en el Explorer.</div></details>
-  <details class="qa"><summary>¿Cuándo llega la recompensa?</summary><div>Inmediatamente con el bloque. La recompensa forma parte del bloque que mina.</div></details>
-  <details class="qa"><summary>¿Puedo minar en un servidor en la nube?</summary><div>Depende de las condiciones del proveedor. Muchos prohíben la minería.</div></details>
-</div></section>
+<main id="p-mining">
+<!-- Mining -->
+<section class="hero ck" data-nav="lite" data-dark data-pin2><img src="/img/pit.webp" alt="De noche, mineros en miniatura extraen bloques amarillos brillantes de una tarjeta gráfica. Uno empuja una vagoneta por los raíles."><div class="wrap ht"><h1>Ponga a trabajar su tarjeta gráfica.</h1><p class="lead">Una tarjeta gráfica, la app y una dirección de cobro. Nada más.</p><div class="row"><a class="btn y" href="/es/download/">Consiga la app</a><a class="btn o" href="#calc">¿Cuánto ganaría?</a></div></div></section>
+<section class="sec cw"><div class="wrap three"><div class="up"><h3>Una tarjeta gráfica</h3><p class="body dim">AMD o NVIDIA con al menos 2 GB de memoria. Los datos del algoritmo (el DAG) crecen con el tiempo, así que más memoria dura más. Los ASIC de Ethash también están permitidos.</p></div><div class="up za51df1"><h3>Una dirección de cobro</h3><p class="body dim">Cualquier dirección 0x… de su cartera. Las recompensas se pagan directamente en ella.</p></div><div class="up z20e79a"><h3>Una conexión</h3><p class="body dim">El nodo se une a la red por sí solo a través de seed.quinvium.com.</p></div></div></section>
+<section class="sec ct"><div class="wrap"><h2>Tres pasos en la app.</h2><ol class="steps"><li class="up"><h3>1. Instale</h3><p>La app para macOS o Windows.</p><a class="lnk" href="/es/download/">Descargar</a></li><li class="up za51df1"><h3>2. Elija Mainnet</h3><p>La app inicia su propio nodo y descarga la cadena.</p></li><li class="up z20e79a"><h3>3. Actívelo</h3><p>En Minería, introduzca su dirección de cobro y active la minería.</p></li></ol></div></section>
+<section class="sec cy" id="calc"><div class="wrap"><h2>¿Cuánto daría su tarjeta?</h2><div class="calc gap1"><div><label for="mh">Su tasa de hash</label><span class="mh num" id="mhv" translate="no">60 MH/s</span><input id="mh" type="range" min="0" max="1000" value="338" aria-describedby="mhv"><p class="body zcfec46">Red: <b class="num" data-live="hashrate">–</b>. Su parte: <b class="num" data-c="share">–</b>.</p></div><output for="mh" aria-live="polite"><b class="num" data-c="day">–</b><p>al día de media en un pool.</p><p data-c="solo"></p></output></div><p class="body z14b787">Una estimación a partir de la tasa de hash actual de la red y 5760 bloques al día de 4 QU. La tasa de hash cambia cada minuto y esto no dice nada sobre el precio.</p></div></section>
+<section class="sec cw"><div class="wrap two"><div><h2>En solitario o en pool.</h2></div><div><h3>En solitario</h3><p class="body dim">Recibe el bloque completo y sus comisiones, pero con una sola tarjeta puede pasar mucho tiempo entre bloques.</p><h3 class="za4424a">Pool en un contrato</h3><p class="body dim">La fábrica de pools está integrada en la red. Un pool cuenta las participaciones de los mineros y el contrato paga según ellas. Mine en el pool oficial (<span class="mono">pool.quinvium.com:4444</span>, comisión del 1 %), en un pool de la comunidad como Kobold Pool (<span class="mono">qu.koboldpool.com:3780</span>, comisión del 0 %) o ejecute el suyo.</p><p class="za00551"><a class="lnk" href="https://explorer.quinvium.com/pools">Pools en el Explorer</a></p></div></div></section>
+<section class="sec cg" data-dark id="run-a-pool"><div class="wrap"><h2>Desde la línea de comandos.</h2><p class="lead">El nodo y <span class="mono">quintium-miner</span> para tarjetas gráficas. El nodo también habla Stratum en el puerto 3333, así que otros mineros de Ethash también funcionan.</p><div role="tablist" class="tabs gap1" data-tabs="cl"><button role="tab" aria-selected="true">Nodo y minero</button><button role="tab" aria-selected="false">Docker</button><button role="tab" aria-selected="false">Pool</button></div>
+<div class="codeb" data-tab="cl"><pre>quintium-node --network mainnet --miner-address <u>YOUR_ADDRESS</u>
+quintium-miner --address <u>YOUR_ADDRESS</u> --node http://127.0.0.1:8545</pre><button class="cp" type="button" data-copy-pre aria-label="Copiar" data-copied="Copiado"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+<div class="codeb" data-tab="cl" hidden><pre>docker run -d --name quinvium --restart unless-stopped \
+  -p 30524:30524 -p 3333:3333 -p 127.0.0.1:8545:8545 \
+  -v quinvium-mainnet:/data ghcr.io/lakylife/quinvium-node:latest \
+  --network mainnet --miner-address <u>YOUR_ADDRESS</u> --stratum-host 0.0.0.0</pre><button class="cp" type="button" data-copy-pre aria-label="Copiar" data-copied="Copiado"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+<div class="codeb" data-tab="cl" hidden><pre><i># 1. create the pool contract (or Pools, Create a pool in the Explorer)</i>
+quinvium pool create --name "My Pool" --url https://pool.example.org --fee-percent 1
+<i># 2. run the pool server</i>
+node packages/node/src/cli.js --network mainnet --pool 0xPOOL --stratum-port 4444
+<i># 3. miners connect</i>
+quintium-miner --address <u>YOUR_ADDRESS</u> --node https://pool.example.org --pool 0xPOOL</pre><button class="cp" type="button" data-copy-pre aria-label="Copiar" data-copied="Copiado"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+<p class="body dim z84e69c">Un contrato de pool reparte las recompensas según el trabajo demostrado (PPLNS), y el operador solo puede cobrar su comisión fija, como máximo el 5 %. <a href="https://github.com/Lakylife/quinvium/blob/main/docs/POOLS.md">Guía completa de pools</a></p></div></section>
+<section class="sec cw"><div class="wrap two"><div><h2>Dificultad.</h2></div><div><p class="body">La dificultad se ajusta tras cada bloque según los últimos 60 bloques (LWMA). Cuando entra tasa de hash, los bloques se aceleran un rato y la dificultad se pone al día en minutos. Cuando se va, se estabiliza del mismo modo. La dificultad mínima es 2<sup>24</sup>.</p></div></div></section>
+<section class="cw nextsec"><div class="wrap"><a class="next" href="/es/developers/"><span>Construya sobre ella</span><b>Desarrolladores</b></a></div></section>
 </main>
-<footer class="foot">
-  <div class="wrap">
-    <div class="foot-top">
-      <div class="foot-brand">
-        <a class="brand" href="/es/"><img src="/logo.svg" alt="" width="36" height="36"><span>Quinvium</span></a>
-        <p>Una blockchain programable de prueba de trabajo. Se mina con tarjetas gráficas, abierta a todos y sin dueño.</p>
-        <div class="foot-chips"><span>Chain ID 52401</span><span>QU</span><span>Prueba de trabajo + EVM</span></div>
-        <div class="foot-actions">
-          <button type="button" class="btn secondary md" data-add="main">Añadir a MetaMask</button>
-          <a class="btn secondary md" href="https://github.com/Lakylife/quinvium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>Código fuente</a>
-        </div>
-        <p class="msg" data-add-msg></p>
-      </div>
-      <nav class="foot-cols" aria-label="Pie de página">
-        <div><h4>Aprender</h4><a href="/es/about/">Acerca de</a><a href="/es/whitepaper/">Whitepaper</a><a href="/es/tokenomics/">Tokenómica</a><a href="/es/roadmap/">Hoja de ruta</a><a href="/es/faq/">Preguntas frecuentes</a></div>
-        <div><h4>Usar</h4><a href="/es/wallets/">Carteras</a><a href="/es/download/">Descargar</a><a href="/es/ecosystem/">Ecosistema</a><a href="https://explorer.quinvium.com">Explorer</a></div>
-        <div><h4>Minar y construir</h4><a href="/es/mining/">Minería</a><a href="/es/developers/">Desarrolladores</a><a href="https://explorer.quinvium.com/api">Documentación y API</a><a href="https://testnet.quinvium.com">Testnet</a></div>
-        <div><h4>Comunidad</h4><a href="https://x.com/Quinvium" rel="me">X (Twitter)</a><a href="https://t.me/Quinvium" rel="me">Telegram</a><a href="https://bitcointalk.org/index.php?topic=5600215.0">Bitcointalk</a><a href="https://github.com/Lakylife/quinvium">GitHub</a><a href="https://github.com/Lakylife/quinvium/releases">Versiones</a><a href="https://github.com/Lakylife/quinvium/issues">Informar de un problema</a><a href="/es/security/">Seguridad</a><a href="/es/contact/">Contacto</a></div>
-      </nav>
-    </div>
-    <div class="foot-status" data-foot-status><span class="dot" data-foot-dot></span><span data-foot-text>Mainnet</span><span class="sep">·</span><a href="https://rpc.quinvium.com/health">rpc.quinvium.com</a></div>
-    <div class="foot-base">
-      <span>Software abierto y descentralizado. Sin empresa, sin dueño. <a href="https://github.com/Lakylife/quinvium/blob/main/LICENSE">Licencia MIT</a>.</span> <span><a href="/es/legal/">Aviso legal</a> · <a href="/es/privacy/">Privacidad</a> · Sin cookies ni seguimiento.</span>
-    </div>
-  </div>
-</footer>
+<footer><div class="wrap">
+  <div class="g"><div><b>Aprender</b><a href="/es/about/">Acerca de</a><a href="/es/whitepaper/">Whitepaper</a><a href="/es/tokenomics/">Tokenómica</a><a href="/es/roadmap/">Hoja de ruta</a><a href="/es/faq/">Preguntas frecuentes</a></div><div><b>Usar</b><a href="/es/wallets/">Quinvium Wallet</a><a href="/es/download/">Descargar</a><a href="/es/ecosystem/">Ecosistema</a><a href="https://explorer.quinvium.com">Explorer</a></div><div><b>Minar y construir</b><a href="/es/mining/">Minería</a><a href="/es/developers/">Desarrolladores</a><a href="https://explorer.quinvium.com/api">Documentación y API</a><a href="https://testnet.quinvium.com">Testnet</a></div><div><b>Comunidad</b><a href="https://x.com/Quinvium" rel="me">X (Twitter)</a><a href="https://t.me/Quinvium" rel="me">Telegram</a><a href="https://bitcointalk.org/index.php?topic=5600215.0">Bitcointalk</a><a href="https://github.com/Lakylife/quinvium">GitHub</a></div><div><b>Ayuda</b><a href="https://github.com/Lakylife/quinvium/releases">Versiones</a><a href="https://github.com/Lakylife/quinvium/issues">Informar de un problema</a><a href="/es/security/">Seguridad</a><a href="/es/contact/">Contacto</a></div></div>
+  <div class="e num"><p>Software abierto y descentralizado. Sin empresa, sin dueño. Chain ID 52401, bloque #<span data-live="height">–</span>.</p><p><a href="https://github.com/Lakylife/quinvium/blob/main/LICENSE">Licencia MIT</a>, <a href="/es/legal/">Aviso legal</a>, <a href="/es/privacy/">Privacidad</a>. Sin cookies ni rastreo.</p></div>
+</div></footer>
+<div hidden id="strings"><p data-k="now">ahora mismo</p><p data-k="s">hace {n} s</p><p data-k="min">hace {n} min</p><p data-k="h">hace {n} h</p><p data-k="mined">minándose</p><p data-k="tx">{n} tx, {t}</p><p data-k="latest">Último bloque, {t}</p><p data-k="guesses">{n} de intentos por segundo.</p><p data-k="mining">Minando…</p><p data-k="again">Minar el siguiente</p><p data-k="found">Encontrado tras {n} intentos.</p><p data-k="guess">Intento {n}</p><p data-k="day1">Día uno</p><p data-k="solo">En solitario, encontraría un bloque más o menos cada {t}.</p><p data-k="down">Ahora mismo no responde ningún nodo.</p></div>
 </body>
 </html>

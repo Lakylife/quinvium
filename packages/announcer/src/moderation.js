@@ -119,8 +119,10 @@ export function nameOf(from) {
 }
 
 /** The short notice in the topic (HTML); it is deleted again after NOTICE_TTL_MS. */
-export function noticeText(from, kind, muted = false) {
+export function noticeText(from, kind, muted = false) {   // kind: 'link', 'forward' or 'scam'
   const what = kind === 'forward' ? 'forwards from other channels and groups' : 'links to other sites and chats';
-  const base = `${nameOf(from)}, your message was removed: ${what} are not allowed here (rule 2: no spam, ads or referral links). Official links are in 📌 RULES &amp; LINKS.`;
+  const base = kind === 'scam'
+    ? `${nameOf(from)}, your message was removed: it looks like a scam. Admins never DM first, there is no free mint or airdrop, and nobody here ever asks for a seed phrase or keys. Official links are in 📌 RULES &amp; LINKS.`
+    : `${nameOf(from)}, your message was removed: ${what} are not allowed here (rule 2: no spam, ads or referral links). Official links are in 📌 RULES &amp; LINKS.`;
   return muted ? `${base} You are muted for 24 hours after repeated removals.` : base;
 }

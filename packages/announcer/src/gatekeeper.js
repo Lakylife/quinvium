@@ -4,8 +4,9 @@
 // Logs carry the user ID and Telegram's error description, never message texts or the token.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { TOPIC_KEYS } from './events.js';
-import { MUTE_AFTER, MUTE_MS, MUTE_WINDOW_MS, NOTICE_REPEAT_MS, NOTICE_TTL_MS, OFFICIAL_CHANNEL, noticeText, offence, parseAllowed } from './moderation.js';
-import { EMPTY_TEXT, HELP_HISTORY, RECENT_MAX, RECENT_MS, autoTrigger, formatRecent, trigger as assistantTrigger } from './assistant.js';
+import { MUTE_AFTER, MUTE_MS, MUTE_WINDOW_MS, NOTICE_REPEAT_MS, NOTICE_TTL_MS, OFFICIAL_CHANNEL, linksIn, noticeText, offence, parseAllowed } from './moderation.js';
+import { scamCheck } from './scam.js';
+import { EMPTY_TEXT, HELP_HISTORY, RECENT_MAX, RECENT_MS, anonymousAdmin, autoTrigger, formatRecent, trigger as assistantTrigger } from './assistant.js';
 
 /** Topic keys an admin can link: the posting topics, rules (the assistant stays quiet) and help (it answers every message). */
 export const LINK_KEYS = [...TOPIC_KEYS, 'welcome', 'rules', 'help'];
@@ -66,6 +67,10 @@ export function readTopics(stateFile, override = '') {
 
 /** Repeated button presses or /start from the same user within this window are ignored. */
 export const REPEAT_MS = 5000;
+/** An edit that newly mentions the bot is answered only within this time after the message was first sent. */
+export const EDIT_WINDOW_S = 3600;
+/** The IDs of the last group messages the bot answered, kept in the state file, so no message is answered twice. */
+export const ANSWERED_MAX = 300;
 const CALLBACK_PREFIX = 'agree:';
 export const ALLOWED_UPDATES = ['message', 'edited_message', 'callback_query', 'chat_join_request'];
 /** A mute: nothing may be sent until it ends. */
@@ -107,6 +112,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
   let welcome = { since: null, users: [] };
   let notices = [];                     // link-removal notices in the group, deleted again after NOTICE_TTL_MS: [{id, at}]
   let strikes = {};                     // user ID -> times of their removed messages within MUTE_WINDOW_MS
+  let answered = [];                    // IDs of the last group messages the assistant answered (ANSWERED_MAX)
   const noticed = new Map();            // user ID -> last notice (ms), so a spammer does not get a notice for every message
   let adminCache = { at: -Infinity, ids: null };
   if (stateFile) {
@@ -117,13 +123,14 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
       if (Array.isArray(saved.welcome?.users)) welcome = saved.welcome;
       if (Array.isArray(saved.notices)) notices = saved.notices;
       if (saved.strikes && typeof saved.strikes === 'object') strikes = saved.strikes;
+      if (Array.isArray(saved.answered)) answered = saved.answered.filter(Number.isInteger).slice(-ANSWERED_MAX);
     } catch { /* first run */ }
   }
 
   /** Offset, topic links and the waiting welcome, written atomically; the announcer reads the topic links from here. */
   function saveOffset() {
     if (!stateFile) return;
-    writeFileSync(`${stateFile}.tmp`, JSON.stringify({ offset, topics, welcome, notices, strikes }));
+    writeFileSync(`${stateFile}.tmp`, JSON.stringify({ offset, topics, welcome, notices, strikes, answered }));
     renameSync(`${stateFile}.tmp`, stateFile);
   }
   const thread = (key) => (topics[key] ? { message_thread_id: topics[key] } : {});
@@ -181,6 +188,14 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     return adminCache.ids;
   }
 
+  /** The scam verdict for a message (src/scam.js), from its text, caption, links and the author's name. */
+  function scamOf(msg) {
+    const links = linksIn(msg);
+    const masked = [...(msg.entities ?? []), ...(msg.caption_entities ?? [])].some((e) => e?.type === 'text_link');
+    const who = msg.sender_chat ? [msg.sender_chat.title, msg.sender_chat.username] : [msg.from?.first_name, msg.from?.last_name, msg.from?.username];
+    return scamCheck({ text: [msg.text, msg.caption].filter((x) => typeof x === 'string').join('\n'), links, masked, name: who.filter(Boolean).join(' ') });
+  }
+
   /**
    * Rule 2: deletes a member's message with a link outside the official sites, an invite to another chat or a forward
    * from another channel, posts a short notice that is deleted again after a minute, and mutes a member for 24 hours
@@ -192,7 +207,8 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     const chat = msg.sender_chat;
     if (chat && (String(chat.id) === community || (chat.username ?? '').toLowerCase() === OFFICIAL_CHANNEL)) return false;
     if (me?.id && msg.from?.id === me.id) return false;
-    const kind = offence(msg, { community, bot: me?.username || 'quinviumbot', extra: allowedLinks });
+    const scam = scamOf(msg);
+    const kind = scam ? 'scam' : offence(msg, { community, bot: me?.username || 'quinviumbot', extra: allowedLinks });
     if (!kind) return false;
     const admins = await adminIds();
     const user = chat ? null : msg.from?.id ?? null;   // a member writing as their own channel has no user to mute
@@ -203,6 +219,18 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
       return false;
     }
     const t = now();
+    if (scam?.verdict === 'ban') {
+      // A clear scam: the author is removed for good, with all their messages, and nobody needs to see a notice.
+      try {
+        if (user) await call('banChatMember', { chat_id: chatId, user_id: user, revoke_messages: true });
+        else if (chat?.id) await call('banChatSenderChat', { chat_id: chatId, sender_chat_id: chat.id });
+        log(`moderation: banned ${user ? `user ${user}` : `chat ${chat?.id}`} for a scam: ${scam.reason}`);
+      } catch (e) { log(`moderation: could not ban ${user ?? `chat ${chat?.id}`} (the bot needs the "Ban users" right): ${e.description || e.message}`); }
+      delete strikes[user];
+      saveOffset();
+      return true;
+    }
+    if (scam) log(`moderation: scam message from ${user ? `user ${user}` : `chat ${chat?.id}`}: ${scam.reason}`);
     let muted = false;
     if (user) {
       const times = (strikes[user] ?? []).filter((x) => t - x < MUTE_WINDOW_MS);
@@ -250,8 +278,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     if (!m && !bare && said.trim() && !said.trimStart().startsWith('/')) {
       const reply = msg.reply_to_message && !msg.reply_to_message.forum_topic_created ? msg.reply_to_message : null;
       remember(msg.is_topic_message ? msg.message_thread_id : 'general', {
-        id: msg.message_id, name: msg.from?.id === me?.id ? 'you' : senderName(msg.from), from: msg.from?.id ?? null, text: said,
-        replyTo: reply ? (reply.from?.id === me?.id ? 'you' : senderName(reply.from)) : null,
+        id: msg.message_id, name: nameOf(msg), from: msg.from?.id ?? null, text: said, replyTo: reply ? nameOf(reply) : null,
       });
     }
     if (!m) return askAssistant(msg);
@@ -273,6 +300,9 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
   }
 
   const senderName = (from) => [from?.first_name, from?.last_name].filter(Boolean).join(' ') || (from?.username ? `@${from.username}` : 'member');
+  /** The name of a group message's author: "you" for the bot, the title an anonymous admin signs with, or the member's name. */
+  const nameOf = (msg) => (msg?.from?.id && msg.from.id === me?.id ? 'you'
+    : anonymousAdmin(msg, community) ? msg.author_signature || 'admin' : senderName(msg?.from));
 
   /** Remembers a group message for a later bare mention (memory only, never logged or saved). */
   function remember(topic, entry) {
@@ -350,10 +380,25 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     return ok;
   }
 
-  /** A question for the assistant: a mention or a reply to the bot in the group, or a private message from a member. */
-  async function askAssistant(msg) {
+  /** Remembers that the bot answered this group message, so a repeated update or a later edit never gets a second answer. */
+  function markAnswered(id) {
+    if (!Number.isInteger(id) || answered.includes(id)) return;
+    answered.push(id);
+    if (answered.length > ANSWERED_MAX) answered = answered.slice(-ANSWERED_MAX);
+    saveOffset();
+  }
+
+  /**
+   * A question for the assistant: a mention or a reply to the bot in the group, or a private message from a member.
+   * An edited group message is answered only when it now addresses the bot (a mention added by editing), within
+   * EDIT_WINDOW_S of sending it, and never when the bot already answered that message.
+   */
+  async function askAssistant(msg, { edited = false } = {}) {
     if (!assistant || !me) return;
+    const inGroup = String(msg.chat?.id) === community;
+    if (inGroup && answered.includes(msg.message_id)) return;
     let q = assistantTrigger(msg, { me, community, topics });
+    if (edited && (!q || q.where === 'private' || !(msg.edit_date && msg.date && msg.edit_date - msg.date <= EDIT_WINDOW_S))) return;
     if (!q) {
       // Not addressed to the bot, but a message in 🆘 HELP & SUPPORT or maybe a question about QU: answered unless an admin wrote it.
       q = autoTrigger(msg, { me, community, topics });
@@ -367,9 +412,14 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     const user = msg.from?.id;
     if (!user) return;
     const topic = msg.is_topic_message ? msg.message_thread_id : 'general';
-    const reply = (text) => call('sendMessage', {
+    // Under a member's message: a bare mention hands that message to the bot, and so does an admin's short note
+    // ("Kobold Pool @quinviumbot"). The answer then replies to the member, so they see it. A member's own words with the
+    // mention stay their own question.
+    if (q.memberMsg && q.repliedTo && (q.admin || (await isAdmin(msg)))) q = { ...q, admin: true, handover: true };
+    const forMember = q.memberMsg && (q.handover || !q.repliedTo) ? msg.reply_to_message : null;
+    const reply = (text, to = forMember?.message_id ?? msg.message_id) => call('sendMessage', {
       chat_id: msg.chat.id, ...(msg.is_topic_message && msg.message_thread_id ? { message_thread_id: msg.message_thread_id } : {}),
-      text, link_preview_options: { is_disabled: true }, reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true },
+      text, link_preview_options: { is_disabled: true }, reply_parameters: { message_id: to, allow_sending_without_reply: true },
     });
     if (q.where === 'recent') {
       const t = now();
@@ -394,7 +444,10 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     if (!text) return;
     try {
       const sent = await reply(text);
-      if (q.where !== 'private') remember(topic, { id: sent?.message_id ?? null, name: 'you', to: user, text, replyTo: senderName(msg.from) });
+      if (q.where !== 'private') {
+        remember(topic, { id: sent?.message_id ?? null, name: 'you', to: forMember?.from?.id ?? user, text, replyTo: nameOf(forMember ?? msg) });
+        markAnswered(msg.message_id);
+      }
     } catch (e) { log(`assistant: could not send the answer to user ${user}: ${e.description || e.message}`); }
   }
 
@@ -414,8 +467,11 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     if (update.chat_join_request) return onJoinRequest(update.chat_join_request);
     if (update.callback_query) return onCallback(update.callback_query);
     if (update.message) return onMessage(update.message);
-    // A link added later by editing is removed too; edits are never answered by the assistant.
-    if (update.edited_message && String(update.edited_message.chat?.id) === community) return moderate(update.edited_message);
+    // A link added later by editing is removed too. An edit that now mentions the bot is answered once (askAssistant).
+    if (update.edited_message && String(update.edited_message.chat?.id) === community) {
+      if (await moderate(update.edited_message)) return true;
+      return askAssistant(update.edited_message, { edited: true });
+    }
   }
 
   /** One long poll. The offset is saved after every update, so a restart never handles one twice. */

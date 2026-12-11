@@ -1,0 +1,72 @@
+<!-- Home: the film of the mine, the chain of live blocks, and one scene per thing you can do -->
+<section id="film"><div class="pin">
+  <canvas id="reel" role="img" aria-label="A graphics card turned into a miniature mine. Tiny miners dig yellow blocks out of one fan. As you scroll, the camera flies around it, night falls, the fans glow, and it ends at the chain of blocks on the floor."></canvas>
+  <img id="first" src="/img/hero_day.webp" alt="" fetchpriority="high">
+  <div class="cap c0"><h1>The blockchain mined <br class="l">on graphics cards</h1><p>An open proof-of-work network with a full EVM. No premine, no presale, no owner.</p><div class="row"><a class="btn k" href="/wallets/">Get started</a><a class="btn o" href="https://explorer.quinvium.com">Open Explorer</a></div></div>
+  <div class="cap c1" style="opacity: 0"><b data-live="guesses">Billions of guesses a second.</b><span>That is the whole network digging at once.</span></div>
+  <div class="cap c2" style="opacity: 0"><b>It never closes.</b><span>A new block about every 15 seconds.</span></div>
+  <div id="links"><div id="tiles"></div></div>
+  <div class="cap c3" style="opacity: 0"><p class="num" data-live="latest">Latest block</p><b class="num" data-live="big">–</b></div>
+  <div id="stats" class="num"><div><b data-live="height">–</b><p>blocks</p></div><div><b data-live="hashrate">–</b><p>hashrate</p></div><div><b data-live="blocktime">–</b><p>average block time</p></div><div><b data-live="supply">–</b><p>QU mined so far</p></div></div>
+</div></section>
+
+<section id="word"><div class="pin">
+  <p id="say"><span>Nobody got a head start.</span> <span>No premine, no presale.</span> <span>No company and no owner.</span> <span>Every QU that exists was mined</span> <span>by someone <b>who showed up.</b></span></p>
+  <div class="facts"><p><b>Work, not wealth.</b> Blocks are backed by work done, not by the size of a stake.</p><p><b>Fees go to miners.</b> They are not burned. Whoever mines the block keeps all of them.</p><p><b>Open to read.</b> The code is on <a href="https://github.com/Lakylife/quinvium">GitHub</a> under the MIT License.</p></div>
+</div></section>
+
+<section id="jobs">
+  <h2 class="h2 up">Pick your job.</h2>
+  <article class="job" style="--i: 0; background: #ffcd02; color: #0b0c0e"><div class="tx side tl"><h3>Mine it.</h3><p>An ordinary AMD or NVIDIA card with at least 2 GB of memory is enough.</p><a class="btn k" href="/mining/">How to mine</a></div><img src="/img/mine.webp" data-par="60" alt="Miniature miners swing pickaxes at dark hexagonal columns that rise from a graphics card fan." class="wide"></article><div class="gap"></div>
+  <article class="job" style="--i: 1; background: #141518; color: #f5f5f6"><div class="tx side"><h3>Build on it.</h3><p style="color: #b4b7bd">Solidity, ethers.js and Hardhat work unchanged. Point them at the public RPC and deploy.</p><a class="btn y" href="/developers/">Developer guide</a></div><div class="code mono" translate="no"><img src="/img/dev.webp" alt="A developer with a laptop and a white dog sit on top of the code window."><i>const</i> qu = <i>new</i> ethers.JsonRpcProvider(
+  <u>'https://rpc.quinvium.com'</u>, <u>52401</u>);
+<i>const</i> me = <i>new</i> ethers.Wallet(key, qu);
+<i>const</i> app = <i>new</i> ethers.ContractFactory(
+  abi, bytecode, me);
+<i>await</i> app.deploy();
+<i>// goes into block <span data-live="next">–</span></i></div></article><div class="gap"></div>
+  <article class="job" style="--i: 2; background: #000; color: #f5f5f6; box-shadow: inset 0 0 0 1.5px #24262b"><img src="/img/summit.webp" data-par="40" alt="At night a miner with a glowing headlamp stands on the summit beside a Quinvium flag." class="peak"><div class="tx side"><h3>Keep it online.</h3><p style="color: #c4c6cb">Share your node from the Quinvium app. If the main servers go down, it serves this site, the Explorer and wallets.</p><a class="btn y" href="/download/">Get the app</a></div></article><div class="gap"></div>
+  <article class="job" style="--i: 3; background: #f3f3f4; color: #0b0c0e"><div class="tx mid"><h3>Send it.</h3><p style="color: #565960">No account and no permission needed. Only you hold the keys.</p><a class="btn k" href="#wallet">See the wallet</a></div><img src="/img/send.webp" data-par="30" alt="One miniature person hands a yellow Quinvium block to another." style="left: 50%; bottom: -5%; height: 68%; translate: -50% 0"></article>
+</section>
+
+<section id="wallet"><div class="pin">
+  <div class="wt wl" data-a="-1" data-b=".24"><h2>Quinvium Wallet.</h2><p class="lead">One wallet for QU. Yours, made for this network.</p><a class="btn t" href="/wallets/">Get the wallet</a></div>
+  <div class="wt wr" data-a=".24" data-b=".5" style="opacity: 0"><h3>Type, check, send.</h3><p class="lead">Pick how fast you want it. At the normal fee it usually lands in the next block, about 15 seconds later.</p></div>
+  <div class="wt wl" data-a=".5" data-b=".76" style="opacity: 0"><h3>Your keys stay put.</h3><p class="lead">Signing happens on your device. Nobody else can move your QU, and nobody can freeze it.</p></div>
+  <div class="wt wr" data-a=".76" data-b="2" style="opacity: 0"><ul class="plat"><li>iPhone<span>wallet, not in stores yet</span></li><li>Android<span>wallet, not in stores yet</span></li><li>macOS<span>wallet, node, mining</span></li><li>Windows<span>wallet, node, mining</span></li><li>Chrome<span>wallet for web apps</span></li></ul></div>
+  <div id="phone" aria-hidden="true"></div>
+</div></section>
+
+<section id="demo"><div class="wrap">
+  <div class="two"><div><h2 class="h2">Mine a block right here.</h2><p class="lead">Your browser guesses numbers until the block&rsquo;s hash starts with four zeros. That is proof of work: hard to find, easy to check.</p><div class="row" style="gap: 12px 24px"><button class="btn y" id="go" style="min-width: 190px">Start mining</button><a class="lnk" href="/mining/">Mine for real</a></div></div><div class="blk" id="blk"><img src="/img/block_off.webp" alt=""><img id="lit" src="/img/block_on.webp" alt=""></div></div>
+  <div id="hash" class="mono" aria-hidden="true" translate="no"><b></b><span></span></div>
+  <div class="under"><p class="num" id="say2" role="status">Four zeros at the start win the block.</p><span id="mine6"></span></div>
+  <small>This is a demo. It runs only in this page and earns no QU. A graphics card makes tens of millions of guesses a second.</small>
+</div></section>
+
+<section id="supply"><div class="pin"><div class="wrap">
+  <div class="hd"><h2 class="h2">64 million QU.<br>Never more.</h2><p class="lead">The rules live in the node code. A block pays 4 QU today, and the reward halves every 8 million blocks, about every 3.8 years.</p></div>
+  <div class="read num"><div><p>After launch</p><b data-s="y"></b></div><div><p>Block reward</p><b data-s="r"></b></div><div><p>Mined by then</p><b data-s="s"></b></div></div>
+  <div id="plot"><svg viewBox="0 0 1240 340" preserveAspectRatio="none" role="img" aria-label="Mined QU over 32 years: 32 million after the first halving at 3.8 years, 48 million after the second at 7.6 years, then ever slower towards 64 million."><path d="M0 20H1240M0 180H1240"/><path id="hv"/><path class="f" id="ar"/><path class="c" d="M0 340H1240"/><path class="c" id="cv"/></svg><span id="dotp"></span></div>
+  <div class="ax num"><span>Launch</span><span>8 years</span><span>16</span><span>24</span><span>32</span></div>
+  <p class="num" style="font-size: 15px; color: var(--ink2)">So far <span data-live="pct">–</span> is mined. Curve at the 15 s target block time. Difficulty adjusts after every block from the last 60 blocks (LWMA).</p>
+</div></div></section>
+
+<section id="tools"><div class="pin"><div class="wrap">
+  <h2>Twelve contracts come built in. <span>They have no owner, and nobody can switch them off.</span></h2>
+  <p id="list">{{tools}}</p>
+  <div class="det">{{tooldesc}}<a class="lnk mono" id="da" href="https://explorer.quinvium.com" translate="no"></a></div>
+</div></div></section>
+
+<section id="start"><div class="wrap">
+  <h2 class="h2 up">Start in a minute.</h2>
+  <ol class="steps"><li class="up"><h3>1. Get Quinvium Wallet</h3><p>The network is already set up inside. No account needed.</p><a class="lnk" href="/wallets/">Get the wallet</a></li><li class="up" style="--d: 1"><h3>2. Mine your first QU</h3><p>Switch on mining in the app for macOS or Windows, or ask a friend to send you some.</p><a class="lnk" href="/mining/">How to mine</a></li><li class="up" style="--d: 2"><h3>3. Watch it happen</h3><p>Every block and every transfer is public. Follow yours in the Explorer.</p><a class="lnk" href="https://explorer.quinvium.com">Open Explorer</a></li></ol>
+  <div class="faq"><div class="up"><h2 style="font-size: clamp(36px, 4vw, 76px)">Straight answers.</h2><a class="lnk mt14" href="/faq/">All questions</a></div><div class="up">
+    <details open><summary>Has there been an audit?</summary><p>Internal reviews yes, an independent audit not yet. Quinvium is experimental software.</p></details>
+    <details><summary>How do I get QU?</summary><p>By mining, by a transfer from someone who has QU, or in a P2P trade with another person in the Explorer. There is no presale and the project runs no exchange.</p></details>
+    <details><summary>Did anyone get coins before launch?</summary><p>No. The genesis has no balances; every QU is mined, by anyone.</p></details>
+    <details><summary>Which wallet do I need?</summary><p>Quinvium Wallet. Only you hold the keys, and the wallet never sends them anywhere.</p></details>
+  </div></div>
+</div></section>
+
+<section id="crew"><h2>There&rsquo;s a spot for you.</h2><p>Run a node, start mining or deploy your first contract.</p><div class="row"><a class="btn k" href="/download/">Download the app</a><a class="btn o" href="https://t.me/Quinvium">Join on Telegram</a></div><div id="team" role="img" aria-label="Ten miniature people and a dog stand in a row and wave. In the gap between them a helmet waits on the floor."></div></section>

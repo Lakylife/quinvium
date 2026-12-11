@@ -32,16 +32,42 @@ export function makeCommon(network, rules = GENESIS_RULES) {
   return common;
 }
 
+/** How long the thread may read state without a break; see pause(). */
+const SLICE_MS = 20;
+let sliceStart = 0;
+let turned = true;
+
+/**
+ * Reading the state is synchronous (node:sqlite), and a block or a query that reads thousands of nodes from a slow disk
+ * would hold the thread for seconds: no RPC answer, no Stratum share, no network message meanwhile. After SLICE_MS of
+ * reading without the event loop getting a turn, the thread lets everything that waits run first. Blocks are still
+ * executed one at a time (Chain._exclusive), and a read after an idle moment does not wait at all.
+ */
+async function pause() {
+  if (turned) {
+    turned = false;
+    sliceStart = performance.now();
+    setImmediate(() => { turned = true; });
+    return;
+  }
+  if (performance.now() - sliceStart < SLICE_MS) return;
+  await new Promise((resolve) => { setImmediate(resolve); });
+}
+
 /** A temporary overlay above the permanent storage of state nodes. */
 export class Overlay {
   constructor(store) {
     this.store = store;
     this.map = new Map();
+    this.cache = store.nodes ?? null;   // shared by the node's blocks and queries (core/store.js NodeCache)
   }
   async get(key) {
-    const hit = this.map.get(key);
+    const hit = this.map.get(key) ?? this.cache?.get(key);
     if (hit) return hit;
-    return this.store.kvGet(Buffer.from(key, 'hex'));
+    await pause();
+    const value = this.store.kvGet(Buffer.from(key, 'hex'));
+    if (value) this.cache?.set(key, value);
+    return value;
   }
   async put(key, value) { this.map.set(key, value); }
   async del() { /* archive node: state nodes are never deleted */ }
@@ -51,7 +77,11 @@ export class Overlay {
   shallowCopy() { return this; }
   async open() {}
   flush() {
-    if (this.map.size) this.store.kvPutMany(this.map);
+    if (this.map.size) {
+      this.store.kvPutMany(this.map);
+      // The newest state is what the next block and the next queries read.
+      if (this.cache) for (const [k, v] of this.map) this.cache.set(k, v);
+    }
     this.map = new Map();
   }
 }

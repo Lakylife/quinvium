@@ -38,10 +38,15 @@ test('built pages: language, direction, alternates and links stay in the languag
     assert.match(html, new RegExp(`<html lang="${l}"${l === 'ar' ? ' dir="rtl"' : ''}>`));
     assert.match(html, /hreflang="x-default"/);
     assert.match(html, new RegExp(`href="/${l}/download/"`), 'internal links point to the same language');
-    assert.match(html, /href="\/quinvium-whitepaper.pdf"|href="\/Quinvium-Symbol.ttf"|href="\/site.css"/, 'files are not prefixed');
+    assert.match(html, /href="\/quinvium-whitepaper.pdf"|href="\/Quinvium-Symbol.ttf"|href="\/site.css(\?v=\w+)?"/, 'files are not prefixed');
   }
   const sitemap = readFileSync(join(pub, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /hreflang="ar" href="https:\/\/quinvium.com\/ar\/"/);
+});
+
+// site.js writes live numbers into every [data-live] element. On the body that would replace the whole page with a number.
+test('live numbers fill only their own places, never the page', () => {
+  for (const f of english) assert.doesNotMatch(readFileSync(f, 'utf8').match(/<body[^>]*>/)[0], /data-live=/, f);
 });
 
 test('a translation never touches code', () => {

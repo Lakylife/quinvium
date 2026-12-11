@@ -1,6 +1,8 @@
 // The announcer, the community gatekeeper and the assistant as a Cloudflare Worker (free plan), with no server.
 //   - Every minute a Cron Trigger runs one announcer round (the same tick() as on a server) and sends a waiting welcome.
 //   - Telegram delivers the bot's updates to POST /telegram (a webhook with a secret token) instead of long polling.
+//   - Discord delivers its slash commands (/ask, /stats, /links) to POST /discord, signed by the application (src/discord-bot.js).
+//   - Every minute the Discord scam guard reads the server's new messages and removes scams (src/discord-guard.js, src/scam.js).
 //   - Everything runs in one Durable Object, one request at a time, so the state is never written by two rounds at once.
 //     The state files of the server version (state.json, gatekeeper.json, assistant.json) live in its storage
 //     (src/fs-shim.js); the in-memory caches (recent messages for the assistant, members) stay while the object is warm.
@@ -28,6 +30,8 @@ import security from '../../../SECURITY.md';
 import changelog from '../../../CHANGELOG.md';
 import { useBundledDocs } from './assistant.js';
 import { mount, preload } from './fs-shim.js';
+import { guardRound } from './discord-guard.js';
+import { askText, commandsHash, editReply, interactionResponse, NO_ASSISTANT_TEXT, QUIET_TEXT, registerCommands, statsText, verifyDiscord } from './discord-bot.js';
 
 const NODE_LISTS = ['https://explorer.quinvium.com/nodes.json', 'https://quinvium.com/nodes.json'];
 const CHAIN_ID = 52401;
@@ -89,6 +93,7 @@ export class Announcer extends DurableObject {
     this.node = null;        // the community node the snapshot was last read from
     this.list = null;        // community nodes from nodes.json, read again every 5 minutes
     this.keeper = undefined;  // the gatekeeper, built on first use
+    this.helper = undefined;  // the assistant, built on first use and shared by Telegram and Discord (one assistant.json)
   }
 
   /**
@@ -109,12 +114,17 @@ export class Announcer extends DurableObject {
     return this.node;
   }
 
+  async assistantFor() {
+    if (this.helper === undefined) this.helper = await this.main.assistantFromEnv().catch((e) => { log('assistant: could not start:', e.message); return null; });
+    return this.helper;
+  }
+
   async keeperFor() {
     if (this.keeper !== undefined) return this.keeper;
     const env = process.env;
     if (!env.COMMUNITY_CHAT_ID?.trim() || !env.TELEGRAM_BOT_TOKEN) { this.keeper = null; return null; }
     const call = this.gate.botApi({ token: env.TELEGRAM_BOT_TOKEN });
-    const assistant = await this.main.assistantFromEnv().catch((e) => { log('assistant: could not start:', e.message); return null; });
+    const assistant = await this.assistantFor();
     const me = assistant ? await call('getMe').catch(() => null) : null;
     this.keeper = this.gate.gatekeeper({ call, chatId: env.COMMUNITY_CHAT_ID.trim(), stateFile: `${STATE_DIR}/gatekeeper.json`, log, assistant, me, ...this.gate.moderationFromEnv(env) });
     return this.keeper;
@@ -128,6 +138,56 @@ export class Announcer extends DurableObject {
     this.main.useRpc(node);
     await this.main.tick();
     await (await this.keeperFor())?.flushWelcome().catch((e) => log('welcome failed:', e.message));
+    await this.registerDiscordCommands();
+  }
+
+  /** Registers the Discord slash commands once after they change (needs DISCORD_APPLICATION_ID and DISCORD_BOT_TOKEN). */
+  async registerDiscordCommands() {
+    const { DISCORD_APPLICATION_ID: applicationId, DISCORD_BOT_TOKEN: botToken } = this.env;
+    if (!applicationId || !botToken) return;
+    const want = `${applicationId}:${commandsHash()}`;
+    if ((await this.ctx.storage.get('discord-commands')) === want) return;
+    try {
+      await registerCommands({ applicationId, botToken });
+      await this.ctx.storage.put('discord-commands', want);
+      log('discord: slash commands registered');
+    } catch (e) { log('discord:', e.message); }
+  }
+
+  /**
+   * The Discord scam guard (src/discord-guard.js), run as its own call every minute so it has its own request budget.
+   * Needs DISCORD_BOT_TOKEN and DISCORD_GUILD_ID; without them it does nothing.
+   */
+  async guard() {
+    const { DISCORD_BOT_TOKEN: botToken, DISCORD_GUILD_ID: guildId } = this.env;
+    if (!botToken || !guildId?.trim()) return;
+    const state = (await this.ctx.storage.get('discord-guard')) ?? {};
+    try {
+      const done = await guardRound({ botToken, guildId: guildId.trim(), state, log });
+      if (done.deleted || done.banned) log(`discord guard: read ${done.read}, deleted ${done.deleted}, banned ${done.banned}, timed out ${done.timedOut}`);
+    } catch (e) { log('discord guard:', e.message); }
+    await this.ctx.storage.put('discord-guard', state);
+  }
+
+  /** Fills in a deferred Discord reply: /ask through the assistant, /stats from the last snapshot. */
+  async discord({ command, user, question, token }) {
+    await this.ready;
+    const applicationId = this.env.DISCORD_APPLICATION_ID;
+    let content;
+    if (command === 'stats') {
+      let snap = this.main.latestSnapshot();
+      if (!snap) {
+        // A cold object has no snapshot until the next round: read one now.
+        const node = await this.pickNode().catch(() => null);
+        if (node) { this.main.useRpc(node); snap = await this.main.snapshot().catch(() => null); }
+      }
+      content = statsText(snap);
+    } else {
+      const helper = await this.assistantFor();
+      const reply = helper ? await helper.answer(`discord:${user?.id ?? 'unknown'}`, { question, repliedTo: null, where: 'discord' }) : NO_ASSISTANT_TEXT;
+      content = askText(question, reply ?? QUIET_TEXT);
+    }
+    try { await editReply({ applicationId, token, content }); } catch (e) { log('discord: reply failed:', e.message); }
   }
 
   async update(u) {
@@ -154,6 +214,7 @@ export class Announcer extends DurableObject {
     mount([...stored].filter(([, v]) => typeof v === 'string'), (name, data) => { if (FILES.includes(name)) this.ctx.storage.put(name, data); });
     preload('assistant/FAQ.md', faq);
     this.keeper = undefined;
+    this.helper = undefined;
     return done;
   }
 
@@ -169,10 +230,23 @@ const one = (env) => env.ANNOUNCER.get(env.ANNOUNCER.idFromName('announcer'));
 export default {
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(one(env).tick());
+    ctx.waitUntil(one(env).guard());
   },
 
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (request.method === 'POST' && url.pathname === '/discord') {
+      // Only Discord can sign with the application's key; anything else is refused (Discord checks that too).
+      const body = await request.text();
+      const ok = await verifyDiscord({ publicKey: env.DISCORD_PUBLIC_KEY, signature: request.headers.get('x-signature-ed25519'), timestamp: request.headers.get('x-signature-timestamp'), body });
+      if (!ok || !env.DISCORD_APPLICATION_ID) return new Response('invalid request signature', { status: 401 });
+      let i;
+      try { i = JSON.parse(body); } catch { return new Response('bad request', { status: 400 }); }
+      const { response, work } = interactionResponse(i);
+      // Discord waits 3 seconds for this answer; the deferred reply is filled in afterwards.
+      if (work) ctx.waitUntil(one(env).discord({ ...work, token: i.token }));
+      return Response.json(response);
+    }
     if (request.method === 'POST' && url.pathname === '/telegram') {
       // Only Telegram knows the secret (setWebhook with secret_token); anything else is refused.
       if (!same(request.headers.get('x-telegram-bot-api-secret-token'), env.TELEGRAM_WEBHOOK_SECRET)) return new Response('forbidden', { status: 403 });

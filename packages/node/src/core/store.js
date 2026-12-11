@@ -2,6 +2,7 @@
 // and runs the same on Windows, macOS and Linux.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
+import { totalmem } from 'node:os';
 import { dirname } from 'node:path';
 
 const SCHEMA = `
@@ -91,11 +92,60 @@ const MAX_TOKENS = 200;
 const buf = (b) => (b instanceof Uint8Array && !Buffer.isBuffer(b) ? Buffer.from(b.buffer, b.byteOffset, b.length) : b);
 const u8 = (b) => (b == null ? b : new Uint8Array(b));
 
+/** Memory of a cached state node besides its bytes: the hex key, the Map entry and the Uint8Array object. */
+const NODE_OVERHEAD = 200;
+
+/**
+ * State trie nodes read or written lately, shared by every block and every query (core/executor.js). A node is stored
+ * under the hash of its content and never changes, so it can stay in memory for as long as there is room; the oldest
+ * used node goes first. Without it every block read the same nodes from SQLite again, one at a time: on a server with
+ * 1 GB of memory they no longer fitted in the disk cache, each block took seconds of disk reads and the node answered
+ * nothing meanwhile (9 December 2026).
+ */
+export class NodeCache {
+  constructor(maxBytes) {
+    this.max = maxBytes;
+    this.bytes = 0;
+    this.map = new Map();
+  }
+
+  /** @param {string} key node hash in hex */
+  get(key) {
+    const v = this.map.get(key);
+    if (v !== undefined) {
+      this.map.delete(key);
+      this.map.set(key, v);
+    }
+    return v;
+  }
+
+  set(key, value) {
+    if (!value || value.length + NODE_OVERHEAD > this.max) return;
+    if (this.map.has(key)) { this.get(key); return; }   // the same hash is the same node
+    this.map.set(key, value);
+    this.bytes += value.length + NODE_OVERHEAD;
+    while (this.bytes > this.max) {
+      const [k, v] = this.map.entries().next().value;
+      this.map.delete(k);
+      this.bytes -= v.length + NODE_OVERHEAD;
+    }
+  }
+
+  clear() {
+    this.map.clear();
+    this.bytes = 0;
+  }
+}
+
+/** A sixteenth of the computer's memory, from 16 to 128 MB: about 60 MB on a server with 1 GB. */
+export const nodeCacheBytes = (total = totalmem()) => Math.min(128, Math.max(16, Math.floor(total / 16 / 2 ** 20))) * 2 ** 20;
+
 export class Store {
   constructor(path) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
     this.db.exec(SCHEMA);
+    this.nodes = new NodeCache(nodeCacheBytes());
     // Speed of writing during sync. Only the connection's own settings: the file format and the data stay the same.
     // 64 MB page cache (the default is 2 MB) keeps the upper levels of the state trie's index in memory; temporary
     // sort tables live in memory; the WAL is copied into the database every 32 MB instead of every 4 MB.

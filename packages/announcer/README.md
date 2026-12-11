@@ -72,14 +72,27 @@ It then posts a short notice in the same topic ("your message was removed … Of
 - `COMMUNITY_MODERATION=off` turns it off.
 - Rights: **Delete messages** and **Ban users** (for the mute). Edited messages arrive only when the webhook lists `edited_message` (step 6 below).
 
+### Scam guard (Telegram and Discord)
+
+One list in `src/scam.js` is used in the Telegram group and on the Discord server, so a trick blocked in one place is blocked in the other. Look-alike letters (Cyrillic `е`, `і` …) and invisible characters are folded first.
+
+- **Ban at once** (message deleted, author banned with their messages): a link to a free host, a tunnel or a link shortener (`unaux.com`, `rf.gd`, `netlify.app`, `bit.ly` … see `BAD_HOSTS`) or to a bare IP address; a request for a seed phrase or a private key (a warning such as "never share your seed phrase" is fine); a scam phrase ("free mint", "claim your airdrop", "connect your wallet", "open a ticket", "DM me" … see `SCAM_PHRASES`) together with a hidden link or a link to another site.
+- **Delete** (with the usual notice and strike in Telegram, a one-hour timeout on Discord): a scam phrase alone, a hidden link to another site, or a name that pretends to be staff ("Support", "Admin", "Community-info", "OpenSea" …) with a link.
+- Admins and moderators are never checked.
+
+On Discord the guard runs every minute without a gateway connection (`src/discord-guard.js`): one request lists the channels with their last message and only channels with something new are read; Discord's own AutoMod blocks the same phrases instantly, the guard bans and catches what gets past it. It needs `DISCORD_GUILD_ID` (in `wrangler.toml`) and `DISCORD_BOT_TOKEN`, the bot in the server with View Channels, Read Message History, Manage Messages, Ban Members and Timeout Members and its role above the member roles, and **Message Content Intent** on (Developer Portal → Bot), otherwise Discord sends the messages empty.
+
 ### Community assistant (AI answers)
 
 With `ANTHROPIC_API_KEY` set, the bot answers questions with Claude Haiku 5.5 (`claude-haiku-5-5`, effort low):
 
 - **When:** in the group, a message that mentions @quinviumbot or replies to one of its messages (a bare `@quinviumbot` written as a reply to a member's message answers that message, so an admin can hand a question to the bot); in private, any message from a member of the group (others get the join instructions). Never in the topics linked as `announcements`, `mining` or `rules` (`/topic rules` in 📌 RULES & LINKS), never to bots or `/commands`.
+- **Handing a question over:** a bare `@quinviumbot` written as a reply to a member's message answers that message, as a reply under it, so the member sees the answer. An admin can add a short note (`Kobold Pool @quinviumbot` as a reply to a member's question): the bot then answers the member, in the member's language, and builds on the note. From a member, words with the mention stay that member's own question.
+- **Anonymous admins:** an admin who posts anonymously (as the group, signed with their title) can call the bot like anyone else. Telegram sends such messages from the bot account @GroupAnonymousBot with the group as the sender; the assistant otherwise ignores bots. They never get auto-answers, and they share the 30-an-hour guard of 🆘 HELP & SUPPORT.
+- **Edits:** a message edited within an hour of sending so that it now mentions @quinviumbot is answered once. Other edits are never answered, and the bot never answers one message twice (the IDs of the last 300 answered messages are kept in `gatekeeper.json`), also when Telegram delivers an update again.
 - **A bare `@quinviumbot`** (nothing else in the message, not a reply) reads the last messages of that topic (at most 15 from the last 3 hours, each cut to 500 characters) and answers, in one reply, the open questions about Quinvium that nobody has answered yet, naming each person; when nothing needs an answer it says so in one line. The bot keeps these messages only in memory, per topic, never in a file or the log, so after a restart it starts with an empty list (it then says it has not seen any messages). Its own answers are in the list, so it does not answer the same thing twice.
 - **🆘 HELP & SUPPORT:** an admin writes `/topic help` inside that topic once. From then on the bot answers every message a member posts there, whatever its wording, as a reply in the topic: no question or QU word needed, no per-topic cooldown and no skipping (thanks or a greeting get one short line, and it never tells them to ask in the topic they are already in). Admins are not answered there (they help people themselves; a mention of @quinviumbot still works for them), nor bots or `/commands`. Up to 30 answers per member an hour there (5 elsewhere) and the daily limit apply; over a limit the bot simply stays silent and never tells the member. Independent of `ASSISTANT_AUTO`.
-- **Auto-answers** (`ASSISTANT_AUTO=on`, the default; `off` turns them off): in the group it also answers a member's message that nobody addressed to it when the message looks like a question (a `?`, or it starts with what, how, is, can, where, …) **and** is about QU or Quinvium (it names QU, QU coins or Quinvium, or combines a mining, pool, wallet or node word with coin, token or chain). Price, listing or exchange words alone never trigger it. Never for admins, bots, `/commands`, messages that already mention or reply to the bot (they get the normal answer, never two), or in the closed topics linked as `announcements`, `mining`, `welcome` or `rules`. At most one auto-answer attempt per topic a minute. The model may skip when the message is not a real question about Quinvium or is already answered; the bot then stays silent. Auto-answers send no limit or error notices; a skipped request still counts against the daily cap.
+- **Auto-answers** (`ASSISTANT_AUTO=on`, the default; `off` turns them off): in the group it also answers a member's message that nobody addressed to it when the message looks like a question (a `?`, also the full-width `？` of Chinese and Japanese, or it starts with what, how, is, can, where, …) **and** is about QU or Quinvium (it names QU, QU coins or Quinvium, or combines a mining, pool, wallet or node word with coin, token or chain). Price, listing or exchange words alone never trigger it. Never for admins, bots, `/commands`, messages that already mention or reply to the bot (they get the normal answer, never two), or in the closed topics linked as `announcements`, `mining`, `welcome` or `rules`. At most one auto-answer attempt per topic a minute. The model may skip when the message is not a real question about Quinvium or is already answered; the bot then stays silent. Auto-answers send no limit or error notices; a skipped request still counts against the daily cap.
 - **What it knows:** [`assistant/FAQ.md`](assistant/FAQ.md) (quick facts of the current release and troubleshooting steps, which win over older docs), then the project documentation itself: README, the guides in `docs/` and the newest four CHANGELOG sections (`DOCS` in `src/assistant.js`; the Worker bundles the same files). Plus live numbers from the announcer's last snapshot (height, hashrate, supply, 24-hour blocks and miners, reward, next halving, latest release). It never calls the RPC per question. Update the FAQ with each release, and redeploy (or restart) after a change to the FAQ or the docs.
 - **Only the reply is posted:** the model answers in JSON through structured outputs (`{"skip": bool, "reply": string}`), and the bot posts only `reply`. A reply that is not that shape is never posted (the log says "unreadable reply"); a member who asked gets the error notice instead.
 - **Rules in its prompt:** short answers in the asker's language, no price predictions or financial advice, never asks for seed phrases, keys or coins, says when it does not know and points to 🆘 HELP & SUPPORT or GitHub, never claims to be a person or an admin.
@@ -90,6 +103,34 @@ With `ANTHROPIC_API_KEY` set, the bot answers questions with Claude Haiku 5.5 (`
 The SDK is a dependency of this package only: on the server run `npm ci --omit=dev` in `packages/announcer` once.
 
 How it runs: a long poll of `getUpdates` (`message`, `edited_message`, `callback_query`, `chat_join_request`) beside the announcement loop. The update offset is saved in `gatekeeper.json` next to the state file (or `GATEKEEPER_STATE`), so a restart handles nothing twice. If the bot has a webhook, the gatekeeper says so in the log and stays off; it never deletes or sets a webhook. Its private messages do not count against the channel limits above. Repeated presses or `/start` within 5 seconds are ignored. The log shows user IDs only, never message texts or the token.
+
+## Discord mirror
+
+Every post that goes to a Telegram topic is also posted to the matching channel of the community Discord server. It uses Discord channel webhooks: no bot account, no permanent connection, nothing paid. A webhook can only post into its one channel.
+
+| Topic key | Discord channel | Secret with the webhook URL |
+| --- | --- | --- |
+| `announcements` | #announcements | `DISCORD_WEBHOOK_ANNOUNCEMENTS` |
+| `nodes` | #nodes-rpc | `DISCORD_WEBHOOK_NODES` |
+| `mining` | #mining-feed (read-only) | `DISCORD_WEBHOOK_MINING` |
+| `p2p` | #p2p-market | `DISCORD_WEBHOOK_P2P` |
+
+- A topic without a webhook gets nothing; with none set, Discord is off. Welcomes stay in Telegram.
+- Discord gets exactly what Telegram got, at the same time, within the same limits (digests included). A failed Discord post is logged and not retried, so nothing is ever posted twice.
+- Mentions are off (a post never pings `@everyone` or a role) and link previews are suppressed.
+
+Setup: in Discord, open the channel's settings → Integrations → Webhooks → New Webhook, name it "Quinvium Bot", copy its URL, then `npx wrangler secret put DISCORD_WEBHOOK_MINING` (and the others) in this folder. The URL contains the webhook's token: never put it in a file or a message.
+
+### Slash commands (/ask, /stats, /links)
+
+The Worker also answers three slash commands on the Discord server. Discord sends every use to `POST /discord` (the application's Interactions Endpoint), signed with the application's key; there is no gateway connection and nothing paid.
+
+- `/ask question` answers with the same assistant as `@quinviumbot` (same knowledge, same per-user and daily limits, one shared `assistant.json`); the reply quotes the question so everybody sees what was asked. Without `ANTHROPIC_API_KEY` it says the assistant is not available.
+- `/stats` shows the live network numbers from the announcer's last snapshot.
+- `/links` lists the official links.
+- Replies never ping anybody and do not unfold links. The commands work only in servers, not in DMs.
+
+Setup (once): in the [Discord Developer Portal](https://discord.com/developers/applications) create an application named "Quinvium Bot", then in this folder `npx wrangler secret put` each of `DISCORD_APPLICATION_ID` and `DISCORD_PUBLIC_KEY` (General Information) and `DISCORD_BOT_TOKEN` (Bot → Reset Token; used only to register the commands), and deploy. Then set Interactions Endpoint URL to `https://<worker>/discord` (Discord checks it when you save), and add the application to the server through Installation → Guild Install with the `applications.commands` scope. The Worker registers the commands by itself within a minute after a deploy, and again only when they change.
 
 ## Running
 

@@ -4,7 +4,7 @@
   const I18N = {
     cs: {
       'p2p.ohlc': 'O {o} · H {h} · L {l} · C {c}', 'p2p.candleVol': 'Objem {v} · obchodů {n}', 'p2p.live': 'Aktualizuje se s každým blokem', 'p2p.interval': 'Interval svíček', 'p2p.range': 'Rozpětí za 24 h', 'p2p.tradesShort': 'Obchody',
-      'p2p.newOffer': 'Nová nabídka', 'p2p.iSell': 'Prodávám {coin}', 'p2p.iBuy': 'Kupuji {coin}', 'p2p.amount': 'Množství {coin}', 'p2p.price': 'Cena za 1 {coin} v {symbol}', 'p2p.min': 'Nejmenší obchod v {coin} (nepovinné)', 'p2p.valid': 'Platnost nabídky', 'p2p.d1': '1 den', 'p2p.d7': '7 dní', 'p2p.d30': '30 dní', 'p2p.d90': '90 dní', 'p2p.totalIs': 'Celkem {amount} {symbol}', 'p2p.post': 'Zveřejnit nabídku', 'p2p.posted': 'Nabídka je v knize nabídek.', 'p2p.postNoteSell': '{coin} se teď nezamyká. Zamknete je, až kupující zamkne {symbol}, proto je mějte v peněžence.', 'p2p.postNoteBuy': 'Až někdo nabídku přijme, zamknete {symbol} na síti {network}. Mějte je tam připravené i s trochou {gas} na poplatek.', 'p2p.badNumber': 'Zadejte množství a cenu.', 'p2p.mine': 'Moje obchody', 'p2p.myOffers': 'Moje nabídky', 'p2p.connectHint': 'Připojte peněženku, uvidíte své nabídky a obchody a můžete obchodovat.', 'p2p.connect': 'Připojit peněženku', 'p2p.noMine': 'Zatím žádný obchod.', 'p2p.cancel': 'Zrušit', 'p2p.cancelled': 'Nabídka je zrušená.', 'p2p.sideSell': 'Prodej', 'p2p.sideBuy': 'Nákup', 'p2p.until': 'Platí do', 'p2p.youBuy': 'Kupujete {qu} {coin} za {other} {symbol}', 'p2p.youSell': 'Prodáváte {qu} {coin} za {other} {symbol}', 'p2p.sBuyCommit': 'Někdo přijal vaši nákupní nabídku. Potvrďte obchod do {time}.', 'p2p.aCommit': 'Potvrdit obchod', 'p2p.sLockOther': 'Krok 2 ze 3: zamkněte {other} {symbol} na síti {network} do {time}. Prodávající je dostane, jen když vy dostanete {coin}.', 'p2p.aLockOther': 'Zamknout {symbol}', 'p2p.sReport': '{symbol} jsou zamčené. Zbývá to zapsat na Quinvium, aby to prodávající viděl.', 'p2p.aReport': 'Dokončit krok 2', 'p2p.sWaitSellerLock': 'Čeká se, až prodávající zamkne {coin} (do {time}). Když to nestihne, {symbol} se vám vrátí.', 'p2p.sClaimQu': 'Krok 3 ze 3: prodávající zamkl {coin}. Vyzvedněte je do {time}.', 'p2p.aClaimQu': 'Vyzvednout {coin}', 'p2p.sLateQu': 'Lhůta pro vyzvednutí {coin} vypršela, vrátí se prodávajícímu.', 'p2p.sDoneBuy': 'Hotovo, {qu} {coin} je ve vaší peněžence.', 'p2p.sDoneSell': 'Hotovo, {other} {symbol} je ve vaší peněžence na síti {network}.', 'p2p.sDoneQu': 'Kupující vyzvedl {coin}.', 'p2p.sWaitCommit': 'Čeká se, až kupující potvrdí obchod (do {time}).', 'p2p.sWaitOther': 'Čeká se, až kupující zamkne {other} {symbol} pro vás (do {time}). {coin} zatím zůstávají ve vaší peněžence.', 'p2p.sLockQu': 'Kupující zamkl {other} {symbol} pro vás do {until}. Teď zamkněte {qu} {coin} (do {time}).', 'p2p.aLockQu': 'Zamknout {coin}', 'p2p.sBadLock': 'Zámek {symbol} od kupujícího nesouhlasí ({why}). {coin} nezamykejte.', 'p2p.why.missing': 'zámek nenalezen', 'p2p.why.recipient': 'jiný příjemce', 'p2p.why.token': 'jiný token', 'p2p.why.amount': 'nižší částka', 'p2p.why.hash': 'jiné tajemství', 'p2p.why.time': 'příliš krátká lhůta', 'p2p.sWaitClaim': 'Čeká se, až kupující vyzvedne {coin} (do {time}). Tím zveřejní tajemství pro vaše {symbol}.', 'p2p.sRefundQu': 'Kupující {coin} nevyzvedl. Vraťte si je.', 'p2p.aRefundQu': 'Vrátit {coin}', 'p2p.sClaimOther': 'Kupující vyzvedl {coin}. Vyzvedněte {other} {symbol} do {time}.', 'p2p.aClaimOther': 'Vyzvednout {symbol}', 'p2p.sLateOther': 'Lhůta pro vyzvednutí {symbol} vypršela.', 'p2p.sExpired': 'Rezervace vypršela, nabídka dostane množství zpět.', 'p2p.aRelease': 'Uvolnit rezervaci', 'p2p.sReleased': 'Obchod se nedokončil a rezervace je uvolněná.', 'p2p.sFailed': 'Obchod se nedokončil, {coin} se vrátily prodávajícímu.', 'p2p.sFailedSeller': 'Obchod se nedokončil, {coin} jsou zpět ve vaší peněžence.', 'p2p.sRefundOther': 'Vaše {other} {symbol} jsou zamčené do {time}, potom si je vrátíte.', 'p2p.sRefundOtherNow': 'Vraťte si {other} {symbol}.', 'p2p.aRefundOther': 'Vrátit {symbol}', 'p2p.sRefundedOther': '{symbol} jsou vrácené.', 'p2p.noSecret': 'Tajný klíč tohoto obchodu není v tomto prohlížeči. Bez něj {coin} nevyzvednete; zamčené {symbol} se vám po lhůtě vrátí.', 'p2p.secretNote': 'Tajný klíč je jen v tomto prohlížeči. Do konce obchodu nemažte data prohlížeče, nebo si klíč zkopírujte.', 'p2p.copySecret': 'Zkopírovat tajný klíč', 'p2p.copied': 'Zkopírováno', 'p2p.take': 'Přijmout nabídku', 'p2p.takeTitle': 'Nabídky za {price} {symbol}', 'p2p.maker': 'Kdo nabízí', 'p2p.remaining': 'Zbývá', 'p2p.minShort': 'Nejméně', 'p2p.choose': 'Vybrat', 'p2p.yours': 'vaše', 'p2p.takeBuy': 'Koupit {coin}', 'p2p.takeSell': 'Prodat {coin}', 'p2p.takeNoteBuy': 'Obchod se rezervuje na 2 hodiny. Potom zamknete {symbol} na síti {network}; mějte tam i trochu {gas} na poplatek.', 'p2p.takeNoteSell': 'Obchod se rezervuje. Kupující zamkne {symbol} a vy potom zamknete {coin}. Do té doby {coin} zůstávají ve vaší peněžence.', 'p2p.taken': 'Obchod je rezervovaný. Pokračujte v Moje obchody.', 'p2p.noTrading': 'Obchodování tohoto páru se zapne, až bude kontrakt nasazený i na síti {network}.', 'p2p.lowOther': 'Na síti {network} nemáte dost {symbol}: máte {have}.', 'p2p.prevOffers': 'Na předchozí verzi burzy je otevřených nabídek: {n}. Aplikace do verze 2.18.0 na ni pořád zveřejňují nové.', 'p2p.prevShow': 'Zobrazit je', 'p2p.prevHere': 'Díváte se na předchozí verzi burzy. Nabídky odsud můžete dál přijímat, zrušit i dokončit.', 'p2p.prevBack': 'Zpět na aktuální burzu', 'p2p.lowGas': 'Na poplatek za síť {network} potřebujete asi {need} {gas}, ale tato peněženka má jen {have} {gas}. Pošlete na ni trochu {gas} na síti {network} a zkuste to znovu.', 'p2p.clickHint': 'Kliknutím na cenu přijmete nabídku', 'p2p.working': 'Potvrďte v peněžence…', 'p2p.switching': 'Přepínám peněženku na síť {network}…', 'p2p.signing': 'Podepište v peněžence, nic se neplatí…', 'p2p.handed': 'Podepsáno a předáno síti. Prodávající krok odešle a poplatek {fee} {coin} si vezme z {coin}, které dostanete.', 'p2p.sWaitTakeSent': 'Váš podpis čeká, až ho prodávající odešle (do {time}). Potom zamknete {symbol}.', 'p2p.sTakeExpired': 'Prodávající váš podpis neodeslal včas a obchod nevznikl. Nic se nezamklo.', 'p2p.sWaitReportSent': 'Zámek {symbol} je podepsaný a čeká, až ho prodávající zapíše na Quinvium (do {time}).', 'p2p.sWaitClaimSent': 'Vyzvednutí {coin} je podepsané a čeká, až ho někdo odešle (do {time}). Raději ho hned odešlete sami, na poplatek stačí trochu {coin}.', 'p2p.relayHead': 'Prodej {qu} {coin}', 'p2p.relayTake': 'Kupující bez {coin} na poplatek přijal vaši nabídku a podepsal to (platí do {time}). Odešlete jeho krok; až obchod proběhne, dostanete {fee} {coin}.', 'p2p.relayReport': 'Kupující zamkl {other} {symbol} a podepsal to. Zapište to za něj na Quinvium; až obchod proběhne, dostanete {fee} {coin}.', 'p2p.relayClaim': 'Kupující podepsal vyzvednutí {coin}. Odešlete ho, dostanete {fee} {coin} a hned potom vyzvednete své {symbol}.', 'p2p.aRelay': 'Odeslat za kupujícího', 'p2p.noTrusted': 'Hlavní uzel teď neodpovídá a tento krok uzlu komunity nesvěříme. Nic se neodeslalo. Zkuste to později, nebo si na stránce Síť a uzly nastavte vlastní uzel.', 'p2p.notConfirmed': 'Hlavní uzel ukazuje tento obchod jinak, proto se nic neodeslalo. Načtěte stránku znovu a obchod zkontrolujte.', 'p2p.needQu': 'Na nákup potřebuje tato peněženka asi {fee} {coin} na poplatky v síti Quinvium. Nákup úplně bez {coin} je pozastavený do další verze burzy.', 'p2p.needQuClaim': 'Na vyzvednutí potřebuje tato peněženka asi {fee} {coin} na poplatek. Pošlete do ní trochu {coin} a zkuste to znovu. Když je nevyzvednete, zamčené {symbol} se vám po lhůtě vrátí.',
+      'p2p.newOffer': 'Nová nabídka', 'p2p.youGet': 'Dostanete {get}', 'p2p.youPayGet': 'Zaplatíte {pay} a dostanete {get}', 'p2p.youGetFor': 'Dostanete {get} za {give}', 'p2p.noTradesHint': 'Každá dokončená výměna se tu objeví s cenou, oběma částkami a oběma transakcemi.', 'p2p.title': 'P2P trh', 'p2p.postCost': 'zveřejnění stojí jen poplatek sítě', 'p2p.pairNote': '{symbol} na síti {network}', 'p2p.tradesTitle': 'Obchody', 'p2p.done': 'Dokončené', 'p2p.how1t': 'Nabídka a protistrana', 'p2p.how2t': 'Obě strany zamknou', 'p2p.how3t': 'Vyzvednutí tajemstvím', 'p2p.iSell': 'Prodávám {coin}', 'p2p.iBuy': 'Kupuji {coin}', 'p2p.amount': 'Množství {coin}', 'p2p.price': 'Cena za 1 {coin} v {symbol}', 'p2p.min': 'Nejmenší obchod v {coin} (nepovinné)', 'p2p.valid': 'Platnost nabídky', 'p2p.d1': '1 den', 'p2p.d7': '7 dní', 'p2p.d30': '30 dní', 'p2p.d90': '90 dní', 'p2p.totalIs': 'Celkem {amount} {symbol}', 'p2p.post': 'Zveřejnit nabídku', 'p2p.posted': 'Nabídka je v knize nabídek.', 'p2p.postNoteSell': '{coin} se teď nezamyká. Zamknete je, až kupující zamkne {symbol}, proto je mějte v peněžence.', 'p2p.postNoteBuy': 'Až někdo nabídku přijme, zamknete {symbol} na síti {network}. Mějte je tam připravené i s trochou {gas} na poplatek.', 'p2p.badNumber': 'Zadejte množství a cenu.', 'p2p.mine': 'Moje obchody', 'p2p.myOffers': 'Moje nabídky', 'p2p.connectHint': 'Připojte peněženku, uvidíte své nabídky a obchody a můžete obchodovat.', 'p2p.connect': 'Připojit peněženku', 'p2p.noMine': 'Zatím žádný obchod.', 'p2p.cancel': 'Zrušit', 'p2p.cancelled': 'Nabídka je zrušená.', 'p2p.sideSell': 'Prodej', 'p2p.sideBuy': 'Nákup', 'p2p.until': 'Platí do', 'p2p.youBuy': 'Kupujete {qu} {coin} za {other} {symbol}', 'p2p.youSell': 'Prodáváte {qu} {coin} za {other} {symbol}', 'p2p.sBuyCommit': 'Někdo přijal vaši nákupní nabídku. Potvrďte obchod do {time}.', 'p2p.aCommit': 'Potvrdit obchod', 'p2p.sLockOther': 'Krok 2 ze 3: zamkněte {other} {symbol} na síti {network} do {time}. Prodávající je dostane, jen když vy dostanete {coin}.', 'p2p.aLockOther': 'Zamknout {symbol}', 'p2p.sReport': '{symbol} jsou zamčené. Zbývá to zapsat na Quinvium, aby to prodávající viděl.', 'p2p.aReport': 'Dokončit krok 2', 'p2p.sWaitSellerLock': 'Čeká se, až prodávající zamkne {coin} (do {time}). Když to nestihne, {symbol} se vám vrátí.', 'p2p.sClaimQu': 'Krok 3 ze 3: prodávající zamkl {coin}. Vyzvedněte je do {time}.', 'p2p.aClaimQu': 'Vyzvednout {coin}', 'p2p.sLateQu': 'Lhůta pro vyzvednutí {coin} vypršela, vrátí se prodávajícímu.', 'p2p.sDoneBuy': 'Hotovo, {qu} {coin} je ve vaší peněžence.', 'p2p.sDoneSell': 'Hotovo, {other} {symbol} je ve vaší peněžence na síti {network}.', 'p2p.sDoneQu': 'Kupující vyzvedl {coin}.', 'p2p.sWaitCommit': 'Čeká se, až kupující potvrdí obchod (do {time}).', 'p2p.sWaitOther': 'Čeká se, až kupující zamkne {other} {symbol} pro vás (do {time}). {coin} zatím zůstávají ve vaší peněžence.', 'p2p.sLockQu': 'Kupující zamkl {other} {symbol} pro vás do {until}. Teď zamkněte {qu} {coin} (do {time}).', 'p2p.aLockQu': 'Zamknout {coin}', 'p2p.sBadLock': 'Zámek {symbol} od kupujícího nesouhlasí ({why}). {coin} nezamykejte.', 'p2p.why.missing': 'zámek nenalezen', 'p2p.why.recipient': 'jiný příjemce', 'p2p.why.token': 'jiný token', 'p2p.why.amount': 'nižší částka', 'p2p.why.hash': 'jiné tajemství', 'p2p.why.time': 'příliš krátká lhůta', 'p2p.sWaitClaim': 'Čeká se, až kupující vyzvedne {coin} (do {time}). Tím zveřejní tajemství pro vaše {symbol}.', 'p2p.sRefundQu': 'Kupující {coin} nevyzvedl. Vraťte si je.', 'p2p.aRefundQu': 'Vrátit {coin}', 'p2p.sClaimOther': 'Kupující vyzvedl {coin}. Vyzvedněte {other} {symbol} do {time}.', 'p2p.aClaimOther': 'Vyzvednout {symbol}', 'p2p.sLateOther': 'Lhůta pro vyzvednutí {symbol} vypršela.', 'p2p.sExpired': 'Rezervace vypršela, nabídka dostane množství zpět.', 'p2p.aRelease': 'Uvolnit rezervaci', 'p2p.sReleased': 'Obchod se nedokončil a rezervace je uvolněná.', 'p2p.sFailed': 'Obchod se nedokončil, {coin} se vrátily prodávajícímu.', 'p2p.sFailedSeller': 'Obchod se nedokončil, {coin} jsou zpět ve vaší peněžence.', 'p2p.sRefundOther': 'Vaše {other} {symbol} jsou zamčené do {time}, potom si je vrátíte.', 'p2p.sRefundOtherNow': 'Vraťte si {other} {symbol}.', 'p2p.aRefundOther': 'Vrátit {symbol}', 'p2p.sRefundedOther': '{symbol} jsou vrácené.', 'p2p.noSecret': 'Tajný klíč tohoto obchodu není v tomto prohlížeči. Bez něj {coin} nevyzvednete; zamčené {symbol} se vám po lhůtě vrátí.', 'p2p.secretNote': 'Tajný klíč je jen v tomto prohlížeči. Do konce obchodu nemažte data prohlížeče, nebo si klíč zkopírujte.', 'p2p.copySecret': 'Zkopírovat tajný klíč', 'p2p.copied': 'Zkopírováno', 'p2p.take': 'Přijmout nabídku', 'p2p.takeTitle': 'Nabídky za {price} {symbol}', 'p2p.maker': 'Kdo nabízí', 'p2p.remaining': 'Zbývá', 'p2p.minShort': 'Nejméně', 'p2p.choose': 'Vybrat', 'p2p.yours': 'vaše', 'p2p.takeBuy': 'Koupit {coin}', 'p2p.takeSell': 'Prodat {coin}', 'p2p.takeNoteBuy': 'Obchod se rezervuje na 2 hodiny. Potom zamknete {symbol} na síti {network}; mějte tam i trochu {gas} na poplatek.', 'p2p.takeNoteSell': 'Obchod se rezervuje. Kupující zamkne {symbol} a vy potom zamknete {coin}. Do té doby {coin} zůstávají ve vaší peněžence.', 'p2p.taken': 'Obchod je rezervovaný. Pokračujte v Moje obchody.', 'p2p.noTrading': 'Obchodování tohoto páru se zapne, až bude kontrakt nasazený i na síti {network}.', 'p2p.lowOther': 'Na síti {network} nemáte dost {symbol}: máte {have}.', 'p2p.prevOffers': 'Na předchozí verzi burzy je otevřených nabídek: {n}. Aplikace do verze 2.18.0 na ni pořád zveřejňují nové.', 'p2p.prevShow': 'Zobrazit je', 'p2p.prevHere': 'Díváte se na předchozí verzi burzy. Nabídky odsud můžete dál přijímat, zrušit i dokončit.', 'p2p.prevBack': 'Zpět na aktuální burzu', 'p2p.lowGas': 'Na poplatek za síť {network} potřebujete asi {need} {gas}, ale tato peněženka má jen {have} {gas}. Pošlete na ni trochu {gas} na síti {network} a zkuste to znovu.', 'p2p.clickHint': 'Kliknutím na cenu přijmete nabídku', 'p2p.working': 'Potvrďte v peněžence…', 'p2p.switching': 'Přepínám peněženku na síť {network}…', 'p2p.signing': 'Podepište v peněžence, nic se neplatí…', 'p2p.handed': 'Podepsáno a předáno síti. Prodávající krok odešle a poplatek {fee} {coin} si vezme z {coin}, které dostanete.', 'p2p.sWaitTakeSent': 'Váš podpis čeká, až ho prodávající odešle (do {time}). Potom zamknete {symbol}.', 'p2p.sTakeExpired': 'Prodávající váš podpis neodeslal včas a obchod nevznikl. Nic se nezamklo.', 'p2p.sWaitReportSent': 'Zámek {symbol} je podepsaný a čeká, až ho prodávající zapíše na Quinvium (do {time}).', 'p2p.sWaitClaimSent': 'Vyzvednutí {coin} je podepsané a čeká, až ho někdo odešle (do {time}). Raději ho hned odešlete sami, na poplatek stačí trochu {coin}.', 'p2p.relayHead': 'Prodej {qu} {coin}', 'p2p.relayTake': 'Kupující bez {coin} na poplatek přijal vaši nabídku a podepsal to (platí do {time}). Odešlete jeho krok; až obchod proběhne, dostanete {fee} {coin}.', 'p2p.relayReport': 'Kupující zamkl {other} {symbol} a podepsal to. Zapište to za něj na Quinvium; až obchod proběhne, dostanete {fee} {coin}.', 'p2p.relayClaim': 'Kupující podepsal vyzvednutí {coin}. Odešlete ho, dostanete {fee} {coin} a hned potom vyzvednete své {symbol}.', 'p2p.aRelay': 'Odeslat za kupujícího', 'p2p.noTrusted': 'Hlavní uzel teď neodpovídá a tento krok uzlu komunity nesvěříme. Nic se neodeslalo. Zkuste to později, nebo si na stránce Síť a uzly nastavte vlastní uzel.', 'p2p.notConfirmed': 'Hlavní uzel ukazuje tento obchod jinak, proto se nic neodeslalo. Načtěte stránku znovu a obchod zkontrolujte.', 'p2p.needQu': 'Na nákup potřebuje tato peněženka asi {fee} {coin} na poplatky v síti Quinvium. Nákup úplně bez {coin} je pozastavený do další verze burzy.', 'p2p.needQuClaim': 'Na vyzvednutí potřebuje tato peněženka asi {fee} {coin} na poplatek. Pošlete do ní trochu {coin} a zkuste to znovu. Když je nevyzvednete, zamčené {symbol} se vám po lhůtě vrátí.',
       'p2p.offers': 'Nabídek', 'p2p.offerCount': 'Nabídek: {n}', 'p2p.showAll': 'Zobrazit všechny cenové úrovně ({n})', 'p2p.showLess': 'Zobrazit méně', 'p2p.spread': 'rozdíl nákup/prodej {p} %', 'p2p.tradesTotal': 'celkem {n}',
       'nav.p2p': 'P2P', 'p2p.sub': 'Výměna {coin} mezi lidmi přímo z peněženek. Cenu si určují sami a mince drží jen kontrakty, nikdy provozovatel.', 'p2p.notReady': 'P2P výměna na této síti ještě neběží', 'p2p.notReadyBody': 'Kontrakty jsou hotové a otestované. Zapnou se po nasazení na tuto síť.', 'p2p.deployTitle': 'Nasadit kontrakt P2P výměny', 'p2p.deployHint': 'Kdokoli ho může nasadit jednou transakcí. Nemá vlastníka, nebere poplatky a nedá se zastavit.', 'p2p.deploy': 'Nasadit kontrakt', 'p2p.deployed': 'Kontrakt je nasazený. Jeho adresa se do Exploreru dostane s příští aktualizací.', 'p2p.noPairs': 'Zatím není nastavený žádný obchodní pár.', 'p2p.chartNote': 'Graf ukazuje jen skutečně dokončené výměny mezi uživateli. Quinvium cenu nestanovuje a nepůsobí jako burza.', 'p2p.chartEmpty': 'Graf se naplní prvním dokončeným obchodem.', 'p2p.trades': 'Dokončené obchody', 'p2p.noTrades': 'Zatím žádný dokončený obchod.', 'p2p.asks': 'Nabídky k prodeji', 'p2p.bids': 'Nabídky k nákupu', 'p2p.noOffers': 'Žádná otevřená nabídka.', 'p2p.open': 'Otevřené nabídky', 'p2p.total': 'Celkem', 'p2p.howTitle': 'Jak výměna funguje', 'p2p.how1': 'Prodávající i kupující zadávají vlastní cenu. Nabídku přijímá konkrétní člověk, nic se nepáruje samo.', 'p2p.how2': 'Kupující zamkne {symbol} na síti {network}, prodávající pak zamkne {coin} na Quinviu. Obojí pod hash stejného tajemství.', 'p2p.how3': 'Kupující si vybere {coin} tajemstvím, a tím ho zveřejní. Prodávající s ním vybere {symbol}. Když jedna strana nedokončí, mince se po lhůtě vrátí.', 'p2p.contract': 'Kontrakt',
       'nav.swap': 'Swap', 'swap.sub': 'Okamžitá směna tokenů přes pooly likvidity. Kurz určuje poměr zásob v poolu a mince drží kontrakt, ne provozovatel.', 'swap.notReady': 'Swap na této síti ještě neběží', 'swap.notReadyBody': 'Kontrakty jsou hotové a otestované. Zapnou se po nasazení na tuto síť.', 'swap.tabSwap': 'Směna', 'swap.tabPools': 'Likvidita', 'swap.from': 'Z', 'swap.to': 'Na', 'swap.balance': 'Zůstatek', 'swap.max': 'Max', 'swap.rate': 'Kurz', 'swap.impact': 'Dopad na cenu', 'swap.min': 'Dostanete nejméně', 'swap.fee': 'Poplatek poolu', 'swap.route': 'Cesta', 'swap.slippage': 'Tolerance skluzu', 'swap.go': 'Směnit', 'swap.noPool': 'Pro tuto dvojici zatím není pool.', 'swap.enter': 'Zadejte částku', 'swap.same': 'Vyberte dva různé tokeny.', 'swap.done': 'Směna proběhla.', 'swap.high': 'Velký dopad na cenu: pool je pro tuto částku malý.', 'swap.flip': 'Prohodit', 'swap.pair': 'Dvojice', 'swap.reserves': 'Zásoby', 'swap.share': 'Můj podíl', 'swap.noPools': 'Zatím tu není žádný pool.', 'swap.add': 'Přidat likviditu', 'swap.addHelp': 'Poskytovatelé dostávají poplatek 0,3 % z každé směny podle svého podílu. Když se kurz změní, může být hodnota vkladu nižší, než kdyby mince jen drželi.', 'swap.tokenA': 'První token', 'swap.tokenB': 'Druhý token', 'swap.amountA': 'Částka prvního tokenu', 'swap.amountB': 'Částka druhého tokenu', 'swap.added': 'Likvidita je v poolu.', 'swap.remove': 'Vybrat vše', 'swap.removed': 'Likvidita je vybraná.', 'swap.test': 'Na testnetu mají tokeny nulovou hodnotu a kurzy jsou jen ukázkové.',
@@ -268,7 +268,7 @@
     },
     en: {
       'p2p.ohlc': 'O {o} · H {h} · L {l} · C {c}', 'p2p.candleVol': 'Volume {v} · {n} trades', 'p2p.live': 'Updates with every block', 'p2p.interval': 'Candle interval', 'p2p.range': '24h range', 'p2p.tradesShort': 'Trades',
-      'p2p.newOffer': 'New offer', 'p2p.iSell': 'I sell {coin}', 'p2p.iBuy': 'I buy {coin}', 'p2p.amount': 'Amount of {coin}', 'p2p.price': 'Price of 1 {coin} in {symbol}', 'p2p.min': 'Smallest trade in {coin} (optional)', 'p2p.valid': 'Offer valid for', 'p2p.d1': '1 day', 'p2p.d7': '7 days', 'p2p.d30': '30 days', 'p2p.d90': '90 days', 'p2p.totalIs': 'Total {amount} {symbol}', 'p2p.post': 'Post offer', 'p2p.posted': 'The offer is in the order book.', 'p2p.postNoteSell': 'The {coin} is not locked now. You lock it once a buyer has locked {symbol}, so keep it in your wallet.', 'p2p.postNoteBuy': 'When someone takes the offer, you lock {symbol} on {network}. Have it ready there with a little {gas} for the fee.', 'p2p.badNumber': 'Enter the amount and the price.', 'p2p.mine': 'My trades', 'p2p.myOffers': 'My offers', 'p2p.connectHint': 'Connect a wallet to see your offers and trades and to trade.', 'p2p.connect': 'Connect wallet', 'p2p.noMine': 'No trades yet.', 'p2p.cancel': 'Cancel', 'p2p.cancelled': 'The offer is cancelled.', 'p2p.sideSell': 'Sell', 'p2p.sideBuy': 'Buy', 'p2p.until': 'Valid until', 'p2p.youBuy': 'You buy {qu} {coin} for {other} {symbol}', 'p2p.youSell': 'You sell {qu} {coin} for {other} {symbol}', 'p2p.sBuyCommit': 'Someone took your buy offer. Confirm the trade by {time}.', 'p2p.aCommit': 'Confirm trade', 'p2p.sLockOther': 'Step 2 of 3: lock {other} {symbol} on {network} by {time}. The seller gets it only if you get the {coin}.', 'p2p.aLockOther': 'Lock {symbol}', 'p2p.sReport': 'The {symbol} is locked. It remains to record it on Quinvium so the seller sees it.', 'p2p.aReport': 'Finish step 2', 'p2p.sWaitSellerLock': 'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.', 'p2p.sClaimQu': 'Step 3 of 3: the seller has locked the {coin}. Claim it by {time}.', 'p2p.aClaimQu': 'Claim {coin}', 'p2p.sLateQu': 'The time to claim the {coin} is over; it goes back to the seller.', 'p2p.sDoneBuy': 'Done, {qu} {coin} is in your wallet.', 'p2p.sDoneSell': 'Done, {other} {symbol} is in your wallet on {network}.', 'p2p.sDoneQu': 'The buyer has claimed the {coin}.', 'p2p.sWaitCommit': 'Waiting for the buyer to confirm the trade (until {time}).', 'p2p.sWaitOther': 'Waiting for the buyer to lock {other} {symbol} for you (until {time}). The {coin} stays in your wallet until then.', 'p2p.sLockQu': 'The buyer has locked {other} {symbol} for you until {until}. Now lock {qu} {coin} (by {time}).', 'p2p.aLockQu': 'Lock {coin}', 'p2p.sBadLock': 'The buyer’s {symbol} lock does not match ({why}). Do not lock the {coin}.', 'p2p.why.missing': 'lock not found', 'p2p.why.recipient': 'another recipient', 'p2p.why.token': 'another token', 'p2p.why.amount': 'smaller amount', 'p2p.why.hash': 'another secret', 'p2p.why.time': 'deadline too short', 'p2p.sWaitClaim': 'Waiting for the buyer to claim the {coin} (until {time}). That reveals the secret for your {symbol}.', 'p2p.sRefundQu': 'The buyer did not claim the {coin}. Take it back.', 'p2p.aRefundQu': 'Take back {coin}', 'p2p.sClaimOther': 'The buyer has claimed the {coin}. Claim {other} {symbol} by {time}.', 'p2p.aClaimOther': 'Claim {symbol}', 'p2p.sLateOther': 'The time to claim the {symbol} is over.', 'p2p.sExpired': 'The reservation has expired; the offer gets its amount back.', 'p2p.aRelease': 'Release reservation', 'p2p.sReleased': 'The trade did not finish and the reservation is released.', 'p2p.sFailed': 'The trade did not finish; the {coin} went back to the seller.', 'p2p.sFailedSeller': 'The trade did not finish; the {coin} is back in your wallet.', 'p2p.sRefundOther': 'Your {other} {symbol} is locked until {time}; then you take it back.', 'p2p.sRefundOtherNow': 'Take back your {other} {symbol}.', 'p2p.aRefundOther': 'Take back {symbol}', 'p2p.sRefundedOther': 'The {symbol} is back.', 'p2p.noSecret': 'The secret key of this trade is not in this browser. Without it you cannot claim the {coin}; locked {symbol} comes back after the deadline.', 'p2p.secretNote': 'The secret key is only in this browser. Do not clear the browser data until the trade ends, or copy the key.', 'p2p.copySecret': 'Copy secret key', 'p2p.copied': 'Copied', 'p2p.take': 'Take offer', 'p2p.takeTitle': 'Offers at {price} {symbol}', 'p2p.maker': 'Offered by', 'p2p.remaining': 'Available', 'p2p.minShort': 'Minimum', 'p2p.choose': 'Choose', 'p2p.yours': 'yours', 'p2p.takeBuy': 'Buy {coin}', 'p2p.takeSell': 'Sell {coin}', 'p2p.takeNoteBuy': 'The trade is reserved for 2 hours. Then you lock {symbol} on {network}; have a little {gas} there for the fee.', 'p2p.takeNoteSell': 'The trade is reserved. The buyer locks {symbol}, then you lock the {coin}. Until then the {coin} stays in your wallet.', 'p2p.taken': 'The trade is reserved. Continue in My trades.', 'p2p.noTrading': 'Trading this pair starts once the contract is deployed on {network} too.', 'p2p.lowOther': 'You do not have enough {symbol} on {network}: you have {have}.', 'p2p.prevOffers': 'Open offers on the previous exchange: {n}. Apps up to version 2.18.0 still post new ones there.', 'p2p.prevShow': 'Show them', 'p2p.prevHere': 'You are looking at the previous exchange. You can still take, cancel and finish offers here.', 'p2p.prevBack': 'Back to the current exchange', 'p2p.lowGas': 'The network fee on {network} needs about {need} {gas}, but this wallet has only {have} {gas}. Send a little {gas} to it on {network} and try again.', 'p2p.clickHint': 'Click a price to take an offer', 'p2p.working': 'Confirm in your wallet…', 'p2p.switching': 'Switching the wallet to {network}…', 'p2p.signing': 'Sign in your wallet; it costs nothing…', 'p2p.handed': 'Signed and handed to the network. The seller sends the step and takes the {fee} {coin} fee from the {coin} you receive.', 'p2p.sWaitTakeSent': 'Your signature waits for the seller to send it (until {time}). Then you lock the {symbol}.', 'p2p.sTakeExpired': 'The seller did not send your signature in time and no trade was made. Nothing was locked.', 'p2p.sWaitReportSent': 'The {symbol} lock is signed and waits for the seller to record it on Quinvium (until {time}).', 'p2p.sWaitClaimSent': 'Claiming the {coin} is signed and waits for someone to send it (until {time}). Better send it yourself now; the fee takes a little {coin}.', 'p2p.relayHead': 'Sale of {qu} {coin}', 'p2p.relayTake': 'A buyer with no {coin} for the fee took your offer and signed it (valid until {time}). Send their step; when the trade completes you get {fee} {coin}.', 'p2p.relayReport': 'The buyer locked {other} {symbol} and signed it. Record it on Quinvium for them; when the trade completes you get {fee} {coin}.', 'p2p.relayClaim': 'The buyer signed the claim of the {coin}. Send it, you get {fee} {coin}, and right after that you claim your {symbol}.', 'p2p.aRelay': 'Send for the buyer', 'p2p.noTrusted': 'The main node does not answer right now, and this step is not left to a community node. Nothing was sent. Try again later, or add your own node on the Network page.', 'p2p.notConfirmed': 'The main node shows this trade differently, so nothing was sent. Reload the page and check the trade.', 'p2p.needQu': 'To buy, this wallet needs about {fee} {coin} for the fees on Quinvium. Buying with no {coin} at all is paused until the next version of the exchange.', 'p2p.needQuClaim': 'Claiming needs about {fee} {coin} in this wallet for the fee. Send a little {coin} to it and try again; if you do not claim, your locked {symbol} comes back after the deadline.',
+      'p2p.newOffer': 'New offer', 'p2p.youGet': 'You receive {get}', 'p2p.youPayGet': 'You pay {pay} and receive {get}', 'p2p.youGetFor': 'You receive {get} for {give}', 'p2p.noTradesHint': 'Every finished swap shows here with its price, both amounts and the two transactions.', 'p2p.title': 'P2P market', 'p2p.postCost': 'posting costs only the network fee', 'p2p.pairNote': '{symbol} on {network}', 'p2p.tradesTitle': 'Trades', 'p2p.done': 'Completed', 'p2p.how1t': 'An offer and a taker', 'p2p.how2t': 'Both sides lock', 'p2p.how3t': 'Claim with the secret', 'p2p.iSell': 'I sell {coin}', 'p2p.iBuy': 'I buy {coin}', 'p2p.amount': 'Amount of {coin}', 'p2p.price': 'Price of 1 {coin} in {symbol}', 'p2p.min': 'Smallest trade in {coin} (optional)', 'p2p.valid': 'Offer valid for', 'p2p.d1': '1 day', 'p2p.d7': '7 days', 'p2p.d30': '30 days', 'p2p.d90': '90 days', 'p2p.totalIs': 'Total {amount} {symbol}', 'p2p.post': 'Post offer', 'p2p.posted': 'The offer is in the order book.', 'p2p.postNoteSell': 'The {coin} is not locked now. You lock it once a buyer has locked {symbol}, so keep it in your wallet.', 'p2p.postNoteBuy': 'When someone takes the offer, you lock {symbol} on {network}. Have it ready there with a little {gas} for the fee.', 'p2p.badNumber': 'Enter the amount and the price.', 'p2p.mine': 'My trades', 'p2p.myOffers': 'My offers', 'p2p.connectHint': 'Connect a wallet to see your offers and trades and to trade.', 'p2p.connect': 'Connect wallet', 'p2p.noMine': 'No trades yet.', 'p2p.cancel': 'Cancel', 'p2p.cancelled': 'The offer is cancelled.', 'p2p.sideSell': 'Sell', 'p2p.sideBuy': 'Buy', 'p2p.until': 'Valid until', 'p2p.youBuy': 'You buy {qu} {coin} for {other} {symbol}', 'p2p.youSell': 'You sell {qu} {coin} for {other} {symbol}', 'p2p.sBuyCommit': 'Someone took your buy offer. Confirm the trade by {time}.', 'p2p.aCommit': 'Confirm trade', 'p2p.sLockOther': 'Step 2 of 3: lock {other} {symbol} on {network} by {time}. The seller gets it only if you get the {coin}.', 'p2p.aLockOther': 'Lock {symbol}', 'p2p.sReport': 'The {symbol} is locked. It remains to record it on Quinvium so the seller sees it.', 'p2p.aReport': 'Finish step 2', 'p2p.sWaitSellerLock': 'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.', 'p2p.sClaimQu': 'Step 3 of 3: the seller has locked the {coin}. Claim it by {time}.', 'p2p.aClaimQu': 'Claim {coin}', 'p2p.sLateQu': 'The time to claim the {coin} is over; it goes back to the seller.', 'p2p.sDoneBuy': 'Done, {qu} {coin} is in your wallet.', 'p2p.sDoneSell': 'Done, {other} {symbol} is in your wallet on {network}.', 'p2p.sDoneQu': 'The buyer has claimed the {coin}.', 'p2p.sWaitCommit': 'Waiting for the buyer to confirm the trade (until {time}).', 'p2p.sWaitOther': 'Waiting for the buyer to lock {other} {symbol} for you (until {time}). The {coin} stays in your wallet until then.', 'p2p.sLockQu': 'The buyer has locked {other} {symbol} for you until {until}. Now lock {qu} {coin} (by {time}).', 'p2p.aLockQu': 'Lock {coin}', 'p2p.sBadLock': 'The buyer’s {symbol} lock does not match ({why}). Do not lock the {coin}.', 'p2p.why.missing': 'lock not found', 'p2p.why.recipient': 'another recipient', 'p2p.why.token': 'another token', 'p2p.why.amount': 'smaller amount', 'p2p.why.hash': 'another secret', 'p2p.why.time': 'deadline too short', 'p2p.sWaitClaim': 'Waiting for the buyer to claim the {coin} (until {time}). That reveals the secret for your {symbol}.', 'p2p.sRefundQu': 'The buyer did not claim the {coin}. Take it back.', 'p2p.aRefundQu': 'Take back {coin}', 'p2p.sClaimOther': 'The buyer has claimed the {coin}. Claim {other} {symbol} by {time}.', 'p2p.aClaimOther': 'Claim {symbol}', 'p2p.sLateOther': 'The time to claim the {symbol} is over.', 'p2p.sExpired': 'The reservation has expired; the offer gets its amount back.', 'p2p.aRelease': 'Release reservation', 'p2p.sReleased': 'The trade did not finish and the reservation is released.', 'p2p.sFailed': 'The trade did not finish; the {coin} went back to the seller.', 'p2p.sFailedSeller': 'The trade did not finish; the {coin} is back in your wallet.', 'p2p.sRefundOther': 'Your {other} {symbol} is locked until {time}; then you take it back.', 'p2p.sRefundOtherNow': 'Take back your {other} {symbol}.', 'p2p.aRefundOther': 'Take back {symbol}', 'p2p.sRefundedOther': 'The {symbol} is back.', 'p2p.noSecret': 'The secret key of this trade is not in this browser. Without it you cannot claim the {coin}; locked {symbol} comes back after the deadline.', 'p2p.secretNote': 'The secret key is only in this browser. Do not clear the browser data until the trade ends, or copy the key.', 'p2p.copySecret': 'Copy secret key', 'p2p.copied': 'Copied', 'p2p.take': 'Take offer', 'p2p.takeTitle': 'Offers at {price} {symbol}', 'p2p.maker': 'Offered by', 'p2p.remaining': 'Available', 'p2p.minShort': 'Minimum', 'p2p.choose': 'Choose', 'p2p.yours': 'yours', 'p2p.takeBuy': 'Buy {coin}', 'p2p.takeSell': 'Sell {coin}', 'p2p.takeNoteBuy': 'The trade is reserved for 2 hours. Then you lock {symbol} on {network}; have a little {gas} there for the fee.', 'p2p.takeNoteSell': 'The trade is reserved. The buyer locks {symbol}, then you lock the {coin}. Until then the {coin} stays in your wallet.', 'p2p.taken': 'The trade is reserved. Continue in My trades.', 'p2p.noTrading': 'Trading this pair starts once the contract is deployed on {network} too.', 'p2p.lowOther': 'You do not have enough {symbol} on {network}: you have {have}.', 'p2p.prevOffers': 'Open offers on the previous exchange: {n}. Apps up to version 2.18.0 still post new ones there.', 'p2p.prevShow': 'Show them', 'p2p.prevHere': 'You are looking at the previous exchange. You can still take, cancel and finish offers here.', 'p2p.prevBack': 'Back to the current exchange', 'p2p.lowGas': 'The network fee on {network} needs about {need} {gas}, but this wallet has only {have} {gas}. Send a little {gas} to it on {network} and try again.', 'p2p.clickHint': 'Click a price to take an offer', 'p2p.working': 'Confirm in your wallet…', 'p2p.switching': 'Switching the wallet to {network}…', 'p2p.signing': 'Sign in your wallet; it costs nothing…', 'p2p.handed': 'Signed and handed to the network. The seller sends the step and takes the {fee} {coin} fee from the {coin} you receive.', 'p2p.sWaitTakeSent': 'Your signature waits for the seller to send it (until {time}). Then you lock the {symbol}.', 'p2p.sTakeExpired': 'The seller did not send your signature in time and no trade was made. Nothing was locked.', 'p2p.sWaitReportSent': 'The {symbol} lock is signed and waits for the seller to record it on Quinvium (until {time}).', 'p2p.sWaitClaimSent': 'Claiming the {coin} is signed and waits for someone to send it (until {time}). Better send it yourself now; the fee takes a little {coin}.', 'p2p.relayHead': 'Sale of {qu} {coin}', 'p2p.relayTake': 'A buyer with no {coin} for the fee took your offer and signed it (valid until {time}). Send their step; when the trade completes you get {fee} {coin}.', 'p2p.relayReport': 'The buyer locked {other} {symbol} and signed it. Record it on Quinvium for them; when the trade completes you get {fee} {coin}.', 'p2p.relayClaim': 'The buyer signed the claim of the {coin}. Send it, you get {fee} {coin}, and right after that you claim your {symbol}.', 'p2p.aRelay': 'Send for the buyer', 'p2p.noTrusted': 'The main node does not answer right now, and this step is not left to a community node. Nothing was sent. Try again later, or add your own node on the Network page.', 'p2p.notConfirmed': 'The main node shows this trade differently, so nothing was sent. Reload the page and check the trade.', 'p2p.needQu': 'To buy, this wallet needs about {fee} {coin} for the fees on Quinvium. Buying with no {coin} at all is paused until the next version of the exchange.', 'p2p.needQuClaim': 'Claiming needs about {fee} {coin} in this wallet for the fee. Send a little {coin} to it and try again; if you do not claim, your locked {symbol} comes back after the deadline.',
       'p2p.offers': 'Offers', 'p2p.offerCount': 'Offers: {n}', 'p2p.showAll': 'Show all price levels ({n})', 'p2p.showLess': 'Show less', 'p2p.spread': 'bid/ask spread {p} %', 'p2p.tradesTotal': '{n} in total',
       'nav.p2p': 'P2P', 'p2p.sub': 'People swap {coin} directly from their wallets. They set the price themselves and only contracts hold the coins, never an operator.', 'p2p.notReady': 'P2P exchange is not running on this network yet', 'p2p.notReadyBody': 'The contracts are finished and tested. They switch on once deployed to this network.', 'p2p.deployTitle': 'Deploy the P2P exchange contract', 'p2p.deployHint': 'Anyone can deploy it with one transaction. It has no owner, takes no fees and cannot be stopped.', 'p2p.deploy': 'Deploy contract', 'p2p.deployed': 'The contract is deployed. Its address enters the Explorer with the next update.', 'p2p.noPairs': 'No trading pair is set up yet.', 'p2p.chartNote': 'The chart shows only swaps users actually completed. Quinvium does not set the price and is not an exchange.', 'p2p.chartEmpty': 'The chart fills up with the first completed trade.', 'p2p.trades': 'Completed trades', 'p2p.noTrades': 'No completed trade yet.', 'p2p.asks': 'Offers to sell', 'p2p.bids': 'Offers to buy', 'p2p.noOffers': 'No open offer.', 'p2p.open': 'Open offers', 'p2p.total': 'Total', 'p2p.howTitle': 'How a swap works', 'p2p.how1': 'Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.', 'p2p.how2': 'The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.', 'p2p.how3': 'The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.', 'p2p.contract': 'Contract',
       'nav.swap': 'Swap', 'swap.sub': 'Instant token exchange through liquidity pools. The rate comes from the pool reserves and a contract holds the coins, not an operator.', 'swap.notReady': 'Swap is not running on this network yet', 'swap.notReadyBody': 'The contracts are finished and tested. They switch on once deployed to this network.', 'swap.tabSwap': 'Swap', 'swap.tabPools': 'Liquidity', 'swap.from': 'From', 'swap.to': 'To', 'swap.balance': 'Balance', 'swap.max': 'Max', 'swap.rate': 'Rate', 'swap.impact': 'Price impact', 'swap.min': 'You receive at least', 'swap.fee': 'Pool fee', 'swap.route': 'Route', 'swap.slippage': 'Slippage tolerance', 'swap.go': 'Swap', 'swap.noPool': 'There is no pool for this pair yet.', 'swap.enter': 'Enter an amount', 'swap.same': 'Choose two different tokens.', 'swap.done': 'Swap complete.', 'swap.high': 'High price impact: the pool is small for this amount.', 'swap.flip': 'Flip', 'swap.pair': 'Pair', 'swap.reserves': 'Reserves', 'swap.share': 'My share', 'swap.noPools': 'There are no pools yet.', 'swap.add': 'Add liquidity', 'swap.addHelp': 'Providers earn the 0.3% fee from every swap according to their share. If the rate moves, the deposit can be worth less than simply holding the coins.', 'swap.tokenA': 'First token', 'swap.tokenB': 'Second token', 'swap.amountA': 'First token amount', 'swap.amountB': 'Second token amount', 'swap.added': 'Liquidity is in the pool.', 'swap.remove': 'Withdraw all', 'swap.removed': 'Liquidity withdrawn.', 'swap.test': 'On testnet tokens have no value and rates are only examples.',
@@ -1575,17 +1575,16 @@
   function previewHtml(x) {
     const fee = txFee(x);
     const status = x.status === undefined || x.status === null ? (x.blockNumber ? '' : `<span class="badge pending">${t('b.pending')}</span>`) : txStatus(x);
-    return `<div class="preview-head"><strong>${t('tx.previewTitle')}</strong>${status}</div>${kv([
-      [t('t.method'), `<span class="method">${esc(methodName(x))}</span>`],
-      [t('t.block'), x.blockNumber ? blockLink(Number(x.blockNumber)) : t('b.pending')],
-      x.timestamp && [t('tx.time'), esc(when(x.timestamp))],
-      [t('t.from'), addrLink(x.from)], [t('t.to'), x.to ? addrLink(x.to) : '—'],
-      [t('t.value'), `${aet(x.value, 6)} ${esc(coin())}`],
-      [t('t.fee'), fee === null ? '—' : `${aet(fee, 8)} ${esc(coin())}`],
-      x.gasPrice && [t('tx.gasPrice'), `${gwei(x.gasPrice)} gwei`],
-      [t('tx.gasUse'), `${x.gasUsed ? num(BigInt(x.gasUsed)) : '—'} / ${num(BigInt(x.gas ?? 0))}`],
-      [t('tx.position'), `nonce ${num(BigInt(x.nonce ?? 0))}`],
-    ])}<a class="text-link" href="/tx/${esc(x.hash)}">${t('tx.openDetail')}</a>`;
+    // One line per value, like in the design: a short label column and values cut with an ellipsis, never wrapped.
+    const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    return `<div class="preview-head"><strong>${t('tx.previewTitle')}</strong>${status}</div><dl class="peek-kv">${[
+      row(t('t.hash'), `<span class="mono-sm" title="${esc(x.hash)}">${esc(short(x.hash, 10))}</span>`),
+      row(t('t.method'), `<span class="method">${esc(methodName(x))}</span>`),
+      row(t('t.from'), addrLink(x.from)), row(t('t.to'), x.to ? addrLink(x.to) : '—'),
+      row(t('t.value'), `${aet(x.value, 6)} ${esc(coin())}`),
+      row(t('t.fee'), fee === null ? '—' : `${aet(fee, 8)} ${esc(coin())}`),
+      row(t('t.block'), x.blockNumber ? `${blockLink(Number(x.blockNumber))}${x.timestamp ? ` <span class="muted" title="${esc(when(x.timestamp))}">· ${esc(ago(x.timestamp))}</span>` : ''}` : t('b.pending')),
+    ].join('')}</dl><a class="peek-f" href="/tx/${esc(x.hash)}">${t('tx.openDetail')}</a>`;
   }
   let previewBox = null;
   let previewTimer = null;
@@ -1596,16 +1595,18 @@
     if (previewBox?.dataset.hash === x.hash) return;
     previewBox?.remove();
     previewBox = document.createElement('div');
-    previewBox.className = 'tx-preview card';
+    previewBox.className = 'tx-preview';
     previewBox.dataset.hash = x.hash;
     previewBox.setAttribute('role', 'dialog');
     previewBox.innerHTML = previewHtml(x);
     document.body.appendChild(previewBox);
+    // Next to the eye: below it, or above it when the window has no room under it.
     const r = button.getBoundingClientRect();
-    const width = Math.min(360, window.innerWidth - 32);
+    const width = Math.min(330, window.innerWidth - 24);
     previewBox.style.width = `${width}px`;
-    previewBox.style.left = `${Math.max(16, Math.min(r.left + window.scrollX, window.scrollX + window.innerWidth - width - 16))}px`;
-    previewBox.style.top = `${r.bottom + window.scrollY + 6}px`;
+    previewBox.style.left = `${Math.max(12, Math.min(r.left - 8, window.innerWidth - width - 12)) + window.scrollX}px`;
+    const below = r.bottom + 8 + previewBox.offsetHeight < window.innerHeight || r.top - 8 - previewBox.offsetHeight < 0;
+    previewBox.style.top = `${(below ? r.bottom + 8 : r.top - previewBox.offsetHeight - 8) + window.scrollY}px`;
     previewBox.addEventListener('mouseenter', () => clearTimeout(previewTimer));
     previewBox.addEventListener('mouseleave', hidePreviewSoon);
   }
@@ -2629,7 +2630,12 @@
   async function pageAddress(a, q) {
     app.innerHTML = skeleton();
     const tab = q.get('tab') ?? 'txs';
-    const [info] = await Promise.all([rpc('aether_addressInfo', [a]), typeContext()]);
+    // The count of transactions is the one the list shows: every transaction of the address, failed ones included. The node's summary
+    // leaves out failed incoming ones, so the count comes from the list query; the open list without filters brings it along anyway.
+    const TX_FILTERS = ['range', 'status', 'min', 'order', 'direction', 'kind'];
+    const listsAll = tab === 'txs' && !TX_FILTERS.some((k) => q.get(k));
+    const [info, , counted] = await Promise.all([rpc('aether_addressInfo', [a]), typeContext(), listsAll ? null : rpc('aether_txs', [{ address: a, limit: 1 }]).catch(() => null)]);
+    let every = counted;
     // A pool receives block rewards from the network and pays out inside the contract: this is not visible in transactions; the page says so.
     const [isPool, operated] = await Promise.all([
       info.isContract ? poolVersion(a).then((v) => v > 0) : false,
@@ -2645,6 +2651,9 @@
     const label = labelOf(a);
     const kind = isPool ? t('addr.poolContract') : label ? t('addr.system') : info.isContract ? t('addr.contract') : t('addr.account');
     const txCount = info.sent.count + info.received.count - (info.selfCount ?? 0);
+    // Above 100,000 the list stops counting; then the summary's count is the closer one.
+    const allTxs = () => (every && !every.capped ? every.total : txCount);
+    const incoming = () => (every && !every.capped ? Math.max(0, every.total - info.sent.count + (info.selfCount ?? 0)) : info.received.count);
     const unit = esc(coin());
     const base = `/address/${a}`;
     const tabLink = (id, text, n) => `<a href="${base}?tab=${id}" class="${tab === id ? 'active' : ''}">${text}${n === undefined ? '' : `<small>${num(n)}</small>`}</a>`;
@@ -2677,8 +2686,9 @@
       body = `<div class="card">${rows.length ? `<div class="table-wrap"><table><thead><tr><th>${t('pools.name')}</th><th>${t('token.symbol')}</th><th>${t('t.balance')}</th><th>${t('t.address')}</th></tr></thead><tbody>${rows.map((r) => `<tr class="rowlink" data-href="/token/${esc(r.address)}"><td><a href="/token/${esc(r.address)}">${esc(r.name)}</a></td><td>${esc(r.symbol)}</td><td>${esc(r.value)}</td><td>${addrLink(r.address)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('addr.noTokens')}</div>`}</div>`;
     } else {
       const res = await rpc('aether_txs', [txQuery(q, a)]);
-      const filtered = ['range', 'status', 'min', 'order', 'direction', 'kind'].some((k) => q.get(k));
-      body = listCard(`<div class="tbar-l"><h2 class="list-title">${t('nav.txs')}</h2><span class="count">${filtered ? fill('f.results', { n: `<b>${num(res.total)}</b>` }) : fill('addr.txTotal', { n: `<b>${num(res.total)}</b>` })}</span></div>
+      const filtered = TX_FILTERS.some((k) => q.get(k));
+      if (!filtered) every = res;
+      body = listCard(`<div class="tbar-l"><h2 class="list-title">${t('nav.txs')}</h2><span class="count">${filtered ? fill('f.results', { n: `<b>${num(res.total)}</b>` }) : fill('addr.txTotal', { n: `<b>${num(allTxs())}</b>` })}</span></div>
         <div class="tbar-r">${filterForm(txFilterFields(q, false), q)}${pagerTop(base, q, res.total)}</div>`,
         `${res.items.length ? txTable(res.items, a) : emptyState('swap', esc(t(filtered ? 'f.none' : 'addr.noTxs')))}${pagerLinks(base, q, res.total)}`);
     }
@@ -2703,14 +2713,14 @@
     app.innerHTML = `${head(title, '', right, { pic: avatar(a, 'large'), after: tag, line, crumb: a, cls: 'address-head' })}
       <div class="metric-grid">
         ${metricWith('wallet', t('t.balance'), `${aet(info.balance, 4)} <em>${unit}</em>`, isPool ? esc(t('addr.notPaid')) : info.isContract ? '' : esc(t('addr.spendable')))}
-        ${metricWith('txs', t('nav.txs'), num(txCount), `${num(info.received.count)} ${t('f.in').toLowerCase()} · ${num(info.sent.count)} ${t('f.out').toLowerCase()}`)}
+        ${metricWith('txs', t('nav.txs'), num(allTxs()), `${num(incoming())} ${t('f.in').toLowerCase()} · ${num(info.sent.count)} ${t('f.out').toLowerCase()}`)}
         ${metricWith('height', t('addr.mined'), num(info.mined.blocks), info.mined.blocks ? esc(fill('addr.minedSub', { amount: `${wei(info.mined.income, 4)} ${coin()}` })) : esc(t('addr.neverMined')))}
         ${metricWith('users', t('addr.poolTab'), num(info.poolPayouts ?? 0), esc(t(info.poolPayouts ? 'addr.payoutsSub' : 'addr.noneYet')))}
       </div>
       ${poolInfo ? `<div class="notice info pool-note">${IC.info}<div><p>${esc(fill('addr.poolNote', { name: poolInfo.name }))}</p>
         <p class="muted">${esc(fill('addr.poolNumbers', { blocks: num(info.mined.blocks), income: `${wei(info.mined.income, 4)} ${coin()}`, paid: `${aet(poolInfo.totalPaid, 4)} ${coin()}` }))}</p>
         <a class="text-link" href="/pool/${esc(a)}">${t('addr.poolOpen')}</a></div></div>` : ''}
-      <div class="tabs">${tabLink('txs', t('nav.txs'), txCount)}${tabLink('transfers', t('addr.transfersTab'), info.tokenTransfers ?? 0)}${tabLink('mined', t('addr.mined'), info.mined.blocks)}${info.poolPayouts || tab === 'pool' ? tabLink('pool', t('addr.poolTab'), info.poolPayouts ?? 0) : ''}${info.tokens.length || tab === 'tokens' ? tabLink('tokens', t('addr.tokens'), info.tokens.length) : ''}${info.isContract ? tabLink('code', t('src.tab')) : ''}</div>
+      <div class="tabs">${tabLink('txs', t('nav.txs'), allTxs())}${tabLink('transfers', t('addr.transfersTab'), info.tokenTransfers ?? 0)}${tabLink('mined', t('addr.mined'), info.mined.blocks)}${info.poolPayouts || tab === 'pool' ? tabLink('pool', t('addr.poolTab'), info.poolPayouts ?? 0) : ''}${info.tokens.length || tab === 'tokens' ? tabLink('tokens', t('addr.tokens'), info.tokens.length) : ''}${info.isContract ? tabLink('code', t('src.tab')) : ''}</div>
       ${body}
       ${owned.length ? `<div class="card"><div class="card-header"><h2>${t('addr.pools')}</h2></div><div class="table-wrap"><table><thead><tr><th>${t('pools.name')}</th><th class="num">${t('pools.fee')}</th><th class="num">${t('pools.paid')}</th><th class="num">${t('addr.poolFeeOwed')}</th></tr></thead><tbody>
         ${owned.map((x) => `<tr class="rowlink" data-href="/pool/${esc(x.pool)}"><td><a href="/pool/${esc(x.pool)}">${esc(x.name ?? short(x.pool, 10))}</a></td><td class="num">${x.feeBps !== undefined ? percent(x.feeBps) : '—'}</td><td class="num">${x.totalPaid !== undefined ? `${aet(x.totalPaid, 4)} ${unit}` : '—'}</td><td class="num">${aet(x.owed, 4)} ${unit}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
@@ -3361,7 +3371,7 @@
     }
     const title = inPool && !ctx.pools.has(a) ? fill('miners.poolOn', { pool: ctx.pools.get(inPool) ?? short(inPool, 10) }) : t(hint);
     const label = inPool && !ctx.pools.has(a) ? t('miners.inPool') : t(on ? 'miners.mining' : 'miners.idle');
-    return `<span class="badge miner-state ${on ? 'ok live-dot' : 'idle'}" title="${esc(title)}">${esc(label)}</span>`;
+    return `<span class="badge miner-state ${on ? 'ok live' : 'idle'}" title="${esc(title)}">${esc(label)}</span>`;
   };
   /** Addresses that sent shares to any pool in the last hour, with the pool. */
   async function poolActivity(pools, height) {
@@ -6446,7 +6456,7 @@
   }
 
   async function pageP2P(q) {
-    const title = head(t('nav.p2p'), esc(fill('p2p.sub', { coin: coin() })));
+    const title = head(t('p2p.title'), esc(fill('p2p.sub', { coin: coin() })), '', { crumb: t('nav.p2p') });
     const previous = q.get('exchange') === 'previous';
     const previousAddress = await p2pExchange(true);
     const address = previous ? previousAddress : await p2pExchange();
@@ -6485,17 +6495,19 @@
     const tab = (i, x) => `<a class="tab${i === index ? ' active' : ''}" href="/p2p?pair=${i}${previous ? '&exchange=previous' : ''}">${esc(coin())} / ${esc(x.symbol)} <small>${esc(x.network)}</small></a>`;
     app.innerHTML = `<div class="p2p-page">${title}<div id="p2p-previous"></div>${pairs.length > 1 ? `<div class="tabs">${pairs.map((x, i) => tab(i, x)).join('')}</div>` : ''}<div id="p2p-body"><div id="p2p-market"><div class="card">${'<div class="skel skel-row"></div>'.repeat(6)}</div></div>
       <div class="p2p-grid"><div id="p2p-lists" class="p2p-lists"></div><div id="p2p-act" class="p2p-act"></div></div>
-      <div class="p2p-trades" id="p2p-trades"><div id="p2p-mine-box"></div><div id="p2p-done"></div></div><div id="p2p-how"></div></div></div>`;
+      <div class="card pc p2p-trades" id="p2p-trades"></div><div id="p2p-how"></div></div></div>`;
 
-    $('p2p-how').innerHTML = `<div class="card how-card"><div class="card-header"><h2>${t('p2p.howTitle')}</h2><span class="tool-note">${t('p2p.contract')}: ${addrLink(address)}</span></div><ol class="steps-note">
-      <li>${esc(t('p2p.how1'))}</li><li>${esc(fill('p2p.how2', { symbol: pair.symbol, network: pair.network, coin: coin() }))}</li><li>${esc(fill('p2p.how3', { symbol: pair.symbol, coin: coin() }))}</li></ol></div>`;
+    // How a swap works: three steps, each with a short title and what happens in it.
+    const howStep = (n, head, text) => `<li><span class="step-n">${n}</span><div><b>${esc(head)}</b><p>${esc(text)}</p></div></li>`;
+    $('p2p-how').innerHTML = `<div class="card pc how-card"><div class="card-header"><h2>${t('p2p.howTitle')}</h2><a class="link-btn" href="/address/${esc(address)}">${esc(t('p2p.contract'))}: P2P Exchange</a></div><ol class="steps">
+      ${howStep(1, t('p2p.how1t'), t('p2p.how1'))}${howStep(2, t('p2p.how2t'), fill('p2p.how2', { symbol: pair.symbol, network: pair.network, coin: coin() }))}${howStep(3, t('p2p.how3t'), fill('p2p.how3', { symbol: pair.symbol, coin: coin() }))}</ol></div>`;
     const ex = at('P2PExchange', address);
     if (previous) {
-      $('p2p-previous').innerHTML = `<div class="notice">${esc(t('p2p.prevHere'))} <a href="/p2p${index ? `?pair=${index}` : ''}">${esc(t('p2p.prevBack'))}</a></div>`;
+      $('p2p-previous').innerHTML = `<div class="notice info">${IC.info}<span>${esc(t('p2p.prevHere'))} <a href="/p2p${index ? `?pair=${index}` : ''}">${esc(t('p2p.prevBack'))}</a></span></div>`;
     } else if (previousAddress) {
       p2pPreviousOpen(previousAddress).then((n) => {
         const box = $('p2p-previous');
-        if (n > 0 && box) box.innerHTML = `<div class="notice">${esc(fill('p2p.prevOffers', { n: num(n) }))} <a href="/p2p?exchange=previous${index ? `&pair=${index}` : ''}">${esc(t('p2p.prevShow'))}</a></div>`;
+        if (n > 0 && box) box.innerHTML = `<div class="notice info">${IC.info}<span>${esc(fill('p2p.prevOffers', { n: '\u0000' })).replace('\u0000', `<b>${num(n)}</b>`)} <a href="/p2p?exchange=previous${index ? `&pair=${index}` : ''}">${esc(t('p2p.prevShow'))}</a></span></div>`;
       }).catch(() => {});
     }
     const mine = (chainId, token) => BigInt(chainId) === BigInt(pair.chainId) && token.toLowerCase() === pair.token.toLowerCase();
@@ -6506,6 +6518,8 @@
     let interval = Number(store.get('aether.p2pInterval')) || 3600;
     if (!P2P_INTERVALS.some(([s]) => s === interval)) interval = 3600;
     let expanded = { asks: false, bids: false };
+    let picked = null;   // the price level open in the trade panel, as "asks:price" or "bids:price"
+    let tview = null;    // the trades list the visitor chose; until then My trades shows once it has something
 
     const toTrade = (l) => {
       const e = ex.interface.parseLog(l);
@@ -6551,7 +6565,7 @@
       return a || b;
     }
 
-    /** Offers at the same price are one level of the book, as on an exchange; the bar shows the depth up to that level. */
+    /** Offers at the same price are one level of the book, as on an exchange; the best price first. */
     const levels = (list, sells) => {
       const map = new Map();
       for (const { o } of list) {
@@ -6561,26 +6575,50 @@
         l.count += 1;
         map.set(o.price, l);
       }
-      const sorted = [...map.values()].sort((a, b) => (sells ? (a.price < b.price ? -1 : 1) : (a.price > b.price ? -1 : 1)));
-      let sum = 0n;
-      for (const l of sorted) { sum += l.qu; l.depth = sum; }
-      return sorted;
+      return [...map.values()].sort((a, b) => (sells ? (a.price < b.price ? -1 : 1) : (a.price > b.price ? -1 : 1)));
     };
     const book = (side, heading, list, sells) => {
       const rows = levels(list, sells);
-      const total = rows.at(-1)?.depth ?? 1n;
       const shown = expanded[side] ? rows : rows.slice(0, P2P_LEVELS);
+      // The bar behind a level is the depth of the book: all the coins offered at this price or a better one, against all
+      // the shown levels of the side. It grows away from the middle, so one large offer does not leave the others as stubs.
+      const all = shown.reduce((s, l) => s + l.qu, 0n) || 1n;
+      let depth = 0n;
+      for (const l of shown) {
+        depth += l.qu;
+        l.bar = Math.max(2, Number((depth * 1000n) / all) / 10);
+      }
       // Sells are listed from the highest price down, so the cheapest one sits just above the middle of the book.
       if (sells) shown.reverse();
-      const more = rows.length > P2P_LEVELS ? `<button type="button" class="text-btn book-more" data-expand="${side}">${expanded[side] ? esc(t('p2p.showLess')) : esc(fill('p2p.showAll', { n: num(rows.length) }))}</button>` : '';
-      return `<div class="card book-card ${sells ? 'ask' : 'bid'}"><div class="book-label"><h3>${heading}</h3><span class="muted">${esc(fill('p2p.offerCount', { n: num(list.length) }))}</span></div>
-        ${sells ? more : ''}${rows.length ? `<div class="table-wrap${expanded[side] ? ' scroll-box' : ''}"><table class="compact book ${sells ? 'asks' : 'bids'}"><thead><tr><th class="num">${t('tokens.price')}</th><th class="num">${esc(coin())}</th><th class="num">${t('p2p.total')} ${symbol}</th><th class="num">${t('p2p.offers')}</th></tr></thead><tbody>
-        ${shown.map((l) => `<tr class="pick" data-side="${side}" data-price="${l.price}" title="${esc(t('p2p.clickHint'))}" style="--depth:${Number((l.depth * 1000n) / total) / 10}%"><td class="num price">${priceText(Number(ethers.formatUnits(l.price, pair.decimals)))}</td><td class="num">${units(l.qu, 18, 4)}</td><td class="num">${units(l.other, pair.decimals, 4)}</td><td class="num">${num(l.count)}</td></tr>`).join('')}</tbody></table></div>${sells ? '' : more}`
-    : `<div class="empty">${t('p2p.noOffers')}</div>`}</div>`;
+      const more = rows.length > P2P_LEVELS ? `<button type="button" class="link-btn ob-more" data-expand="${side}">${expanded[side] ? esc(t('p2p.showLess')) : esc(fill('p2p.showAll', { n: num(rows.length) }))}</button>` : '';
+      const row = (l) => {
+        const hint = `${l.count > 1 ? `${fill('p2p.offerCount', { n: num(l.count) })} · ` : ''}${t('p2p.clickHint')}`;
+        return `<button type="button" class="ob-row ${sells ? 'ask' : 'bid'}" data-side="${side}" data-price="${l.price}" aria-pressed="${picked === `${side}:${l.price}`}" title="${esc(hint)}" style="--d:${l.bar}%"><span class="ob-p">${priceText(Number(ethers.formatUnits(l.price, pair.decimals)))}</span><span>${units(l.qu, 18, 4)}</span><span>${units(l.other, pair.decimals, 4)}</span></button>`;
+      };
+      return `<div class="ob-list ${side}${expanded[side] ? ' scroll-box' : ''}" role="group" aria-label="${esc(heading)}"><span class="ob-lbl ${sells ? 'ask' : 'bid'}">${esc(heading)}</span>
+        ${sells ? more : ''}${shown.length ? shown.map(row).join('') : `<p class="ob-none">${t('p2p.noOffers')}</p>`}${sells ? '' : more}</div>`;
     };
+    /** The chart, or before the first completed trade an empty grid with a line on what fills it. */
+    const CHART_IC = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>';
     const plot = () => {
       const box = $('p2p-plot');
-      if (box) candleChart(box, [...state.trades].reverse(), interval, { empty: t('p2p.chartEmpty'), format: priceText, volume: (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 2 })} ${pair.symbol}` });
+      if (!box) return;
+      box.classList.toggle('none', !state.trades.length);
+      if (!state.trades.length) {
+        box.innerHTML = `<svg aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<line x1="0" x2="100%" y1="${12 + i * 44}" y2="${12 + i * 44}" class="${i === 4 ? 'axis' : 'grid'}"/>`).join('')}</svg><div class="mk-empty">${CHART_IC}<span>${esc(t('p2p.chartEmpty'))}</span></div>`;
+        return;
+      }
+      candleChart(box, [...state.trades].reverse(), interval, { empty: t('p2p.chartEmpty'), format: priceText, volume: (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 2 })} ${pair.symbol}` });
+    };
+    /** The trades card shows the completed trades or mine; with nothing chosen, mine as soon as there is something in it. */
+    const showTrades = () => {
+      const box = $('p2p-trades');
+      if (!box) return;
+      const has = !!mineState.me && (mineState.trades.length + mineState.offers.length + mineState.pending.length + mineState.incoming.length > 0);
+      const view = tradable ? (tview ?? (has ? 'mine' : 'done')) : 'done';
+      box.querySelectorAll('[data-tlist]').forEach((b) => { const on = b.dataset.tlist === view; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+      $('p2p-done').hidden = view !== 'done';
+      if ($('p2p-mine')) $('p2p-mine').hidden = view !== 'mine';
     };
     const draw = () => {
       const now = Date.now() / 1000;
@@ -6597,36 +6635,44 @@
       const move = last && dayAgo ? last.price / dayAgo.price - 1 : null;
       const change = move === null ? '—' : `<span class="${move >= 0 ? 'up' : 'down'}">${move >= 0 ? '+' : ''}${(move * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} %</span>`;
       const range = recent.length ? `${priceText(Math.min(...recent.map((x) => x.price)))} – ${priceText(Math.max(...recent.map((x) => x.price)))}` : '—';
-      $('p2p-market').innerHTML = `<div class="card market">
-          <div class="market-top"><div class="market-head"><div class="market-name"><h2>${esc(coin())} / ${symbol}</h2><span class="muted">${esc(pair.network)}</span></div>
-            <div class="market-price"><strong>${last ? priceText(last.price) : '—'}</strong><small>${unit}</small></div></div>
-          <div class="market-stats">
-            ${metric(t('swap.change'), change)}
-            ${metric(t('p2p.range'), range)}
-            ${metric(t('swap.volume'), `${units(recent.reduce((s, x) => s + x.other, 0n), pair.decimals, 2)}${state.partial ? '+' : ''} <em>${symbol}</em>`, `${esc(t('p2p.tradesShort'))}: ${num(recent.length)}`)}
-            ${metric(t('p2p.open'), num(offers.length), esc(spread))}
-          </div></div>
-          <div class="market-chart"><div class="chart-toolbar"><h3>${t('swap.priceChart')} <span class="live-dot" title="${esc(t('p2p.live'))}"></span></h3><div class="seg" role="group" aria-label="${esc(t('p2p.interval'))}">${P2P_INTERVALS.map(([s, label]) => `<button type="button" data-interval="${s}" class="${s === interval ? 'active' : ''}">${label}</button>`).join('')}</div></div>
-            <div class="plot candles" id="p2p-plot"></div></div>
-          <p class="market-note">${t('p2p.chartNote')}</p>
+      const stat = (label, value, sub = '') => `<div><dt>${label}</dt><dd>${value}${sub ? ` <small>${sub}</small>` : ''}</dd></div>`;
+      const glyph = { USDT: '₮', USDC: '$' }[pair.symbol] ?? esc(String(pair.symbol).slice(0, 1));
+      $('p2p-market').innerHTML = `<div class="card pc p2p-market">
+          <div class="mk-top"><div class="mk-pair"><span class="pair-ic" aria-hidden="true">${COIN_ICON}<i class="pair-q">${glyph}</i></span><div><h2>${esc(coin())} / ${symbol}</h2><small>${esc(fill('p2p.pairNote', { symbol: pair.symbol, network: pair.network }))}</small></div></div>
+            <div class="mk-price"><strong>${last ? priceText(last.price) : '—'}</strong><span>${unit}</span></div>
+            <dl class="mk-stats">
+              ${stat(t('swap.change'), change)}
+              ${stat(t('p2p.range'), range)}
+              ${stat(t('swap.volume'), `${units(recent.reduce((s, x) => s + x.other, 0n), pair.decimals, 2)}${state.partial ? '+' : ''} ${symbol}`, `${esc(t('p2p.tradesShort'))}: ${num(recent.length)}`)}
+              ${stat(t('p2p.open'), num(offers.length), esc(spread))}
+            </dl></div>
+          <div class="mk-chart"><div class="mk-ch-h"><h3 class="chart-title">${t('swap.priceChart')}</h3><div class="seg" role="group" aria-label="${esc(t('p2p.interval'))}">${P2P_INTERVALS.map(([s, label]) => `<button type="button" data-interval="${s}" class="${s === interval ? 'active' : ''}">${label}</button>`).join('')}</div></div>
+            <div class="plot candles" id="p2p-plot"></div>
+            <p class="note">${t('p2p.chartNote')}</p></div>
         </div>`;
       const priceOfLevel = (p) => (p === null ? '—' : priceText(Number(ethers.formatUnits(p, pair.decimals))));
       const gap = ask !== null && bid !== null && ask > 0n ? `${((Number(ask - bid) / Number(ask)) * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} %` : '—';
       const tone = last && trades[1] ? (last.price >= trades[1].price ? ' up' : ' down') : '';
-      $('p2p-lists').innerHTML = `<div class="p2p-book"><div class="card-header"><h2>${t('p2p.book')}</h2><span class="muted">${esc(fill('p2p.bookCount', { a: num(asks.length), b: num(bids.length) }))}</span></div>
+      $('p2p-lists').innerHTML = `<div class="card pc p2p-book"><div class="card-header"><h2>${t('p2p.book')}</h2><span class="pc-meta">${esc(fill('p2p.bookCount', { a: num(asks.length), b: num(bids.length) }))}</span></div>
+          <div class="ob-cols" aria-hidden="true"><span>${t('tokens.price')} (${symbol})</span><span>${t('qu.amount')} (${esc(coin())})</span><span>${t('p2p.total')} (${symbol})</span></div>
           ${book('asks', t('p2p.asks'), asks, true)}
-          <div class="book-mid"><div class="book-last"><strong class="${tone}">${last ? priceText(last.price) : '—'}</strong><small>${t('p2p.lastTrade')}</small></div>
-            <dl class="book-best"><div><dt>${t('p2p.bestSell')}</dt><dd class="ask">${priceOfLevel(ask)}</dd></div><div><dt>${t('p2p.bestBuy')}</dt><dd class="bid">${priceOfLevel(bid)}</dd></div><div><dt>${t('p2p.spreadShort')}</dt><dd>${gap}</dd></div></dl></div>
+          <div class="ob-spread"><div class="ob-last"><b class="${tone}">${last ? priceText(last.price) : '—'}</b><span>${t('p2p.lastTrade')}</span></div>
+            <dl class="ob-best"><div><dt>${t('p2p.bestSell')}</dt><dd class="ask">${priceOfLevel(ask)}</dd></div><div><dt>${t('p2p.bestBuy')}</dt><dd class="bid">${priceOfLevel(bid)}</dd></div><div><dt>${t('p2p.spreadShort')}</dt><dd>${gap}</dd></div></dl></div>
           ${book('bids', t('p2p.bids'), bids, false)}
-          <p class="book-foot">${t('p2p.pickHint')}</p></div>`;
-      const askBox = $('p2p-lists').querySelector('.ask .scroll-box');
+          <p class="ob-foot">${IC.info}<span>${t('p2p.pickHint')}</span></p></div>`;
+      const askBox = $('p2p-lists').querySelector('.ob-list.asks.scroll-box');
       if (askBox) askBox.scrollTop = askBox.scrollHeight;
-      $('p2p-done').innerHTML = `<div class="card trades-card"><div class="card-header"><h2>${t('p2p.trades')}</h2>${trades.length ? `<span class="muted">${esc(fill('p2p.tradesTotal', { n: `${num(state.filledTotal)}` }))}</span>` : ''}</div>
-          ${trades.length ? `<div class="table-wrap scroll-box"><table class="compact"><thead><tr><th>${t('t.age')}</th><th class="num">${esc(coin())}</th><th class="num">${symbol}</th><th class="num">${t('tokens.price')}</th></tr></thead><tbody>
-          ${trades.slice(0, P2P_TRADE_ROWS).map((x) => `<tr class="rowlink" data-href="/tx/${esc(x.hash)}" title="${esc(when(x.time))}"><td>${ago(x.time)}</td><td class="num">${units(x.qu, 18, 4)}</td><td class="num">${units(x.other, pair.decimals, 4)}</td><td class="num">${priceText(x.price)}</td></tr>`).join('')}</tbody></table></div>`
-          : `<div class="empty">${t('p2p.noTrades')}</div>`}</div>`;
+      // The new offer's price can start from the best offer on either side.
+      const quick = $('p2p-quick');
+      if (quick) quick.innerHTML = [[t('p2p.bestSell'), ask], [t('p2p.bestBuy'), bid]].filter(([, p]) => p !== null)
+        .map(([label, p]) => `<button type="button" class="chip-btn" data-price="${ethers.formatUnits(p, pair.decimals)}">${esc(label)} ${priceOfLevel(p)}</button>`).join('');
+      $('p2p-done').innerHTML = trades.length ? `<div class="table-wrap scroll-box"><table class="compact"><thead><tr><th>${t('t.age')}</th><th class="num">${esc(coin())}</th><th class="num">${symbol}</th><th class="num">${t('tokens.price')}</th></tr></thead><tbody>
+          ${trades.slice(0, P2P_TRADE_ROWS).map((x) => `<tr class="rowlink" data-href="/tx/${esc(x.hash)}" title="${esc(when(x.time))}"><td>${ago(x.time)}</td><td class="num">${units(x.qu, 18, 4)}</td><td class="num">${units(x.other, pair.decimals, 4)}</td><td class="num">${priceText(x.price)}</td></tr>`).join('')}</tbody></table></div>
+          <p class="tl-foot">${esc(fill('p2p.tradesTotal', { n: `${num(state.filledTotal)}` }))}</p>`
+        : emptyState('swap', esc(t('p2p.noTrades')), esc(t('p2p.noTradesHint')));
+      showTrades();
       plot();
-      $('p2p-body').querySelectorAll('tr.pick').forEach((r) => r.addEventListener('click', () => takeDialog(r.dataset.side, BigInt(r.dataset.price))));
+      $('p2p-body').querySelectorAll('.ob-row').forEach((r) => r.addEventListener('click', () => takeDialog(r.dataset.side, BigInt(r.dataset.price))));
       $('p2p-body').querySelectorAll('[data-expand]').forEach((b) => b.addEventListener('click', () => { expanded[b.dataset.expand] = !expanded[b.dataset.expand]; draw(); }));
       $('p2p-body').querySelectorAll('[data-interval]').forEach((b) => b.addEventListener('click', () => {
         interval = Number(b.dataset.interval);
@@ -6645,20 +6691,29 @@
     const v = { coin: coin(), symbol: pair.symbol, network: pair.network, gas: gas.symbol };
     const ZERO = ethers.ZeroHash;
     const WEI_PER_COIN = 10n ** 18n;
-    const field = (name, label, extra = '') => `<label class="trade-input">${esc(label)}<input name="${name}" inputmode="decimal" autocomplete="off" placeholder="0,0"${extra}></label>`;
     // The amount shows the balance it comes from (QU here when selling, the other coin when buying) and fills itself with Max.
-    const amountField = `<div class="trade-input p2p-amount"><div class="p2p-amount-head"><label for="p2p-amount">${esc(fill('p2p.amount', v))}</label><span class="p2p-bal" hidden>${esc(t('swap.balance'))}: <b id="p2p-bal"></b></span></div>
-      <div class="p2p-field"><input id="p2p-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,0"><button type="button" class="p2p-max" id="p2p-max">${esc(t('swap.max'))}</button></div></div>`;
-    $('p2p-act').innerHTML = tradable ? `<div class="card p2p-new"><div class="card-header"><h2>${esc(t('p2p.newOffer'))}</h2></div>
-        <form id="p2p-form" class="p2p-form" data-side="sell"><input type="hidden" name="side" value="sell">
-          <div class="seg p2p-side" role="group"><button type="button" data-side="sell" class="active" aria-pressed="true">${esc(fill('p2p.iSell', v))}</button><button type="button" data-side="buy" aria-pressed="false">${esc(fill('p2p.iBuy', v))}</button></div>
-          ${amountField}${field('price', fill('p2p.price', v))}${field('min', fill('p2p.min', v))}
-          <label class="trade-input">${esc(t('p2p.valid'))}<select name="days">${[1, 7, 30, 90].map((n) => `<option value="${n}"${n === 7 ? ' selected' : ''}>${esc(t(`p2p.d${n}`))}</option>`).join('')}</select></label>
-          <p class="tool-note" id="p2p-total"></p><p class="tool-hint" id="p2p-note"></p>
+    const amountField = `<div class="field p2p-amount"><div class="p2p-amount-head"><label for="p2p-amount">${esc(fill('p2p.amount', v))}</label><span class="p2p-bal" hidden>${esc(t('swap.balance'))}: <b id="p2p-bal"></b></span></div>
+      <div class="in-wrap"><input id="p2p-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,0"><button type="button" class="in-btn" id="p2p-max">${esc(t('swap.max'))}</button></div></div>`;
+    const days = [1, 7, 30, 90].map((n) => `<button type="button" data-days="${n}"${n === 7 ? ' class="active" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(t(`p2p.d${n}`))}</button>`).join('');
+    $('p2p-act').innerHTML = tradable ? `<div class="card pc p2p-new"><div class="card-header"><h2>${esc(t('p2p.newOffer'))}</h2><span class="pc-meta">${esc(t('p2p.postCost'))}</span></div>
+        <form id="p2p-form" class="p2p-form" data-side="sell"><input type="hidden" name="side" value="sell"><input type="hidden" name="days" value="7">
+          <div class="seg p2p-side" role="group" aria-label="${esc(t('p2p.newOffer'))}"><button type="button" data-side="sell" class="active" aria-pressed="true">${esc(fill('p2p.iSell', v))}</button><button type="button" data-side="buy" aria-pressed="false">${esc(fill('p2p.iBuy', v))}</button></div>
+          ${amountField}
+          <div class="field"><label for="p2p-price">${esc(fill('p2p.price', v))}</label><input id="p2p-price" name="price" inputmode="decimal" autocomplete="off" placeholder="0,0"><div class="quick" id="p2p-quick"></div></div>
+          <div class="field"><span id="p2p-days">${esc(t('p2p.valid'))}</span><div class="seg p2p-days" role="group" aria-labelledby="p2p-days">${days}</div></div>
+          <details class="adv"><summary>${esc(fill('p2p.min', v))}</summary><input name="min" inputmode="decimal" autocomplete="off" placeholder="0,0" aria-label="${esc(fill('p2p.min', v))}"></details>
+          <p class="sum" id="p2p-total"></p><p class="hint" id="p2p-note"></p>
           <button type="button" class="primary-btn p2p-go" id="p2p-post">${esc(t('p2p.post'))}</button><div class="tool-output hidden"></div></form></div>`
       : `<div class="notice">${esc(fill('p2p.noTrading', v))}</div>`;
-    $('p2p-mine-box').innerHTML = tradable ? `<div class="card p2p-mine-card"><div class="card-header"><h2>${esc(t('p2p.mine'))}</h2></div><div id="p2p-mine"></div></div>` : '';
-    $('p2p-trades').classList.toggle('pair', tradable);
+    // Trades: the completed ones, and on a pair that can be traded also my offers and trades, one list at a time.
+    $('p2p-trades').innerHTML = `<div class="card-header"><h2>${esc(t('p2p.tradesTitle'))}</h2>${tradable ? `<div class="seg" role="group" aria-label="${esc(t('p2p.tradesTitle'))}"><button type="button" data-tlist="done">${esc(t('p2p.done'))}</button><button type="button" data-tlist="mine">${esc(t('p2p.mine'))}</button></div>` : ''}</div>
+      <div id="p2p-done" class="tl"></div>${tradable ? '<div id="p2p-mine" class="tl" hidden></div>' : ''}`;
+    $('p2p-trades').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tlist]');
+      if (!b) return;
+      tview = b.dataset.tlist;
+      showTrades();
+    });
     const key = (kind, hash) => `quinvium.p2p.${kind}.${stats.chainId}.${address}.${hash}`.toLowerCase();
     const secretOf = (hash) => store.get(key('secret', hash));
     /** A new secret is saved before it is used, so a closed page never loses the key to coins already locked. */
@@ -6991,7 +7046,7 @@
       if (!box || (mineState.busy && !force)) return;
       let html;
       if (!mineState.me) {
-        html = `<p class="tool-hint">${esc(t('p2p.connectHint'))}</p>`;
+        html = emptyState('wallet', esc(t('p2p.noMine')), esc(t('p2p.connectHint')));
       } else {
         const trades = mineState.trades.map((x) => {
           const s = stepOf(x);
@@ -7010,9 +7065,10 @@
         const offers = mineState.offers.map((x) => `<tr data-trade="o${x.id}"><td class="${x.o.makerSellsQU ? 'sell' : 'buy'}">${esc(t(x.o.makerSellsQU ? 'p2p.sideSell' : 'p2p.sideBuy'))}</td><td class="num">${units(x.o.remaining, 18, 4)}</td>
           <td class="num">${priceText(Number(ethers.formatUnits(x.o.price, pair.decimals)))}</td><td title="${esc(when(x.o.expiresAt))}">${esc(new Date(Number(x.o.expiresAt) * 1000).toLocaleDateString(locale()))}</td>
           <td class="num"><button type="button" class="text-btn" data-cancel="${x.id}">${esc(t('p2p.cancel'))}</button><div class="tool-output hidden"></div></td></tr>`).join('');
-        html = `${incoming}${pending}${trades || (pending || incoming ? '' : `<div class="empty">${esc(t('p2p.noMine'))}</div>`)}
+        html = `${incoming}${pending}${trades || (pending || incoming ? '' : emptyState('swap', esc(t('p2p.noMine'))))}
           ${offers ? `<h3 class="p2p-sub">${esc(t('p2p.myOffers'))}</h3><div class="table-wrap"><table class="compact"><thead><tr><th></th><th class="num">${esc(coin())}</th><th class="num">${t('tokens.price')}</th><th>${esc(t('p2p.until'))}</th><th></th></tr></thead><tbody>${offers}</tbody></table></div>` : ''}`;
       }
+      showTrades();
       if (html === mineState.html && !force) return;
       mineState.html = html;
       box.innerHTML = html;
@@ -7076,7 +7132,8 @@
       const hint = () => {
         const amount = parseAmount(form.amount.value, 18);
         const price = parseAmount(form.price.value, pair.decimals);
-        $('p2p-total').textContent = amount > 0n && price > 0n ? fill('p2p.totalIs', { amount: units((amount * price) / WEI_PER_COIN, pair.decimals, 4), symbol: pair.symbol }) : '';
+        const pay = `<b>${esc(units(amount > 0n && price > 0n ? (amount * price) / WEI_PER_COIN : 0n, pair.decimals, 4))} ${esc(pair.symbol)}</b>`;
+        $('p2p-total').innerHTML = side() ? fillHtml('p2p.youGet', { get: pay }) : fillHtml('p2p.youPayGet', { pay, get: `<b>${esc(units(amount > 0n ? amount : 0n, 18, 4))} ${esc(coin())}</b>` });
         $('p2p-note').textContent = fill(side() ? 'p2p.postNoteSell' : 'p2p.postNoteBuy', v);
       };
       /** What the offer can be paid from: QU in this wallet when selling, the other coin on its own chain when buying. */
@@ -7095,6 +7152,16 @@
         box.parentElement.hidden = have === null;
         box.textContent = have === null ? '' : `${units(have, sells ? 18 : pair.decimals, 4)} ${sells ? coin() : pair.symbol}`;
       };
+      form.querySelectorAll('[data-days]').forEach((b) => b.addEventListener('click', () => {
+        form.days.value = b.dataset.days;
+        form.querySelectorAll('[data-days]').forEach((y) => { y.classList.toggle('active', y === b); y.setAttribute('aria-pressed', String(y === b)); });
+      }));
+      $('p2p-quick').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-price]');
+        if (!b) return;
+        form.price.value = b.dataset.price;
+        hint();
+      });
       form.querySelectorAll('[data-side]').forEach((b) => b.addEventListener('click', () => {
         form.side.value = b.dataset.side;
         form.dataset.side = b.dataset.side;
@@ -7150,33 +7217,38 @@
       const priceShown = priceText(Number(ethers.formatUnits(price, pair.decimals)));
       openTake?.();
       const box = document.createElement('div');
-      box.className = 'card p2p-take-card';
+      box.className = 'card pc p2p-take-card';
       box.innerHTML = `<div class="p2p-take" role="region" aria-label="${esc(t('p2p.take'))}">
-        <div class="card-header"><h2 tabindex="-1">${esc(fill('p2p.takeTitle', { price: priceShown, symbol: pair.symbol }))}</h2><button type="button" class="text-link" data-close>+ ${esc(t('p2p.newOffer'))}</button></div>
-        <div class="p2p-take-body"><div class="table-wrap"><table class="compact"><thead><tr><th>${esc(t('p2p.maker'))}</th><th class="num">${esc(t('p2p.remaining'))}</th><th class="num">${esc(t('p2p.minShort'))}</th><th></th></tr></thead><tbody>
+        <div class="card-header"><h2 tabindex="-1">${esc(fill(sells ? 'p2p.takeBuy' : 'p2p.takeSell', v))}</h2><button type="button" class="link-btn" data-close>${IC.plus}${esc(t('p2p.newOffer'))}</button></div>
+        <div class="p2p-take-body"><p class="take-top"><b class="${sells ? 'ask' : 'bid'}">${esc(fill('p2p.takeTitle', { price: priceShown, symbol: pair.symbol }))}</b></p><div class="table-wrap"><table class="compact"><thead><tr><th>${esc(t('p2p.maker'))}</th><th class="num">${esc(t('p2p.remaining'))}</th><th class="num">${esc(t('p2p.minShort'))}</th><th></th></tr></thead><tbody>
         ${list.map((x, i) => {
     const own = x.o.maker.toLowerCase() === me;
     return `<tr><td class="hash">${esc(short(x.o.maker, 6))}${own ? ` <em class="muted">${esc(t('p2p.yours'))}</em>` : ''}</td><td class="num">${units(x.o.remaining, 18, 4)}</td><td class="num">${x.o.minAmount > 0n ? units(x.o.minAmount, 18, 4) : '—'}</td>
           <td class="num"><button type="button" class="ghost-btn" data-pick="${i}"${own ? ' disabled' : ''}>${esc(t('p2p.choose'))}</button></td></tr>`;
   }).join('')}</tbody></table></div>
-        <form class="p2p-take-form" hidden><div data-facts></div><label class="trade-input">${esc(fill('p2p.amount', v))}<input name="amount" inputmode="decimal" autocomplete="off"></label>
-          <p class="tool-note" data-total></p><p class="tool-hint">${esc(fill(sells ? 'p2p.takeNoteBuy' : 'p2p.takeNoteSell', v))}</p><p class="tool-hint" data-need hidden></p>
+        <form class="p2p-take-form" hidden><div data-facts></div><div class="field"><label for="p2p-take-amount">${esc(fill('p2p.amount', v))}</label><input id="p2p-take-amount" name="amount" inputmode="decimal" autocomplete="off"></div>
+          <p class="sum" data-total></p><p class="hint">${esc(fill(sells ? 'p2p.takeNoteBuy' : 'p2p.takeNoteSell', v))}</p><p class="hint need" data-need hidden></p>
           <button type="button" class="primary-btn p2p-go ${sells ? 'buy' : 'sell'}" data-go>${esc(fill(sells ? 'p2p.takeBuy' : 'p2p.takeSell', v))}</button><div class="tool-output hidden"></div></form></div></div>`;
       const newOffer = $('p2p-act').querySelector('.p2p-new');
       const close = () => {
         box.remove();
         document.removeEventListener('keydown', esc_);
         if (newOffer) newOffer.hidden = false;
-        if (openTake === close) openTake = null;
+        if (openTake === close) { openTake = null; picked = null; }
+        $('p2p-lists')?.querySelectorAll('.ob-row[aria-pressed="true"]').forEach((r) => r.setAttribute('aria-pressed', 'false'));
       };
       const esc_ = (e) => { if (e.key === 'Escape') close(); };
       document.addEventListener('keydown', esc_);
       openTake = close;
+      picked = `${sideName}:${price}`;
+      $('p2p-lists')?.querySelectorAll('.ob-row').forEach((r) => r.setAttribute('aria-pressed', String(`${r.dataset.side}:${r.dataset.price}` === picked)));
       const f = box.querySelector('form');
       let chosen = null;
       const total = () => {
         const amount = parseAmount(f.amount.value, 18);
-        f.querySelector('[data-total]').textContent = amount > 0n ? fill('p2p.totalIs', { amount: units((amount * price) / WEI_PER_COIN, pair.decimals, 4), symbol: pair.symbol }) : '';
+        const usdt = `<b>${esc(units(amount > 0n ? (amount * price) / WEI_PER_COIN : 0n, pair.decimals, 4))} ${esc(pair.symbol)}</b>`;
+        const qu = `<b>${esc(units(amount > 0n ? amount : 0n, 18, 4))} ${esc(coin())}</b>`;
+        f.querySelector('[data-total]').innerHTML = amount > 0n ? (sells ? fillHtml('p2p.youPayGet', { pay: usdt, get: qu }) : fillHtml('p2p.youGetFor', { get: usdt, give: qu })) : '';
       };
       const pick = (x) => {
         chosen = x;
@@ -7189,7 +7261,7 @@
           [esc(t('p2p.until')), esc(when(x.o.expiresAt))]]);
         f.amount.value = ethers.formatEther(x.o.remaining).replace(/\.0$/, '');
         total();
-        f.amount.focus();
+        f.amount.focus({ preventScroll: true });
       };
       f.addEventListener('input', total);
       // A buyer pays the Quinvium steps from their own wallet (see quMissing); one without enough QU learns it before anything starts.
@@ -7215,7 +7287,7 @@
           if (need) throw new Error(fill('p2p.needQu', { ...v, fee: units(need, 18, 6) }));
           await onQuinvium(progress, (c, from) => c.take(chosen.id, amount, from, sells ? newSecret() : ZERO));
         });
-        if (ok) { close(); toast(esc(t('p2p.taken'))); await refreshMine(); await forceOffers(); $('p2p-mine')?.scrollIntoView({ block: 'nearest' }); }
+        if (ok) { close(); toast(esc(t('p2p.taken'))); tview = 'mine'; await refreshMine(); await forceOffers(); $('p2p-trades')?.scrollIntoView({ block: 'nearest' }); }
       });
       $('p2p-act').prepend(box);
       if (newOffer) newOffer.hidden = true;
@@ -7223,8 +7295,9 @@
       const top = box.getBoundingClientRect().top;
       if (top < 0 || top > innerHeight - 160) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
       box.querySelector('h2').focus({ preventScroll: true });
-      const own = list.filter((x) => x.o.maker.toLowerCase() !== me);
-      if (own.length === 1 && list.length === 1) pick(own[0]);
+      // The largest offer of someone else is open right away, as in the design; the list above lets the taker switch.
+      const others = list.filter((x) => x.o.maker.toLowerCase() !== me);
+      if (others.length) pick(others[0]);
     }
 
     await Promise.all([load(), loadMine().catch(() => {})]);
@@ -7276,6 +7349,8 @@
   // (for example "Cannot set properties of null" from an element that disappeared) and if it still finishes later, the new one is drawn again.
   let renderSeq = 0;
   let renderDone = 0;
+  // The page drawn last. Another page shows its outline at once, so a slow node never leaves the previous page in view under the new address.
+  let drawnRoute = '';
   /** Title, description and canonical address of the page for search engines and shared links. */
   function pageMeta() {
     const h1 = app.querySelector('h1')?.textContent?.trim();
@@ -7315,6 +7390,7 @@
     document.body.classList.toggle('home', r.name === 'home');
     document.body.classList.toggle('hive', embedded && HIVE_PAGES.has(r.name));
     closeNav();
+    if (r.name !== drawnRoute) { drawnRoute = r.name; app.innerHTML = skeleton(); }
     {
       switch (r.name) {
         case 'home': return await pageHome();

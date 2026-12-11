@@ -1,0 +1,31 @@
+<!-- FAQ -->
+<section class="hero cy" data-nav="ink"><div class="wrap ht" style="padding-top: clamp(30px, 9vh, 120px)"><h1>Ask away.</h1><input id="find" type="search" placeholder="Try “audit” or “graphics card”" aria-label="Search the questions" autocomplete="off"></div></section>
+<section class="sec cw" style="padding-top: clamp(50px, 9vh, 110px)"><div class="wrap">
+<div class="qg"><h2>Basics</h2><div>
+{{q:What is Quinvium?|An independent blockchain with proof-of-work (Ethash) and the EVM. The coin is QU.}}
+{{q:Is it a fork of Ethereum?|No. The node is its own JavaScript code that uses the EVM from EthereumJS. It does not carry Ethereum’s history.}}
+{{q:Who runs it?|Miners and node operators. There is no company, foundation or owner, and nobody holds an admin key.}}
+{{q:Where is the source code?|On GitHub under the MIT License: <a href="https://github.com/Lakylife/quinvium">github.com/Lakylife/quinvium</a>. Anyone can read, run, verify and build on it.}}
+{{q:What is the testnet?|A test network with tQU coins that have no value, for development and testing.}}</div></div>
+<div class="qg"><h2>Coins</h2><div>
+{{q:How do I get QU?|By mining, by a transfer from someone who has QU, or in a P2P trade with another person in the Explorer. A buyer needs a little QU for the network fee. There is no presale and the project runs no exchange.}}
+{{q:How many QU will ever exist?|At most 64 million. The 4 QU block reward halves every 8 million blocks.}}
+{{q:Did anyone get coins before launch?|No. The genesis has no balances. Every QU is mined, by anyone.}}
+{{q:Is QU an investment?|No. Quinvium makes no promises about price or returns. It is experimental software.}}</div></div>
+<div class="qg"><h2>Mining</h2><div>
+{{q:Which graphics card do I need?|AMD or NVIDIA with at least 2 GB of memory. More memory lasts longer, because the data the algorithm uses keeps growing.}}
+{{q:Are ASICs allowed?|Yes. Ethash is unchanged.}}
+{{q:How much will I mine?|Your share of the network hashrate times 4 QU per block. About 5,760 blocks are made a day, roughly 23,040 QU for the whole network. <a href="/mining/#calc">Try the calculator</a>.}}
+{{q:How fast does the reward arrive?|Immediately. The reward is part of the block you mine.}}
+{{q:Can I mine on a cloud server?|That depends on the provider’s terms. Many of them forbid mining.}}
+{{q:How fast are blocks?|The target is 15 seconds. Difficulty adjusts after every block.}}</div></div>
+<div class="qg"><h2>Payments and safety</h2><div>
+{{q:Which wallet do I need?|Quinvium Wallet. Only you hold the keys, and the wallet never sends them anywhere.}}
+{{q:When is a payment final?|Each new block makes it firmer. Wait for 30 blocks with small amounts and 256 blocks, about an hour, with large ones. Past 256 blocks a rewrite needs twice the work.}}
+{{q:Has there been an audit?|Internal reviews yes, an independent audit not yet. <a href="/security/">What has been checked</a>.}}
+{{q:Someone asks for my recovery phrase. Is that normal?|Never. Anyone who asks for the phrase, or for coins “for verification”, is a scammer.}}</div></div>
+<div class="qg"><h2>Building</h2><div>
+{{q:Do Ethereum tools work?|Yes. Solidity, ethers.js and Hardhat work unchanged. <a href="/developers/">Point them at the public RPC</a> and deploy.}}
+{{q:Is there a faucet?|Not yet. Mine tQU on the testnet or ask for some.}}</div></div>
+<p id="none" class="lead" hidden>Nothing found. Ask people on <a class="u" href="https://t.me/Quinvium">Telegram</a>.</p></div></section>
+{{next:wallets:Ready to try it?:Quinvium Wallet}}
