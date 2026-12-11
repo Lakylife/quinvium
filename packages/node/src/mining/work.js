@@ -2,7 +2,7 @@
 // The payout goes to the address the miner specifies. No account on the node is needed; any node can be used for mining.
 import { EventEmitter } from 'node:events';
 import { Block, Header } from '../core/types.js';
-import { seedHash, epochOf, targetForDifficulty } from '../crypto/ethash.js';
+import { seedHash, epochOf, targetForDifficulty, quickResult, bytesToBigInt } from '../crypto/ethash.js';
 import { Bucket } from '../p2p/peer.js';
 import { equal, toHex } from '../util/bytes.js';
 import { L } from '../lang.js';
@@ -16,11 +16,14 @@ const MAX_HASHRATES = 4096;
 
 export class WorkError extends Error {}
 
+const nonceLength = (h) => h.nonce.length !== 8 || h.mixHash.length !== 32;
+
 export class WorkManager extends EventEmitter {
-  constructor({ chain, mempool, network, extra = 'Quinvium', log = () => {} }) {
+  constructor({ chain, mempool, network, extra = 'Quinvium', proofs = null, log = () => {} }) {
     super();
     this.setMaxListeners(1000);
-    Object.assign(this, { chain, mempool, network, extra, log });
+    Object.assign(this, { chain, mempool, network, extra, proofs, log });
+    this.proofTargets = new Map();   // sealHash -> proof difficulty, for work handed out with { proofs: true }
     this.templates = new Map();   // sealHash -> Block
     this.current = new Map();     // adresa -> { block, builtAt, headHash, pool }
     this.seeds = new Map();
@@ -72,8 +75,12 @@ export class WorkManager extends EventEmitter {
     }
   }
 
-  /** Returns work for the given payout address. The template is refreshed on a new block or a queue change. */
-  async getWork(miner) {
+  /**
+   * Returns work for the given payout address. The template is refreshed on a new block or a queue change.
+   * With `proofs` the target is easier: solutions under it that are not a block become hashrate proofs (mining/hash-proofs.js),
+   * so the miner's hashrate is visible to the network before it mines a block. The block target stays in `difficulty`.
+   */
+  async getWork(miner, { proofs = false } = {}) {
     if (this.network?.behind) throw new WorkError('the node is syncing');
     const c = this.current.get(toHex(miner));
     const age = c ? Date.now() - c.builtAt : Infinity;
@@ -81,10 +88,14 @@ export class WorkManager extends EventEmitter {
       && age < MAX_TEMPLATE_AGE_MS && (c.pool === this.mempool.size || age < REBUILD_MS);
     const block = fresh ? c.block : await this._build(miner);
     const h = block.header;
-    return {
-      sealHash: h.sealHash(), seedHash: this._seed(h.number), number: h.number, difficulty: h.difficulty,
-      target: targetForDifficulty(h.difficulty),
-    };
+    let target = targetForDifficulty(h.difficulty);
+    if (proofs && this.proofs) {
+      const d = this.proofs.difficultyFor(miner, h.difficulty);
+      this.proofTargets.set(toHex(h.sealHash()), d);
+      if (this.proofTargets.size > MAX_TEMPLATES) this.proofTargets.delete(this.proofTargets.keys().next().value);
+      target = targetForDifficulty(d);
+    }
+    return { sealHash: h.sealHash(), seedHash: this._seed(h.number), number: h.number, difficulty: h.difficulty, target };
   }
 
   /**
@@ -96,7 +107,11 @@ export class WorkManager extends EventEmitter {
     if (!tpl) return { accepted: false, reason: 'unknown or stale work' };
     const fields = Object.fromEntries(Object.entries(tpl.header).filter(([k]) => !k.startsWith('_')));
     const block = new Block(new Header({ ...fields, nonce, mixHash: mixDigest }), tpl.txs);
-    if (!this.chain.pow.quickCheck(block.header)) return { accepted: false, reason: 'result does not meet the difficulty' };
+    if (!this.chain.pow.quickCheck(block.header)) {
+      const credit = this.proofTargets.get(toHex(sealHash));
+      if (credit) return this._proof(block.header, credit);
+      return { accepted: false, reason: 'result does not meet the difficulty' };
+    }
     try {
       const r = await this.chain.insertBlock(block);
       if (r.status === 'added' || r.status === 'reorg') {
@@ -108,6 +123,17 @@ export class WorkManager extends EventEmitter {
     } catch (e) {
       return { accepted: false, reason: e.message };
     }
+  }
+
+  /** A solution under the proof target but not a block: checked here once, kept and passed on to peers. */
+  async _proof(header, credit) {
+    if (nonceLength(header) || bytesToBigInt(quickResult(header.sealHash(), header.nonce, header.mixHash)) > targetForDifficulty(credit)) {
+      return { accepted: false, reason: 'result does not meet the difficulty' };
+    }
+    const { mixDigest, result } = await this.chain.pow.compute(header.sealHash(), header.nonce, header.number);
+    if (!equal(mixDigest, header.mixHash) || bytesToBigInt(result) > targetForDifficulty(credit)) return { accepted: false, reason: 'invalid work' };
+    if (await this.proofs.add(header, credit, { local: true })) this.emit('proof', header, credit);
+    return { accepted: false, proof: true, reason: 'hashrate proof, not a block' };
   }
 
   reportHashrate(id, rate) {

@@ -463,14 +463,14 @@ export function createMethods(node) {
       if (!node.minerAddress) throw new RpcError(-32000, 'the node has no payout address, use aether_getWork or --miner-address');
       return formatWork(await requireWork(node.minerAddress));
     },
-    aether_getWork: async ([a]) => formatWork(await requireWork(hexAddress(a).bytes)),
+    aether_getWork: async ([a, f = {}]) => formatWork(await requireWork(hexAddress(a).bytes, { proofs: f?.proofs === true })),
     eth_submitWork: async ([nonce, seal, mix]) => {
       const r = await work.submit(fromHex(nonce), hexHash(seal), hexHash(mix));
       return r.accepted;
     },
     aether_submitWork: async ([nonce, seal, mix]) => {
       const r = await work.submit(fromHex(nonce), hexHash(seal), hexHash(mix));
-      return { accepted: r.accepted, stale: !!r.stale, reason: r.reason ?? null, hash: r.hash ? toHex(r.hash) : null, number: r.number !== undefined ? Number(r.number) : null };
+      return { accepted: r.accepted, stale: !!r.stale, proof: !!r.proof, reason: r.reason ?? null, hash: r.hash ? toHex(r.hash) : null, number: r.number !== undefined ? Number(r.number) : null };
     },
     eth_submitHashrate: ([rate, id]) => { work.reportHashrate(id, BigInt(rate)); return true; },
 
@@ -758,9 +758,10 @@ export function createMethods(node) {
     /**
      * Who is mining right now and how fast, over the last hour by default (10 to 60 minutes). A pool miner's hashrate comes
      * from its shares: each share carries its credit, the expected number of hashes behind it, and the network verified the
-     * work, so nobody can claim more than they mined, even without a block. A miner outside a pool shows up only through
-     * blocks it mined in the period, estimated from their difficulty (for a small miner a rough figure). Pool contracts
-     * themselves are left out, their miners stand for them.
+     * work, so nobody can claim more than they mined, even without a block. A solo miner whose node sends hashrate proofs
+     * gets its hashrate from them the same way; otherwise a miner outside a pool shows up only through blocks it mined in the
+     * period, estimated from their difficulty (for a small miner a rough figure). Pool contracts themselves are left out,
+     * their miners stand for them.
      */
     aether_minerHashrates: async ([f = {}] = []) => {
       const seconds = Math.min(MAX_HASHRATE_S, Math.max(MIN_HASHRATE_S, count(f.seconds) ?? MAX_HASHRATE_S));
@@ -817,12 +818,22 @@ export function createMethods(node) {
           if (m.pool === null || c > m.poolWork) Object.assign(m, { pool, poolWork: c });
         }
       }
+      // Solo miners' hashrate proofs (mining/hash-proofs.js) this node has seen. They cover all the miner's work, so for an
+      // address with proofs its blocks are only counted, not added to the hashrate: a block is luck on top of the same work.
+      for (const [address, p] of node.hashProofs?.summary(seconds) ?? []) {
+        if (pools.has(address)) continue;
+        const m = entry(new Address(fromHex(address)).toString());
+        if (m.pool) continue;
+        m.work = p.work;
+        m.proofs = p.proofs;
+        m.last = Math.max(m.last, p.last);
+      }
       const limit = Math.min(MAX_PAGE, count(f.limit) ?? MAX_PAGE) || MAX_PAGE;
       const items = [...miners.values()].sort((a, b) => (b.work > a.work ? 1 : b.work < a.work ? -1 : b.last - a.last));
       return {
         seconds, fromBlock, toBlock: Number(head.number), total: items.length, truncated,
         items: items.slice(0, limit).map((m) => ({
-          address: m.address, pool: m.pool, shares: m.shares, blocks: m.blocks, last: m.last,
+          address: m.address, pool: m.pool, shares: m.shares, proofs: m.proofs ?? 0, blocks: m.blocks, last: m.last,
           work: m.work.toString(), hashrate: (m.work / BigInt(seconds)).toString(),
         })),
       };
@@ -1243,10 +1254,10 @@ export function createMethods(node) {
     return node.pool;
   }
 
-  async function requireWork(miner) {
+  async function requireWork(miner, o) {
     if (!work) throw new RpcError(-32000, 'mining is not enabled');
     try {
-      return await work.getWork(miner);
+      return await work.getWork(miner, o);
     } catch (e) {
       throw new RpcError(-32000, e.message);
     }
