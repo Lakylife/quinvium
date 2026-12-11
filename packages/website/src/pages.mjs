@@ -32,6 +32,7 @@ export const PREDEPLOYS = [
  * Every page: its file in pages/, the title and description for search engines and link previews, the menu label,
  * the colour of the browser bar, and how much live network data it shows: 'height' (the footer), 'stats'
  * (hashrate and block time too, refreshed every minute) or 'blocks' (the latest blocks as well, refreshed every block).
+ * `en: true` marks a page that exists only in English (the blog); its body is made by build.mjs, not read from pages/.
  */
 export const PAGES = [
   { slug: '', file: 'home', title: 'Quinvium: the blockchain mined on graphics cards', desc: 'Quinvium (QU) is a programmable proof-of-work network with the EVM. No premine, 4 QU per block, capped at 64 million.', bar: '#ffcd02', live: 'blocks' },
@@ -40,6 +41,7 @@ export const PAGES = [
   { slug: 'tokenomics', label: 'Tokenomics', title: 'QU tokenomics', desc: 'A 4 QU block reward, halving every 8 million blocks, capped at 64 million QU, no premine.', bar: '#f3f3f4' },
   { slug: 'security', label: 'Security', title: 'Security', desc: 'Quinvium security status, code reviews and vulnerability reports.', bar: '#000000' },
   { slug: 'roadmap', label: 'Roadmap', title: 'Quinvium roadmap', desc: 'What is done and what is planned.', bar: '#ffcd02' },
+  { slug: 'blog', label: 'Blog', title: 'Quinvium blog', desc: 'News, releases and monthly reports from the Quinvium network.', bar: '#f3f3f4', en: true },
   { slug: 'faq', label: 'FAQ', title: 'Frequently asked questions', desc: 'Answers to common questions about Quinvium.', bar: '#ffcd02' },
   { slug: 'wallets', label: 'Quinvium Wallet', title: 'Quinvium Wallet', desc: 'Quinvium Wallet for the computer, the browser and the phone. Only you hold the keys.', bar: '#f3f3f4' },
   { slug: 'ecosystem', label: 'Ecosystem', title: 'The Quinvium ecosystem', desc: 'Built-in network apps, Swap, P2P, pools and tools.', bar: '#f3f3f4' },
@@ -53,7 +55,7 @@ export const PAGES = [
 
 // Main menu: a group opens a panel of pages, each with one line on what it holds. A string is a single link.
 export const NAV = [
-  ['Learn', [['about', 'What Quinvium is and how it launched'], ['whitepaper', 'Design, consensus and monetary policy'], ['tokenomics', 'Supply, rewards and fees'], ['security', 'Status, reviews and risks'], ['roadmap', 'What is done and what is next'], ['faq', 'Short answers to common questions']]],
+  ['Learn', [['about', 'What Quinvium is and how it launched'], ['whitepaper', 'Design, consensus and monetary policy'], ['tokenomics', 'Supply, rewards and fees'], ['security', 'Status, reviews and risks'], ['roadmap', 'What is done and what is next'], ['faq', 'Short answers to common questions'], ['blog', 'News, releases and monthly reports']]],
   ['Use', [['wallets', 'Phone, computer and browser'], ['ecosystem', 'Built-in apps, Swap and tools'], ['download', 'Apps for macOS, Windows and Chrome']]],
   ['Mine', 'mining'],
   ['Build', [['developers', 'Guide, RPC and contract addresses'], ['@parameters', 'Chain IDs, RPC and seeds'], ['@testnet', 'Test network with tQU']]],
@@ -103,14 +105,15 @@ const STOPS = [
 const SHOTS = [['w_home', 'Your balance, your tokens and the latest blocks.'], ['w_send', 'Send with three fee levels.'], ['w_confirm', 'Check everything before you sign.'], ['w_receive', 'Receive with a QR code.'], ['w_tx', 'Every payment, step by step.'], ['w_nodes', 'Pick a node, or use your own.'], ['w_dark', 'Light or dark.']];
 const WINS = [['app-wallet', 'Wallet and network overview'], ['app-mining', 'Mining in the app'], ['app-node', 'The node in the app'], ['app-explorer', 'The Explorer in the app']];
 
-/** The macros of pages/*.html: {{name}} or {{name:argument}}. `dl` is downloads.json, `wp` the rendered whitepaper. */
-export function macros({ dl, wp }) {
+/** The macros of pages/*.html: {{name}} or {{name:argument}}. `dl` is downloads.json, `wp` the rendered whitepaper, `blog` the latest posts. */
+export function macros({ dl, wp, blog = '' }) {
   const S = STOPS.map((_, k) => 3.5 + 9 * k);
   const base = `${GITHUB}/releases/download/v${dl.version}/`;
   const item = (re) => dl.items.find((x) => re.test(x.file));
   const mac = item(/macOS/), win = item(/Windows-x64\.exe$/), node = item(/Node-[\d.]+\.tar\.gz$/);
   const plain = {
     ver: dl.version,
+    blog,
     cpb: `<button class="cp" type="button" data-copy-pre aria-label="Copy" data-copied="Copied">${icon('copy')}</button>`,
     ring: MARK_RING, tail: MARK_TAIL,
     wplead: `A programmable proof-of-work network for GPU miners. Version ${wp.version}, ${wp.date}.`,
