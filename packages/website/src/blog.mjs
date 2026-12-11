@@ -4,6 +4,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { markdown } from './markdown.mjs';
+import { GITHUB, SITE, icon } from './pages.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -23,7 +24,10 @@ export function readPosts(dir) {
     for (const k of ['title', 'date', 'description']) if (!meta[k]) throw new Error(`blog/${f}: no ${k}`);
     if (!f.startsWith(meta.date)) throw new Error(`blog/${f}: the file name does not start with its date ${meta.date}`);
     const slug = f.slice(11, -3);
-    return { ...meta, slug, path: `/blog/${slug}/`, html: markdown(src.slice(fm[0].length)).html };
+    const body = src.slice(fm[0].length);
+    const md = markdown(body);
+    const words = body.replace(/[#*`|>\-[\]()!]/g, ' ').split(/\s+/).filter(Boolean).length;
+    return { ...meta, slug, file: f, path: `/blog/${slug}/`, html: md.html, toc: md.toc, minutes: Math.max(1, Math.round(words / 220)) };
   }).sort((a, b) => b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug));
 }
 
@@ -38,15 +42,23 @@ const card = (p, k = 0) => `<li class="up"${k ? ` style="--d: ${k}"` : ''}><a hr
 export function blogIndex(posts) {
   const [top, ...rest] = posts;
   return `<section class="hero cy bh" data-nav="ink"><div class="wrap bhw"><div class="ht"><h1>Blog.</h1><p class="lead">News, releases and monthly reports from the Quinvium network.</p><div class="row"><a class="btn k" href="${top ? top.path : '/blog/'}">Read the latest</a><a class="btn o" href="/blog/feed.xml">RSS feed</a></div></div><img src="/img/${SCENE}.webp" alt="A miniature miner types on a laptop with a dog beside them."></div></section>
-${top ? `<section class="sec cw half"><div class="wrap"><a class="feat up" href="${top.path}"><span class="pi"><img src="${scene(top)}" alt="" loading="lazy"></span><span class="pt"><span class="pd num"><span>Latest · ${time(top.date)}</span></span><b>${esc(top.title)}</b><span class="lead">${esc(top.description)}</span><span class="lnk">Read</span></span></a>${rest.length ? `<ul class="posts">${rest.map((p, k) => card(p, k % 3)).join('')}</ul>` : ''}</div></section>` : ''}`;
+${top ? `<section class="sec cw half"><div class="wrap"><a class="bfeat up" href="${top.path}"><span class="pi"><img src="${scene(top)}" alt="" loading="lazy"></span><span class="pt"><span class="pd num"><span>Latest · ${time(top.date)}</span></span><b>${esc(top.title)}</b><span class="lead">${esc(top.description)}</span><span class="lnk">Read</span></span></a>${rest.length ? `<ul class="posts">${rest.map((p, k) => card(p, k % 3)).join('')}</ul>` : ''}</div></section>` : ''}`;
 }
 
-/** The page of one post, with the two posts around it. */
+// Share links open the network's own channels; nothing is loaded from them until the reader clicks.
+const share = (p) => {
+  const url = encodeURIComponent(`${SITE}${p.path}`), text = encodeURIComponent(p.title);
+  return `<div class="share"><a href="https://x.com/intent/post?url=${url}&amp;text=${text}" rel="noopener" target="_blank">X</a><a href="https://t.me/share/url?url=${url}&amp;text=${text}" rel="noopener" target="_blank">Telegram</a><button class="cp" type="button" data-copy="${SITE}${p.path}" aria-label="Copy link" data-copied="Copied">${icon('copy')}</button></div>`;
+};
+
+/** The page of one post: the article with its contents and sharing beside it, then the two posts around it. */
 export function blogPost(p, posts) {
   const i = posts.indexOf(p);
   const others = [posts[i - 1], posts[i + 1]].filter(Boolean);
-  return `<section class="hero cy bh" data-nav="ink"><div class="wrap bhw"><div class="ht"><p class="pd num"><span><a href="/blog/">Blog</a> · ${time(p.date)}</span></p><h1>${esc(p.title)}</h1><p class="lead">${esc(p.description)}</p></div><img src="${scene(p)}" alt=""></div></section>
-<section class="sec cw half"><div class="wrap"><article class="wp post">${p.html}</article></div></section>
+  const toc = p.toc.length >= 3 ? `<p class="tk">In this post</p>${p.toc.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join('')}` : '';
+  return `<section class="hero cy bh" data-nav="ink"><div class="wrap bhw"><div class="ht"><p class="pd num"><span><a href="/blog/">Blog</a> · ${time(p.date)} · ${p.minutes} min read</span></p><h1>${esc(p.title)}</h1><p class="lead">${esc(p.description)}</p></div><img src="${scene(p)}" alt=""></div></section>
+<section class="sec cw half"><div class="wrap paper bpaper"><aside class="toc btoc">${toc}<p class="tk">Share</p>${share(p)}</aside><div><article class="wp post">${p.html}</article>
+<div class="sign"><img src="/logo.svg" alt="" width="44" height="44"><div><b>Written by the Quinvium community</b><p class="dim">No company, no owner. Every post is a file in the open repository: spotted a mistake? <a href="${GITHUB}/blob/main/packages/website/src/blog/${p.file}">Suggest a change on GitHub</a>.</p></div>${share(p)}</div></div></div></section>
 ${others.length ? `<section class="sec ct half"><div class="wrap"><h2 class="ph2 up">More from the blog.</h2><ul class="posts">${others.map(card).join('')}</ul></div></section>` : ''}
 <section class="cw nextsec"><div class="wrap"><a class="next" href="/blog/"><span>Keep reading</span><b>All posts</b></a></div></section>`;
 }

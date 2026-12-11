@@ -156,6 +156,15 @@
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.15 });
   $$('.up').forEach((e) => (calm ? e.classList.add('in') : io.observe(e)));
 
+  // Contents beside a long text (whitepaper, blog posts): the section being read is marked.
+  const marks = $$('.toc a[href^="#"]');
+  const heads = marks.map((a) => document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))));
+  if (marks.length && heads.every(Boolean)) {
+    const spy = () => { let k = -1; heads.forEach((h, i) => { if (h.getBoundingClientRect().top < innerHeight * 0.3) k = i; }); marks.forEach((a, i) => a.classList.toggle('on', i === k)); };
+    addEventListener('scroll', spy, { passive: true });
+    spy();
+  }
+
   // Links to a place on the same page glide there.
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
