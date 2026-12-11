@@ -342,3 +342,16 @@ html:not(.js) #rail { height: auto; } html:not(.js) #rail .pin { position: stati
   [dir=rtl] #p-developers .ht { margin-left: 0; margin-right: calc((100vw - var(--wrap)) / 2); }
   [dir=rtl] #p-developers .hero .codeb { right: auto; left: calc((100vw - var(--wrap)) / 2); }
 }
+
+/* blog: the list of posts (blog, home page) and one post */
+.bh { min-height: 0; } .bh .ht { padding: clamp(40px, 9vh, 120px) 0 clamp(36px, 7vh, 90px); } .bh h1 { max-width: 15em; font-size: clamp(40px, min(6vw, 11vh), 120px); } .bh .lead { max-width: 34em; }
+#p-blog .bh h1 { font-size: clamp(46px, min(8.2vw, 16vh), 178px); }
+.pd { font-size: 15px; font-weight: 500; color: var(--ink2); } .pd a { text-decoration: underline; text-underline-offset: .18em; } .bh .pd { margin-bottom: clamp(14px, 2.4vh, 26px); }
+.posts { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 28px); }
+.posts a { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: clamp(22px, 2vw, 36px); border-radius: 20px; background: var(--tint); transition: transform .3s cubic-bezier(.2,.7,.2,1); }
+.ct .posts a { background: var(--page); } .posts a:hover { transform: translateY(-4px); } .posts a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.posts h3 { font-size: clamp(22px, 1.9vw, 34px); letter-spacing: -.03em; line-height: 1.08; } .posts .dim { font-size: 16px; line-height: 1.45; text-wrap: pretty; }
+.ph2 { margin-bottom: clamp(24px, 4vh, 48px); font-size: clamp(30px, 3.4vw, 64px) !important; }
+.post { max-width: 46em; } .post h2 { font-size: clamp(26px, 2.3vw, 42px); margin-top: 1.8em; } .post figure img { width: 100%; height: auto; border-radius: 18px; } .post > em:first-child, .post > p:first-child em { color: var(--ink2); }
+#news { background: var(--tint); padding: clamp(70px, 12vh, 150px) 0; } #news h2 { margin-bottom: clamp(24px, 4vh, 48px); font-size: clamp(36px, 4vw, 76px); } #news .posts a { background: var(--page); }
+@media (max-width: 900px) { .posts { grid-template-columns: minmax(0, 1fr); } }

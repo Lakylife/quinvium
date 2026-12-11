@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXPLORER, GITHUB, NAV, PAGES, SITE, TESTNET_EXPLORER, macros } from './pages.mjs';
 import { markdown } from './markdown.mjs';
+import { blogIndex, blogPost, blogTeaser, readPosts, rss } from './blog.mjs';
 import { translateHtml } from './translate.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -40,7 +41,9 @@ const md = markdown(source);
 const version = /version ([\d.]+)/i.exec(source)?.[1] ?? '1.0';
 const date = /version [\d.]+ · ([^*\n]+)/i.exec(source)?.[1]?.trim() ?? '';
 const dl = JSON.parse(read('downloads.json'));
-const fill = macros({ dl, wp: { html: md.html.slice(md.html.indexOf('<h2')), toc: md.toc, version, date } });
+// Blog posts (blog/*.md), newest first. The home page shows the latest three.
+const posts = readPosts(join(here, 'blog'));
+const fill = macros({ dl, wp: { html: md.html.slice(md.html.indexOf('<h2')), toc: md.toc, version, date }, blog: blogTeaser(posts) });
 
 // Inline styles become classes. The selector carries the weight of two ids (:not(#\#) matches every element), so
 // such a rule wins over the stylesheet as the style attribute did, and a style set later by a script still wins over it.
@@ -94,7 +97,7 @@ function header(p) {
 }
 
 const footer = `<footer><div class="wrap">
-  <div class="g"><div><b>Learn</b><a href="/about/">About</a><a href="/whitepaper/">Whitepaper</a><a href="/tokenomics/">Tokenomics</a><a href="/roadmap/">Roadmap</a><a href="/faq/">FAQ</a></div><div><b>Use</b><a href="/wallets/">Quinvium Wallet</a><a href="/download/">Download</a><a href="/ecosystem/">Ecosystem</a><a href="${EXPLORER}">Explorer</a></div><div><b>Mine and build</b><a href="/mining/">Mining</a><a href="/developers/">Developers</a><a href="${EXPLORER}/api">Documentation and API</a><a href="${TESTNET_EXPLORER}">Testnet</a></div><div><b>Community</b><a href="https://x.com/Quinvium" rel="me">X (Twitter)</a><a href="https://t.me/Quinvium" rel="me">Telegram</a><a href="https://bitcointalk.org/index.php?topic=5600215.0">Bitcointalk</a><a href="${GITHUB}">GitHub</a></div><div><b>Help</b><a href="${GITHUB}/releases">Releases</a><a href="${GITHUB}/issues">Report an issue</a><a href="/security/">Security</a><a href="/contact/">Contact</a></div></div>
+  <div class="g"><div><b>Learn</b><a href="/about/">About</a><a href="/whitepaper/">Whitepaper</a><a href="/tokenomics/">Tokenomics</a><a href="/roadmap/">Roadmap</a><a href="/faq/">FAQ</a><a href="/blog/">Blog</a></div><div><b>Use</b><a href="/wallets/">Quinvium Wallet</a><a href="/download/">Download</a><a href="/ecosystem/">Ecosystem</a><a href="${EXPLORER}">Explorer</a></div><div><b>Mine and build</b><a href="/mining/">Mining</a><a href="/developers/">Developers</a><a href="${EXPLORER}/api">Documentation and API</a><a href="${TESTNET_EXPLORER}">Testnet</a></div><div><b>Community</b><a href="https://x.com/Quinvium" rel="me">X (Twitter)</a><a href="https://t.me/Quinvium" rel="me">Telegram</a><a href="https://bitcointalk.org/index.php?topic=5600215.0">Bitcointalk</a><a href="${GITHUB}">GitHub</a></div><div><b>Help</b><a href="${GITHUB}/releases">Releases</a><a href="${GITHUB}/issues">Report an issue</a><a href="/security/">Security</a><a href="/contact/">Contact</a></div></div>
   <div class="e num"><p>Open, decentralised software. No company, no owner. Chain ID 52401, block #<span data-live="height">–</span>.</p><p><a href="${GITHUB}/blob/main/LICENSE">MIT License</a>, <a href="/legal/">Disclaimer</a>, <a href="/privacy/">Privacy</a>. No cookies, no tracking.</p></div>
 </div></footer>`;
 
@@ -113,6 +116,13 @@ function ldJson(p, path) {
   const site = { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Quinvium', url: `${SITE}/`, description: 'A programmable proof-of-work blockchain mined on graphics cards.', inLanguage: 'en', sameAs: [GITHUB, 'https://x.com/Quinvium', 'https://t.me/Quinvium', 'https://bitcointalk.org/index.php?topic=5600215.0'] };
   const page = { '@type': 'WebPage', '@id': `${SITE}${path}#page`, url: `${SITE}${path}`, name: p.title, description: p.desc, isPartOf: { '@id': `${SITE}/#website` }, inLanguage: 'en' };
   const graph = [site, page];
+  if (p.post) {
+    graph.push({
+      '@type': 'BlogPosting', '@id': `${SITE}${path}#post`, headline: p.title, description: p.desc, datePublished: p.post.date, url: `${SITE}${path}`,
+      mainEntityOfPage: { '@id': `${SITE}${path}#page` }, isPartOf: { '@id': `${SITE}/#website` }, inLanguage: 'en',
+      image: `${SITE}${p.post.image ?? '/og.png'}`, author: { '@type': 'Organization', name: 'Quinvium community', url: `${SITE}/` },
+    });
+  }
   if (p.slug === 'download') {
     graph.push({
       '@type': 'SoftwareApplication', name: 'Quinvium', applicationCategory: 'FinanceApplication', operatingSystem: 'macOS 13+, Windows 10, Windows 11',
@@ -127,10 +137,14 @@ function ldJson(p, path) {
 // ------------------------------------------------------------------ pages (English)
 const built = [];
 const NOT_FOUND = { slug: '404', file: '404', title: 'Not found', desc: 'This page does not exist.', bar: '#000000' };
-for (const p of [...PAGES, NOT_FOUND]) {
+// Every blog post is a page of its own, in English only like the blog itself.
+const POSTS = posts.map((post) => ({ slug: `blog/${post.slug}`, title: post.title, desc: post.description, bar: '#f3f3f4', en: true, post }));
+for (const p of [...PAGES, ...POSTS, NOT_FOUND]) {
   const path = u(p.slug);
-  const body = read(`pages/${p.file ?? p.slug}.html`).replace(/\{\{(.+?)\}\}/gs, (m, k) => fill(k.trim()));
-  const id = p.slug || 'home';
+  const body = p.post ? blogPost(p.post, posts) : p.slug === 'blog' ? blogIndex(posts)
+    : read(`pages/${p.file ?? p.slug}.html`).replace(/\{\{(.+?)\}\}/gs, (m, k) => fill(k.trim()));
+  const id = p.post ? 'post' : p.slug || 'home';
+  const ogImage = `${SITE}${p.post?.image ?? '/og.png'}`;
   const html = hoist(`<!doctype html>
 <html lang="en">
 <head>
@@ -142,24 +156,25 @@ for (const p of [...PAGES, NOT_FOUND]) {
 <meta name="theme-color" content="${p.bar}">${p === NOT_FOUND ? '\n<meta name="robots" content="noindex">' : `
 <link rel="canonical" href="${SITE}${path}">
 <!--alternates-->
-<meta property="og:type" content="website">
+<meta property="og:type" content="${p.post ? 'article' : 'website'}">${p.post ? `\n<meta property="article:published_time" content="${p.post.date}">` : ''}
 <meta property="og:site_name" content="Quinvium">
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.desc)}">
 <meta property="og:url" content="${SITE}${path}">
-<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image" content="${ogImage}">${p.post?.image ? '' : `
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Quinvium: the blockchain mined on graphics cards">
+<meta property="og:image:alt" content="Quinvium: the blockchain mined on graphics cards">`}
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@Quinvium">
 <meta name="twitter:title" content="${esc(p.title)}">
 <meta name="twitter:description" content="${esc(p.desc)}">
-<meta name="twitter:image" content="${SITE}/og.png">
+<meta name="twitter:image" content="${ogImage}">
 <script type="application/ld+json">${ldJson(p, path)}</script>`}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Quinvium blog" href="/blog/feed.xml">
 <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css?v=VER_css">
 <script src="/theme.js?v=VER_theme"></script>
@@ -192,11 +207,12 @@ const dicts = Object.fromEntries(Object.keys(SITE_LANGS).filter((l) => l !== 'en
   return [l, existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {}];
 }));
 const missing = Object.fromEntries(Object.keys(dicts).map((l) => [l, new Set()]));
-const langLinks = (cur, path) => Object.entries(SITE_LANGS).map(([l, name]) => `<a href="${langPath(l, path)}" hreflang="${l}" lang="${l}" data-l${l === cur ? ' aria-current="true"' : ''}><b>${name}</b></a>`).join('');
+// A page that exists only in English (the blog) offers the home page of each other language.
+const langLinks = (cur, path, en = false) => Object.entries(SITE_LANGS).map(([l, name]) => `<a href="${en && l !== 'en' ? langPath(l, '/') : langPath(l, path)}" hreflang="${l}" lang="${l}" data-l${l === cur ? ' aria-current="true"' : ''}><b>${name}</b></a>`).join('');
 const alternates = (path) => [...Object.keys(SITE_LANGS).map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE}${langPath(l, path)}">`), `<link rel="alternate" hreflang="x-default" href="${SITE}${path}">`].join('\n');
-/** Links inside the site point to the same language. Files (.pdf, .png …), downloads and the language menu stay as they are. */
+/** Links inside the site point to the same language. Files (.pdf, .png …), downloads, the English-only blog and the language menu stay as they are. */
 const localize = (html, l) => html.replace(/<a\b[^>]*>/g, (tag) => (/\sdata-l\b/.test(tag) ? tag : tag.replace(/href="\/(?!\/)([^"]*)"/, (m, rest) => {
-  if (rest.startsWith('downloads/') || /\.[a-z0-9]+($|[?#])/i.test(rest.split('#')[0])) return m;
+  if (rest.startsWith('downloads/') || rest === 'blog/' || rest.startsWith('blog/') || /\.[a-z0-9]+($|[?#])/i.test(rest.split('#')[0])) return m;
   return `href="/${l}/${rest}"`;
 })));
 const urls = [];
@@ -207,7 +223,7 @@ for (const { p, path, html } of built) {
     writeFileSync(join(out, '404.html'), en.replace('<!--langcode-->', '<span translate="no">EN</span>').replace('<!--langmenu-->', langLinks('en', '/')).replace('<!--langlist-->', langLinks('en', '/')));
     continue;
   }
-  for (const l of Object.keys(SITE_LANGS)) {
+  for (const l of p.en ? ['en'] : Object.keys(SITE_LANGS)) {
     let page = l === 'en' ? en : translateHtml(en, dicts[l], missing[l]);
     if (l !== 'en') {
       page = localize(page, l)
@@ -217,8 +233,8 @@ for (const { p, path, html } of built) {
         .replace('<meta property="og:locale" content="en_US">', `<meta property="og:locale" content="${OG_LOCALE[l]}">`)
         .replace(/"inLanguage":"en"/g, `"inLanguage":"${l}"`);
     }
-    page = page.replace('<!--alternates-->', alternates(path)).replace('<!--langcode-->', `<span translate="no">${l.toUpperCase()}</span>`)
-      .replace('<!--langmenu-->', langLinks(l, path)).replace('<!--langlist-->', langLinks(l, path));
+    page = page.replace('<!--alternates-->', p.en ? '' : alternates(path)).replace('<!--langcode-->', `<span translate="no">${l.toUpperCase()}</span>`)
+      .replace('<!--langmenu-->', langLinks(l, path, p.en)).replace('<!--langlist-->', langLinks(l, path, p.en));
     urls.push(langPath(l, path));
     const dir = join(out, langPath(l, path));
     mkdirSync(dir, { recursive: true });
@@ -242,9 +258,12 @@ mkdirSync(join(out, '.well-known'), { recursive: true });
 writeFileSync(join(out, '.well-known', 'security.txt'), securityTxt);
 writeFileSync(join(out, 'security.txt'), securityTxt);
 const lastmod = new Date().toISOString().slice(0, 10);
-const english = built.filter((b) => b.p !== NOT_FOUND).map((b) => b.path);
+const english = built.filter((b) => b.p !== NOT_FOUND && !b.p.en).map((b) => b.path);
 const xlinks = (path) => Object.keys(SITE_LANGS).map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${langPath(l, path)}"/>`).join('');
-writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${english.flatMap((path) => Object.keys(SITE_LANGS).map((l) => `  <url><loc>${SITE}${langPath(l, path)}</loc><lastmod>${lastmod}</lastmod><priority>${path === '/' ? '1.0' : '0.8'}</priority>${xlinks(path)}</url>`)).join('\n')}\n</urlset>\n`);
+// The blog is in English only: one address each, without language alternates, dated by its newest post.
+const blogUrls = [['/blog/', posts[0]?.date ?? lastmod], ...posts.map((p) => [p.path, p.date])];
+writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${english.flatMap((path) => Object.keys(SITE_LANGS).map((l) => `  <url><loc>${SITE}${langPath(l, path)}</loc><lastmod>${lastmod}</lastmod><priority>${path === '/' ? '1.0' : '0.8'}</priority>${xlinks(path)}</url>`)).concat(blogUrls.map(([path, d]) => `  <url><loc>${SITE}${path}</loc><lastmod>${d}</lastmod><priority>0.6</priority></url>`)).join('\n')}\n</urlset>\n`);
+writeFileSync(join(out, 'blog', 'feed.xml'), rss(posts, SITE));
 for (const f of ['logo.svg', 'Quinvium-Symbol.ttf']) copyFileSync(join(here, f), join(out, f));
 copyFileSync(join(here, 'logo.svg'), join(out, 'favicon.svg'));
 // Pictures and the frames of the film on the home page (rendered in Blender), and the fonts (SIL Open Font License).
