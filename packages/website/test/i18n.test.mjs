@@ -14,7 +14,8 @@ const english = [];
 for (const name of readdirSync(pub)) {
   const p = join(pub, name);
   if (name.endsWith('.html') && name !== '404.html') english.push(p);
-  else if (statSync(p).isDirectory() && !LANGS.includes(name) && existsSync(join(p, 'index.html'))) english.push(join(p, 'index.html'));
+  // The blog is written in English only and is not translated (blog.mjs).
+  else if (statSync(p).isDirectory() && !LANGS.includes(name) && name !== 'blog' && existsSync(join(p, 'index.html'))) english.push(join(p, 'index.html'));
 }
 const all = [...new Set(english.flatMap((f) => units(readFileSync(f, 'utf8'))))];
 const tags = (html) => [...html.matchAll(/<(\w+)([^>]*)>/g)].map((m) => `${m[1]}${(m[2].match(/\s(href|class|data-[\w-]+)="[^"]*"/g) ?? []).sort().join('')}`).sort();
@@ -42,6 +43,30 @@ test('built pages: language, direction, alternates and links stay in the languag
   }
   const sitemap = readFileSync(join(pub, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /hreflang="ar" href="https:\/\/quinvium.com\/ar\/"/);
+});
+
+test('the blog: English only, linked from every language, in the sitemap and the feed', () => {
+  const posts = readdirSync(join(here, '..', 'src', 'blog')).filter((f) => f.endsWith('.md')).map((f) => f.slice(11, -3));
+  assert.ok(posts.length >= 1);
+  const sitemap = readFileSync(join(pub, 'sitemap.xml'), 'utf8');
+  const feed = readFileSync(join(pub, 'blog', 'feed.xml'), 'utf8');
+  for (const s of posts) {
+    assert.ok(existsSync(join(pub, 'blog', s, 'index.html')), s);
+    assert.match(sitemap, new RegExp(`<loc>https://quinvium.com/blog/${s}/</loc>`));
+    assert.match(feed, new RegExp(`<link>https://quinvium.com/blog/${s}/</link>`));
+  }
+  assert.match(sitemap, /<loc>https:\/\/quinvium.com\/blog\/<\/loc>/);
+  assert.doesNotMatch(sitemap, /quinvium.com\/\w\w\/blog\//, 'no translated blog addresses');
+  for (const l of LANGS) {
+    assert.ok(!existsSync(join(pub, l, 'blog')), `${l}/blog`);
+    const home = readFileSync(join(pub, l, 'index.html'), 'utf8');
+    assert.match(home, /href="\/blog\/"/, `${l}: the blog link stays English`);
+    assert.doesNotMatch(home, new RegExp(`href="/${l}/blog/`));
+  }
+  const post = readFileSync(join(pub, 'blog', posts[0], 'index.html'), 'utf8');
+  assert.match(post, /<meta property="og:type" content="article">/);
+  assert.match(post, /"@type":"BlogPosting"/);
+  assert.doesNotMatch(post, /hreflang="cs" href="https:\/\/quinvium.com\/cs\/blog/);
 });
 
 // site.js writes live numbers into every [data-live] element. On the body that would replace the whole page with a number.
