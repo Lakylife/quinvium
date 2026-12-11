@@ -15,6 +15,8 @@ export const MSG = Object.freeze({
   PUBLIC_NODES: 16,
   // A P2P buyer's signed calls (watch/signed-calls.js). Sent only to peers with FEATURE_SIGNED_CALLS.
   SIGNED_CALLS: 17,
+  // Hashrate proofs of solo miners (mining/hash-proofs.js). Sent only to peers with FEATURE_HASH_PROOFS.
+  HASH_PROOFS: 18,
 });
 
 export const MAX_FRAME = 12 * 1024 * 1024;

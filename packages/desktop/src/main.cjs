@@ -308,6 +308,8 @@ function startMiner({ address, device }) {
   if (pool) args.push('--pool', pool.address, '--worker', tag || 'rig', '--fallback', `http://127.0.0.1:${rpcPort()}`);
   if (device !== undefined && device !== 'all') args.push('--device', String(device));
   args.push('--intensity', String(power ?? 100), '--exit-with-parent');
+  // Solo mining sends hashrate proofs by default, so the Explorer shows this miner's real hashrate before it finds a block.
+  if (loadSettings().hashrateProofs === false) args.push('--no-proofs');
   if ((power ?? 100) >= 100) setGpuState(GPU_FULL_POWER);
   miner.proc = spawn(minerPath, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   lowPriority(miner.proc);
@@ -438,6 +440,7 @@ ipcMain.handle('state', () => ({
   update: { ...update, configured: !!loadSettings().updateUrl, packaged: app.isPackaged },
   release: { latest: release.latest, checked: release.checked, error: release.error, downloading: release.downloading, file: release.file },
   notify: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, notifyOn(k)])),
+  hashrateProofs: loadSettings().hashrateProofs !== false,
   version: app.getVersion(),
   share: { on: !!loadSettings().sharePublic, asked: !!loadSettings().shareAsked, status: share.status, url: share.url, error: share.error },
 }));
@@ -586,6 +589,16 @@ ipcMain.handle('pool:check', async (_, list) => {
   }));
 });
 ipcMain.handle('miner:poolOfferOff', () => { saveSettings({ poolOfferOff: true }); return true; });
+// Show my mining in the Explorer: hashrate proofs of solo mining (on by default). A running miner restarts with the change.
+ipcMain.handle('miner:proofs', async (_, on) => {
+  saveSettings({ hashrateProofs: !!on });
+  if (miner.proc) {
+    const { address, device } = miner;
+    await stop(miner.proc);
+    startMiner({ address, device });
+  }
+  return !!on;
+});
 ipcMain.handle('miner:power', async (_, value) => {
   const power = Math.min(100, Math.max(10, Math.round(Number(value) / 10) * 10)) || 100;
   saveSettings({ power });

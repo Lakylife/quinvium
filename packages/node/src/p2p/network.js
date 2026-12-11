@@ -17,6 +17,7 @@ import { bytesToInt, equal, intToBytes } from '../util/bytes.js';
 import { LanDiscovery } from './discovery.js';
 import { NodeIdentity, nodeIdOf, parsePinned, verifyHello } from './identity.js';
 import { MSG, SecureChannel } from './wire.js';
+import { decodeProof, encodeProof } from '../mining/hash-proofs.js';
 import { Bucket, PROTOCOL_VERSION, Peer } from './peer.js';
 import { L } from '../lang.js';
 
@@ -58,7 +59,9 @@ const TX_SYNC_INTERVAL = 1_000;
 export const FEATURE_ANNOUNCE = 1;
 export const FEATURE_PUBLIC_NODES = 2;
 export const FEATURE_SIGNED_CALLS = 4;
-const FEATURES = FEATURE_ANNOUNCE | FEATURE_PUBLIC_NODES | FEATURE_SIGNED_CALLS;
+export const FEATURE_HASH_PROOFS = 8;
+const FEATURES = FEATURE_ANNOUNCE | FEATURE_PUBLIC_NODES | FEATURE_SIGNED_CALLS | FEATURE_HASH_PROOFS;
+const MAX_HASH_PROOFS = 32;         // proofs in one message
 const MAX_SIGNED_CALLS = 64;        // calls in one message
 const MAX_ANNOUNCE = 1024;          // hashes in one announcement
 const MAX_TXS_BYTES = 8 * 1024 * 1024;
@@ -528,6 +531,7 @@ export class Network extends EventEmitter {
       case MSG.NEW_BLOCK_HASH: return this._onBlockHash(peer, b);
       case MSG.PUBLIC_NODES: return this._onPublicNodes(peer, b);
       case MSG.SIGNED_CALLS: return this._onSignedCalls(peer, b);
+      case MSG.HASH_PROOFS: return this._onHashProofs(peer, b);
       case MSG.GET_PEERS: {
         // Verified and unverified: a seed node does not connect by itself, yet it must relay addresses of the nodes that found it.
         // Fakes do no harm this way: the receiver keeps them aside and gives them only a small share of outbound connections.
@@ -575,6 +579,25 @@ export class Network extends EventEmitter {
       const payload = [calls.slice(i, i + MAX_SIGNED_CALLS).map((c) => [c.to, c.data])];
       for (const p of only ? [only] : this.peers) {
         if (p !== except && p.ready && p.features & FEATURE_SIGNED_CALLS) p.send(MSG.SIGNED_CALLS, payload);
+      }
+    }
+  }
+
+  /** Hashrate proofs from a peer: [[header, credit], ...]. Checking the work is up to mining/hash-proofs.js. */
+  _onHashProofs(peer, b) {
+    const list = b[0];
+    if (!Array.isArray(list) || list.length > MAX_HASH_PROOFS) return peer.misbehave(10, 'invalid hashrate proofs');
+    const proofs = list.map(decodeProof).filter(Boolean);
+    if (proofs.length) this.emit('hash-proofs', proofs, peer);
+    return undefined;
+  }
+
+  /** Passes hashrate proofs on to every peer that understands them, except the one they came from. */
+  sendHashProofs(proofs, { except = null } = {}) {
+    for (let i = 0; i < proofs.length; i += MAX_HASH_PROOFS) {
+      const payload = [proofs.slice(i, i + MAX_HASH_PROOFS).map((p) => encodeProof(p.header, p.credit))];
+      for (const p of this.peers) {
+        if (p !== except && p.ready && p.features & FEATURE_HASH_PROOFS) p.send(MSG.HASH_PROOFS, payload);
       }
     }
   }

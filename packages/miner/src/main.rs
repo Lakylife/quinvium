@@ -32,6 +32,8 @@ Options:
   --pool <0x...>      mine into the pool with this address, --node is then the pool server
   --worker <name>     device name in the pool, default rig
   --fallback <url,…>  backup nodes for solo mining when the main target (pool) does not respond; the miner returns once it is back
+  --no-proofs         solo mining: send no hashrate proofs (by default the node gets solutions under an easier target, so
+                      the network sees the miner's real hashrate before it finds a block; they never count as blocks)
   --exit-with-parent  stop when standard input closes (the app that started the miner is gone)
   --help              this help
 ";
@@ -120,6 +122,7 @@ struct Shared {
     hashes: AtomicU64,
     found: AtomicU64,
     shares: AtomicU64,
+    proofs: AtomicU64,
     stale: AtomicU64,
     rejected: AtomicU64,
     pool: bool,
@@ -327,6 +330,10 @@ fn gpu_worker(index: usize, source: Source, shared: Arc<Shared>, intensity: u32)
                     shared.found.fetch_add(1, Ordering::Relaxed);
                     println!("[{}] BLOCK FOUND #{}", card.name(), job.number);
                 }
+                // A solution under the easier target that is not a block: the node passed it on as a hashrate proof.
+                Ok(v) if v.get("proof").and_then(Value::as_bool) == Some(true) => {
+                    shared.proofs.fetch_add(1, Ordering::Relaxed);
+                }
                 Ok(v) => {
                     shared.rejected.fetch_add(1, Ordering::Relaxed);
                     println!("[{}] block rejected: {}", card.name(), v.get("reason").and_then(Value::as_str).unwrap_or("?"));
@@ -343,13 +350,18 @@ const FALLBACK_AFTER: u32 = 3;
 /// How often the primary target is tried again while mining on a fallback.
 const FALLBACK_RETRY_SECS: u64 = 60;
 
+/// Parameters of aether_getWork: with hashrate proofs the node hands out an easier target (an older node ignores the option).
+fn work_params(address: &str, proofs: bool) -> Value {
+    if proofs { json!([address, { "proofs": true }]) } else { json!([address]) }
+}
+
 /// Solo work from the first fallback node that answers; remembers which one it is.
-fn fallback_work(fallbacks: &[(Arc<str>, Rpc)], on: &mut Option<usize>, address: &str) -> Option<Job> {
+fn fallback_work(fallbacks: &[(Arc<str>, Rpc)], on: &mut Option<usize>, address: &str, proofs: bool) -> Option<Job> {
     let start = on.unwrap_or(0);
     for k in 0..fallbacks.len() {
         let i = (start + k) % fallbacks.len();
         let (url, rpc) = &fallbacks[i];
-        if let Ok(mut job) = rpc.call("aether_getWork", json!([address])).and_then(|v| parse_job(&v)) {
+        if let Ok(mut job) = rpc.call("aether_getWork", work_params(address, proofs)).and_then(|v| parse_job(&v)) {
             if *on != Some(i) {
                 println!("The main target does not respond, mining solo through the backup node {url}.");
             }
@@ -472,6 +484,7 @@ fn run() -> Result<(), String> {
         None => None,
     };
     let worker = value("--worker").unwrap_or_else(|| "rig".into());
+    let proofs = !flag("--no-proofs");
 
     let mut sources = discover(&backend);
     if sources.is_empty() {
@@ -490,6 +503,7 @@ fn run() -> Result<(), String> {
         job: Mutex::new(None),
         hashes: AtomicU64::new(0),
         found: AtomicU64::new(0),
+        proofs: AtomicU64::new(0),
         shares: AtomicU64::new(0),
         stale: AtomicU64::new(0),
         rejected: AtomicU64::new(0),
@@ -525,7 +539,7 @@ fn run() -> Result<(), String> {
                     job.pool = true;
                     Ok(job)
                 }),
-                None => rpc.call("aether_getWork", json!([address])).and_then(|v| parse_job(&v)).map(|mut job| {
+                None => rpc.call("aether_getWork", work_params(&address, proofs)).and_then(|v| parse_job(&v)).map(|mut job| {
                     job.node = node_id.clone();
                     job
                 }),
@@ -547,11 +561,11 @@ fn run() -> Result<(), String> {
                     if on_fallback.is_none() && failures < FALLBACK_AFTER {
                         Err(e.clone())
                     } else {
-                        fallback_work(&fallbacks, &mut on_fallback, &address)
+                        fallback_work(&fallbacks, &mut on_fallback, &address, proofs)
                             .ok_or_else(|| e.clone())
                     }
                 } else {
-                    fallback_work(&fallbacks, &mut on_fallback, &address).ok_or_else(|| "the backup node does not respond".to_string())
+                    fallback_work(&fallbacks, &mut on_fallback, &address, proofs).ok_or_else(|| "the backup node does not respond".to_string())
                 }
             }
         };
@@ -578,7 +592,14 @@ fn run() -> Result<(), String> {
         if last_print.elapsed() >= Duration::from_secs(10) {
             let total = shared.hashes.load(Ordering::Relaxed);
             let rate = (total - last_hashes) as f64 / last_print.elapsed().as_secs_f64();
-            let shares = if shared.pool { format!(", shares {}", shared.shares.load(Ordering::Relaxed)) } else { String::new() };
+            let proven = shared.proofs.load(Ordering::Relaxed);
+            let shares = if shared.pool {
+                format!(", shares {}", shared.shares.load(Ordering::Relaxed))
+            } else if proven > 0 {
+                format!(", hashrate proofs {proven}")
+            } else {
+                String::new()
+            };
             println!(
                 "Hashrate {}, blocks found {}, stale {}, rejected {}{}",
                 format_rate(rate),
