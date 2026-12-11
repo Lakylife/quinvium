@@ -28,4 +28,6 @@ new_sqlite_classes = ["Announcer"]
 
 [vars]
 COMMUNITY_CHAT_ID = "-1005888614238"
+# The Discord server the scam guard watches (src/discord-guard.js); it also needs DISCORD_BOT_TOKEN.
+DISCORD_GUILD_ID = "1580875822028431493"
 # QUINVIUM_RPC: leave unset to read from a healthy community node in nodes.json.

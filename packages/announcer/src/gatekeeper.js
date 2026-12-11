@@ -4,7 +4,8 @@
 // Logs carry the user ID and Telegram's error description, never message texts or the token.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { TOPIC_KEYS } from './events.js';
-import { MUTE_AFTER, MUTE_MS, MUTE_WINDOW_MS, NOTICE_REPEAT_MS, NOTICE_TTL_MS, OFFICIAL_CHANNEL, noticeText, offence, parseAllowed } from './moderation.js';
+import { MUTE_AFTER, MUTE_MS, MUTE_WINDOW_MS, NOTICE_REPEAT_MS, NOTICE_TTL_MS, OFFICIAL_CHANNEL, linksIn, noticeText, offence, parseAllowed } from './moderation.js';
+import { scamCheck } from './scam.js';
 import { EMPTY_TEXT, HELP_HISTORY, RECENT_MAX, RECENT_MS, anonymousAdmin, autoTrigger, formatRecent, trigger as assistantTrigger } from './assistant.js';
 
 /** Topic keys an admin can link: the posting topics, rules (the assistant stays quiet) and help (it answers every message). */
@@ -187,6 +188,14 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     return adminCache.ids;
   }
 
+  /** The scam verdict for a message (src/scam.js), from its text, caption, links and the author's name. */
+  function scamOf(msg) {
+    const links = linksIn(msg);
+    const masked = [...(msg.entities ?? []), ...(msg.caption_entities ?? [])].some((e) => e?.type === 'text_link');
+    const who = msg.sender_chat ? [msg.sender_chat.title, msg.sender_chat.username] : [msg.from?.first_name, msg.from?.last_name, msg.from?.username];
+    return scamCheck({ text: [msg.text, msg.caption].filter((x) => typeof x === 'string').join('\n'), links, masked, name: who.filter(Boolean).join(' ') });
+  }
+
   /**
    * Rule 2: deletes a member's message with a link outside the official sites, an invite to another chat or a forward
    * from another channel, posts a short notice that is deleted again after a minute, and mutes a member for 24 hours
@@ -198,7 +207,8 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     const chat = msg.sender_chat;
     if (chat && (String(chat.id) === community || (chat.username ?? '').toLowerCase() === OFFICIAL_CHANNEL)) return false;
     if (me?.id && msg.from?.id === me.id) return false;
-    const kind = offence(msg, { community, bot: me?.username || 'quinviumbot', extra: allowedLinks });
+    const scam = scamOf(msg);
+    const kind = scam ? 'scam' : offence(msg, { community, bot: me?.username || 'quinviumbot', extra: allowedLinks });
     if (!kind) return false;
     const admins = await adminIds();
     const user = chat ? null : msg.from?.id ?? null;   // a member writing as their own channel has no user to mute
@@ -209,6 +219,18 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
       return false;
     }
     const t = now();
+    if (scam?.verdict === 'ban') {
+      // A clear scam: the author is removed for good, with all their messages, and nobody needs to see a notice.
+      try {
+        if (user) await call('banChatMember', { chat_id: chatId, user_id: user, revoke_messages: true });
+        else if (chat?.id) await call('banChatSenderChat', { chat_id: chatId, sender_chat_id: chat.id });
+        log(`moderation: banned ${user ? `user ${user}` : `chat ${chat?.id}`} for a scam: ${scam.reason}`);
+      } catch (e) { log(`moderation: could not ban ${user ?? `chat ${chat?.id}`} (the bot needs the "Ban users" right): ${e.description || e.message}`); }
+      delete strikes[user];
+      saveOffset();
+      return true;
+    }
+    if (scam) log(`moderation: scam message from ${user ? `user ${user}` : `chat ${chat?.id}`}: ${scam.reason}`);
     let muted = false;
     if (user) {
       const times = (strikes[user] ?? []).filter((x) => t - x < MUTE_WINDOW_MS);
