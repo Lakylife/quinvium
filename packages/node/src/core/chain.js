@@ -311,8 +311,9 @@ export class Chain extends EventEmitter {
           if (e instanceof InvalidBlock) this.store.markBad(hash, e.message);
           throw e;
         }
-        res.db.flush();
+        // The block's new state and its rows in one commit: half the commits per block, and after a crash either both are there or neither.
         this.store.transaction(() => {
+          res.db.flush();
           this.store.blockPut(hash, h.number, h.parentHash, td, h.encode(), block.encodeBody());
           this._connect(block, res);
           this._setHead(h, td);
