@@ -63,6 +63,10 @@ const SHARE_TOPIC = keccak(new TextEncoder().encode('ShareAccepted(address,uint2
 const POOL_CREATED_TOPIC = keccak(new TextEncoder().encode('PoolCreated(address,address,string,uint256,uint256,uint256)'));
 const POOL_WINDOW_BLOCKS = 5760;   // a day back by default
 const MAX_POOLS = 10_000;           // list of pools from the factory; the ranking reads no more
+const MIN_HASHRATE_S = 600;         // who is mining now: at least 10 minutes, so a miner's few shares are not just luck
+const MAX_HASHRATE_S = 3600;
+const MAX_HASHRATE_BLOCKS = 600;     // about two and a half hours of blocks even if they come fast
+const MAX_HASHRATE_SHARES = 50_000;  // shares of one pool in the period that are read
 const MAX_MINED_ROWS = 20_000;      // blocks for the daily reward summary
 const DAY_S = 86_400;
 const MAX_TX_ERRORS = 512;          // replayed failed transactions in memory
@@ -750,6 +754,78 @@ export function createMethods(node) {
         f.miner ? index('poolMinerRank', pool.bytes, SHARE_TOPIC, from, hexAddress(f.miner).bytes) : null,
       ]);
       return { fromBlock: from, total, items: rows.map(item), ...(f.miner ? { match: match ? { ...item(match), rank: match.rank } : null } : {}) };
+    },
+    /**
+     * Who is mining right now and how fast, over the last hour by default (10 to 60 minutes). A pool miner's hashrate comes
+     * from its shares: each share carries its credit, the expected number of hashes behind it, and the network verified the
+     * work, so nobody can claim more than they mined, even without a block. A miner outside a pool shows up only through
+     * blocks it mined in the period, estimated from their difficulty (for a small miner a rough figure). Pool contracts
+     * themselves are left out, their miners stand for them.
+     */
+    aether_minerHashrates: async ([f = {}] = []) => {
+      const seconds = Math.min(MAX_HASHRATE_S, Math.max(MIN_HASHRATE_S, count(f.seconds) ?? MAX_HASHRATE_S));
+      const head = chain.head;
+      const since = Number(head.timestamp) - seconds;
+      const miners = new Map();
+      const entry = (address) => {
+        let m = miners.get(address);
+        if (!m) miners.set(address, m = { address, work: 0n, shares: 0, blocks: 0, pool: null, poolWork: 0n, last: 0 });
+        return m;
+      };
+      // Pool addresses straight from the factory events; their names and fees are not needed here.
+      const pools = new Set();
+      for (const f of await factories()) {
+        for (const r of (await index('tokenEvents', f.address, POOL_CREATED_TOPIC, MAX_POOLS, 0)).rows) pools.add(new Address(Uint8Array.from(r.t1).slice(12)).toString());
+      }
+      let fromBlock = Number(head.number) + 1;
+      for (let h = head; h && h.number > 0n && Number(h.timestamp) > since && Number(head.number) - Number(h.number) < MAX_HASHRATE_BLOCKS; h = chain.getHeader(h.parentHash)) {
+        fromBlock = Number(h.number);
+        const address = new Address(h.miner).toString();
+        if (pools.has(address.toLowerCase())) continue;
+        const m = entry(address);
+        m.work += h.difficulty;
+        m.blocks += 1;
+        m.last = Math.max(m.last, Number(h.number));
+      }
+      let truncated = false;
+      const blocks = new Map();
+      const receipts = (number) => {
+        if (!blocks.has(number)) {
+          const block = chain.getBlockByNumber(BigInt(number));
+          const stored = block && chain.getReceipts(block.hash());
+          blocks.set(number, stored ? blockReceipts(block, stored.receipts) : null);
+        }
+        return blocks.get(number);
+      };
+      for (const pool of pools) {
+        const rows = await index('poolShares', hexAddress(pool).bytes, SHARE_TOPIC, fromBlock, MAX_HASHRATE_SHARES);
+        if (rows.length >= MAX_HASHRATE_SHARES) truncated = true;
+        const credit = new Map();
+        for (const r of rows) {
+          const log = receipts(r.number)?.[r.txIdx]?.logs.find((l) => l.logIndex === r.logIdx);
+          const address = new Address(Uint8Array.from(r.who).slice(12)).toString();
+          const m = entry(address);
+          const c = log ? abiWord(log.data, 1) : 0n;
+          m.work += c;
+          m.shares += 1;
+          m.last = Math.max(m.last, r.number);
+          credit.set(address, (credit.get(address) ?? 0n) + c);
+        }
+        // A miner in two pools at once is shown with the one it gives more work.
+        for (const [address, c] of credit) {
+          const m = miners.get(address);
+          if (m.pool === null || c > m.poolWork) Object.assign(m, { pool, poolWork: c });
+        }
+      }
+      const limit = Math.min(MAX_PAGE, count(f.limit) ?? MAX_PAGE) || MAX_PAGE;
+      const items = [...miners.values()].sort((a, b) => (b.work > a.work ? 1 : b.work < a.work ? -1 : b.last - a.last));
+      return {
+        seconds, fromBlock, toBlock: Number(head.number), total: items.length, truncated,
+        items: items.slice(0, limit).map((m) => ({
+          address: m.address, pool: m.pool, shares: m.shares, blocks: m.blocks, last: m.last,
+          work: m.work.toString(), hashrate: (m.work / BigInt(seconds)).toString(),
+        })),
+      };
     },
     /**
      * Ranking of pools from the factory by share of blocks over the period, strongest first, by page and with search

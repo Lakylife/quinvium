@@ -129,6 +129,16 @@
       'miners.blocksNote': 'za celou historii sítě',
       'miners.allTime': ', za celou dobu',
       'miners.findAny': 'Najít adresu nebo pool',
+      'miners.now': 'Těží teď',
+      'miners.nowCount': '{n} za poslední hodinu',
+      'miners.nowSub': 'Výkon za poslední hodinu. Těžař v poolu je tu podle podílů, které poslal do kontraktu poolu, i když sám blok nevytěžil: síť každý podíl ověřila, takže výkon nejde zfalšovat. Sólo těžař se tu zatím ukáže, až vytěží blok.',
+      'miners.where': 'Kde těží',
+      'miners.solo': 'Sólo',
+      'miners.proof': 'Podle',
+      'miners.sharesN': '{n} podílů',
+      'miners.blocksN': '{n} bloků',
+      'miners.fromBlocks': 'odhad',
+      'miners.noneNow': 'Za poslední hodinu nikdo neposlal podíl do poolu ani nevytěžil blok.',
       'pools.rateNote': 'odhad z posledních bloků',
       'pools.blockEvery': 'zhruba jeden za {s} s',
       'pools.countNote': 'pooly s kontraktem: {c}, Stratum pooly: {s}',
@@ -393,6 +403,16 @@
       'miners.blocksNote': 'the whole history of the network',
       'miners.allTime': ', all time',
       'miners.findAny': 'Find an address or pool',
+      'miners.now': 'Mining now',
+      'miners.nowCount': '{n} in the last hour',
+      'miners.nowSub': 'Hashrate over the last hour. A pool miner shows up here from the shares it sent to the pool contract, even without a block of its own: the network verified every share, so the hashrate cannot be faked. A solo miner shows up here once it mines a block.',
+      'miners.where': 'Where',
+      'miners.solo': 'Solo',
+      'miners.proof': 'Based on',
+      'miners.sharesN': '{n} shares',
+      'miners.blocksN': '{n} blocks',
+      'miners.fromBlocks': 'estimate',
+      'miners.noneNow': 'Nobody sent a pool share or mined a block in the last hour.',
       'pools.rateNote': 'estimated from the recent blocks',
       'pools.blockEvery': 'about one every {s} s',
       'pools.countNote': '{c} contract pools, {s} Stratum pools',
@@ -3386,10 +3406,13 @@
     const page = Math.min(pageOf(q), Math.ceil(TOP / PAGE));
     const find = q.get('address')?.trim() ?? '';
     const bad = !!find && !ethers.isAddress(find);
-    const [res, top, pools] = await Promise.all([
+    const [res, top, pools, live] = await Promise.all([
       rpc('aether_minerList', [{ limit: PAGE, offset: (page - 1) * PAGE, order, address: find && !bad ? find : undefined }]),
       order === 'blocks' && page === 1 ? null : rpc('aether_minerList', [{ limit: 1 }]),
       poolNames(),
+      // An older node does not know who is mining now; the page then shows only the all-time ranking.
+      page === 1 && !find ? rpc('aether_minerHashrates', [{ seconds: 3600 }]).catch(() => null) : null,
+      deployment().catch(() => null),   // names the Stratum pools
     ]);
     // A page number past the end (an old link) goes to the last page instead of an empty table.
     if (!res.items.length && page > 1 && res.total) { navigate(withParam('/miners', q, 'page', String(Math.ceil(Math.min(res.total, TOP) / PAGE)), '1'), { replace: true }); return; }
@@ -3409,6 +3432,17 @@
       const n = name(a);
       return `<span class="who">${avatar(a)}${n ? `<a href="/address/${esc(a)}?tab=mined">${esc(n)}</a> <small>${esc(short(a, 6))}</small>` : `<a class="hash" href="/address/${esc(a)}?tab=mined">${esc(short(a, 8))}</a>`}</span>`;
     };
+    const where = (m) => {
+      if (m.pool) return `<a href="/pool/${esc(m.pool)}">${esc(pools.get(m.pool.toLowerCase()) ?? short(m.pool, 8))}</a>`;
+      const sp = stratumPools.get(m.address.toLowerCase());
+      return sp ? esc(sp.name) : esc(t('miners.solo'));
+    };
+    const proof = (m) => (m.pool ? esc(fill('miners.sharesN', { n: num(m.shares) })) : `${esc(fill('miners.blocksN', { n: num(m.blocks) }))} <small class="muted">${esc(t('miners.fromBlocks'))}</small>`);
+    const nowCard = live ? `<div class="card" id="miners-now"><div class="card-header"><h2>${t('miners.now')}<span class="card-sub">${esc(fill('miners.nowCount', { n: num(live.total) }))}</span></h2></div>
+        <p class="muted card-note">${esc(t('miners.nowSub'))}</p>
+        ${live.items.length ? `<div class="table-wrap"><table><thead><tr><th>${t('t.address')}</th><th>${t('miners.where')}</th><th class="num">${t('pool.hashrate')}</th><th class="c-sm">${t('miners.proof')}</th><th class="c-md">${t('t.last')}</th></tr></thead><tbody>
+          ${live.items.map((m) => `<tr class="rowlink" data-href="/address/${esc(m.address)}"><td>${who(m.address)}</td><td>${where(m)}</td><td class="num"><b>${rate(m.hashrate)}</b></td><td class="c-sm">${proof(m)}</td><td class="c-md">${blockLink(m.last)}</td></tr>`).join('')}
+        </tbody></table></div>${live.total > live.items.length ? `<p class="muted card-note">${esc(fill('x.top', { n: num(live.items.length) }))}</p>` : ''}` : emptyState('users', t('miners.noneNow'))}</div>` : '';
     app.innerHTML = `${head(t('nav.miners'), t('miners.sub'), `<a class="primary-btn" href="/mining">${IC.chip}${t('nav.mining')}</a>`)}
       <div class="metric-grid">
         ${metricWith('wallet', t('miners.total'), num(res.total), esc(t('miners.totalNote')))}
@@ -3416,6 +3450,7 @@
         ${metricWith('height', t('miners.blocks'), num(res.blocks), esc(t('miners.blocksNote')))}
         ${metricWith('users', t('pools.top'), leader ? sharePct(share(leader)) : '—', leader ? `<a href="/address/${esc(leader.address)}?tab=mined">${esc(name(leader.address) ?? short(leader.address, 8))}</a>${esc(t('miners.allTime'))}` : '')}
       </div>
+      ${nowCard}
       <div class="card list-card">
         <div class="list-tools"><div class="tbar-l"><div class="seg">${seg('blocks', t('miners.byBlocks'))}${seg('last', t('miners.byLast'))}</div></div>
           <div class="tbar-r"><form id="miner-find" role="search">${findBox('miner-q', t('miners.findAny'), find)}</form></div></div>

@@ -498,6 +498,15 @@ export class Store {
     return { total, rows: rows.map((r) => ({ who: u8(r.t1), count: r.c, last: r.last })) };
   }
 
+  /**
+   * Every share of one pool since the given block: where the event sits and who sent it. The miner hashrate list reads the
+   * credit of each share from the receipt; a pool sends about a dozen shares a block, so an hour is a few thousand rows.
+   */
+  poolShares(address, topic, fromNumber, limit) {
+    return this.db.prepare('SELECT number, tx_idx, log_idx, t1 FROM logs WHERE address=? AND number>=? AND t0=? ORDER BY number LIMIT ?')
+      .all(buf(address), fromNumber, buf(topic), limit).map((r) => ({ number: r.number, txIdx: r.tx_idx, logIdx: r.log_idx, who: u8(r.t1) }));
+  }
+
   /** One pool miner including its rank, so it can be found among thousands of others. */
   poolMinerRank(address, topic, fromNumber, who) {
     const pad = Buffer.alloc(32);
@@ -602,7 +611,7 @@ export class StateReader {
 }
 
 // Explorer queries run in threads so a heavy filter does not delay blocks or the network.
-export const INDEX_QUERIES = ['findBlocks', 'findTxs', 'addressSummary', 'tokensOf', 'tokenEvents', 'tokenRecipients', 'minerShares', 'minerTotals', 'minerList', 'minerRank', 'activeMiners', 'logsForAddress', 'holderTransfers', 'topicSummary', 'poolMiners', 'poolMinerRank', 'poolMinerCount', 'minedSince', 'eventsBySecond', 'activity', 'chartExtra', 'chartSeries', 'indexRange', 'poolSeries'];
+export const INDEX_QUERIES = ['findBlocks', 'findTxs', 'addressSummary', 'tokensOf', 'tokenEvents', 'tokenRecipients', 'minerShares', 'minerTotals', 'minerList', 'minerRank', 'activeMiners', 'logsForAddress', 'holderTransfers', 'topicSummary', 'poolMiners', 'poolShares', 'poolMinerRank', 'poolMinerCount', 'minedSince', 'eventsBySecond', 'activity', 'chartExtra', 'chartSeries', 'indexRange', 'poolSeries'];
 for (const name of INDEX_QUERIES) StateReader.prototype[name] = Store.prototype[name];
 
 export { buf };

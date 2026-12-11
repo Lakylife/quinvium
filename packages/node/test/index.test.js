@@ -289,6 +289,15 @@ test("pool miners from shares in the window and an operator's pools only from th
   const found = await methods.aether_poolMiners([hex(pool), 0, { limit: 1, miner: hex(m2) }]);
   assert.deepEqual([found.match.miner.toLowerCase(), found.match.rank, found.match.shares, found.match.last], [hex(m2), 2, 1, 3]);
   assert.equal((await methods.aether_poolMiners([hex(pool), 0, { miner: hex(operator) }])).match, null, 'kdo neposlal podíl, není v seznamu');
+  // Who is mining now: pool miners from their shares in factory pools, the rest from blocks in the period.
+  const now = await methods.aether_minerHashrates([{ seconds: 600 }]);
+  const row = (x) => now.items.find((m) => m.address.toLowerCase() === hex(x));
+  assert.deepEqual([row(m1).shares, row(m1).pool.toLowerCase()], [2, hex(pool)]);
+  assert.deepEqual([row(m2).shares, row(m2).pool.toLowerCase()], [1, hex(pool)], 'podíl v cizím kontraktu se nepočítá');
+  assert.deepEqual([row(minerA).blocks, row(minerA).pool, row(minerB).blocks], [3, null, 1]);
+  assert.ok(BigInt(row(minerA).work) > 0n, 'práce z obtížnosti bloků');
+  assert.equal(now.seconds, 600);
+  assert.equal((await methods.aether_minerHashrates([{ seconds: 5 }])).seconds, 600, 'nejkratší období je 10 minut');
   const pools = await methods.aether_poolsOf([hex(operator)]);
   assert.deepEqual(pools.map((p) => p.pool.toLowerCase()), [hex(pool)]);
   assert.equal((await methods.aether_poolsOf([hex(m1)])).length, 0);
