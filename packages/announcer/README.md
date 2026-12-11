@@ -111,6 +111,17 @@ Every post that goes to a Telegram topic is also posted to the matching channel 
 
 Setup: in Discord, open the channel's settings → Integrations → Webhooks → New Webhook, name it "Quinvium Bot", copy its URL, then `npx wrangler secret put DISCORD_WEBHOOK_MINING` (and the others) in this folder. The URL contains the webhook's token: never put it in a file or a message.
 
+### Slash commands (/ask, /stats, /links)
+
+The Worker also answers three slash commands on the Discord server. Discord sends every use to `POST /discord` (the application's Interactions Endpoint), signed with the application's key; there is no gateway connection and nothing paid.
+
+- `/ask question` answers with the same assistant as `@quinviumbot` (same knowledge, same per-user and daily limits, one shared `assistant.json`); the reply quotes the question so everybody sees what was asked. Without `ANTHROPIC_API_KEY` it says the assistant is not available.
+- `/stats` shows the live network numbers from the announcer's last snapshot.
+- `/links` lists the official links.
+- Replies never ping anybody and do not unfold links. The commands work only in servers, not in DMs.
+
+Setup (once): in the [Discord Developer Portal](https://discord.com/developers/applications) create an application named "Quinvium Bot", then in this folder `npx wrangler secret put` each of `DISCORD_APPLICATION_ID` and `DISCORD_PUBLIC_KEY` (General Information) and `DISCORD_BOT_TOKEN` (Bot → Reset Token; used only to register the commands), and deploy. Then set Interactions Endpoint URL to `https://<worker>/discord` (Discord checks it when you save), and add the application to the server through Installation → Guild Install with the `applications.commands` scope. The Worker registers the commands by itself within a minute after a deploy, and again only when they change.
+
 ## Running
 
 ```bash

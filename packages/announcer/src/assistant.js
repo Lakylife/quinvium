@@ -108,6 +108,7 @@ Rules:
 - When the request says "Mode: recent", someone posted only your name in a topic: read the recent messages of that topic in <recent_messages> (oldest first, with the time and the sender's name; "you" are your own earlier answers). Reply in one message to the open questions about Quinvium that nobody has answered yet, naming each person you answer, and correct clear factual mistakes about Quinvium. Skip small talk and what is already answered. If nothing there needs a reply from you, set "skip" to true.
 - When the request says "Mode: auto", nobody addressed you: the bot noticed a message in the group that may be a question about Quinvium. Answer only if it is a real question about Quinvium or QU that the facts answer. If it is not a question, not about Quinvium, a joke, small talk, aimed at a specific person, or already answered in the message it replies to, set "skip" to true.
 - When the request says "Mode: handover", an admin replied to a member's message with a short note and asked you to answer that member: <replied_to> is the member's message and <question> is the admin's note (often only a name, a link or a hint, for example a pool). Your reply goes under the member's message: answer the member's question for the member, in the language of <replied_to>, and build on the admin's note. Never address the admin and never skip.
+- When the request says "Mode: discord", a member used the /ask command on the Quinvium Discord server, not in Telegram: there are no Telegram topics there, so where a rule points to 🆘 HELP & SUPPORT, point to the #help channel instead. Always reply, never skip. Discord shows simple Markdown (bold, lists, links).
 
 Facts:
 `;
@@ -259,6 +260,9 @@ export const HELP_ERROR_TEXT = 'Sorry, I cannot answer right now. Please wait fo
 export const NOTHING_TEXT = 'I read the recent messages here and see nothing I should answer. Mention me with a question, or reply to a message with @quinviumbot.';
 export const EMPTY_TEXT = 'I have not seen any messages in this topic in the last 3 hours. Mention me with a question, or reply to a message with @quinviumbot.';
 export const ERROR_TEXT = 'Sorry, I cannot answer right now. Please ask in 🆘 HELP & SUPPORT.';
+// On Discord (/ask) there are no Telegram topics: the notices point to the #help channel.
+export const DISCORD_REFUSAL_TEXT = 'Sorry, I cannot help with that here. Please ask in the #help channel.';
+export const DISCORD_ERROR_TEXT = 'Sorry, I cannot answer right now. Please ask in the #help channel.';
 
 /**
  * @param {{ client: {messages: {create: Function}}, facts?: () => object|null, stateFile?: string|null, log?: Function,
@@ -308,7 +312,8 @@ export function assistant({ client, facts = () => null, stateFile = null, log = 
     if (admit(user, q.where === 'help' || q.admin ? HELP_PER_USER_HOUR : PER_USER_HOUR) === 'quiet') return null;
     if (isAuto) lastAuto.set(q.topic, now());
     const isRecent = q.where === 'recent';
-    const mode = isAuto ? 'Mode: auto\n' : q.where === 'help' ? 'Mode: help\n' : isRecent ? 'Mode: recent\n' : q.handover ? 'Mode: handover\n' : '';
+    const isDiscord = q.where === 'discord';
+    const mode = isAuto ? 'Mode: auto\n' : q.where === 'help' ? 'Mode: help\n' : isRecent ? 'Mode: recent\n' : q.handover ? 'Mode: handover\n' : isDiscord ? 'Mode: discord\n' : '';
     const body = isRecent ? `<recent_messages>\n${q.question}\n</recent_messages>`
       : `${q.earlier ? `<earlier_messages>\n${q.earlier}\n</earlier_messages>\n\n` : ''}${q.repliedTo ? `<replied_to>\n${q.repliedTo}\n</replied_to>\n\n` : ''}<question>\n${q.question}\n</question>`;
     const content = `${mode}${networkFacts(facts(), now())}\n\n${body}`;
@@ -336,7 +341,7 @@ export function assistant({ client, facts = () => null, stateFile = null, log = 
       }
     } catch (e) {
       log(`assistant: request for user ${user} failed: ${e?.status ?? ''} ${e?.name ?? 'error'}`);
-      return isAuto ? null : q.where === 'help' ? HELP_ERROR_TEXT : ERROR_TEXT;
+      return isAuto ? null : q.where === 'help' ? HELP_ERROR_TEXT : isDiscord ? DISCORD_ERROR_TEXT : ERROR_TEXT;
     }
     const text = out?.reply ?? '';
     const isHelp = q.where === 'help';
@@ -347,10 +352,10 @@ export function assistant({ client, facts = () => null, stateFile = null, log = 
     if (!skipped) state.users[user].at.push(now());
     save();
     const u = res.usage ?? {};
-    log(`assistant: ${isAuto ? (skipped ? 'auto skipped' : 'auto answer') : isRecent ? (skipped ? 'recent: nothing to answer' : 'recent answer') : q.where === 'help' ? 'help answer' : q.handover ? 'handover answer' : 'answer'} ${state.answers}/${dailyLimit} today for user ${user}: in ${u.input_tokens ?? 0}, cache read ${u.cache_read_input_tokens ?? 0}, cache write ${u.cache_creation_input_tokens ?? 0}, out ${u.output_tokens ?? 0} tokens, $${usd.toFixed(5)} (today $${state.usd.toFixed(4)})`);
+    log(`assistant: ${isAuto ? (skipped ? 'auto skipped' : 'auto answer') : isRecent ? (skipped ? 'recent: nothing to answer' : 'recent answer') : q.where === 'help' ? 'help answer' : q.handover ? 'handover answer' : isDiscord ? 'discord answer' : 'answer'} ${state.answers}/${dailyLimit} today for user ${user}: in ${u.input_tokens ?? 0}, cache read ${u.cache_read_input_tokens ?? 0}, cache write ${u.cache_creation_input_tokens ?? 0}, out ${u.output_tokens ?? 0} tokens, $${usd.toFixed(5)} (today $${state.usd.toFixed(4)})`);
     if (skipped) return isRecent ? NOTHING_TEXT : null;
-    if (res.stop_reason === 'refusal') return isHelp ? HELP_REFUSAL_TEXT : REFUSAL_TEXT;
-    if (!text) return isHelp ? HELP_ERROR_TEXT : ERROR_TEXT;
+    if (res.stop_reason === 'refusal') return isHelp ? HELP_REFUSAL_TEXT : isDiscord ? DISCORD_REFUSAL_TEXT : REFUSAL_TEXT;
+    if (!text) return isHelp ? HELP_ERROR_TEXT : isDiscord ? DISCORD_ERROR_TEXT : ERROR_TEXT;
     return text.length > 3500 ? `${text.slice(0, 3500)} …` : text;
   }
 
