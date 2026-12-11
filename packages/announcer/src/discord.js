@@ -32,23 +32,40 @@ const plain = (s) => s.replace(/[\\*_~`|]/g, '\\$&').replace(/(^|\n)(?=#{1,3} |[
  * posts are sent without link embeds, so they stay as short as in Telegram.
  */
 export function discordText(html) {
-  const parts = [];
-  let last = 0;
-  const re = /<b>([\s\S]*?)<\/b>|<a href="([^"]*)">([\s\S]*?)<\/a>|<[^>]+>/g;
-  for (let m; (m = re.exec(html));) {
-    parts.push(plain(unescape(html.slice(last, m.index))));
-    if (m[1] !== undefined) parts.push(`**${plain(unescape(m[1].replace(/<[^>]+>/g, '')))}**`);
-    else if (m[2] !== undefined) {
-      const url = unescape(m[2]);
-      const text = unescape(m[3].replace(/<[^>]+>/g, ''));
-      parts.push(/^https:\/\//.test(url) ? `[${plain(text)}](<${url}>)` : plain(text));
+  // One pass over tags and text (no nested patterns, so the time is linear in the input). Unknown tags are dropped.
+  const out = [];
+  let link = null;   // { url, text } while inside <a href>
+  const TAG = /<(\/?)([a-z]+)(?: href="([^"<>]*)")?>/y;
+  let i = 0;
+  let text = '';
+  const flush = () => { if (text) { const t = plain(unescape(text)); if (link) link.text += t; else out.push(t); text = ''; } };
+  while (i < html.length) {
+    if (html[i] === '<') {
+      TAG.lastIndex = i;
+      const m = TAG.exec(html);
+      if (m) {
+        flush();
+        const [, close, name, href] = m;
+        if (name === 'b') (link ? (link.text += '**') : out.push('**'));
+        else if (name === 'a' && !close) link = { url: href === undefined ? '' : unescape(href), text: '' };
+        else if (name === 'a' && close && link) {
+          out.push(/^https:\/\/[^\s<>]+$/.test(link.url) ? `[${link.text}](<${link.url}>)` : link.text);
+          link = null;
+        }
+        i = TAG.lastIndex;
+        continue;
+      }
+      i += 1;   // a lone "<" is dropped, as Telegram would refuse it anyway
+      continue;
     }
-    last = re.lastIndex;
+    text += html[i];
+    i += 1;
   }
-  parts.push(plain(unescape(html.slice(last))));
-  let text = parts.join('');
-  if (text.length > LIMIT) text = `${text.slice(0, LIMIT - 1)}…`;
-  return text;
+  flush();
+  if (link) out.push(link.text);
+  let result = out.join('');
+  if (result.length > LIMIT) result = `${result.slice(0, LIMIT - 1)}…`;
+  return result;
 }
 
 /**

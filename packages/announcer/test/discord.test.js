@@ -27,6 +27,10 @@ test('Telegram HTML becomes Discord Markdown without embeds or accidental format
   assert.equal(text, '🏁 **Block 100,000 & up**\n\n\\- 4 QU \\*per\\* block\\_x\n\n🔗 [explorer.quinvium.com](<https://explorer.quinvium.com/block/1?a=1&b=2>)\n\n#Quinvium #PoW');
   assert.equal(discordText('<a href="javascript:alert(1)">x</a>'), 'x', 'only https links are kept');
   assert.ok(discordText('a'.repeat(3000)).length <= 2000, 'one Discord message');
+  assert.equal(discordText('<script>x</script> <b>y</b>'), 'x **y**', 'unknown tags are dropped');
+  const t0 = Date.now();
+  discordText('<'.repeat(50_000) + '<b>a'.repeat(20_000) + '<a href="">a'.repeat(20_000));
+  assert.ok(Date.now() - t0 < 1000, 'linear time on hostile input');
 });
 
 test('a real announcement converts cleanly', () => {
