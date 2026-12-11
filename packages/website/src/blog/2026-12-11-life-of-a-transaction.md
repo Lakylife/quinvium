@@ -1,6 +1,7 @@
 ---
 title: Life of a Quinvium transaction
 date: 2026-12-11
+scene: send
 description: What happens in the 15 seconds after you press Send: signed on your device, spread across the network, sealed by a miner, checked by every node.
 image: /img/blog/transaction-life.png
 ---

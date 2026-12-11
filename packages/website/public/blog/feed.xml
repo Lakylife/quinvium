@@ -8,18 +8,18 @@
 <language>en</language>
 <lastBuildDate>Fri, 11 Dec 2026 12:00:00 GMT</lastBuildDate>
 <item>
-<title>The community Discord is open</title>
-<link>https://quinvium.com/blog/community-discord/</link>
-<guid isPermaLink="true">https://quinvium.com/blog/community-discord/</guid>
-<pubDate>Fri, 11 Dec 2026 12:00:00 GMT</pubDate>
-<description>Quinvium now has a free, community-run Discord server with channels for mining, pools, nodes, wallets, P2P trading and development, 15 language channels and the Quinvium Bot.</description>
-</item>
-<item>
 <title>Life of a Quinvium transaction</title>
 <link>https://quinvium.com/blog/life-of-a-transaction/</link>
 <guid isPermaLink="true">https://quinvium.com/blog/life-of-a-transaction/</guid>
 <pubDate>Fri, 11 Dec 2026 12:00:00 GMT</pubDate>
 <description>What happens in the 15 seconds after you press Send: signed on your device, spread across the network, sealed by a miner, checked by every node.</description>
+</item>
+<item>
+<title>The community Discord is open</title>
+<link>https://quinvium.com/blog/community-discord/</link>
+<guid isPermaLink="true">https://quinvium.com/blog/community-discord/</guid>
+<pubDate>Fri, 11 Dec 2026 12:00:00 GMT</pubDate>
+<description>Quinvium now has a free, community-run Discord server with channels for mining, pools, nodes, wallets, P2P trading and development, 15 language channels and the Quinvium Bot.</description>
 </item>
 <item>
 <title>Quinvium 2.18.2 and a network update</title>
