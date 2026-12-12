@@ -805,7 +805,8 @@ ipcMain.handle('release:download', async () => {
   release.downloading = { got: 0, total: release.latest.size };
   release.error = null;
   try {
-    release.file = await releases.download(release.latest, app.getPath('downloads'), webFetch, (got, total) => { release.downloading = { got, total }; });
+    // The chain record of the release is read from the app's own node, not from any server.
+    release.file = await releases.download(release.latest, app.getPath('downloads'), webFetch, (got, total) => { release.downloading = { got, total }; }, (method, params) => rpc(method, params, 8000));
     shell.showItemInFolder(release.file);
   } catch (e) {
     release.error = releases.describe(e);

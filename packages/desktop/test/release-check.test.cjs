@@ -72,3 +72,58 @@ test('a failed check explains itself instead of a bare "fetch failed"', async ()
   assert.equal(releases.describe(new Error('HTTP 404 https://quinvium.com/downloads/x')), 'HTTP 404 https://quinvium.com/downloads/x');
   assert.equal(releases.describe(new Error('The downloaded file does not match the published checksum. It was deleted.')), 'The downloaded file does not match the published checksum. It was deleted.');
 });
+
+// ---- the third place: the release key's record on the Quinvium chain ------------------------------------------------
+const { ethers } = require('ethers');
+const KEY = '0x00000000000000000000000000000000000000Aa';
+const OTHER = '0x00000000000000000000000000000000000000bB';
+const coder = ethers.AbiCoder.defaultAbiCoder();
+const verifyFn = new ethers.Interface(['function verify(bytes32 hash, address author) view returns (bool exists, uint64 timestamp, uint64 revokedAt, string note)']);
+/** A node that knows the given records: hash -> author -> { time, revokedAt }. */
+const node = (records, calls = []) => async (method, params) => {
+  assert.equal(method, 'eth_call');
+  assert.equal(params[0].to, releases.NOTARY);
+  calls.push(params[0].data);
+  const [hash, author] = verifyFn.decodeFunctionData('verify', params[0].data);
+  const r = records[hash]?.[author.toLowerCase()];
+  return coder.encode(['bool', 'uint64', 'uint64', 'string'], [!!r, r?.time ?? 0, r?.revokedAt ?? 0, r ? 'Quinvium SHA256SUMS' : '']);
+};
+
+test('the app asks the real Notary system contract with the real verify() call', () => {
+  const contracts = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'explorer', 'public', 'contracts.json'), 'utf8'));
+  assert.equal(releases.NOTARY, contracts.Notary.address);
+  assert.ok(contracts.Notary.abi.some((f) => f.name === 'verify' && f.inputs.map((i) => i.type).join() === 'bytes32,address'));
+  assert.equal(verifyFn.getFunction('verify').selector, '0xb88fbd2d');
+  for (const a of releases.RELEASE_NOTARIES) assert.ok(ethers.isAddress(a), `release address ${a}`);
+});
+
+test('a release is confirmed by a valid record of the release key, and only by that', async () => {
+  const sums = `${sum}  Quinvium-2.20.0-macOS-x64.zip\n`;
+  const hash = ethers.sha256(ethers.toUtf8Bytes(sums));
+  const calls = [];
+  const ok = await releases.chainRecord(sums, node({ [hash]: { [KEY.toLowerCase()]: { time: 1765500000 } } }, calls), [KEY]);
+  assert.deepEqual(ok, { author: KEY, time: 1765500000, hash });
+  assert.equal(calls.length, 1);
+  await assert.rejects(releases.chainRecord(sums, node({ [hash]: { [OTHER.toLowerCase()]: { time: 1 } } }), [KEY]), /not confirmed on the Quinvium chain/, 'a record by anyone else does not count');
+  await assert.rejects(releases.chainRecord(`${sums} `, node({ [hash]: { [KEY.toLowerCase()]: { time: 1 } } }), [KEY]), /not confirmed/, 'a changed list has another fingerprint');
+  await assert.rejects(releases.chainRecord(sums, node({ [hash]: { [KEY.toLowerCase()]: { time: 1, revokedAt: 2 } } }), [KEY]), /withdrew this release/);
+  await assert.rejects(releases.chainRecord(sums, async () => { throw new Error('ECONNREFUSED'); }, [KEY]), /node is not running/);
+  await assert.rejects(releases.chainRecord(sums, async () => '0x', [KEY]), /unexpected answer/);
+});
+
+test('new releases need the chain record before the download is opened, older ones do not', async () => {
+  assert.equal(releases.needsChainRecord(releases.ONCHAIN_AFTER, [KEY]), false);
+  assert.equal(releases.needsChainRecord('2.20.0', [KEY]), true);
+  assert.equal(releases.needsChainRecord('2.20.0', []), false, 'no release address set yet');
+  const version = '2.20.0';
+  const r = { version, name: `Quinvium-${version}-macOS-x64.zip`, size: file.length, url: 'https://gh/zip', sums: 'https://gh/sums' };
+  const sums = `${sum}  ${r.name}\n`;
+  const routes = fake({ 'https://gh/sums': sums, [`https://quinvium.com/downloads/${version}/SHA256SUMS.txt`]: sums, 'https://gh/zip': file.toString() });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'release-'));
+  await assert.rejects(releases.download(r, dir, routes, () => {}, node({}), [KEY]), /not confirmed/);
+  assert.ok(!fs.existsSync(path.join(dir, r.name)), 'nothing was downloaded');
+  await assert.rejects(releases.download(r, dir, routes, () => {}, null, [KEY]), /could not be checked/);
+  const hash = ethers.sha256(ethers.toUtf8Bytes(sums));
+  const saved = await releases.download(r, dir, routes, () => {}, node({ [hash]: { [KEY.toLowerCase()]: { time: 5 } } }), [KEY]);
+  assert.equal(fs.readFileSync(saved, 'utf8'), file.toString());
+});
