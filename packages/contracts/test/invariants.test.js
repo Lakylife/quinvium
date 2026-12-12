@@ -220,3 +220,104 @@ test('bridge: the backing matches after every step and nothing can be delivered 
     await B.stop();
   }
 });
+
+test('atomic swap: the contract holds exactly the open locks and every lock pays out once, to the right side', async () => {
+  const rng = random(SEED + 7);
+  const people = Array.from({ length: 4 }, () => ethers.Wallet.createRandom());
+  const side = makeChain(52403n, 'aether', people);
+  await side.start();
+  try {
+    const [admin] = people;
+    const swap = await side.deploy('AtomicSwap', admin);
+    const usd = await side.deploy('StableToken', admin, 'Test USD', 'tUSD', 6, admin.address);
+    await side.ok(usd.configureMinter(admin.address, 10n ** 30n));
+    for (const p of people) {
+      await side.ok(usd.mint(p.address, 10n ** 15n));
+      await side.ok(usd.connect(side.connect(p)).approve(swap.target, ethers.MaxUint256));
+    }
+    const as = (w) => swap.connect(side.connect(w));
+    const locks = [];   // { id, sender, recipient, token, amount, secret, timelock, state }
+    const open = () => locks.filter((l) => l.state === 'locked');
+    const now = () => side.state.clock;
+    const MARGIN = 45;   // seconds away from a deadline, so the next block cannot land on either side of it
+    const counts = { lock: 0, claim: 0, refund: 0, rejected: 0 };
+
+    async function check(at) {
+      const coins = open().filter((l) => l.token === ethers.ZeroAddress).reduce((s, l) => s + l.amount, 0n);
+      const tokens = open().filter((l) => l.token !== ethers.ZeroAddress).reduce((s, l) => s + l.amount, 0n);
+      assert.equal(await side.provider.getBalance(swap.target), coins, `${at}: coin balance differs from open locks`);
+      assert.equal(await usd.balanceOf(swap.target), tokens, `${at}: token balance differs from open locks`);
+      for (const l of locks) {
+        const s = await swap.getLock(l.id);
+        assert.equal(Number(s.state), { locked: 1, claimed: 2, refunded: 3 }[l.state], `${at}: lock ${l.id.slice(0, 10)} is in another state`);
+      }
+    }
+
+    const rejects = async (pending) => { await assert.rejects(pending); counts.rejected += 1; };
+
+    for (let i = 0; i < STEPS; i++) {
+      const action = rng.int(10);
+      if (action < 3 || !locks.length) {
+        const sender = rng.pick(people);
+        const recipient = rng.pick(people.filter((p) => p !== sender));
+        const token = rng.int(2) ? ethers.ZeroAddress : usd.target;
+        const amount = BigInt(1 + rng.int(1_000_000)) * (token === ethers.ZeroAddress ? 10n ** 12n : 1n);
+        const secret = ethers.hexlify(ethers.randomBytes(32));
+        const hashlock = ethers.sha256(secret);
+        const timelock = now() + 120 + rng.int(1200);
+        const salt = ethers.hexlify(ethers.randomBytes(32));
+        const id = await swap.lockId(sender.address, recipient.address, token, amount, hashlock, timelock, salt);
+        await side.ok(as(sender).lock(recipient.address, token, amount, hashlock, timelock, salt, { value: token === ethers.ZeroAddress ? amount : 0n }));
+        locks.push({ id, sender, recipient, token, amount, secret, hashlock, timelock, salt, state: 'locked' });
+        counts.lock += 1;
+        // The same lock again is refused while it exists in any state.
+        await rejects(as(sender).lock.staticCall(recipient.address, token, amount, hashlock, timelock, salt, { value: token === ethers.ZeroAddress ? amount : 0n }));
+      } else if (action < 5) {
+        const l = rng.pick(locks);
+        const caller = rng.pick(people);   // anyone may claim; the coins still go to the recipient
+        const live = l.state === 'locked' && l.timelock - now() > MARGIN;
+        const dead = l.state !== 'locked' || now() - l.timelock > MARGIN;
+        if (live) {
+          await rejects(as(caller).claim.staticCall(l.id, ethers.hexlify(ethers.randomBytes(32))));
+          const before = l.token === ethers.ZeroAddress ? null : await usd.balanceOf(l.recipient.address);
+          const coinBefore = await side.provider.getBalance(l.recipient.address);
+          await side.ok(as(caller).claim(l.id, l.secret));
+          l.state = 'claimed';
+          counts.claim += 1;
+          if (before !== null) assert.equal(await usd.balanceOf(l.recipient.address) - before, l.amount, 'the recipient got the whole token amount');
+          else if (caller !== l.recipient) assert.equal(await side.provider.getBalance(l.recipient.address) - coinBefore, l.amount, 'the recipient got the whole coin amount');
+          assert.equal(await swap.revealed(l.hashlock), l.secret, 'the secret is published for the other chain');
+        } else if (dead) {
+          await rejects(as(caller).claim.staticCall(l.id, l.secret));
+        }
+      } else if (action < 7) {
+        const l = rng.pick(locks);
+        const caller = rng.pick(people);   // anyone may refund; the coins still go back to the sender
+        if (l.state === 'locked' && now() - l.timelock > MARGIN) {
+          const before = l.token === ethers.ZeroAddress ? null : await usd.balanceOf(l.sender.address);
+          await side.ok(as(caller).refund(l.id));
+          l.state = 'refunded';
+          counts.refund += 1;
+          if (before !== null) assert.equal(await usd.balanceOf(l.sender.address) - before, l.amount, 'the sender got the whole token amount back');
+        } else if (l.state !== 'locked' || l.timelock - now() > MARGIN) {
+          await rejects(as(caller).refund.staticCall(l.id));
+        }
+      } else {
+        await side.mine(30 + rng.int(400));
+      }
+      await check(`step ${i} action ${action}`);
+    }
+    // Conclusion: after every deadline each open lock goes back to its sender and the contract is empty.
+    await side.mine(1300 + MARGIN);
+    for (const l of open()) {
+      await side.ok(as(l.recipient).refund(l.id));
+      l.state = 'refunded';
+      counts.refund += 1;
+    }
+    await check('conclusion');
+    console.log(`atomic swap: ${JSON.stringify(counts)}`);
+    assert.ok(counts.lock > 0 && counts.claim + counts.refund > 0, 'the run tried nothing');
+  } finally {
+    await side.stop();
+  }
+});
