@@ -625,5 +625,6 @@
   "News, releases and monthly reports": "新闻、版本发布和月度报告",
   "From the blog.": "来自博客。",
   "All posts": "所有文章",
-  "Quinvium blog": "Quinvium 博客"
+  "Quinvium blog": "Quinvium 博客",
+  "<b>The Quinvium Wallet browser extension</b> keeps your recovery phrase and keys only in your browser, encrypted with your password. It sends no analytics and has no server of its own: it talks only to the Quinvium node you choose (by default rpc.quinvium.com) to read balances and send the transactions you approve. It offers the wallet to the pages you visit, but a site sees your address only after you connect it, and every signature needs your approval.": "<b>Quinvium Wallet 浏览器扩展</b>只在你的浏览器中保存助记词和密钥，并用你的密码加密。它不发送任何分析数据，也没有自己的服务器：只与你选择的 Quinvium 节点(默认 rpc.quinvium.com)通信，用于读取余额和发送你批准的交易。它会向你访问的网页提供钱包，但网站只有在你连接后才能看到你的地址，每次签名都需要你的批准。"
 }
