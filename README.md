@@ -68,7 +68,11 @@ node packages/node/src/cli.js --network mainnet
 ./packages/miner/target/release/quintium-miner --address YOUR_ADDRESS --node http://127.0.0.1:8545
 ```
 
-The Explorer then runs at http://127.0.0.1:8545. Ready-made builds of the app, the wallet and the node are on the [download page](https://quinvium.com/download/) and in [Releases](https://github.com/Lakylife/quinvium/releases).
+The Explorer then runs at http://127.0.0.1:8545.
+
+Only the node, without cloning the repository: `npx quinvium-node` (npm package [`quinvium-node`](https://www.npmjs.com/package/quinvium-node), Node.js 24), `winget install Quinvium.Node` on Windows (from release 2.19.1, once the package is accepted into winget) or the Docker image `ghcr.io/lakylife/quinvium-node`.
+
+Ready-made builds of the app, the wallet and the node are on the [download page](https://quinvium.com/download/) and in [Releases](https://github.com/Lakylife/quinvium/releases).
 
 Connect a wallet or a tool:
 

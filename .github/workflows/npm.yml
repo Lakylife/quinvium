@@ -1,0 +1,63 @@
+# npm package quinvium-node (npx quinvium-node starts a full node), built by scripts/npm-node.mjs.
+# Every pull request packs it, installs the packed file into an empty folder and starts the node from it (nothing is published).
+# A release tag v* publishes it to npmjs.com through trusted publishing (OIDC): no npm token is stored in this repository,
+# and npm attaches provenance that links the package to this workflow and commit. Setup: docs/RELEASING.md.
+name: npm
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/npm-node.test.mjs scripts/winget-manifest.test.mjs
+      - run: node scripts/npm-node.mjs
+      - name: Install the packed file and start the node
+        run: |
+          (cd dist/npm-node && npm pack --pack-destination "$RUNNER_TEMP" >/dev/null)
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP"/quinvium-node-*.tgz
+          npx quinvium-node --help | head -3
+          AETHER_NO_SEEDS=1 npx quinvium-node --data-dir "$RUNNER_TEMP/data" --rpc-port 18545 --p2p-port 39524 --no-site-check > node.log 2>&1 &
+          for i in $(seq 1 60); do
+            out=$(curl -s -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' http://127.0.0.1:18545 || true)
+            case "$out" in *'"result"'*) break;; esac
+            sleep 2
+          done
+          echo "$out" | grep -q '"0xccb1"' || { cat node.log; exit 1; }
+          curl -s -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_getBlockByNumber","params":["0x0",false]}' http://127.0.0.1:18545 \
+            | grep -q '0x49c889ad9d4f44869cf7f97a6e079a50dbf13974263b1afedec3b774ebeeac39' || { cat node.log; exit 1; }
+          curl -sf http://127.0.0.1:18545/ -o /dev/null
+          head -5 node.log
+          kill %1
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: node scripts/npm-node.mjs
+      - name: Publish
+        run: |
+          VERSION="$(node -p "require('./dist/npm-node/package.json').version")"
+          [ "v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match the node version $VERSION"; exit 1; }
+          # A version published by hand (the very first one) is not published again.
+          if npm view "quinvium-node@$VERSION" version >/dev/null 2>&1; then echo "quinvium-node@$VERSION is already on npm"; exit 0; fi
+          cd dist/npm-node && npm publish --access public

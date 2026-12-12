@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Distribution: the full node as the npm package `quinvium-node`, so `npx quinvium-node` (Node.js 24) starts a mainnet node with the Explorer, and as the winget package `Quinvium.Node` for Windows (`winget install Quinvium.Node`). The npm package is built by `scripts/npm-node.mjs` with an `npm-shrinkwrap.json` taken from the repository lockfile, so it installs exactly the dependency versions the node is tested with; every pull request installs the packed file and starts a node from it, and a release tag publishes it from GitHub Actions through npm trusted publishing with provenance, without a stored token (`.github/workflows/npm.yml`). `scripts/release.sh` also builds `Quinvium-Node-X.Y.Z-Windows-x64.zip`, the node without the miner (antivirus programs flag miners), which is what winget installs; `scripts/winget-manifest.mjs` writes the manifest for microsoft/winget-pkgs. Setup and steps in docs/RELEASING.md. No consensus change.
+
 ## 2.19.0 (11 December 2026)
 
 - Mining: a solo miner's real hashrate is visible in the Explorer before it finds a block. The app's miner asks its node for work with an easier target; a solution under it that is not a block becomes a hashrate proof (the sealed header with the payout address and the difficulty it meets). Nodes pass proofs on over P2P (new message for peers that list the capability, older nodes are unaffected), each node checks the Ethash work itself, keeps proofs for an hour and counts them in `aether_minerHashrates` like pool shares, so nobody can claim more work than they did. A local miner gets about one proof a minute; the easiest proof is a 4096th of a block and every node checks at most 30 proofs a second. On by default; Mining settings → Show my mining in the Explorer turns it off (miner option `--no-proofs`). The miner's status line shows `hashrate proofs N`. No consensus change.
