@@ -121,6 +121,16 @@ Every post that goes to a Telegram topic is also posted to the matching channel 
 
 Setup: in Discord, open the channel's settings → Integrations → Webhooks → New Webhook, name it "Quinvium Bot", copy its URL, then `npx wrangler secret put DISCORD_WEBHOOK_MINING` (and the others) in this folder. The URL contains the webhook's token: never put it in a file or a message.
 
+### Admin posts (/announce)
+
+An admin of the community group can post their own announcement through the bot: send the bot a private message that starts with `/announce`.
+
+- Text: `/announce Quinvium 2.19.0 is out!` is posted as a message in 📢 ANNOUNCEMENTS (without the command).
+- Picture: send the picture (as a photo, or as a file to keep the full size) with a caption that starts with `/announce`. The picture and the caption are posted together. Telegram allows at most 1024 characters in a caption.
+- With `DISCORD_WEBHOOK_ANNOUNCEMENTS` set, the same text and picture go to Discord #announcements.
+- The bot answers with ✅ when it posted, or with the reason it did not. Plain text only (no bold or links formatting). `/announce` alone shows a short help.
+- Only admins of the group (checked with `getChatMember`) can use it; anyone else gets no answer. Admin posts do not count against the daily limits above.
+
 ### Slash commands (/ask, /stats, /links)
 
 The Worker also answers three slash commands on the Discord server. Discord sends every use to `POST /discord` (the application's Interactions Endpoint), signed with the application's key; there is no gateway connection and nothing paid.
