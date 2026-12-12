@@ -47,6 +47,16 @@ cp "$ROOT/packages/miner/target/x86_64-pc-windows-gnu/release/quintium-miner.exe
 cp -R "$ROOT/packages/explorer/public" "$WORK/quintium/explorer"
 cp "$ROOT"/scripts/windows/* "$WORK/quintium/"
 (cd "$WORK" && zip -qr "$OUT/Quinvium-Node-Miner-$VERSION-Windows-x64.zip" quintium)
+# The node alone, without the miner (antivirus programs flag miners): the file winget installs (Quinvium.Node,
+# scripts/winget-manifest.mjs). winget puts this folder on PATH, so the command is quinvium-node and the Explorer is found next to it.
+mkdir -p "$WORK/quinvium-node"
+cp "$WORK/quintium/quintium-node.exe" "$WORK/quinvium-node/quinvium-node.exe"
+cp -R "$ROOT/packages/explorer/public" "$WORK/quinvium-node/explorer"
+cp "$ROOT/scripts/windows-node/README.txt" "$WORK/quinvium-node/"
+for f in start-node-mainnet.bat start-node-testnet.bat quinvium.cmd; do
+  sed 's/quintium-node\.exe/quinvium-node.exe/g' "$ROOT/scripts/windows/$f" > "$WORK/quinvium-node/$f"
+done
+(cd "$WORK" && zip -qr "$OUT/Quinvium-Node-$VERSION-Windows-x64.zip" quinvium-node)
 cp "$ROOT/packages/desktop/release/Quinvium-$VERSION-Windows-x64.exe" "$ROOT/packages/desktop/release/Quinvium-$VERSION-Windows-x64.zip" "$OUT/"
 (cd "$ROOT/packages/extension" && zip -qr "$OUT/Quinvium-Wallet-Chrome-$VERSION.zip" manifest.json background.js content.js inpage.js popup.html popup.css mobile.css fonts qrcode.js jsqr.js jsqr.js.LICENSE.txt qr-tools.js safety.js quinvium-symbol.ttf popup.js i18n.js ethers.umd.min.js icons/16.png icons/48.png icons/128.png)
 (cd "$OUT" && shasum -a 256 ./*.zip ./*.exe > SHA256SUMS.txt)
