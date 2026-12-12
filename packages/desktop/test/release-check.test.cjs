@@ -127,3 +127,8 @@ test('new releases need the chain record before the download is opened, older on
   const saved = await releases.download(r, dir, routes, () => {}, node({ [hash]: { [KEY.toLowerCase()]: { time: 5 } } }), [KEY]);
   assert.equal(fs.readFileSync(saved, 'utf8'), file.toString());
 });
+
+test('the app trusts exactly one release address, written with its checksum', () => {
+  assert.deepEqual(releases.RELEASE_NOTARIES, ['0x8a92FCDd65435CCb099e9e85F732BF008cdC78af']);
+  for (const a of releases.RELEASE_NOTARIES) assert.equal(ethers.getAddress(a), a);
+});

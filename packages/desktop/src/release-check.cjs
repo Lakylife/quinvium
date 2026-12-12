@@ -18,7 +18,9 @@ const TIMEOUT_MS = 15_000;
 const NOTARY = '0xae00000000000000000000000000000000000001';
 const VERIFY = '0xb88fbd2d';
 /** Addresses whose Notary record of a release's SHA256SUMS.txt the app trusts (docs/RELEASING.md). */
-const RELEASE_NOTARIES = [];
+const RELEASE_NOTARIES = [
+  '0x8a92FCDd65435CCb099e9e85F732BF008cdC78af',   // release key since 12 Dec 2026, used for nothing else
+];
 /** Releases newer than this one must have the chain record; older ones were published before it existed. */
 const ONCHAIN_AFTER = '2.19.0';
 const MAX_NOTES = 4000;
