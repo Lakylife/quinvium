@@ -25,7 +25,7 @@ export function discordWebhooks(env = {}) {
 
 const unescape = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 /** Discord would read these as formatting or mentions; a backslash shows them as they are. */
-const plain = (s) => s.replace(/[\\*_~`|]/g, '\\$&').replace(/(^|\n)(?=#{1,3} |[>-] )/g, '$1\\');
+export const plain = (s) => s.replace(/[\\*_~`|]/g, '\\$&').replace(/(^|\n)(?=#{1,3} |[>-] )/g, '$1\\');
 
 /**
  * Telegram HTML (only <b> and <a href> are used, see format.js) to Discord Markdown. Links become [text](<url>); the
@@ -94,4 +94,29 @@ export function discord({ webhooks = {}, fetch: f = fetch, log = console.log, dr
       return true;
     },
   };
+}
+
+/**
+ * One post with an optional picture straight to a webhook (an admin's /announce). `text` is plain text; the picture is
+ * { data: ArrayBuffer, name, type }. Mentions are off and links get no embeds, as in send().
+ */
+export async function discordPost(url, { text = '', image = null }, { fetch: f = fetch } = {}) {
+  let content = plain(text);
+  if (content.length > LIMIT) content = `${content.slice(0, LIMIT - 1)}…`;
+  const payload = { content, allowed_mentions: { parse: [] }, flags: 4 };
+  let init;
+  if (image) {
+    const form = new FormData();
+    form.append('payload_json', JSON.stringify(payload));
+    form.append('files[0]', new Blob([image.data], { type: image.type || 'application/octet-stream' }), image.name || 'image');
+    init = { method: 'POST', body: form };
+  } else {
+    init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+  }
+  const r = await f(`${url}?wait=true`, { ...init, signal: AbortSignal.timeout(20_000) });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(`discord ${r.status}: ${j.message ?? 'error'}`);   // the webhook URL is never printed
+  }
+  return true;
 }
