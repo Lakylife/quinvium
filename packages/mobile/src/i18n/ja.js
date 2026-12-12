@@ -484,4 +484,9 @@ export default {
   'Account path': 'アカウントのパス',
   'License': 'ライセンス',
   'Report a problem': '問題を報告',
+  // Look-alike addresses (address poisoning)
+  "Careful: this address only looks like one you paid before.": "注意：このアドレスは以前送金したアドレスに似ているだけです。",
+  "Scammers create addresses with the same beginning and end. Compare every character with the recipient.": "詐欺師は先頭と末尾が同じアドレスを作ります。すべての文字を受取人と照合してください。",
+  "You paid before:": "以前の送金先：",
+  "I checked the whole address with the recipient": "アドレス全体を受取人と確認しました",
 };

@@ -811,12 +811,16 @@ async function send(o, draft = {}) {
 }
 
 async function reviewPayment(o, draft, asset) {
-  const { gas, fees } = await call('quote', { to: draft.to, value: draft.value, token: asset.token, decimals: asset.decimals });
+  const { gas, fees, known, similar } = await call('quote', { to: draft.to, value: draft.value, token: asset.token, decimals: asset.decimals });
   const symbol = o.network.symbol;
+  // The whole address, never a shortened one: look-alike addresses differ only in the middle.
   render(`${screenHead(_('Review payment'))}<div class="card hero"><span class="dim">${_('You are sending')}</span><div class="balance">${esc(decimal(draft.value))} <small>${esc(asset.symbol)}</small></div></div>
-    ${kvRows([[_('From'), short(o.address)], [_('To'), short(draft.to)], [_('Network'), o.network.name]])}
+    ${kvRows([[_('From'), short(o.address)], [_('Network'), o.network.name]])}
+    <div class="field"><span class="field-label">${_('To')}</span><div class="card mono">${esc(ethers.getAddress(draft.to))}</div></div>
+    ${similar ? lookalikeWarning(similar) : known ? `<p class="ok">${_('You sent to this address before')}</p>` : `<p class="dim">${_('First payment to this address. Compare the whole address with the recipient.')}</p>`}
     <div id="fee-box"></div><div class="row"><span class="dim">${_('Maximum fee')}</span><span id="fee-max"></span></div>
-    <div class="err"></div><button class="primary" id="confirm">${_('Confirm and send')}</button>`);
+    <div class="err"></div><button class="primary" id="confirm"${similar ? ' disabled' : ''}>${_('Confirm and send')}</button>`);
+  $('#lookalike-ok')?.addEventListener('change', (e) => { $('#confirm').disabled = !e.target.checked; });
   const show = (fee) => { $('#fee-max').textContent = `${coinText(BigInt(gas) * BigInt(fee?.maxFeePerGas ?? fees.tiers.normal.maxFee))} ${symbol}`; };
   const picker = feePicker($('#fee-box'), fees, BigInt(gas), symbol, false, show);
   on('#back', () => send(o, draft));
@@ -931,6 +935,25 @@ async function approval(id) {
   renderApproval(a, answer);
 }
 
+/** What the wallet knows about the site asking: the project's own domain, a look-alike of it, or an unencrypted page. */
+function trustNote(trust) {
+  if (trust === 'official') return `<p class="ok">${_('Official Quinvium site')}</p>`;
+  if (trust === 'lookalike') return `<div class="alert">${_('This site is not quinvium.com, but its name looks like it. It may be a scam that wants your coins. Reject the request unless you are sure.')}</div>`;
+  if (trust === 'insecure') return `<p class="warn">${_('This site does not use a secure connection (https). Someone on the network could change what it asks you to sign.')}</p>`;
+  return '';
+}
+
+/**
+ * The recipient only imitates an address the wallet paid before: same start and end, different middle. Scammers
+ * send zero-value transfers from such addresses so that the user copies one from the history.
+ */
+function lookalikeWarning(similar, withCheck = true) {
+  return `<div class="alert"><b>${_('Careful: this address only looks like one you paid before.')}</b>
+    <p>${_('Scammers create addresses with the same beginning and end. Compare every character with the recipient.')}</p>
+    <span class="dim">${_('You paid before:')}</span><div class="mono">${esc(similar)}</div>
+    ${withCheck ? `<label class="check-row"><input type="checkbox" id="lookalike-ok"> ${_('I checked the whole address with the recipient')}</label>` : ''}</div>`;
+}
+
 function renderApproval(a, answer) {
   const n = a.data.network;
   const body = {
@@ -943,12 +966,15 @@ function renderApproval(a, answer) {
       const fee = BigInt(t.gasLimit) * BigInt(t.maxFeePerGas);
       const isCall = t.data && t.data !== '0x';
       return `<h1>${t.to ? (isCall ? _('Contract call') : _('Send payment')) : _('Contract deployment')}</h1>
-        ${kvRows([[_('Network'), n.name], [_('From'), short(a.data.from)], [_('To'), t.to ? short(t.to) : _('new contract')], [_('Amount'), `${aet(t.value)} ${n.symbol}`]])}
+        ${kvRows([[_('Network'), n.name], [_('From'), short(a.data.from)], [_('To'), t.to ? ethers.getAddress(t.to) : _('new contract')], [_('Amount'), `${aet(t.value)} ${n.symbol}`]])}
+        ${a.data.similar ? lookalikeWarning(a.data.similar, false) : ''}
         <div id="fee-box"></div><div class="row"><span class="dim">${_('Maximum fee')}</span><span id="fee-max">${coinText(fee)} ${esc(n.symbol)}</span></div><div class="err"></div>
         ${isCall ? `<p class="warn">${_('This transaction calls a contract. Approve only what you understand.')}</p><div class="card mono">${esc(t.data.slice(0, 74))}${t.data.length > 74 ? '…' : ''}</div>` : ''}`;
     },
   }[a.kind]();
-  render(`${brand}<p>${_('Request from')}</p><div class="origin">${esc(a.origin)}</div>${body}<div class="actions"><button id="no">${_('Reject')}</button><button class="primary" id="yes">${_('Approve')}</button></div>`);
+  const trust = a.data.trust;
+  const risky = trust === 'lookalike';
+  render(`${brand}<p>${_('Request from')}</p><div class="origin">${esc(a.origin)}</div>${trustNote(trust)}${body}<div class="actions"><button id="no"${risky ? ' class="primary"' : ''}>${_('Reject')}</button><button${risky ? ' class="danger"' : ' class="primary"'} id="yes">${_('Approve')}</button></div>`);
   let picker = null;
   if (a.kind === 'transaction') {
     const t = a.data.tx;

@@ -512,4 +512,9 @@ export default {
   'Account path': 'Kontopfad',
   'License': 'Lizenz',
   'Report a problem': 'Problem melden',
+  // Look-alike addresses (address poisoning)
+  "Careful: this address only looks like one you paid before.": "Vorsicht: Diese Adresse sieht nur so aus wie eine, an die Sie schon gezahlt haben.",
+  "Scammers create addresses with the same beginning and end. Compare every character with the recipient.": "Betrüger erzeugen Adressen mit gleichem Anfang und Ende. Vergleichen Sie jedes Zeichen mit dem Empfänger.",
+  "You paid before:": "Früher bezahlt an:",
+  "I checked the whole address with the recipient": "Ich habe die ganze Adresse mit dem Empfänger geprüft",
 };
