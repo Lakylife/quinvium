@@ -1,0 +1,38 @@
+# Nightly long run of the random tests: the same rules as on every pull request (difficulty, pool and atomic swap invariants,
+# swaps, malformed blocks and messages), but with many more random steps and a new seed every night. A failure names its
+# seed in the job summary; the same run is repeated locally with AETHER_FUZZ_SEED=<seed> AETHER_FUZZ_STEPS=<steps>.
+name: fuzz
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Seed to repeat (empty = new)
+        required: false
+      steps:
+        description: Random steps per test
+        required: false
+        default: '1500'
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      AETHER_FUZZ_SEED: ${{ github.event.inputs.seed || github.run_id }}
+      AETHER_FUZZ_STEPS: ${{ github.event.inputs.steps || '1500' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Seed
+        run: |
+          SEED=$((AETHER_FUZZ_SEED % 1000000))
+          echo "AETHER_FUZZ_SEED=$SEED" >> "$GITHUB_ENV"
+          echo "Seed **$SEED**, $AETHER_FUZZ_STEPS steps. Repeat: \`AETHER_FUZZ_SEED=$SEED AETHER_FUZZ_STEPS=$AETHER_FUZZ_STEPS node --test <file>\`" >> "$GITHUB_STEP_SUMMARY"
+      - run: node --no-warnings --test packages/node/test/difficulty-fuzz.test.js packages/node/test/fuzz.test.js packages/node/test/precompile.test.js
+      - run: node --no-warnings --test --test-concurrency=1 packages/contracts/test/invariants.test.js packages/contracts/test/swap.test.js
