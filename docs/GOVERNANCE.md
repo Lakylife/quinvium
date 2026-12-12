@@ -39,7 +39,7 @@ A QIP that fails at any stage goes back to Draft or becomes Withdrawn. Nobody ca
 2. **Golden tests change on purpose.** `packages/node/test/golden.test.js` pins genesis and block hashes. A consensus change must update it in the same pull request, and the pull request must name the accepted QIP. A pull request that touches consensus code without changing the golden tests must state "No consensus change", and the golden tests prove it.
 3. **Fork ID.** Nodes with different rules disconnect from each other by themselves (EIP-2124), so a node that did not upgrade is never silently on the wrong chain.
 4. **Two independent reviewers** approve every consensus pull request once the project has more than one maintainer. Until then the 90-day public notice is the review.
-5. **Signed releases.** Every release has `SHA256SUMS` and its source tag on GitHub. The goal is reproducible builds so that anyone can check that a binary matches the code.
+5. **Signed releases.** Every release has `SHA256SUMS` and its source tag on GitHub. The release key records the SHA-256 of `SHA256SUMS.txt` in the Notary system contract, and the app opens a new version only when that record exists (docs/RELEASING.md). The goal is reproducible builds so that anyone can check that a binary matches the code.
 6. **No new trust.** A QIP may not add an owner, an admin key, a fee recipient, a pause function or anything else that gives one party control over the chain or other people's coins.
 7. **Supply is final.** The 64 million QU cap, the halving schedule and "no premine" are not open for change by QIP.
 

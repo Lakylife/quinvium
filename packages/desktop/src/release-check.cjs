@@ -1,6 +1,8 @@
 // New versions without remote installs. The app asks GitHub for the latest release, shows what is new and on request
 // downloads the build for this computer. The file is opened only when its SHA-256 matches the checksum list on GitHub
-// and the same list on quinvium.com: two independent places would both have to be forged.
+// and the same list on quinvium.com, and when the release key recorded the fingerprint of that list on the Quinvium chain
+// (Notary system contract). GitHub and quinvium.com hang on one GitHub account; the chain record needs a key that never
+// touches GitHub, so a stolen account alone can no longer push a forged installer.
 // Nothing is installed by itself; the user runs the installer (the decision of 13 Nov 2026: no remote update key on mainnet).
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,6 +13,16 @@ const REPO = 'Lakylife/quinvium';
 const GITHUB = `https://api.github.com/repos/${REPO}/releases/latest`;
 const SITE = 'https://quinvium.com/downloads';
 const TIMEOUT_MS = 15_000;
+
+// The Notary system contract and its verify(bytes32 hash, address author) -> (bool exists, uint64 time, uint64 revokedAt, string note).
+const NOTARY = '0xae00000000000000000000000000000000000001';
+const VERIFY = '0xb88fbd2d';
+/** Addresses whose Notary record of a release's SHA256SUMS.txt the app trusts (docs/RELEASING.md). */
+const RELEASE_NOTARIES = [
+  '0x8a92FCDd65435CCb099e9e85F732BF008cdC78af',   // release key since 12 Dec 2026, used for nothing else
+];
+/** Releases newer than this one must have the chain record; older ones were published before it existed. */
+const ONCHAIN_AFTER = '2.19.0';
 const MAX_NOTES = 4000;
 
 /** The file name of this computer's build in a release. */
@@ -52,22 +64,62 @@ async function latest(current, platform, fetchImpl = fetch) {
   };
 }
 
-/** The expected checksum, only when GitHub and quinvium.com agree. */
-async function expectedSum(release, fetchImpl = fetch) {
-  const [github, site] = await Promise.all([
-    getText(fetchImpl, release.sums).then(parseSums),
-    getText(fetchImpl, `${SITE}/${release.version}/SHA256SUMS.txt`).then(parseSums),
+const word = (hex, i) => hex.slice(2 + i * 64, 2 + (i + 1) * 64);
+
+/**
+ * The Notary record of a checksum list by one of the release addresses: { author, time } of the first valid one.
+ * `call` asks the app's own node (eth_call), so no outside server has a say. A withdrawn record stops the download.
+ */
+async function chainRecord(sumsText, call, notaries = RELEASE_NOTARIES) {
+  const hash = crypto.createHash('sha256').update(Buffer.from(sumsText, 'utf8')).digest('hex');
+  let withdrawn = false;
+  for (const author of notaries) {
+    const data = `${VERIFY}${hash}${author.toLowerCase().replace(/^0x/, '').padStart(64, '0')}`;
+    let out;
+    try {
+      out = String(await call('eth_call', [{ to: NOTARY, data }, 'latest']));
+    } catch {
+      throw new Error('The app’s Quinvium node is not running, so the release could not be checked on the chain. Start the node and try again.');
+    }
+    if (!/^0x[0-9a-fA-F]{256,}$/.test(out)) throw new Error('The app’s Quinvium node gave an unexpected answer about the release.');
+    const exists = BigInt(`0x${word(out, 0)}`) === 1n;
+    const time = Number(BigInt(`0x${word(out, 1)}`));
+    const revokedAt = BigInt(`0x${word(out, 2)}`);
+    if (exists && revokedAt === 0n) return { author, time, hash: `0x${hash}` };
+    if (exists) withdrawn = true;
+  }
+  if (withdrawn) throw new Error('The release key withdrew this release on the Quinvium chain. Do not install it.');
+  throw new Error('This release is not confirmed on the Quinvium chain yet. If your node is still syncing, try again in a few minutes.');
+}
+
+/** Whether a release must have the chain record. */
+const needsChainRecord = (version, notaries = RELEASE_NOTARIES) => notaries.length > 0 && isNewer(version, ONCHAIN_AFTER);
+
+/**
+ * The expected checksum, only when GitHub and quinvium.com agree and, for new releases, the chain record of the
+ * GitHub list exists. `call(method, params)` reaches the app's own node.
+ */
+async function expectedSum(release, fetchImpl = fetch, call = null, notaries = RELEASE_NOTARIES) {
+  const [githubText, siteText] = await Promise.all([
+    getText(fetchImpl, release.sums),
+    getText(fetchImpl, `${SITE}/${release.version}/SHA256SUMS.txt`),
   ]);
+  const github = parseSums(githubText);
+  const site = parseSums(siteText);
   const a = github[release.name];
   const b = site[release.name];
   if (!a || !b) throw new Error('The checksum of this file is not published in both places.');
   if (a !== b) throw new Error('The checksums on GitHub and quinvium.com differ. The download was not opened.');
+  if (needsChainRecord(release.version, notaries)) {
+    if (!call) throw new Error('The release could not be checked on the Quinvium chain.');
+    await chainRecord(githubText, call, notaries);
+  }
   return a;
 }
 
 /** Downloads the build into `dir` and checks it. Returns the file path; a file that does not match is deleted. */
-async function download(release, dir, fetchImpl = fetch, onProgress = () => {}) {
-  const expected = await expectedSum(release, fetchImpl);
+async function download(release, dir, fetchImpl = fetch, onProgress = () => {}, call = null, notaries = RELEASE_NOTARIES) {
+  const expected = await expectedSum(release, fetchImpl, call, notaries);
   const r = await fetchImpl(release.url, { headers: { 'User-Agent': 'quinvium-app' }, redirect: 'follow' });
   if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
   fs.mkdirSync(dir, { recursive: true });
@@ -142,4 +194,4 @@ function describe(e) {
   return detail ? `${hint[1]} (${detail})` : hint[1];
 }
 
-module.exports = { latest, download, expectedSum, parseSums, assetName, withFallback, describe };
+module.exports = { latest, download, expectedSum, chainRecord, needsChainRecord, parseSums, assetName, withFallback, describe, NOTARY, RELEASE_NOTARIES, ONCHAIN_AFTER };
