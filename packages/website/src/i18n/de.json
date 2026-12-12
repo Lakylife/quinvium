@@ -625,5 +625,6 @@
   "News, releases and monthly reports": "Neuigkeiten, Releases und Monatsberichte",
   "From the blog.": "Aus dem Blog.",
   "All posts": "Alle Beiträge",
-  "Quinvium blog": "Quinvium-Blog"
+  "Quinvium blog": "Quinvium-Blog",
+  "<b>The Quinvium Wallet browser extension</b> keeps your recovery phrase and keys only in your browser, encrypted with your password. It sends no analytics and has no server of its own: it talks only to the Quinvium node you choose (by default rpc.quinvium.com) to read balances and send the transactions you approve. It offers the wallet to the pages you visit, but a site sees your address only after you connect it, and every signature needs your approval.": "<b>Die Browser-Erweiterung Quinvium Wallet</b> speichert Ihre Wiederherstellungsphrase und Schlüssel nur in Ihrem Browser, verschlüsselt mit Ihrem Passwort. Sie sendet keine Analysedaten und hat keinen eigenen Server: Sie spricht nur mit dem Quinvium-Knoten Ihrer Wahl (standardmäßig rpc.quinvium.com), um Guthaben zu lesen und die von Ihnen bestätigten Transaktionen zu senden. Sie bietet die Wallet den besuchten Seiten an, aber eine Seite sieht Ihre Adresse erst, nachdem Sie sie verbunden haben, und jede Signatur braucht Ihre Zustimmung."
 }

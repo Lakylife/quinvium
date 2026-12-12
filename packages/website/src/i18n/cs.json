@@ -625,5 +625,6 @@
   "News, releases and monthly reports": "Novinky, vydání a měsíční reporty",
   "From the blog.": "Z blogu.",
   "All posts": "Všechny články",
-  "Quinvium blog": "Blog Quinvium"
+  "Quinvium blog": "Blog Quinvium",
+  "<b>The Quinvium Wallet browser extension</b> keeps your recovery phrase and keys only in your browser, encrypted with your password. It sends no analytics and has no server of its own: it talks only to the Quinvium node you choose (by default rpc.quinvium.com) to read balances and send the transactions you approve. It offers the wallet to the pages you visit, but a site sees your address only after you connect it, and every signature needs your approval.": "<b>Rozšíření prohlížeče Quinvium Wallet</b> drží obnovovací frázi a klíče jen ve vašem prohlížeči, zašifrované vaším heslem. Neposílá žádnou analytiku a nemá vlastní server: komunikuje jen s uzlem Quinvium, který si zvolíte (výchozí je rpc.quinvium.com), aby načetlo zůstatky a odeslalo transakce, které schválíte. Peněženku nabízí stránkám, které navštívíte, ale stránka uvidí vaši adresu až po připojení a každý podpis vyžaduje vaše schválení."
 }

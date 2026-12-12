@@ -625,5 +625,6 @@
   "News, releases and monthly reports": "ニュース、リリース、月次レポート",
   "From the blog.": "ブログから。",
   "All posts": "すべての記事",
-  "Quinvium blog": "Quinvium ブログ"
+  "Quinvium blog": "Quinvium ブログ",
+  "<b>The Quinvium Wallet browser extension</b> keeps your recovery phrase and keys only in your browser, encrypted with your password. It sends no analytics and has no server of its own: it talks only to the Quinvium node you choose (by default rpc.quinvium.com) to read balances and send the transactions you approve. It offers the wallet to the pages you visit, but a site sees your address only after you connect it, and every signature needs your approval.": "<b>ブラウザ拡張機能 Quinvium Wallet</b> は、リカバリーフレーズと鍵をあなたのブラウザ内にのみ、パスワードで暗号化して保存します。分析データは送信せず、独自のサーバーもありません。残高の取得と、あなたが承認したトランザクションの送信のために、あなたが選んだ Quinvium ノード(既定は rpc.quinvium.com)とだけ通信します。訪れたページにウォレットを提供しますが、サイトがあなたのアドレスを見られるのは接続を許可した後だけで、すべての署名にあなたの承認が必要です。"
 }
