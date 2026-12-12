@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const FILES = ['explorer/public/styles.css', 'extension/popup.css', 'desktop/src/renderer/desktop.css', 'desktop/src/wallet-link.cjs'];
+const FILES = ['explorer/public/styles.css', 'extension/popup.css', 'extension/mobile.css', 'desktop/src/renderer/desktop.css', 'desktop/src/wallet-link.cjs'];
 const BORDER = /(?:^|[;{\s])border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-(?:width|style|color))?\s*:\s*([^;}]+)/gm;
 
 for (const file of FILES) {

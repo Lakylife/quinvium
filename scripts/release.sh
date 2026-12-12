@@ -48,7 +48,7 @@ cp -R "$ROOT/packages/explorer/public" "$WORK/quintium/explorer"
 cp "$ROOT"/scripts/windows/* "$WORK/quintium/"
 (cd "$WORK" && zip -qr "$OUT/Quinvium-Node-Miner-$VERSION-Windows-x64.zip" quintium)
 cp "$ROOT/packages/desktop/release/Quinvium-$VERSION-Windows-x64.exe" "$ROOT/packages/desktop/release/Quinvium-$VERSION-Windows-x64.zip" "$OUT/"
-(cd "$ROOT/packages/extension" && zip -qr "$OUT/Quinvium-Wallet-Chrome-$VERSION.zip" manifest.json background.js content.js inpage.js popup.html popup.css qrcode.js jsqr.js jsqr.js.LICENSE.txt qr-tools.js safety.js quinvium-symbol.ttf popup.js i18n.js ethers.umd.min.js icons/16.png icons/48.png icons/128.png)
+(cd "$ROOT/packages/extension" && zip -qr "$OUT/Quinvium-Wallet-Chrome-$VERSION.zip" manifest.json background.js content.js inpage.js popup.html popup.css mobile.css fonts qrcode.js jsqr.js jsqr.js.LICENSE.txt qr-tools.js safety.js quinvium-symbol.ttf popup.js i18n.js ethers.umd.min.js icons/16.png icons/48.png icons/128.png)
 (cd "$OUT" && shasum -a 256 ./*.zip ./*.exe > SHA256SUMS.txt)
 # The fingerprint the release key records in the Notary contract after publishing (docs/RELEASING.md). The app opens a
 # download of a new version only when this record exists, so the file must be uploaded to GitHub exactly as it is.
