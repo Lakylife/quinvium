@@ -88,7 +88,7 @@ Everything above is verified by our own tests and review. Those find what someon
 | Independent bridge validators | Pending; the bridge stays off |
 | Bridge test against a real Bitcoin Core in regtest and testnet | Pending |
 | Slither and `cargo audit` | Not run |
-| Reproducible builds and published signed `SHA256SUMS` | `SHA256SUMS` published, signature missing |
+| Reproducible builds and published signed `SHA256SUMS` | `SHA256SUMS` published on GitHub and quinvium.com and recorded on chain by the release key (Notary); reproducible builds missing |
 | State pruning or fast sync (the node is an archive node and grows about 8.5 kB per transaction) | Not started; needed with more traffic |
 | Legal review, trademark and the QU ticker | Pending |
 
