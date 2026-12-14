@@ -154,7 +154,8 @@ for (const p of [...PAGES, ...POSTS, NOT_FOUND]) {
   const body = p.post ? blogPost(p.post, posts) : p.slug === 'blog' ? blogIndex(posts)
     : read(`pages/${p.file ?? p.slug}.html`).replace(/\{\{(.+?)\}\}/gs, (m, k) => fill(k.trim()));
   const id = p.post ? 'post' : p.slug || 'home';
-  const ogImage = `${SITE}${p.post?.image ?? '/og.png'}`;
+  // A post or a page may have its own link preview; the others share og.png. A page's own picture is 1200 x 630 like og.png.
+  const ogImage = `${SITE}${p.post?.image ?? p.image ?? '/og.png'}`;
   const html = hoist(`<!doctype html>
 <html lang="en">
 <head>
@@ -174,7 +175,7 @@ for (const p of [...PAGES, ...POSTS, NOT_FOUND]) {
 <meta property="og:image" content="${ogImage}">${p.post?.image ? '' : `
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Quinvium: the blockchain mined on graphics cards">`}
+<meta property="og:image:alt" content="${esc(p.imageAlt ?? 'Quinvium: the blockchain mined on graphics cards')}">`}
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@Quinvium">

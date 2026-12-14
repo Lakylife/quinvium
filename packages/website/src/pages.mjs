@@ -33,6 +33,7 @@ export const PREDEPLOYS = [
  * the colour of the browser bar, and how much live network data it shows: 'height' (the footer), 'stats'
  * (hashrate and block time too, refreshed every minute) or 'blocks' (the latest blocks as well, refreshed every block).
  * `en: true` marks a page that exists only in English (the blog); its body is made by build.mjs, not read from pages/.
+ * `image` is the page's own link preview (1200 x 630, `imageAlt` describes it); without it the page shares og.png.
  */
 export const PAGES = [
   { slug: '', file: 'home', title: 'Quinvium: the blockchain mined on graphics cards', desc: 'Quinvium (QU) is a programmable proof-of-work network with the EVM. No premine, 4 QU per block, capped at 64 million.', bar: '#ffcd02', live: 'blocks' },
@@ -44,7 +45,8 @@ export const PAGES = [
   { slug: 'blog', label: 'Blog', title: 'Quinvium blog', desc: 'News, releases and monthly reports from the Quinvium network.', bar: '#f3f3f4', en: true },
   { slug: 'faq', label: 'FAQ', title: 'Frequently asked questions', desc: 'Answers to common questions about Quinvium.', bar: '#ffcd02' },
   { slug: 'wallets', label: 'Quinvium Wallet', title: 'Quinvium Wallet', desc: 'Quinvium Wallet for the computer, the browser and the phone. Only you hold the keys.', bar: '#f3f3f4' },
-  { slug: 'browser', label: 'Quinvium Browser', title: 'Quinvium Browser', desc: 'A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Free, in beta.', bar: '#f3f3f4' },
+  { slug: 'browser', label: 'Quinvium Browser', title: 'Quinvium Browser', desc: 'A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Free, in beta.', bar: '#f3f3f4',
+    image: '/img/blog/quinvium-browser.png', imageAlt: 'A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Free, in beta.' },
   { slug: 'ecosystem', label: 'Ecosystem', title: 'The Quinvium ecosystem', desc: 'Built-in network apps, Swap, P2P, pools and tools.', bar: '#f3f3f4' },
   { slug: 'download', label: 'Download', title: 'Download Quinvium', desc: 'The Quinvium app for macOS and Windows, the node, the miner and the Chrome wallet.', bar: '#ffffff' },
   { slug: 'mining', label: 'Mining', title: 'Mining Quinvium', desc: 'How to mine QU on a graphics card: the Quinvium app, your own node and miner, pools that pay out through a contract.', bar: '#000000', live: 'stats' },
