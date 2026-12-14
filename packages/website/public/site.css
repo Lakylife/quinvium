@@ -271,6 +271,12 @@ footer { background: var(--tint); color: var(--ink2); font-size: 14.5px; padding
 #win { height: 520vh; background: #000; color: #f5f5f6; } #win .pin { perspective: 1600px; display: grid; justify-items: center; align-content: center; gap: 4vh; padding-top: 40px; } #win figure { position: relative; width: min(82vw, 118vh); aspect-ratio: 1600 / 969; border-radius: 16px; overflow: hidden; background: #111; box-shadow: 0 0 0 1px #3a3c42, 0 60px 140px rgba(255,205,2,.10); will-change: transform; } #win figure img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; } #win figure img.on { opacity: 1; } .wcap { position: relative; width: 100%; height: clamp(34px, 5vw, 92px); text-align: center; font-size: clamp(24px, 3.9vw, 78px); line-height: 1; letter-spacing: -.045em; font-weight: 700; } .wcap span { position: absolute; inset: 0; opacity: 0; transform: translateY(24px); transition: opacity .4s, transform .5s cubic-bezier(.2,.7,.2,1); } .wcap span.on { opacity: 1; transform: none; }
 .dls { list-style: none; } .dls li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) auto auto; gap: 8px 30px; align-items: center; padding: 22px 0; border-top: 1.5px solid var(--line); } .dls li:last-child { border-bottom: 1.5px solid var(--line); } .dls b { font-size: clamp(20px, 1.7vw, 32px); letter-spacing: -.03em; line-height: 1.15; } .dls p { color: var(--ink2); font-size: 16px; line-height: 1.4; } .dls .sha { display: flex; align-items: center; font-size: 13px; color: var(--ink2); } .dls .btn { min-height: 44px; font-size: 16px; }
 
+/* Quinvium Browser: a window from the browser under the title, then pictures in a strip like the wallet's */
+#p-browser .hero { min-height: 0; padding-bottom: 0; } #p-browser .hero h1 { font-size: clamp(46px, min(7.4vw, 14vh), 150px); } .ht.c .req { margin-inline: auto; max-width: 40em; }
+.bk { display: inline-block; margin-bottom: clamp(14px, 2.4vh, 26px); padding: 5px 14px; border-radius: 99px; background: var(--y); color: #0b0c0e; font-size: 15px; font-weight: 700; letter-spacing: .02em; line-height: 1.4; }
+.bwin { width: min(1240px, 92vw); margin: clamp(44px, 8vh, 96px) auto 0; border-radius: 14px 14px 0 0; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 40px 110px rgba(0,0,0,.16); } .bwin img, .bw img { width: 100%; height: auto; }
+.strip.bs figure { width: clamp(290px, 46vw, 820px); } .bw { border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgba(0,0,0,.12); }
+
 /* mining */
 #p-mining .hero { display: grid; align-items: end; } #p-mining .hero img { position: absolute; left: 50%; top: -9vh; width: max(100vw, 168vh); transform: translateX(-50%) scale(calc(1 + var(--p, 0) * .12)); transform-origin: 40% 40%; -webkit-mask: linear-gradient(#000 44%, transparent 78%); mask: linear-gradient(#000 44%, transparent 78%); } #p-mining .ht { padding: 50vh 0 7vh; } #p-mining .hero h1 { font-size: clamp(46px, min(8.6vw, 15vh), 184px); text-shadow: 0 0 60px rgba(0,0,0,.75); }
 .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 40px clamp(32px, 6vw, 120px); align-items: end; } .calc label { font-size: clamp(18px, 1.5vw, 26px); font-weight: 500; } .calc output b { display: block; font-size: clamp(56px, 10.5vw, 220px); line-height: .9; letter-spacing: -.058em; white-space: nowrap; } .calc output p { font-size: clamp(18px, 1.6vw, 28px); font-weight: 500; } .calc .mh { display: block; margin: 8px 0 18px; font-size: clamp(34px, 4.4vw, 88px); font-weight: 700; line-height: 1; letter-spacing: -.048em; }
@@ -416,9 +422,9 @@ html:not(.js) #rail { height: auto; } html:not(.js) #rail .pin { position: stati
 .z580c8c:not(#\#):not(#\#) { padding: clamp(70px, 12vh, 150px) 0 clamp(40px, 7vh, 80px); }
 .zaab65f:not(#\#):not(#\#) { margin-bottom: clamp(20px, 4vh, 50px); }
 .z4d4b26:not(#\#):not(#\#) { --line: rgba(11,12,14,.25); }
-.za4424a:not(#\#):not(#\#) { margin-top: 40px; }
 .z84e69c:not(#\#):not(#\#) { margin-top: 22px; }
 .zcfec46:not(#\#):not(#\#) { margin-top: 18px; }
+.za4424a:not(#\#):not(#\#) { margin-top: 40px; }
 .za00551:not(#\#):not(#\#) { margin-top: 24px; }
 .z14b787:not(#\#):not(#\#) { margin-top: 30px; max-width: 46em; }
 .z42c1ee:not(#\#):not(#\#) { justify-content: space-between; align-items: end; }
