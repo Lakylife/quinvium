@@ -12,6 +12,7 @@ const {
   app, BrowserWindow, Menu, WebContentsView, clipboard, dialog, ipcMain, nativeImage, nativeTheme, net, protocol, safeStorage, session, shell,
 } = require('electron');
 const { HOME, TOR_HOME, classify, display, pageMayOpen, SEARCH, isOnion } = require('./shared/navigation.js');
+const { sniff } = require('./icons.cjs');
 const i18n = require('./shared/i18n.js');
 const { createRpc, isLocal } = require('./rpc.cjs');
 const { createChain } = require('./chain.cjs');
@@ -471,17 +472,8 @@ function special(url, tab) {
 }
 
 // Website icons are fetched here, through the tab's own session (so through Tor in a Tor window), and handed to the
-// window as data: images: the window itself never loads anything from the network.
+// window as data: images: the window itself never loads anything from the network. What an icon is: icons.cjs.
 const iconCache = new Map();   // partition -> Map(icon address -> data: image or null)
-function sniff(buf, type) {
-  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
-  if (buf[0] === 0 && buf[1] === 0 && buf[2] === 1 && buf[3] === 0) return 'x-icon';
-  if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46) return 'gif';
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
-  if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'webp';
-  if (type === 'image/svg+xml' && /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(buf.toString('utf8', 0, 2000))) return 'svg+xml';
-  return null;
-}
 async function siteIcon(tab, icons) {
   const url = icons.find((u) => /^https?:\/\//.test(u) || /^data:image\/(png|x-icon|vnd\.microsoft\.icon|gif|webp|jpeg|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(u));
   if (!url) return null;

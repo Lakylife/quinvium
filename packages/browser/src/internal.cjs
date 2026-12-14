@@ -66,8 +66,9 @@ function createInternal({ dirs, chain, version }) {
     try {
       if (url.host === 'home' && route === '/data.json') return json({ ...(await chain.home()), version });
       if (url.host === 'name' && route.endsWith('.qu.json')) return json(await chain.name(route.slice(1, -'.qu.json'.length)));
-    } catch (e) {
-      return json({ error: String(e?.message ?? e) }, 502);
+    } catch {
+      // The pages show their own message; what went wrong inside the browser stays there.
+      return json({ error: 'unavailable' }, 502);
     }
     // Any other address of a known page shows that page; an unknown page shows the home page.
     return file(dirs.pages, PAGES[url.host] ?? PAGES.home);

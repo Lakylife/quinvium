@@ -2,7 +2,7 @@
 // network's own sites. The data comes from the browser (data.json), which reads it from a Quinvium node.
 (() => {
   const { t, apply } = window.QuI18n;
-  const { classify, EXPLORER } = window.QuNavigation;
+  const { classify, pageMayOpen, EXPLORER } = window.QuNavigation;
   const $ = (id) => document.getElementById(id);
   const { lang, locale } = window.QuI18n;
   const nf = new Intl.NumberFormat(locale);
@@ -17,7 +17,8 @@
   $('search').addEventListener('submit', (e) => {
     e.preventDefault();
     const target = classify($('q').value, { numbersAreBlocks: true });
-    if (target) location.href = target.url;
+    // classify gives web addresses and the browser's own pages only; the check says so where the page opens it.
+    if (target && pageMayOpen(target.url, location.href)) location.assign(target.url);
   });
 
   const short = (a) => `${a.slice(0, 4)}…${a.slice(-3)}`;

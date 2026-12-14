@@ -380,7 +380,7 @@ test('the version from the download folder when the update files are missing; th
   await s.tor.start();
   assert.equal(s.tor.status().version, '15.0.10');
   assert.deepEqual(s.fetch.calls.slice(0, 4), [`${AUS}download-linux-x86_64.json`, `${AUS}download-linux.json`, `${AUS}downloads.json`, DIST]);
-  assert.ok(s.fetch.calls.includes('https://keys.test/missing'));
+  assert.ok(s.fetch.calls.some((u) => u === 'https://keys.test/missing'));
 });
 
 test('Tor Browser and tor of a package manager come before a download; one that fails gives way to the next', async () => {

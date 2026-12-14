@@ -99,9 +99,9 @@ test('data: the home page\'s blocks and a name, as JSON', async () => {
   assert.match(await (await get('quinvium://error/data.json')).text(), /<!doctype html>/i);
 });
 
-test('a node that does not answer gives an error the page can show', async () => {
-  const { get } = setup({ home: () => { throw new Error('No Quinvium node answers'); } });
+test('a node that does not answer gives an error the page can show, without the details from inside the browser', async () => {
+  const { get } = setup({ home: () => { throw new Error('connect ECONNREFUSED 127.0.0.1:8545'); } });
   const r = await get('quinvium://home/data.json');
   assert.equal(r.status, 502);
-  assert.deepEqual(await r.json(), { error: 'No Quinvium node answers' });
+  assert.deepEqual(await r.json(), { error: 'unavailable' });
 });
