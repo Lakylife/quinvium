@@ -10,6 +10,7 @@ wallet*.json
 .env
 packages/desktop/build/
 packages/desktop/src/renderer/wallet/
+packages/browser/src/vendor/
 packages/desktop/release/
 release/
 # Secrets and operational files live outside the repository; this is a safety net
