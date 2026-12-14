@@ -4,13 +4,19 @@
   const { classify, pageMayOpen } = window.QuNavigation;
   const api = window.quinviumPage;
   const $ = (id) => document.getElementById(id);
+  // classify gives web addresses and the browser's own pages only; checked again here, where the page opens it.
+  const go = (url) => {
+    let to = null;
+    try { to = new URL(url); } catch { /* not an address */ }
+    if (to && (to.protocol === 'https:' || to.protocol === 'http:' || to.protocol === 'quinvium:') && pageMayOpen(to.href, location.href)) location.assign(to.href);
+  };
   apply(document);
   document.title = t('window.tor');
 
   $('search').addEventListener('submit', (e) => {
     e.preventDefault();
     const target = classify($('q').value);
-    if (target && pageMayOpen(target.url, location.href)) location.assign(target.url);
+    if (target) go(target.url);
   });
   $('retry').addEventListener('click', async () => { await api.tor.start(); poll(); });
   $('get').addEventListener('click', () => api.tor.downloadPage());
