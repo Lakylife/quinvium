@@ -113,7 +113,8 @@ try {
   const K = await open('kupující', buyer);
   const mine = (p) => p.locator('#p2p-mine');
   const button = (p, name) => mine(p).getByRole('button', { name });
-  const waitText = (p, re, timeout = 30000) => mine(p).getByText(re).first().waitFor({ timeout });
+  // A step's progress and result are notifications in the corner; an ended trade is a row of the history, its story in the row's title.
+  const waitText = (p, re, timeout = 30000) => mine(p).getByText(re).or(mine(p).getByTitle(re)).or(p.locator('#toasts').getByText(re)).first().waitFor({ timeout });
 
   await step('the seller posts an offer of 1000 QU at 0.005 USDT', async () => {
     const f = S.page.locator('#p2p-form');
@@ -123,7 +124,7 @@ try {
     await f.locator('[name=min]').fill('100');
     assert.match(await S.page.locator('#p2p-total').innerText(), /Dostanete 5 USDT/);
     await S.page.click('#p2p-post');
-    await f.getByText('Nabídka je v knize nabídek.').waitFor({ timeout: 30000 });
+    await S.page.locator('.txn-toast').getByText('Nabídka je v knize nabídek.').waitFor({ timeout: 30000 });
     await mine(S.page).getByText('Moje nabídky').waitFor();
     const o = (await ex.userOffers(seller.address, ethers.MaxUint256, 5n))[0];
     assert.equal(o.length, 1);
@@ -186,6 +187,8 @@ try {
     await waitText(S.page, /Kupující zamkl 2 USDT pro vás/, 30000);
     if (shots) await S.page.screenshot({ path: join(shots, 'p2p-seller.png'), fullPage: true });
     await button(S.page, /Zamknout d?QU/).click();
+    await S.page.locator('.txn-toast').first().waitFor({ timeout: 30000 });
+    if (shots) { await S.page.waitForTimeout(400); await S.page.screenshot({ path: join(shots, 'p2p-toast.png') }); }
     await waitText(S.page, /Čeká se, až kupující vyzvedne d?QU/, 30000);
   });
 
@@ -263,7 +266,7 @@ try {
     await dialog.getByText(/Na nákup potřebuje tato peněženka asi/).waitFor({ timeout: 30000 });
     await dialog.locator('[name=amount]').fill('200');
     await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
-    await dialog.locator('.tool-output').getByText(/Nákup úplně bez d?QU je pozastavený/).waitFor({ timeout: 30000 });
+    await P.page.locator('.txn-toast').getByText(/Nákup úplně bez d?QU je pozastavený/).waitFor({ timeout: 30000 });
     assert.deepEqual((await rpc(A, 'quinvium_signedCalls', [ex.target])).result, []);
     assert.equal((await ex.userTrades(poor.address, ethers.MaxUint256, 20))[0].length, 0);
     await dialog.locator('[data-close]').click();
