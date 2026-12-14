@@ -1,0 +1,3 @@
+02b313f6399b6f38098e4a40fed5e8afa935376bd605e055f8421db6eb0de90a  Quinvium-Browser-0.2.0-Windows-x64.zip
+1646bdefb4c07e47709bd732c40a1f0df6ce529023abba50cbcfb794b4a2f161  Quinvium-Browser-0.2.0-macOS-arm64.zip
+7e736f9c357dffece49f710dac23a3d247f90c3a4ef5cb10b70cb1cec1c6c0a9  Quinvium-Browser-0.2.0-macOS-x64.zip
