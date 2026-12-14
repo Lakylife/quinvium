@@ -33,6 +33,7 @@ export const PREDEPLOYS = [
  * the colour of the browser bar, and how much live network data it shows: 'height' (the footer), 'stats'
  * (hashrate and block time too, refreshed every minute) or 'blocks' (the latest blocks as well, refreshed every block).
  * `en: true` marks a page that exists only in English (the blog); its body is made by build.mjs, not read from pages/.
+ * `image` is the page's own link preview (1200 x 630, `imageAlt` describes it); without it the page shares og.png.
  */
 export const PAGES = [
   { slug: '', file: 'home', title: 'Quinvium: the blockchain mined on graphics cards', desc: 'Quinvium (QU) is a programmable proof-of-work network with the EVM. No premine, 4 QU per block, capped at 64 million.', bar: '#ffcd02', live: 'blocks' },
@@ -44,6 +45,8 @@ export const PAGES = [
   { slug: 'blog', label: 'Blog', title: 'Quinvium blog', desc: 'News, releases and monthly reports from the Quinvium network.', bar: '#f3f3f4', en: true },
   { slug: 'faq', label: 'FAQ', title: 'Frequently asked questions', desc: 'Answers to common questions about Quinvium.', bar: '#ffcd02' },
   { slug: 'wallets', label: 'Quinvium Wallet', title: 'Quinvium Wallet', desc: 'Quinvium Wallet for the computer, the browser and the phone. Only you hold the keys.', bar: '#f3f3f4' },
+  { slug: 'browser', label: 'Quinvium Browser', title: 'Quinvium Browser', desc: 'A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Free, in beta.', bar: '#f3f3f4',
+    image: '/img/blog/quinvium-browser.png', imageAlt: 'A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Free, in beta.' },
   { slug: 'ecosystem', label: 'Ecosystem', title: 'The Quinvium ecosystem', desc: 'Built-in network apps, Swap, P2P, pools and tools.', bar: '#f3f3f4' },
   { slug: 'download', label: 'Download', title: 'Download Quinvium', desc: 'The Quinvium app for macOS and Windows, the node, the miner and the Chrome wallet.', bar: '#ffffff' },
   { slug: 'mining', label: 'Mining', title: 'Mining Quinvium', desc: 'How to mine QU on a graphics card: the Quinvium app, your own node and miner, pools that pay out through a contract.', bar: '#000000', live: 'stats' },
@@ -56,7 +59,7 @@ export const PAGES = [
 // Main menu: a group opens a panel of pages, each with one line on what it holds. A string is a single link.
 export const NAV = [
   ['Learn', [['about', 'What Quinvium is and how it launched'], ['whitepaper', 'Design, consensus and monetary policy'], ['tokenomics', 'Supply, rewards and fees'], ['security', 'Status, reviews and risks'], ['roadmap', 'What is done and what is next'], ['faq', 'Short answers to common questions'], ['blog', 'News, releases and monthly reports']]],
-  ['Use', [['wallets', 'Phone, computer and browser'], ['ecosystem', 'Built-in apps, Swap and tools'], ['download', 'Apps for macOS, Windows and Chrome']]],
+  ['Use', [['wallets', 'Phone, computer and browser'], ['browser', 'The web with the wallet built in'], ['ecosystem', 'Built-in apps, Swap and tools'], ['download', 'Apps for macOS, Windows and Chrome']]],
   ['Mine', 'mining'],
   ['Build', [['developers', 'Guide, RPC and contract addresses'], ['@parameters', 'Chain IDs, RPC and seeds'], ['@testnet', 'Test network with tQU']]],
 ];
@@ -104,13 +107,23 @@ const STOPS = [
 ];
 const SHOTS = [['w_home', 'Your balance, your tokens and the latest blocks.'], ['w_send', 'Send with three fee levels.'], ['w_confirm', 'Check everything before you sign.'], ['w_receive', 'Receive with a QR code.'], ['w_tx', 'Every payment, step by step.'], ['w_nodes', 'Pick a node, or use your own.'], ['w_dark', 'Light or dark.']];
 const WINS = [['app-wallet', 'Wallet and network overview'], ['app-mining', 'Mining in the app'], ['app-node', 'The node in the app'], ['app-explorer', 'The Explorer in the app']];
+// Quinvium Browser: the buttons at the top of its page, then the pictures under the features (img/b_<name>.webp, 1600 x 1000,
+// taken from the browser itself with data of the live network).
+const BROWSER_OS = [[/macOS-arm64\.zip$/, 'macOS, Apple silicon'], [/macOS-x64\.zip$/, 'macOS, Intel'], [/Windows-x64\.zip$/, 'Windows']];
+const BSHOTS = [['b_wallet', 'The wallet opens beside the page.'], ['b_settings', 'Connection, languages and updates in Settings.'], ['b_history', 'Bookmarks and history stay on your computer.']];
 
-/** The macros of pages/*.html: {{name}} or {{name:argument}}. `dl` is downloads.json, `wp` the rendered whitepaper, `blog` the latest posts. */
-export function macros({ dl, wp, blog = '' }) {
+/**
+ * The macros of pages/*.html: {{name}} or {{name:argument}}. `dl` is downloads.json, `br` browser.json (Quinvium Browser,
+ * released under its own browser-v tags), `wp` the rendered whitepaper, `blog` the latest posts.
+ */
+export function macros({ dl, br, wp, blog = '' }) {
   const S = STOPS.map((_, k) => 3.5 + 9 * k);
   const base = `${GITHUB}/releases/download/v${dl.version}/`;
   const item = (re) => dl.items.find((x) => re.test(x.file));
   const mac = item(/macOS/), win = item(/Windows-x64\.exe$/), node = item(/Node-[\d.]+\.tar\.gz$/);
+  const bbase = `${GITHUB}/releases/download/browser-v${br.version}/`;
+  const bitem = (re) => br.items.find((x) => re.test(x.file)) ?? (() => { throw new Error(`browser.json has no file like ${re}`); })();
+  const dlrow = (x, at) => `<li><div><b>${x.title}</b><p>${x.platform}</p></div><p>${x.desc}</p><span class="sha mono" translate="no">SHA-256 ${x.sha256.slice(0, 8)}…${copy(x.sha256)}</span><a class="btn t" href="${at}${x.file}">${x.size}</a></li>`;
   const plain = {
     ver: dl.version,
     blog,
@@ -137,7 +150,13 @@ export function macros({ dl, wp, blog = '' }) {
       + `<p data-os="node" hidden>Version ${dl.version} <span class="sz" translate="no">· ${node.size} ·</span> Any system with Node.js 24</p>`
       + '<p data-os="phone" hidden>The app is for macOS and Windows. The phone wallet is not in the stores yet.</p>'
       + '<p hidden data-label="win">Download for Windows</p><p hidden data-label="node">Download the node</p><p hidden data-label="phone">About the phone wallet</p></div>',
-    dls: dl.items.map((x) => `<li><div><b>${x.title}</b><p>${x.platform}</p></div><p>${x.desc}</p><span class="sha mono" translate="no">SHA-256 ${x.sha256.slice(0, 8)}…${copy(x.sha256)}</span><a class="btn t" href="${base}${x.file}">${x.size}</a></li>`).join(''),
+    dls: dl.items.map((x) => dlrow(x, base)).join(''),
+    bver: br.version,
+    bhero: `<div class="row">${BROWSER_OS.map(([re, t]) => `<a class="btn t" href="${bbase}${bitem(re).file}">${t}</a>`).join('')}</div>`
+      + `<p class="req">Version ${br.version}, free. macOS 13 or later, Windows 10 or 11, 64-bit.</p>`
+      + '<p class="req">Which Mac? Open About This Mac in the Apple menu: a Chip line means Apple silicon, a Processor line means Intel.</p>',
+    bdls: br.items.map((x) => dlrow(x, bbase)).join(''),
+    bshots: BSHOTS.map(([n, c]) => `<figure><div class="bw"><img src="/img/${n}.webp" alt="" width="1600" height="1000" loading="lazy"></div><figcaption>${c}</figcaption></figure>`).join(''),
     addr: PREDEPLOYS.map(([a, n]) => `<li><b>${n}</b><span class="mono">${a}</span>${copy(a)}</li>`).join('')
       + `<li><b>Proof-of-work check</b><span class="mono">0x0000000000000000000000000000000000000100</span>${copy('0x0000000000000000000000000000000000000100')}</li>`,
   };

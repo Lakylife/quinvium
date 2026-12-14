@@ -41,9 +41,11 @@ const md = markdown(source);
 const version = /version ([\d.]+)/i.exec(source)?.[1] ?? '1.0';
 const date = /version [\d.]+ · ([^*\n]+)/i.exec(source)?.[1]?.trim() ?? '';
 const dl = JSON.parse(read('downloads.json'));
+// Quinvium Browser has releases of its own (browser-v<version> on GitHub) and its own checksum lists (downloads/browser/).
+const br = JSON.parse(read('browser.json'));
 // Blog posts (blog/*.md), newest first. The home page shows the latest three.
 const posts = readPosts(join(here, 'blog'));
-const fill = macros({ dl, wp: { html: md.html.slice(md.html.indexOf('<h2')), toc: md.toc, version, date }, blog: blogTeaser(posts) });
+const fill = macros({ dl, br, wp: { html: md.html.slice(md.html.indexOf('<h2')), toc: md.toc, version, date }, blog: blogTeaser(posts) });
 
 // Inline styles become classes. The selector carries the weight of two ids (:not(#\#) matches every element), so
 // such a rule wins over the stylesheet as the style attribute did, and a style set later by a script still wins over it.
@@ -97,7 +99,7 @@ function header(p) {
 }
 
 const footer = `<footer><div class="wrap">
-  <div class="g"><div><b>Learn</b><a href="/about/">About</a><a href="/whitepaper/">Whitepaper</a><a href="/tokenomics/">Tokenomics</a><a href="/roadmap/">Roadmap</a><a href="/faq/">FAQ</a><a href="/blog/">Blog</a></div><div><b>Use</b><a href="/wallets/">Quinvium Wallet</a><a href="/download/">Download</a><a href="/ecosystem/">Ecosystem</a><a href="${EXPLORER}">Explorer</a></div><div><b>Mine and build</b><a href="/mining/">Mining</a><a href="/developers/">Developers</a><a href="${EXPLORER}/api">Documentation and API</a><a href="${TESTNET_EXPLORER}">Testnet</a></div><div><b>Community</b><a href="https://x.com/Quinvium" rel="me">X (Twitter)</a><a href="https://t.me/Quinvium" rel="me">Telegram</a><a href="https://bitcointalk.org/index.php?topic=5600215.0">Bitcointalk</a><a href="${GITHUB}">GitHub</a></div><div><b>Help</b><a href="${GITHUB}/releases">Releases</a><a href="${GITHUB}/issues">Report an issue</a><a href="/security/">Security</a><a href="/contact/">Contact</a></div></div>
+  <div class="g"><div><b>Learn</b><a href="/about/">About</a><a href="/whitepaper/">Whitepaper</a><a href="/tokenomics/">Tokenomics</a><a href="/roadmap/">Roadmap</a><a href="/faq/">FAQ</a><a href="/blog/">Blog</a></div><div><b>Use</b><a href="/wallets/">Quinvium Wallet</a><a href="/browser/">Quinvium Browser</a><a href="/download/">Download</a><a href="/ecosystem/">Ecosystem</a><a href="${EXPLORER}">Explorer</a></div><div><b>Mine and build</b><a href="/mining/">Mining</a><a href="/developers/">Developers</a><a href="${EXPLORER}/api">Documentation and API</a><a href="${TESTNET_EXPLORER}">Testnet</a></div><div><b>Community</b><a href="https://x.com/Quinvium" rel="me">X (Twitter)</a><a href="https://t.me/Quinvium" rel="me">Telegram</a><a href="https://bitcointalk.org/index.php?topic=5600215.0">Bitcointalk</a><a href="${GITHUB}">GitHub</a></div><div><b>Help</b><a href="${GITHUB}/releases">Releases</a><a href="${GITHUB}/issues">Report an issue</a><a href="/security/">Security</a><a href="/contact/">Contact</a></div></div>
   <div class="e num"><p>Open, decentralised software. No company, no owner. Chain ID 52401, block #<span data-live="height">–</span>.</p><p><a href="${GITHUB}/blob/main/LICENSE">MIT License</a>, <a href="/legal/">Disclaimer</a>, <a href="/privacy/">Privacy</a>. No cookies, no tracking.</p></div>
 </div></footer>`;
 
@@ -131,6 +133,14 @@ function ldJson(p, path) {
       description: 'Wallet, full node, GPU mining, Explorer and Swap for the Quinvium network.',
     });
   }
+  if (p.slug === 'browser') {
+    graph.push({
+      '@type': 'SoftwareApplication', name: 'Quinvium Browser', applicationCategory: 'BrowserApplication', operatingSystem: 'macOS 13+, Windows 10, Windows 11',
+      softwareVersion: br.version, downloadUrl: `${SITE}${path}`, license: 'https://opensource.org/licenses/MIT', isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      description: 'A web browser with the Quinvium wallet and .qu names built in.',
+    });
+  }
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
 }
 
@@ -144,7 +154,8 @@ for (const p of [...PAGES, ...POSTS, NOT_FOUND]) {
   const body = p.post ? blogPost(p.post, posts) : p.slug === 'blog' ? blogIndex(posts)
     : read(`pages/${p.file ?? p.slug}.html`).replace(/\{\{(.+?)\}\}/gs, (m, k) => fill(k.trim()));
   const id = p.post ? 'post' : p.slug || 'home';
-  const ogImage = `${SITE}${p.post?.image ?? '/og.png'}`;
+  // A post or a page may have its own link preview; the others share og.png. A page's own picture is 1200 x 630 like og.png.
+  const ogImage = `${SITE}${p.post?.image ?? p.image ?? '/og.png'}`;
   const html = hoist(`<!doctype html>
 <html lang="en">
 <head>
@@ -164,7 +175,7 @@ for (const p of [...PAGES, ...POSTS, NOT_FOUND]) {
 <meta property="og:image" content="${ogImage}">${p.post?.image ? '' : `
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Quinvium: the blockchain mined on graphics cards">`}
+<meta property="og:image:alt" content="${esc(p.imageAlt ?? 'Quinvium: the blockchain mined on graphics cards')}">`}
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@Quinvium">

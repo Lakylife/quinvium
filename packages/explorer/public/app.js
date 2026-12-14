@@ -267,6 +267,14 @@
       'charts.span30d': 'za posledních 30 dní',
       'charts.since': 'od {date}',
       'charts.failedN': 'neúspěšných: {n}',
+      'charts.failedDesc': 'bez podílů poolů po rozvětvení řetězu',
+      'charts.reorgShares': 'Podíly poolů po rozvětvení',
+      'charts.reorgDesc': 'podíly k bloku, který prohrál souboj o místo v řetězu, nejde o chybu sítě',
+      'charts.reorgN': 'podílů poolů po rozvětvení: {n}',
+      'p2p.history': 'Dřívější obchody',
+      'p2p.stDone': 'Dokončený',
+      'p2p.stOff': 'Nedokončený',
+      'p2p.colTrade': 'Obchod',
       'charts.avgPer': 'průměr za {step}',
       'charts.maxPer': 'nejdelší za {step}',
       'charts.sumPer': 'za {step}',
@@ -542,6 +550,14 @@
       'charts.span30d': 'in the last 30 days',
       'charts.since': 'since {date}',
       'charts.failedN': '{n} failed',
+      'charts.failedDesc': 'without pool shares after a chain reorg',
+      'charts.reorgShares': 'Pool shares after a reorg',
+      'charts.reorgDesc': 'shares for a block that lost the race for its place in the chain, not a network error',
+      'charts.reorgN': '{n} pool shares after a reorg',
+      'p2p.history': 'Earlier trades',
+      'p2p.stDone': 'Completed',
+      'p2p.stOff': 'Not completed',
+      'p2p.colTrade': 'Trade',
       'charts.avgPer': 'average per {step}',
       'charts.maxPer': 'longest per {step}',
       'charts.sumPer': 'per {step}',
@@ -3288,6 +3304,35 @@
     };
   }
 
+  /**
+   * A pool server sends its miners' shares in a transaction (submitShares). When two blocks race and the other one wins, the shares
+   * mined on the losing block are no longer valid; the transaction still lands in the winning chain and the pool contract refuses it
+   * (NoValidShares). That is normal for proof of work and costs only the pool server's gas, but counted as "failed" it made the network
+   * look broken: 1,431 of 1,438 failed transactions by 14 December 2026. They get a chart of their own and leave the failed count.
+   * Failed transactions are few, so the Explorer reads them page by page; when there are too many, the node's numbers stay as they are.
+   */
+  const SUBMIT_SHARES = '0xdcff770d';
+  const MAX_FAILED_SCAN = 40;   // pages of 100
+  async function splitStaleShares(items, fromTime) {
+    if (!items.length) return;
+    const stale = [];
+    for (let page = 0; ; page++) {
+      if (page === MAX_FAILED_SCAN) return;
+      const r = await rpc('aether_txs', [{ status: 'failed', fromTime, limit: 100, offset: page * 100 }]).catch(() => null);
+      if (!r?.items) return;
+      for (const tx of r.items) if (String(tx.input ?? '').toLowerCase().startsWith(SUBMIT_SHARES)) stale.push(Number(tx.blockNumber));
+      if (r.items.length < 100) break;
+    }
+    let i = 0;
+    for (const n of stale.sort((a, b) => a - b)) {
+      while (i < items.length && n > items[i].last) i++;
+      if (i === items.length) break;
+      if (n < items[i].first) continue;
+      items[i].staleShares = (items[i].staleShares ?? 0) + 1;
+      items[i].failed = Math.max(0, (items[i].failed ?? 0) - 1);
+    }
+  }
+
   /** Charts and the table are two views of the same data. Both live in the address, so they survive a page reload and a change of period. */
   async function pageCharts(q) {
     const range = CHART_RANGES.find(([id]) => id === q.get('range'))?.[0] ?? '24h';   // only a known id, never the raw address text
@@ -3308,11 +3353,13 @@
       ['avgfee', t('charts.avgFee'), (p) => (p.txs ? Number(BigInt(p.fees ?? 0)) / 1e18 / p.txs : null), (v) => `${v.toLocaleString(locale(), { maximumFractionDigits: 8 })} ${coin()}`, small, 'avg', fill('charts.avgFeeDesc', { coin: coin() })],
       ['transfers', t('charts.transfers'), (p) => p.transfers ?? 0, (v) => num(Math.round(v))],
       ['contracts', t('charts.contracts'), (p) => p.contracts ?? 0, (v) => num(Math.round(v))],
-      ['failed', t('charts.failed'), (p) => p.failed ?? 0, (v) => num(Math.round(v))],
+      ['failed', t('charts.failed'), (p) => p.failed ?? 0, (v) => num(Math.round(v)), null, 'sum', t('charts.failedDesc')],
+      ['reorg', t('charts.reorgShares'), (p) => p.staleShares ?? 0, (v) => num(Math.round(v)), null, 'sum', t('charts.reorgDesc')],
     ];
     const seconds = CHART_RANGES.find(([id]) => id === range)[1];
     const now = Math.floor(Date.now() / 1000);
     const s = await rpc('aether_chartSeries', [{ from: seconds ? now - seconds : undefined, to: now, points: CHART_POINTS }]);
+    await splitStaleShares(s.items, seconds ? now - seconds : undefined);
     const names = { '1h': t('f.r1h'), '24h': t('f.r24h'), '7d': t('f.r7d'), '30d': t('f.r30d'), all: t('f.all') };
     const link = (id, inTable) => `/charts?range=${id}${inTable ? '&view=table' : ''}`;
     const sum = (read) => s.items.reduce((total, p) => total + read(p), 0);
@@ -3329,7 +3376,7 @@
     const at = (sec) => new Date(sec * 1000).toLocaleString(locale(), range === '1h' ? { hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     const peak = s.items.reduce((top, p) => (!top || p.hashrate > top.hashrate ? p : top), null);
     const totals = `<div class="metric-grid">
-      ${metricWith('height', t('t.blocks'), num(blocks), esc(span))}${metricWith('txs', t('charts.txs'), num(sum((p) => p.txs)), esc(fill('charts.failedN', { n: num(sum((p) => p.failed ?? 0)) })))}
+      ${metricWith('height', t('t.blocks'), num(blocks), esc(span))}${metricWith('txs', t('charts.txs'), num(sum((p) => p.txs)), esc([fill('charts.failedN', { n: num(sum((p) => p.failed ?? 0)) }), sum((p) => p.staleShares ?? 0) && fill('charts.reorgN', { n: num(sum((p) => p.staleShares)) })].filter(Boolean).join(', ')))}
       ${metricWith('clock', t('nh.time'), blocks ? metrics[0][3](sum((p) => p.blockTime * p.blocks) / blocks) : '—', esc(fill('home.target', { n: num(stats?.blockTimeTarget ?? 15) })))}
       ${metricWith('rate', t('charts.peak'), peak ? metrics[1][3](peak.hashrate) : '—', peak ? esc(at(peak.time)) : '')}</div>`;
     const subOf = ([,,,,, kind = 'sum', desc]) => {
@@ -3693,6 +3740,7 @@
   // Under a button that sends a transaction: sent and waiting, confirmed or failed, with a link to the transaction instead of a bare hash.
   const TXN_ICONS = {
     sent: '<span class="txn-spin"></span>',
+    wait: '<span class="txn-spin"></span>',
     done: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     fail: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   };
@@ -3700,7 +3748,7 @@
   function txNotice(state, { tx = null, block = null, title = '', note = '' } = {}) {
     const hash = typeof tx === 'string' ? tx : tx?.hash ?? null;
     const here = tx?.chainId == null || !stats || Number(tx.chainId) === Number(stats.chainId);
-    const head = title || (state === 'sent' ? t('tool.sent') : state === 'done' ? t('txn.done') : hash ? t('txn.failed') : t('txn.notSent'));
+    const head = title || (state === 'sent' || state === 'wait' ? t('tool.sent') : state === 'done' ? t('txn.done') : hash ? t('txn.failed') : t('txn.notSent'));
     const text = note || (state === 'sent' ? t('txn.wait') : '');
     const meta = [
       block != null && here && `<span>${esc(fill('txn.block', { block: num(block) }))}</span>`,
@@ -3716,6 +3764,28 @@
   }
   /** A failure: the error is the note, the transaction (when it was sent) stays linked. */
   const showTxError = (out, e, tx = null) => showTx(out, 'fail', { tx: tx ?? e?.receipt?.hash ?? null, note: errorText(e) });
+
+  /**
+   * The same notices as a notification in the top right corner instead of a box under the button (P2P page). One notification follows
+   * one step: it waits for the wallet, then for the block, and ends confirmed or failed. A confirmed one goes away by itself, a failure
+   * stays until it is closed, so its reason is not missed.
+   */
+  function txToast() {
+    const box = $('toasts');
+    const el = document.createElement('div');
+    el.className = 'toast txn-toast';
+    let timer = null;
+    const close = () => { clearTimeout(timer); el.remove(); };
+    const set = (state, opts = {}) => {
+      clearTimeout(timer);
+      el.innerHTML = `${txNotice(state, opts)}<button type="button" class="txn-close" aria-label="${esc(t('x.close'))}">×</button>`;
+      el.querySelector('.txn-close').onclick = close;
+      if (!el.isConnected) { box.appendChild(el); while (box.children.length > 4) box.firstChild.remove(); }
+      if (state === 'done') timer = setTimeout(close, 8000);
+    };
+    el.addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
+    return { set, close, error: (e, tx = null) => set('fail', { tx: tx ?? e?.receipt?.hash ?? null, note: errorText(e) }) };
+  }
 
   /**
    * Name registration has two steps so it cannot be front-run: a commitment, and a minute later the registration itself.
@@ -6740,7 +6810,7 @@
           <div class="field"><span id="p2p-days">${esc(t('p2p.valid'))}</span><div class="seg p2p-days" role="group" aria-labelledby="p2p-days">${days}</div></div>
           <details class="adv"><summary>${esc(fill('p2p.min', v))}</summary><input name="min" inputmode="decimal" autocomplete="off" placeholder="0,0" aria-label="${esc(fill('p2p.min', v))}"></details>
           <p class="sum" id="p2p-total"></p><p class="hint" id="p2p-note"></p>
-          <button type="button" class="primary-btn p2p-go" id="p2p-post">${esc(t('p2p.post'))}</button><div class="tool-output hidden"></div></form></div>`
+          <button type="button" class="primary-btn p2p-go" id="p2p-post">${esc(t('p2p.post'))}</button></form></div>`
       : `<div class="notice">${esc(fill('p2p.noTrading', v))}</div>`;
     // Trades: the completed ones, and on a pair that can be traded also my offers and trades, one list at a time.
     $('p2p-trades').innerHTML = `<div class="card-header"><h2>${esc(t('p2p.tradesTitle'))}</h2>${tradable ? `<div class="seg" role="group" aria-label="${esc(t('p2p.tradesTitle'))}"><button type="button" data-tlist="done">${esc(t('p2p.done'))}</button><button type="button" data-tlist="mine">${esc(t('p2p.mine'))}</button></div>` : ''}</div>
@@ -7085,25 +7155,37 @@
       if (!mineState.me) {
         html = emptyState('wallet', esc(t('p2p.noMine')), esc(t('p2p.connectHint')));
       } else {
-        const trades = mineState.trades.map((x) => {
-          const s = stepOf(x);
+        // Trades that still need something stay as cards; finished and failed ones are one row each in a table below
+        // (wish of 14 December 2026: a column of grey cards repeating "did not finish" said nothing).
+        const steps = mineState.trades.map((x) => ({ x, s: stepOf(x) }));
+        const over = (s) => (s.tone === 'done' || s.tone === 'off') && !s.action;
+        const history = steps.filter(({ s }) => over(s)).map(({ x, s }) => {
+          const a = { qu: units(x.tr.quAmount, 18, 4), other: units(x.tr.counterAmount, pair.decimals, 4) };
+          const at = Number(x.tr.reservedAt) * 1000;
+          return `<tr data-trade="${x.id}" title="${esc(s.text)}"><td class="muted">#${x.id}</td><td>${at ? esc(new Date(at).toLocaleDateString(locale())) : '—'}</td>
+            <td class="${x.iSell ? 'sell' : 'buy'}">${esc(t(x.iSell ? 'p2p.sideSell' : 'p2p.sideBuy'))}</td><td class="num">${a.qu}</td><td class="num">${a.other}</td>
+            <td class="num"><span class="badge ${s.tone === 'done' ? 'ok' : ''}">${esc(t(s.tone === 'done' ? 'p2p.stDone' : 'p2p.stOff'))}</span></td></tr>`;
+        }).join('');
+        const trades = steps.filter(({ s }) => !over(s)).map(({ x, s }) => {
           const a = { ...v, qu: units(x.tr.quAmount, 18, 4), other: units(x.tr.counterAmount, pair.decimals, 4) };
           const keep = !x.iSell && s.tone !== 'done' && s.tone !== 'off' && secretOf(x.tr.hashlock);
           return `<div class="p2p-trade ${s.tone}" data-trade="${x.id}"><div class="p2p-trade-head"><strong>${esc(fill(x.iSell ? 'p2p.youSell' : 'p2p.youBuy', a))}</strong><span class="muted">#${x.id}</span></div>
             <p>${esc(s.text)}</p>${keep ? `<p class="tool-note">${esc(t('p2p.secretNote'))} <button type="button" class="text-btn" data-copy="${x.id}">${esc(t('p2p.copySecret'))}</button></p>` : ''}
-            ${s.action ? `<button type="button" class="primary-btn" data-run="${s.action.run}" data-id="${x.id}">${esc(s.action.label)}</button>` : ''}<div class="tool-output hidden"></div></div>`;
+            ${s.action ? `<button type="button" class="primary-btn" data-run="${s.action.run}" data-id="${x.id}">${esc(s.action.label)}</button>` : ''}</div>`;
         }).join('');
         const money = (qu, other) => ({ ...v, qu: units(qu, 18, 4), other: units(other, pair.decimals, 4) });
         const pending = mineState.pending.map((x) => `<div class="p2p-trade ${x.late ? 'off' : 'wait'}"><div class="p2p-trade-head"><strong>${esc(fill('p2p.youBuy', money(x.quAmount, x.counterAmount)))}</strong></div>
             <p>${esc(fill(x.late ? 'p2p.sTakeExpired' : 'p2p.sWaitTakeSent', { ...v, time: when(x.deadline) }))}</p></div>`).join('');
         const incoming = mineState.incoming.map((c, i) => `<div class="p2p-trade act"><div class="p2p-trade-head"><strong>${esc(fill('p2p.relayHead', money(c.quAmount, 0n)))}</strong><span class="muted">${esc(short(c.args[0], 6))}</span></div>
             <p>${esc(fill('p2p.relayTake', { ...money(c.quAmount, 0n), fee: units(c.fee, 18, 6), time: when(c.deadline) }))}</p>
-            <button type="button" class="primary-btn" data-relay="${i}">${esc(t('p2p.aRelay'))}</button><div class="tool-output hidden"></div></div>`).join('');
+            <button type="button" class="primary-btn" data-relay="${i}">${esc(t('p2p.aRelay'))}</button></div>`).join('');
         const offers = mineState.offers.map((x) => `<tr data-trade="o${x.id}"><td class="${x.o.makerSellsQU ? 'sell' : 'buy'}">${esc(t(x.o.makerSellsQU ? 'p2p.sideSell' : 'p2p.sideBuy'))}</td><td class="num">${units(x.o.remaining, 18, 4)}</td>
           <td class="num">${priceText(Number(ethers.formatUnits(x.o.price, pair.decimals)))}</td><td title="${esc(when(x.o.expiresAt))}">${esc(new Date(Number(x.o.expiresAt) * 1000).toLocaleDateString(locale()))}</td>
-          <td class="num"><button type="button" class="text-btn" data-cancel="${x.id}">${esc(t('p2p.cancel'))}</button><div class="tool-output hidden"></div></td></tr>`).join('');
-        html = `${incoming}${pending}${trades || (pending || incoming ? '' : emptyState('swap', esc(t('p2p.noMine'))))}
-          ${offers ? `<h3 class="p2p-sub">${esc(t('p2p.myOffers'))}</h3><div class="table-wrap"><table class="compact"><thead><tr><th></th><th class="num">${esc(coin())}</th><th class="num">${t('tokens.price')}</th><th>${esc(t('p2p.until'))}</th><th></th></tr></thead><tbody>${offers}</tbody></table></div>` : ''}`;
+          <td class="num"><button type="button" class="text-btn" data-cancel="${x.id}">${esc(t('p2p.cancel'))}</button></td></tr>`).join('');
+        const past = history ? `<h3 class="p2p-sub">${esc(t('p2p.history'))}</h3><div class="table-wrap p2p-history"><table class="compact"><thead><tr><th>#</th><th>${esc(t('f.time'))}</th><th>${esc(t('p2p.colTrade'))}</th>
+          <th class="num">${esc(coin())}</th><th class="num">${esc(pair.symbol)}</th><th class="num">${esc(t('f.status'))}</th></tr></thead><tbody>${history}</tbody></table></div>` : '';
+        html = `${incoming}${pending}${trades || (pending || incoming || history ? '' : emptyState('swap', esc(t('p2p.noMine'))))}
+          ${offers ? `<h3 class="p2p-sub">${esc(t('p2p.myOffers'))}</h3><div class="table-wrap"><table class="compact"><thead><tr><th></th><th class="num">${esc(coin())}</th><th class="num">${t('tokens.price')}</th><th>${esc(t('p2p.until'))}</th><th></th></tr></thead><tbody>${offers}</tbody></table></div>` : ''}${past}`;
       }
       showTrades();
       if (html === mineState.html && !force) return;
@@ -7113,28 +7195,33 @@
     const refreshMine = async () => { await loadMine().catch(() => {}); drawMine(true); };
 
     /** Runs one step; the output under the button shows the progress, then the list is read again. */
-    async function runStep(button, fn) {
-      const out = button.parentElement.querySelector('.tool-output');
+    // The progress of a step is a notification in the top right corner (wish of 14 December 2026), not a box under the button.
+    async function runStep(button, fn, doneText = t('tool.done')) {
+      const note = txToast();
       // A step shows text, or { tx } while its transaction waits and { tx, r } once it is in a block; a closing text joins the last notice.
       let waiting = null;
       let last = null;
       const show = (text, cls = '') => {
-        if (text?.tx) { waiting = text.r ? null : text.tx; last = text.r ? text : null; showTx(out, text.r ? 'done' : 'sent', { tx: text.tx, block: text.r?.blockNumber }); return; }
-        if (cls === 'good' && last) { showTx(out, 'done', { tx: last.tx, block: last.r.blockNumber, note: text }); return; }
-        out.textContent = text; out.className = `tool-output ${cls}`;
+        if (text?.tx) { waiting = text.r ? null : text.tx; last = text.r ? text : null; note.set(text.r ? 'done' : 'sent', { tx: text.tx, block: text.r?.blockNumber }); return; }
+        if (cls === 'good' && last) { note.set('done', { tx: last.tx, block: last.r.blockNumber, note: text }); last = { ...last, said: true }; return; }
+        if (cls === 'bad') { note.set('fail', { title: text }); return; }
+        note.set(cls === 'good' ? 'done' : 'wait', { title: text });
       };
       button.disabled = true;
+      button.classList.add('busy');
       mineState.busy = true;
       try {
         await fn(show);
         mineState.busy = false;
+        if (last) { if (!last.said) note.set('done', { tx: last.tx, block: last.r.blockNumber, note: doneText }); } else note.set('done', { title: doneText });
         return true;
       } catch (e) {
-        showTxError(out, e, waiting);
+        note.error(e, waiting);
         button.disabled = false;
         return false;
       } finally {
         mineState.busy = false;
+        button.classList.remove('busy');
       }
     }
     const forceOffers = async () => { state.activity = ''; await load().catch(() => {}); draw(); };
@@ -7150,16 +7237,16 @@
       }
       if (b.dataset.relay !== undefined) {
         const c = mineState.incoming[Number(b.dataset.relay)];
-        if (c && await runStep(b, (p) => relay(p, c.data))) { toast(esc(t('tool.done'))); await refreshMine(); await forceOffers(); }
+        if (c && await runStep(b, (p) => relay(p, c.data))) { await refreshMine(); await forceOffers(); }
         return;
       }
       if (b.dataset.cancel) {
-        if (await runStep(b, (p) => onQuinvium(p, (c) => c.cancelOffer(b.dataset.cancel)))) { toast(esc(t('p2p.cancelled'))); await refreshMine(); await forceOffers(); }
+        if (await runStep(b, (p) => onQuinvium(p, (c) => c.cancelOffer(b.dataset.cancel)), t('p2p.cancelled'))) { await refreshMine(); await forceOffers(); }
         return;
       }
       const x = mineState.trades.find((y) => String(y.id) === b.dataset.id);
       if (!x || !actions[b.dataset.run]) return;
-      if (await runStep(b, (p) => actions[b.dataset.run](x, p))) { toast(esc(t('tool.done'))); await refreshMine(); await forceOffers(); }
+      if (await runStep(b, (p) => actions[b.dataset.run](x, p))) { await refreshMine(); await forceOffers(); }
     });
 
     /** The offer form: the price is per 1 QU in the other coin, the offer lives for the chosen number of days. */
@@ -7265,7 +7352,7 @@
   }).join('')}</tbody></table></div>
         <form class="p2p-take-form" hidden><div data-facts></div><div class="field"><label for="p2p-take-amount">${esc(fill('p2p.amount', v))}</label><input id="p2p-take-amount" name="amount" inputmode="decimal" autocomplete="off"></div>
           <p class="sum" data-total></p><p class="hint">${esc(fill(sells ? 'p2p.takeNoteBuy' : 'p2p.takeNoteSell', v))}</p><p class="hint need" data-need hidden></p>
-          <button type="button" class="primary-btn p2p-go ${sells ? 'buy' : 'sell'}" data-go>${esc(fill(sells ? 'p2p.takeBuy' : 'p2p.takeSell', v))}</button><div class="tool-output hidden"></div></form></div></div>`;
+          <button type="button" class="primary-btn p2p-go ${sells ? 'buy' : 'sell'}" data-go>${esc(fill(sells ? 'p2p.takeBuy' : 'p2p.takeSell', v))}</button></form></div></div>`;
       const newOffer = $('p2p-act').querySelector('.p2p-new');
       const close = () => {
         box.remove();
@@ -7323,8 +7410,8 @@
           const need = sells ? await quMissing(BUYER_STEPS) : 0n;
           if (need) throw new Error(fill('p2p.needQu', { ...v, fee: units(need, 18, 6) }));
           await onQuinvium(progress, (c, from) => c.take(chosen.id, amount, from, sells ? newSecret() : ZERO));
-        });
-        if (ok) { close(); toast(esc(t('p2p.taken'))); tview = 'mine'; await refreshMine(); await forceOffers(); $('p2p-trades')?.scrollIntoView({ block: 'nearest' }); }
+        }, t('p2p.taken'));
+        if (ok) { close(); tview = 'mine'; await refreshMine(); await forceOffers(); $('p2p-trades')?.scrollIntoView({ block: 'nearest' }); }
       });
       $('p2p-act').prepend(box);
       if (newOffer) newOffer.hidden = true;
