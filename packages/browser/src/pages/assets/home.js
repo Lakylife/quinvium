@@ -4,6 +4,12 @@
   const { t, apply } = window.QuI18n;
   const { classify, pageMayOpen, EXPLORER } = window.QuNavigation;
   const $ = (id) => document.getElementById(id);
+  // classify gives web addresses and the browser's own pages only; checked again here, where the page opens it.
+  const go = (url) => {
+    let to = null;
+    try { to = new URL(url); } catch { /* not an address */ }
+    if (to && (to.protocol === 'https:' || to.protocol === 'http:' || to.protocol === 'quinvium:') && pageMayOpen(to.href, location.href)) location.assign(to.href);
+  };
   const { lang, locale } = window.QuI18n;
   const nf = new Intl.NumberFormat(locale);
 
@@ -17,8 +23,7 @@
   $('search').addEventListener('submit', (e) => {
     e.preventDefault();
     const target = classify($('q').value, { numbersAreBlocks: true });
-    // classify gives web addresses and the browser's own pages only; the check says so where the page opens it.
-    if (target && pageMayOpen(target.url, location.href)) location.assign(target.url);
+    if (target) go(target.url);
   });
 
   const short = (a) => `${a.slice(0, 4)}…${a.slice(-3)}`;
