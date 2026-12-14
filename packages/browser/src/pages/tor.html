@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tor</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/assets/pages.css">
+</head>
+<body>
+<main class="wrap page">
+  <section class="tor-hero">
+    <span class="tor-mark hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c.4 1.8 1.6 2.9 3.4 4.1a7.3 7.3 0 1 1-6.8 0C10.4 6.4 11.6 5.3 12 3.5z"/><path d="M12 9.6a4.4 4.4 0 0 0 0 8.8M12 12.4a1.6 1.6 0 0 0 0 3.2"/></svg></span>
+    <h1 data-i18n="window.tor"></h1>
+    <p class="lead" data-i18n="torp.lead"></p>
+    <div class="tor-state"><span class="dot" id="dot"></span><span id="state"></span><span class="track" id="track"><i id="progress"></i></span></div>
+    <p class="tor-check" id="check" hidden></p>
+    <form class="search" id="search" role="search" autocomplete="off">
+      <input id="q" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="torp.search" data-i18n-label="torp.search">
+      <button class="button primary" type="submit" data-i18n="home.go"></button>
+    </form>
+    <div class="actions" id="failed" hidden>
+      <button class="button primary" id="retry" type="button" data-i18n="torp.retry"></button>
+      <button class="button" id="get" type="button" data-i18n="torp.get"></button>
+    </div>
+    <p class="tor-detail mono" id="detail" hidden></p>
+  </section>
+  <section class="facts">
+    <div class="fact">
+      <h2 data-i18n="torp.does"></h2>
+      <ul>
+        <li data-i18n="torp.doesHops"></li>
+        <li data-i18n="torp.doesOnion"></li>
+        <li data-i18n="torp.doesForget"></li>
+        <li data-i18n="torp.doesWallet"></li>
+      </ul>
+    </div>
+    <div class="fact">
+      <h2 data-i18n="torp.doesNot"></h2>
+      <ul>
+        <li data-i18n="torp.notFingerprint"></li>
+        <li data-i18n="torp.notLogin"></li>
+        <li data-i18n="torp.notFiles"></li>
+      </ul>
+    </div>
+  </section>
+  <p class="note page-note" id="source"></p>
+</main>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/navigation.js"></script>
+<script src="/assets/tor.js"></script>
+</body>
+</html>
