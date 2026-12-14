@@ -10,7 +10,12 @@
   document.title = t('err.title');
   $('sub').textContent = t('err.sub', { host });
   $('code').textContent = `${t('err.code', { code: params.get('code') ?? '?' })} ${params.get('reason') ?? ''}`.trim();
-  $('retry').addEventListener('click', () => { if (/^https?:\/\//i.test(url)) location.href = url; });
+  // Again only the address that failed, and only a web address.
+  $('retry').addEventListener('click', () => {
+    let again = null;
+    try { again = new URL(url); } catch { /* not an address */ }
+    if (again && (again.protocol === 'http:' || again.protocol === 'https:')) location.assign(again.href);
+  });
   // Through Tor or a VPN provider's proxy, the reason is often the route, not the site.
   const via = params.get('via');
   if (via === 'tor' || via === 'custom') {

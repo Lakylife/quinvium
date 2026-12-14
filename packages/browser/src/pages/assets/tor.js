@@ -1,7 +1,7 @@
 // The new tab of a Tor window: whether Tor is connected, what check.torproject.org sees, and a search through Tor.
 (() => {
   const { t, apply } = window.QuI18n;
-  const { classify } = window.QuNavigation;
+  const { classify, pageMayOpen } = window.QuNavigation;
   const api = window.quinviumPage;
   const $ = (id) => document.getElementById(id);
   apply(document);
@@ -10,7 +10,7 @@
   $('search').addEventListener('submit', (e) => {
     e.preventDefault();
     const target = classify($('q').value);
-    if (target) location.href = target.url;
+    if (target && pageMayOpen(target.url, location.href)) location.assign(target.url);
   });
   $('retry').addEventListener('click', async () => { await api.tor.start(); poll(); });
   $('get').addEventListener('click', () => api.tor.downloadPage());
