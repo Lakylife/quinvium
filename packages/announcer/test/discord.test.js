@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DISCORD_TOPICS, discord, discordText, discordWebhooks } from '../src/discord.js';
+import { DISCORD_TOPICS, discord, discordPost, discordText, discordWebhooks } from '../src/discord.js';
 import { TOPIC_KEYS } from '../src/events.js';
 import { telegramMessage } from '../src/format.js';
 
@@ -71,4 +71,17 @@ test('the announcer mirrors a Telegram event to its Discord topic and survives a
   assert.equal(sent[0].topic, 'mining');
   const failing = { dry: false, has: () => true, send: async () => { throw new Error('discord 500: error'); } };
   await mirrorToDiscord({ key: 'milestone:2', kind: 'milestone', data: { height: 10000, supply: 1, hashrate: 1 } }, failing);
+});
+
+test('discordPost sends text with the picture as multipart, mentions off', async () => {
+  const seen = [];
+  const f = async (url, init) => { seen.push({ url, init }); return new Response('{}', { status: 200 }); };
+  await discordPost('https://discord.com/api/webhooks/1/abc', { text: 'Hi @everyone', image: { data: new Uint8Array([1, 2, 3]).buffer, name: 'p.png', type: 'image/png' } }, { fetch: f });
+  assert.equal(seen[0].url, 'https://discord.com/api/webhooks/1/abc?wait=true');
+  const form = seen[0].init.body;
+  const payload = JSON.parse(form.get('payload_json'));
+  assert.equal(payload.content, 'Hi @everyone');
+  assert.deepEqual(payload.allowed_mentions, { parse: [] });
+  assert.equal(form.get('files[0]').name, 'p.png');
+  await assert.rejects(discordPost('https://discord.com/api/webhooks/1/abc', { text: 'x' }, { fetch: async () => new Response('{"message":"Unknown Webhook"}', { status: 404 }) }), /discord 404: Unknown Webhook/);
 });

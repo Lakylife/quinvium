@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ALREADY, AGREE_BUTTON, COMMUNITY_RULES, EXPIRED, INTRO, REPEAT_MS, TelegramError, WELCOME, botApi, fromEnv, gatekeeper } from '../src/gatekeeper.js';
@@ -153,4 +153,62 @@ test('the gatekeeper never touches the channel limiter', async () => {
   assert.equal(api.of('sendMessage').length, 30);
   assert.equal(JSON.stringify(state), before);
   assert.ok(allowed(state, 'telegram', 1000));
+});
+
+// ---- /announce: an admin's own post ----
+const ADMIN = 4242;
+const adminApi = () => mockApi({ getChatMember: ({ user_id: u }) => ({ status: u === ADMIN ? 'administrator' : 'member' }), copyMessage: { message_id: 1 }, sendMessage: { message_id: 2 } });
+const dmFrom = (user, extra) => ({ update_id: 40, message: { message_id: 70, chat: { id: user, type: 'private' }, from: { id: user }, date: 0, ...extra } });
+const withTopics = (api, extra = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'gk-'));
+  const file = join(dir, 'gatekeeper.json');
+  writeFileSync(file, JSON.stringify({ offset: 0, topics: { announcements: 3 } }));
+  return gatekeeper({ call: api.call, chatId: CHAT, log: quiet, stateFile: file, ...extra });
+};
+
+test('/announce with a picture from an admin is copied to the announcements topic without the command, and mirrored', async () => {
+  const api = adminApi();
+  const mirrored = [];
+  const g = withTopics(api, { mirror: async (p) => { mirrored.push(p); return true; } });
+  await g.handle(dmFrom(ADMIN, { photo: [{ file_id: 'small' }, { file_id: 'big' }], caption: '/announce 💱 Two ways to get QU\n\nMine it or buy it.' }));
+  const [copy] = api.of('copyMessage');
+  assert.equal(copy.params.chat_id, CHAT);
+  assert.equal(copy.params.from_chat_id, ADMIN);
+  assert.equal(copy.params.message_id, 70);
+  assert.equal(copy.params.message_thread_id, 3);
+  assert.equal(copy.params.caption, '💱 Two ways to get QU\n\nMine it or buy it.');
+  assert.deepEqual(mirrored, [{ text: '💱 Two ways to get QU\n\nMine it or buy it.', image: { id: 'big', name: 'image.jpg', type: 'image/jpeg' } }]);
+  const [ok] = api.of('sendMessage');
+  assert.equal(ok.params.chat_id, ADMIN);
+  assert.match(ok.params.text, /Posted to .*ANNOUNCEMENTS and to Discord/);
+});
+
+test('/announce text only goes out as a message; a Discord failure is reported but the Telegram post stays', async () => {
+  const api = adminApi();
+  const g = withTopics(api, { mirror: async () => { throw new Error('discord 500: error'); } });
+  await g.handle(dmFrom(ADMIN, { text: '/announce@quinviumbot Hello community' }));
+  const [post, answer] = api.of('sendMessage');
+  assert.equal(post.params.chat_id, CHAT);
+  assert.equal(post.params.text, 'Hello community');
+  assert.equal(post.params.message_thread_id, 3);
+  assert.equal(answer.params.chat_id, ADMIN);
+  assert.match(answer.params.text, /Discord failed/);
+});
+
+test('/announce from a non-admin posts nothing and gets no answer', async () => {
+  const api = adminApi();
+  const g = withTopics(api);
+  await g.handle(dmFrom(USER, { text: '/announce free airdrop' }));
+  assert.equal(api.of('copyMessage').length, 0);
+  assert.equal(api.of('sendMessage').length, 0);
+});
+
+test('/announce alone shows the help, and a too long caption is refused', async () => {
+  const api = adminApi();
+  const g = withTopics(api);
+  await g.handle(dmFrom(ADMIN, { text: '/announce' }));
+  assert.match(api.of('sendMessage')[0].params.text, /starts with \/announce/);
+  await g.handle(dmFrom(ADMIN, { photo: [{ file_id: 'x' }], caption: `/announce ${'a'.repeat(1025)}` }));
+  assert.equal(api.of('copyMessage').length, 0);
+  assert.match(api.of('sendMessage')[1].params.text, /Not posted/);
 });

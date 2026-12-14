@@ -2,6 +2,7 @@
 //   - Every minute a Cron Trigger runs one announcer round (the same tick() as on a server) and sends a waiting welcome.
 //   - Telegram delivers the bot's updates to POST /telegram (a webhook with a secret token) instead of long polling.
 //   - Discord delivers its slash commands (/ask, /stats, /links) to POST /discord, signed by the application (src/discord-bot.js).
+//   - An admin's private /announce (text, or a picture with a caption) is posted to ANNOUNCEMENTS and Discord #announcements.
 //   - Every minute the Discord scam guard reads the server's new messages and removes scams (src/discord-guard.js, src/scam.js).
 //   - Everything runs in one Durable Object, one request at a time, so the state is never written by two rounds at once.
 //     The state files of the server version (state.json, gatekeeper.json, assistant.json) live in its storage
@@ -31,6 +32,7 @@ import changelog from '../../../CHANGELOG.md';
 import { useBundledDocs } from './assistant.js';
 import { mount, preload } from './fs-shim.js';
 import { guardRound } from './discord-guard.js';
+import { discordPost, discordWebhooks } from './discord.js';
 import { askText, commandsHash, editReply, interactionResponse, NO_ASSISTANT_TEXT, QUIET_TEXT, registerCommands, statsText, verifyDiscord } from './discord-bot.js';
 
 const NODE_LISTS = ['https://explorer.quinvium.com/nodes.json', 'https://quinvium.com/nodes.json'];
@@ -126,7 +128,19 @@ export class Announcer extends DurableObject {
     const call = this.gate.botApi({ token: env.TELEGRAM_BOT_TOKEN });
     const assistant = await this.assistantFor();
     const me = assistant ? await call('getMe').catch(() => null) : null;
-    this.keeper = this.gate.gatekeeper({ call, chatId: env.COMMUNITY_CHAT_ID.trim(), stateFile: `${STATE_DIR}/gatekeeper.json`, log, assistant, me, ...this.gate.moderationFromEnv(env) });
+    // An admin's /announce goes to Discord #announcements too, with its picture downloaded from Telegram.
+    const hook = discordWebhooks(env).announcements;
+    const mirror = hook ? async ({ text, image }) => {
+      let file = null;
+      if (image) {
+        const info = await call('getFile', { file_id: image.id });
+        const r = await fetch(`https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${info.file_path}`, { signal: AbortSignal.timeout(20_000) });
+        if (!r.ok) throw new Error(`picture download ${r.status}`);
+        file = { data: await r.arrayBuffer(), name: image.name, type: image.type };
+      }
+      return discordPost(hook, { text, image: file });
+    } : null;
+    this.keeper = this.gate.gatekeeper({ call, chatId: env.COMMUNITY_CHAT_ID.trim(), stateFile: `${STATE_DIR}/gatekeeper.json`, log, assistant, me, mirror, ...this.gate.moderationFromEnv(env) });
     return this.keeper;
   }
 
