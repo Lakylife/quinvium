@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Quinvium Browser: the hexagonal Q of Quinvium with a globe inside, dark on honey (the Quinvium app is the
+       reverse: honey on dark). The body fills 824 of 1024 px, as macOS icons do. -->
+  <defs>
+    <linearGradient id="honey" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD94F"/>
+      <stop offset="1" stop-color="#FFB703"/>
+    </linearGradient>
+    <clipPath id="inside">
+      <path d="M512 268 L713 384 L713 616 L512 732 L311 616 L311 384 Z"/>
+    </clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#honey)"/>
+  <g fill="none" stroke="#0B1622" stroke-linecap="round" stroke-linejoin="round">
+    <g clip-path="url(#inside)" stroke-width="32">
+      <ellipse cx="512" cy="500" rx="110" ry="236"/>
+      <path d="M290 500 H734 M300 395 Q512 430 724 395 M300 605 Q512 570 724 605"/>
+    </g>
+    <path d="M512 226 L749 363 L749 637 L512 774 L275 637 L275 363 Z" stroke-width="72"/>
+    <path d="M600 652 L776 846" stroke-width="84" stroke-linecap="butt"/>
+  </g>
+</svg>
