@@ -1,0 +1,29 @@
+{
+ "version": "0.2.0",
+ "items": [
+  {
+   "file": "Quinvium-Browser-0.2.0-macOS-arm64.zip",
+   "title": "macOS, Apple silicon",
+   "platform": "macOS 13 or later, M1 and newer",
+   "desc": "Unzip and move Quinvium Browser to Applications.",
+   "size": "115.7 MB",
+   "sha256": "1646bdefb4c07e47709bd732c40a1f0df6ce529023abba50cbcfb794b4a2f161"
+  },
+  {
+   "file": "Quinvium-Browser-0.2.0-macOS-x64.zip",
+   "title": "macOS, Intel",
+   "platform": "macOS 13 or later",
+   "desc": "Unzip and move Quinvium Browser to Applications.",
+   "size": "121.4 MB",
+   "sha256": "7e736f9c357dffece49f710dac23a3d247f90c3a4ef5cb10b70cb1cec1c6c0a9"
+  },
+  {
+   "file": "Quinvium-Browser-0.2.0-Windows-x64.zip",
+   "title": "Windows",
+   "platform": "Windows 10 or 11, 64-bit",
+   "desc": "Unzip to a folder you keep. It runs without installing.",
+   "size": "152.0 MB",
+   "sha256": "02b313f6399b6f38098e4a40fed5e8afa935376bd605e055f8421db6eb0de90a"
+  }
+ ]
+}
