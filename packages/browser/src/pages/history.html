@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History</title>
+<link rel="icon" href="/assets/q.svg">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/assets/pages.css">
+</head>
+<body>
+<main class="wrap page">
+  <header class="page-head">
+    <h1 data-i18n="hist.title"></h1>
+    <div class="tools">
+      <input class="field" id="q" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="hist.search" data-i18n-label="hist.search">
+      <button class="button" id="open-clear" type="button" data-i18n="hist.clear"></button>
+    </div>
+  </header>
+  <section class="panel" id="clear" hidden>
+    <h2 data-i18n="clear.title"></h2>
+    <div class="grid-form">
+      <label for="range" data-i18n="clear.range"></label>
+      <select class="field" id="range">
+        <option value="hour" data-i18n="clear.hour"></option>
+        <option value="day" data-i18n="clear.day"></option>
+        <option value="week" data-i18n="clear.week"></option>
+        <option value="month" data-i18n="clear.month"></option>
+        <option value="all" data-i18n="clear.all"></option>
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" id="c-history" checked><span><span data-i18n="clear.history"></span><small data-i18n="clear.historySub"></small></span></label>
+    <label class="check"><input type="checkbox" id="c-cookies"><span><span data-i18n="clear.cookies"></span><small data-i18n="clear.cookiesSub"></small></span></label>
+    <label class="check"><input type="checkbox" id="c-cache" checked><span><span data-i18n="clear.cache"></span><small data-i18n="clear.cacheSub"></small></span></label>
+    <p class="note" data-i18n="clear.keeps"></p>
+    <div class="actions">
+      <button class="button primary" id="do-clear" type="button" data-i18n="clear.go"></button>
+      <button class="button" id="cancel-clear" type="button" data-i18n="clear.cancel"></button>
+      <span class="saved" id="cleared" hidden data-i18n="clear.done"></span>
+    </div>
+  </section>
+  <p class="note" data-i18n="hist.private"></p>
+  <div id="days"></div>
+  <p class="empty" id="empty" hidden></p>
+  <div class="more-wrap"><button class="button" id="more" type="button" hidden data-i18n="hist.more"></button></div>
+</main>
+<script src="/shared/i18n.js"></script>
+<script src="/assets/history.js"></script>
+</body>
+</html>

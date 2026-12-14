@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings</title>
+<link rel="icon" href="/assets/q.svg">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/assets/pages.css">
+</head>
+<body>
+<main class="wrap page">
+  <header class="page-head"><h1 data-i18n="set.title"></h1></header>
+
+  <section class="panel" id="connection">
+    <h2 data-i18n="set.connection"></h2>
+    <p class="dim" data-i18n="set.connectionSub"></p>
+    <label class="choice"><input type="radio" name="mode" value="direct"><span><strong data-i18n="set.direct"></strong><small data-i18n="set.directSub"></small></span></label>
+    <label class="choice"><input type="radio" name="mode" value="tor"><span><strong data-i18n="set.tor"></strong><small data-i18n="set.torSub"></small></span></label>
+    <label class="choice"><input type="radio" name="mode" value="custom"><span><strong data-i18n="set.custom"></strong><small data-i18n="set.customSub"></small></span></label>
+    <div class="grid-form" id="proxy-fields">
+      <label for="ptype" data-i18n="set.type"></label>
+      <select class="field" id="ptype">
+        <option value="socks5">SOCKS5</option>
+        <option value="http">HTTP</option>
+        <option value="https">HTTPS</option>
+      </select>
+      <label for="phost" data-i18n="set.host"></label>
+      <input class="field" id="phost" spellcheck="false" autocomplete="off" placeholder="proxy.example.com">
+      <label for="pport" data-i18n="set.port"></label>
+      <input class="field" id="pport" inputmode="numeric" autocomplete="off" placeholder="1080">
+      <label for="puser" class="auth" data-i18n="set.user"></label>
+      <input class="field auth" id="puser" spellcheck="false" autocomplete="off">
+      <label for="ppass" class="auth" data-i18n="set.password"></label>
+      <input class="field auth" id="ppass" type="password" autocomplete="new-password">
+    </div>
+    <p class="note" id="socks-note" data-i18n="set.socksNote"></p>
+    <p class="status" id="tor-status" hidden><span class="dot" id="tor-dot"></span><span id="tor-text"></span></p>
+    <div class="actions">
+      <button class="button primary" id="save" type="button" data-i18n="set.save"></button>
+      <span class="saved" id="saved" hidden data-i18n="set.saved"></span>
+      <span class="error-text" id="error" hidden></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="set.look"></h2>
+    <div class="grid-form">
+      <label for="language" data-i18n="set.language"></label>
+      <select class="field" id="language"></select>
+      <label for="theme" data-i18n="set.theme"></label>
+      <select class="field" id="theme">
+        <option value="light" data-i18n="set.light"></option>
+        <option value="dark" data-i18n="set.dark"></option>
+        <option value="system" data-i18n="set.system"></option>
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" id="bar"><span data-i18n="menu.bookmarksBar"></span></label>
+  </section>
+
+  <section class="panel" id="updates">
+    <h2 data-i18n="upd.title"></h2>
+    <div class="update-line">
+      <span class="big" id="upd-state"></span>
+      <span class="dim" id="upd-checked"></span>
+    </div>
+    <div class="update-bar" id="upd-bar" hidden><span id="upd-progress"></span></div>
+    <p class="error-text" id="upd-error" hidden></p>
+    <pre class="update-notes" id="upd-notes" hidden></pre>
+    <div class="actions">
+      <button class="button primary" id="upd-install" type="button" hidden></button>
+      <button class="button" id="upd-check" type="button" data-i18n="upd.check"></button>
+    </div>
+    <label class="check"><input type="checkbox" id="upd-auto"><span><span data-i18n="upd.auto"></span><small data-i18n="upd.autoSub"></small></span></label>
+    <p class="dim" data-i18n="upd.how"></p>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="set.privacy"></h2>
+    <p class="dim" data-i18n="set.privacySub"></p>
+    <div class="actions"><a class="button" href="quinvium://history/#clear" data-i18n="hist.clear"></a></div>
+  </section>
+  <p class="note" id="version"></p>
+</main>
+<script src="/shared/i18n.js"></script>
+<script src="/assets/settings.js"></script>
+</body>
+</html>
