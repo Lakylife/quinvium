@@ -98,6 +98,7 @@
         window.desktop.focusWallet();
         if (approvalQueue.length === 1) showApproval();
       },
+      getLastFocused: async () => null,   // the approval shows in the wallet pane, not in a window of its own
       onRemoved: { addListener() {} },
     },
   };
