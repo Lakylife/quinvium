@@ -53,7 +53,7 @@ workflow run) on the package page. A version already on npm is skipped.
 One-time setup by the owner of the npm account (2FA stays with them):
 
 1. The first version is published by hand, because trusted publishing can only be set up on a package that exists:
-   `git pull && node scripts/npm-node.mjs && npm login && npm publish dist/npm-node --access public`.
+   `git pull && node scripts/npm-node.mjs && npm login && npm publish ./dist/npm-node --access public`.
 2. On npmjs.com: the package → Settings → Trusted publishing → GitHub Actions: organization or user `Lakylife`,
    repository `quinvium`, workflow filename `npm.yml`, no environment. A new trusted publisher that has not published
    within 48 hours expires and has to be added again, so set it up shortly before a release.
