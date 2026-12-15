@@ -228,6 +228,30 @@ let nextApproval = 1;
 
 const MAX_APPROVALS_PER_SITE = 3;
 
+const APPROVAL_WIDTH = 380;
+const APPROVAL_HEIGHT = 640;
+
+/**
+ * The approval window opens at the top right of the browser window the user is looking at, as other wallets do.
+ * Without a position Chrome puts it wherever it likes, sometimes on another screen or behind the browser.
+ */
+async function approvalPlace() {
+  try {
+    const w = await chrome.windows.getLastFocused?.({ windowTypes: ['normal'] });
+    if (!w || w.left === undefined || w.width === undefined) return {};
+    const stacked = [...approvals.values()].filter((a) => a.windowId).length;   // several windows step down, not on top of each other
+    const left = Math.max(w.left, w.left + w.width - APPROVAL_WIDTH - 16);
+    const top = w.top + 72 + 28 * Math.min(stacked, 4);
+    return { left: Math.round(left), top: Math.round(top) };
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Asks the user in a window. data may be a promise: the window opens at once and shows that it is getting ready,
+ * so a slow node does not leave the user clicking a page where nothing seems to happen.
+ */
 function askUser(kind, origin, data) {
   return new Promise((resolve, reject) => {
     // A page must not flood the user with windows; in that rush it is easy to approve something unwanted.
@@ -236,11 +260,28 @@ function askUser(kind, origin, data) {
       return;
     }
     const id = nextApproval++;
+    const trust = SAFETY.siteTrust(origin);
+    const a = { id, kind, origin, data: null, error: null, resolve, reject };
+    approvals.set(id, a);
     // How far the site can be trusted goes with every request, so the window can warn about look-alike sites.
-    approvals.set(id, { id, kind, origin, data: { ...data, trust: SAFETY.siteTrust(origin) }, resolve, reject });
-    chrome.windows.create({ url: `popup.html#approval=${id}`, type: 'popup', width: 380, height: 640 }, (w) => {
-      const a = approvals.get(id);
-      if (a) a.windowId = w?.id;
+    Promise.resolve(data).then(
+      (d) => { a.data = { ...d, trust }; },
+      (e) => {
+        // The page learns the real reason at once; the window says it too and closes when the user has read it.
+        a.error = e?.message ?? String(e);
+        a.reject(e);
+      },
+    );
+    approvalPlace().then((place) => {
+      if (!approvals.has(id)) return;
+      chrome.windows.create({ url: `popup.html#approval=${id}`, type: 'popup', width: APPROVAL_WIDTH, height: APPROVAL_HEIGHT, focused: true, ...place }, (w) => {
+        if (chrome.runtime.lastError && Object.keys(place).length) {
+          // A position off every screen is refused; then the window opens wherever Chrome puts it.
+          chrome.windows.create({ url: `popup.html#approval=${id}`, type: 'popup', width: APPROVAL_WIDTH, height: APPROVAL_HEIGHT, focused: true }, (w2) => { a.windowId = w2?.id; });
+          return;
+        }
+        a.windowId = w?.id;
+      });
     });
   });
 }
@@ -629,11 +670,17 @@ async function dappRequest(port, method, params) {
       const tx = params[0];
       const from = await selectedAddress();
       if (tx.from && tx.from.toLowerCase() !== from.toLowerCase()) throw rpcError(4100, 'This account is not allowed');
-      const { prepared, fees, suggested } = await prepareTx(from, tx);
-      if (await externalWallet()) return signAndSend(from, prepared);    // the wallet itself shows the confirmation
+      if (await externalWallet()) return signAndSend(from, (await prepareTx(from, tx)).prepared);    // the wallet itself shows the confirmation
       const net = await currentNetwork();
-      const recipient = prepared.to && (!prepared.data || prepared.data === '0x') ? await recipientCheck(prepared.to, net, from) : null;
-      const answer = await askUser('transaction', origin, { from, tx: prepared, network: net, fees, suggested, similar: recipient?.similar ?? null });
+      // The window opens straight away; nonce, gas and fees from the node arrive into it while it shows that it is loading.
+      let prepared;
+      const details = (async () => {
+        const r = await prepareTx(from, tx);
+        prepared = r.prepared;
+        const recipient = prepared.to && (!prepared.data || prepared.data === '0x') ? await recipientCheck(prepared.to, net, from) : null;
+        return { from, tx: prepared, network: net, fees: r.fees, suggested: r.suggested, similar: recipient?.similar ?? null };
+      })();
+      const answer = await askUser('transaction', origin, details);
       return signAndSend(from, applyFee(prepared, answer?.fee));
     }
     case 'personal_sign': {
@@ -954,11 +1001,11 @@ const commands = {
   },
   approvalGet({ id }) {
     const a = approvals.get(id);
-    return a ? { id: a.id, kind: a.kind, origin: a.origin, data: a.data } : null;
+    return a ? { id: a.id, kind: a.kind, origin: a.origin, data: a.data, error: a.error } : null;
   },
   approvalAnswer({ id, ok, fee }) {
     const a = approvals.get(id);
-    if (!a) return false;
+    if (!a || (ok && !a.data)) return false;   // nothing can be approved before its details are known
     approvals.delete(a.id);
     if (ok) a.resolve({ fee });
     else a.reject(rpcError(4001, 'The user rejected the request'));

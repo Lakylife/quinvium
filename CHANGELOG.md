@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Extension: the approval window opens at once and in a fixed place, at the top right of the browser window in use, instead of wherever Chrome put it, sometimes behind the browser or on another screen. A payment's window no longer waits for the node (nonce, gas, fees) before it appears; it shows Preparing… until the details arrive, or the node's error with a Close button. When Chrome stops the extension's background worker while a page waits, the page gets an error instead of waiting forever. No consensus change.
+
 ## 2.19.1 (15 December 2026)
 
 - Explorer: the P2P page reports the progress of a step (confirm in the wallet, sent, confirmed, failed) as a notification in the top right corner instead of a box under the button; a confirmed one closes by itself, a failure stays until it is closed. Other notices of the Explorer moved to the same corner. Under My trades, finished and failed trades are one row each in an Earlier trades table (date, side, amounts, status), the full story in the row's tooltip; only trades that still need something stay as cards.

@@ -915,10 +915,25 @@ function kvRows(rows) { return `<div class="kv">${rows.map(([k, v]) => `<b>${esc
 const approvalDone = () => (window.onApprovalDone ? window.onApprovalDone() : window.close());
 
 async function approval(id) {
-  const a = await call('approvalGet', { id });
+  let a = await call('approvalGet', { id });
   if (!a) { approvalDone(); return; }
   const keepAlive = setInterval(() => call('approvalGet', { id }).catch(() => {}), 5000); // keeps the extension core awake
   const answer = async (ok, fee) => { clearInterval(keepAlive); await call('approvalAnswer', { id, ok, fee }); approvalDone(); };
+  // The window opens before the node has answered (nonce, gas, fees); until then it says what it is waiting for.
+  if (!a.data && !a.error) {
+    render(`${brand}<p>${_('Request from')}</p><div class="origin">${esc(a.origin)}</div><p class="dim">${_('Preparing…')}</p><div class="actions"><button id="no">${_('Reject')}</button></div>`);
+    on('#no', () => answer(false));
+    while (a && !a.data && !a.error) {
+      await new Promise((r) => setTimeout(r, 200));
+      a = await call('approvalGet', { id }).catch(() => null);
+    }
+    if (!a) { clearInterval(keepAlive); approvalDone(); return; }
+  }
+  if (a.error) {
+    render(`${brand}<p>${_('Request from')}</p><div class="origin">${esc(a.origin)}</div><div class="alert">${esc(a.error)}</div><div class="actions"><button id="no" class="primary">${_('Close')}</button></div>`);
+    on('#no', () => answer(false));
+    return;
+  }
   const status = await call('status');
   // A page wants to connect a wallet that does not exist yet: first creation, then the usual approval.
   if (!status.initialized) {
