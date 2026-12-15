@@ -172,6 +172,7 @@
   "Node and miner": "Nœud et mineur",
   "Windows 10/11, 64-bit, command line": "Windows 10/11, 64 bits, ligne de commande",
   "The node as a single program and quintium-miner for the GPU, without the app.": "Le nœud en un seul programme et quintium-miner pour le GPU, sans l’app.",
+  "The node alone as a single program with the Explorer, without the miner.": "Le nœud seul, en un seul programme avec l’Explorer, sans mineur.",
   "Node": "Nœud",
   "Linux, macOS, any system with Node.js 24": "Linux, macOS, tout système avec Node.js 24",
   "The full node from source with the Explorer. See README.txt inside.": "Le nœud complet depuis les sources, avec l’Explorer. Voir README.txt à l’intérieur.",

@@ -172,6 +172,7 @@
   "Node and miner": "ノードとマイナー",
   "Windows 10/11, 64-bit, command line": "Windows 10/11、64 ビット、コマンドライン",
   "The node as a single program and quintium-miner for the GPU, without the app.": "アプリなしで使える、単体プログラムのノードと GPU 用 quintium-miner。",
+  "The node alone as a single program with the Explorer, without the miner.": "Explorer付きの単一プログラムとしてのノードのみ。マイナーは含みません。",
   "Node": "ノード",
   "Linux, macOS, any system with Node.js 24": "Linux、macOS、Node.js 24 が動く任意のシステム",
   "The full node from source with the Explorer. See README.txt inside.": "エクスプローラー付きのソースからのフルノード。中の README.txt を参照してください。",

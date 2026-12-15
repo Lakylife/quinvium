@@ -172,6 +172,7 @@
   "Node and miner": "العقدة والمعدّن",
   "Windows 10/11, 64-bit, command line": "Windows 10/11، 64 بت، سطر الأوامر",
   "The node as a single program and quintium-miner for the GPU, without the app.": "العقدة كبرنامج واحد وquintium-miner لبطاقة الرسوميات، دون التطبيق.",
+  "The node alone as a single program with the Explorer, without the miner.": "العقدة وحدها كبرنامج واحد مع المستكشف، من دون المعدّن.",
   "Node": "العقدة",
   "Linux, macOS, any system with Node.js 24": "Linux وmacOS وأي نظام فيه Node.js 24",
   "The full node from source with the Explorer. See README.txt inside.": "العقدة الكاملة من المصدر مع المستكشف. راجع README.txt بالداخل.",
