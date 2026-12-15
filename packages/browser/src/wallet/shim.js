@@ -161,6 +161,8 @@
         callback?.({ id });     // the approval's "window" is its number: closing the pane rejects it
         if (queue.length === 1) showApproval();
       },
+      // The approval shows in the pane beside the page, so there is no browser window to place it by.
+      getLastFocused: async () => null,
       onRemoved: { addListener: (fn) => listeners.removed.push(fn) },
     },
     tabs: { create: ({ url }) => host.openTab(url) },
