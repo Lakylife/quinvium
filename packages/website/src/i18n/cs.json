@@ -172,6 +172,7 @@
   "Node and miner": "Uzel a miner",
   "Windows 10/11, 64-bit, command line": "Windows 10/11, 64bitový, příkazová řádka",
   "The node as a single program and quintium-miner for the GPU, without the app.": "Uzel jako jeden program a quintium-miner pro grafickou kartu, bez aplikace.",
+  "The node alone as a single program with the Explorer, without the miner.": "Jen uzel jako jeden program s Explorerem, bez těžaře.",
   "Node": "Uzel",
   "Linux, macOS, any system with Node.js 24": "Linux, macOS, jakýkoli systém s Node.js 24",
   "The full node from source with the Explorer. See README.txt inside.": "Plný uzel ze zdrojů s Explorerem. Návod je uvnitř v README.txt.",

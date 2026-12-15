@@ -172,6 +172,7 @@
   "Node and miner": "节点和矿机程序",
   "Windows 10/11, 64-bit, command line": "Windows 10/11，64 位，命令行",
   "The node as a single program and quintium-miner for the GPU, without the app.": "单一程序形式的节点和用于 GPU 的 quintium-miner，无需应用。",
+  "The node alone as a single program with the Explorer, without the miner.": "仅节点，单个程序，附带 Explorer，不含矿机程序。",
   "Node": "节点",
   "Linux, macOS, any system with Node.js 24": "Linux、macOS，任何装有 Node.js 24 的系统",
   "The full node from source with the Explorer. See README.txt inside.": "附带浏览器的源码版全节点。详见包内 README.txt。",

@@ -172,6 +172,7 @@
   "Node and miner": "Knoten und Miner",
   "Windows 10/11, 64-bit, command line": "Windows 10/11, 64-Bit, Kommandozeile",
   "The node as a single program and quintium-miner for the GPU, without the app.": "Der Knoten als einzelnes Programm und quintium-miner für die GPU, ohne die App.",
+  "The node alone as a single program with the Explorer, without the miner.": "Nur der Knoten als ein einziges Programm mit dem Explorer, ohne Miner.",
   "Node": "Knoten",
   "Linux, macOS, any system with Node.js 24": "Linux, macOS, jedes System mit Node.js 24",
   "The full node from source with the Explorer. See README.txt inside.": "Der Full Node aus dem Quellcode mit dem Explorer. Siehe README.txt im Archiv.",
