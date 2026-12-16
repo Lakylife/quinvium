@@ -125,6 +125,21 @@ try {
     await page.waitForFunction(() => document.querySelector('.mk-price strong')?.textContent.includes('0,00833'), null, { timeout: 20000 });
   });
 
+  await step('an offer shows only what its maker holds, and one with nothing left to take is hidden', async () => {
+    // The contract does not hold the coins of an offer: a wallet with 5 QU can post an offer of 1,000.
+    const poor = ethers.Wallet.createRandom();
+    await A.ok(A.connect(admin).sendTransaction({ to: poor.address, value: 5n * WEI }));
+    await A.ok(as(poor).postOffer(true, 1000n * WEI, 0n, USD / 400n, BNB, USDT, poor.address, A.state.clock + 30 * 86400));
+    await A.ok(as(poor).postOffer(true, 100n * WEI, 50n * WEI, USD / 450n, BNB, USDT, poor.address, A.state.clock + 30 * 86400));
+    await go('/p2p');
+    const cheapest = await page.locator('.ob-list.asks .ob-row').last().innerText();
+    const m = cheapest.match(/^0,0025\s+([\d,]+)\s/);
+    assert.ok(m, `the cheapest ask is the poor wallet's offer: ${cheapest}`);
+    const shown = Number(m[1].replace(',', '.'));
+    assert.ok(shown > 4.9 && shown < 5, `only the QU the wallet has less the lock fee: ${shown}`);
+    assert.equal(await page.locator('.ob-list.asks .ob-row', { hasText: /^0,00222/ }).count(), 0, 'nothing of the second offer can be taken (minimum 50)');
+  });
+
   await step('all languages and a narrow screen', async () => {
     for (const [lang, word] of [['en', 'P2P market'], ['de', 'P2P-Markt'], ['ja', 'P2Pマーケット'], ['ar', 'سوق P2P']]) {
       await page.evaluate((l) => localStorage.setItem('aether.lang', l), lang);

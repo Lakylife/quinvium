@@ -117,6 +117,61 @@ export async function readBook(call, market, now = Date.now() / 1000) {
   return offers.filter((o) => o.open && o.expiresAt > now && o.remaining > 0n && ofPair(o, market.pair));
 }
 
+/** What the seller keeps aside for the network fee of the QU lock (the Explorer's reserve of 0.01 QU). */
+export const LOCK_FEE = 10n ** 16n;
+
+const BALANCE_OF = new Interface(['function balanceOf(address) view returns (uint256)']);
+
+/**
+ * Offers as far as the makers can pay for them now. The contract does not hold the coins of an offer, so an offer can
+ * promise more than the wallet behind it has. A seller's offers are covered by their QU less the lock fee, a buyer's by
+ * their USDT on the other chain; the oldest offer of a maker is covered first. An offer shows only the covered part
+ * (`offered` keeps the full amount) and is left out when nothing of it can be taken.
+ * `funds` maps "q:<maker>" to QU and "c:<maker>" to the other coin, in smallest units; a missing entry means unknown and
+ * leaves the maker's offers as they are.
+ */
+export function coverOffers(offers, funds, lockFee = LOCK_FEE) {
+  const left = new Map();
+  const out = [];
+  for (const o of [...offers].sort((a, b) => a.id - b.id)) {
+    const key = `${o.sells ? 'q' : 'c'}:${String(o.maker).toLowerCase()}`;
+    if (!funds.has(key)) { out.push(o); continue; }
+    if (!left.has(key)) {
+      const have = funds.get(key) - (o.sells ? lockFee : 0n);
+      left.set(key, have > 0n ? have : 0n);
+    }
+    const free = left.get(key);
+    let qu = o.sells ? free : (o.price > 0n ? (free * WEI) / o.price : 0n);
+    if (qu > o.remaining) qu = o.remaining;
+    // The contract lets a trade go below the minimum only for all that remains of the offer.
+    if (qu === 0n || (qu < o.remaining && qu < o.minAmount)) continue;
+    left.set(key, free - (o.sells ? qu : costOf(qu, o.price)));
+    out.push({ ...o, remaining: qu, offered: o.remaining });
+  }
+  return out;
+}
+
+/** Reads what the makers of the offers hold: QU on Quinvium (`call`) and the pair's coin on its chain (`remote`). */
+export async function readFunds(call, remote, pair, offers) {
+  const funds = new Map();
+  const ask = new Map();
+  for (const o of offers) {
+    const maker = String(o.maker).toLowerCase();
+    const key = `${o.sells ? 'q' : 'c'}:${maker}`;
+    if (ask.has(key)) continue;
+    ask.set(key, o.sells
+      ? call('eth_getBalance', [maker, 'latest'])
+      : remote?.('eth_call', [{ to: pair.token, data: BALANCE_OF.encodeFunctionData('balanceOf', [maker]) }, 'latest']));
+  }
+  await Promise.all([...ask].map(async ([key, p]) => {
+    try {
+      const v = await p;
+      if (v !== undefined && v !== null && v !== '0x') funds.set(key, BigInt(v));
+    } catch { /* unknown: the offer stays as it is */ }
+  }));
+  return funds;
+}
+
 /** Offers to sell QU from the lowest price, offers to buy from the highest; bigger offers first at the same price. */
 export function bookSides(offers) {
   const asks = offers.filter((o) => o.sells).sort((a, b) => cmp(a.price, b.price) || cmp(b.remaining, a.remaining) || a.id - b.id);

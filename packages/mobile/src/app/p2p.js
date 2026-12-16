@@ -4,7 +4,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, View } from 'react-native';
-import { costOf, bookSides, marketOf, marketSummary, otherChain, readBook, readFilled, readMine, tradeStep } from '../core/p2p.js';
+import { costOf, bookSides, coverOffers, marketOf, marketSummary, otherChain, readBook, readFilled, readFunds, readMine, tradeStep } from '../core/p2p.js';
 import { formatAmount, formatPrice } from '../core/amounts.js';
 import { formatDate, formatDateTime, formatPercent, groupNumber } from '../core/format.js';
 import { useSettings, useT, useTheme } from '../state/settings.js';
@@ -86,7 +86,7 @@ export default function P2P() {
     busy.current = true;
     try {
       const [b, f, m] = await Promise.allSettled([
-        readBook(w.call, market),
+        readBook(w.call, market).then(async (list) => coverOffers(list, await readFunds(w.call, remote, market.pair, list))),
         readFilled(w.call, market),
         me ? readMine(w.call, market, me, { remote }) : Promise.resolve({ trades: [], offers: [] }),
       ]);
