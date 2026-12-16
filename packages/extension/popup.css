@@ -236,7 +236,8 @@ button.icon:hover { background: var(--card-2); color: var(--text); }
 .settings-group { padding: 2px 6px; }
 .settings-item, .choice { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 10px; border-radius: var(--radius-s); background: none; text-align: start; }
 .card .settings-item, .card .choice { background: none; }
-.settings-item + .settings-item, .choice + .choice { border-top: 1px solid var(--line); border-radius: 0; }
+.settings-item, .choice { border-bottom: 1px solid var(--line); border-radius: 0; }
+.settings-item:last-child, .choice:last-child { border-bottom: 0; }
 .settings-item:hover, .choice:hover, .card .settings-item:hover, .card .choice:hover { background: var(--card); }
 .settings-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .settings-text small { color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
