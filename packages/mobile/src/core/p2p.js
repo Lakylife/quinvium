@@ -9,16 +9,16 @@ import { post } from './jsonrpc.js';
 /** P2PExchange and the pair it trades, as in the Explorer's deployments.json. Testnet has no P2P market. */
 export const MARKETS = {
   [MAINNET]: {
-    exchange: '0x1A10198C5306941d6ae1D7Cc976e5c4645c753e6',
+    exchange: '0x732697d57E420d1e5D19cAA4650b8a6A95504e60',
     // true once the exchange holds the coins of its offers (P2PExchange since December 2026, with P2PVault as `swap`).
-    held: false,
+    held: true,
     pair: {
       chainId: 56,
       network: 'BNB Chain',
       symbol: 'USDT',
       decimals: 18,
       token: '0x55d398326f99059fF775485246999027B3197955',
-      swap: '0x52008F45B1b72B565755165FD94CbA971949716f',
+      swap: '0x732697d57E420d1e5D19cAA4650b8a6A95504e60',
       // Public endpoints of BNB Chain (docs.bnbchain.org); the wallet only reads the buyer's USDT lock there.
       rpc: ['https://bsc-dataseed.bnbchain.org', 'https://bsc-dataseed1.binance.org', 'https://bsc-dataseed-public.bnbchain.org'],
     },

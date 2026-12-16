@@ -98,7 +98,8 @@ test('the order book: open offers of the pair in pages, asks from the lowest pri
   });
   const call = contracts({ offers });
   const book = await readBook(call, market, NOW);
-  assert.deepEqual(call.names, ['openOfferCount', 'openOffers', 'openOffers']);
+  // Mainnet's exchange holds the coins of its offers, so each buy offer's deposit is read as well.
+  assert.deepEqual(call.names, ['openOfferCount', 'openOffers', 'openOffers', 'counterDepositOf', 'counterDepositOf']);
   assert.equal(book.length, 205 - 5);
   const { asks, bids } = bookSides(book);
   assert.deepEqual(asks.slice(0, 3).map((o) => o.id), [3, 2, 1]);
