@@ -66,7 +66,8 @@
    "title": "Wallet for Chrome",
    "platform": "Chrome, Edge, Brave",
    "icon": "globe",
-   "desc": "A browser wallet for Quinvium apps. Install with Load unpacked, steps below.",
+   "desc": "A browser wallet for Quinvium apps, installed from the Chrome Web Store.",
+   "store": "https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd",
    "note": null,
    "size": "605 kB",
    "sha256": "4057811099982bf974a3b4c561f0a5fca82fa63473192978241d603b9454b51d"

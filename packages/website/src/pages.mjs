@@ -102,7 +102,7 @@ const STOPS = [
   ['Done', 'November 2026', 'A second seed run by the community and nodes shared from the app. The website, the Explorer and wallets switch to community nodes when the server is down. A Docker image of the node and contract source verification in the Explorer.'],
   ['Done', 'December 2026', 'P2P exchange of QU for USDT between people, by atomic swap with BNB Smart Chain. Community pools in the Explorer. Quinvium Wallet for iPhone and Android. Faster sync and a much smaller node in the app.'],
   ['Planned', 'Upgrade 1', `The first network upgrade. Ideas are collected until 31 December 2026 in <a href="${GITHUB}/discussions/114">GitHub Discussions</a>. Testnet around 1 March 2027, activation around block 1,500,000 in August 2027.`],
-  ['Planned', 'Next', 'An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds and the wallet in the Chrome Web Store.'],
+  ['Planned', 'Next', 'An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds.'],
   ['Planned', 'Later', 'Swap and a verified token list on mainnet under multisig governance. A bridge with independent validators. Compact blocks for heavy traffic.'],
 ];
 const SHOTS = [['w_home', 'Your balance, your tokens and the latest blocks.'], ['w_send', 'Send with three fee levels.'], ['w_confirm', 'Check everything before you sign.'], ['w_receive', 'Receive with a QR code.'], ['w_tx', 'Every payment, step by step.'], ['w_nodes', 'Pick a node, or use your own.'], ['w_dark', 'Light or dark.']];
@@ -123,7 +123,10 @@ export function macros({ dl, br, wp, blog = '' }) {
   const mac = item(/macOS/), win = item(/Windows-x64\.exe$/), node = item(/Node-[\d.]+\.tar\.gz$/);
   const bbase = `${GITHUB}/releases/download/browser-v${br.version}/`;
   const bitem = (re) => br.items.find((x) => re.test(x.file)) ?? (() => { throw new Error(`browser.json has no file like ${re}`); })();
-  const dlrow = (x, at) => `<li><div><b>${x.title}</b><p>${x.platform}</p></div><p>${x.desc}</p><span class="sha mono" translate="no">SHA-256 ${x.sha256.slice(0, 8)}…${copy(x.sha256)}</span><a class="btn t" href="${at}${x.file}">${x.size}</a></li>`;
+  // A row with `store` (the Chrome wallet) sends people to the store page instead of the file.
+  const dlrow = (x, at) => (x.store
+    ? `<li><div><b>${x.title}</b><p>${x.platform}</p></div><p>${x.desc}</p><span class="sha"></span><a class="btn t" href="${x.store}" rel="noopener">Chrome Web Store</a></li>`
+    : `<li><div><b>${x.title}</b><p>${x.platform}</p></div><p>${x.desc}</p><span class="sha mono" translate="no">SHA-256 ${x.sha256.slice(0, 8)}…${copy(x.sha256)}</span><a class="btn t" href="${at}${x.file}">${x.size}</a></li>`);
   const plain = {
     ver: dl.version,
     blog,

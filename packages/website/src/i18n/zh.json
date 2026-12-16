@@ -178,7 +178,7 @@
   "The full node from source with the Explorer. See README.txt inside.": "附带浏览器的源码版全节点。详见包内 README.txt。",
   "Wallet for Chrome": "Chrome 钱包",
   "Chrome, Edge, Brave": "Chrome、Edge、Brave",
-  "A browser wallet for Quinvium apps. Install with Load unpacked, steps below.": "用于 Quinvium 应用的浏览器钱包。通过 Load unpacked 安装，步骤见下文。",
+  "A browser wallet for Quinvium apps, installed from the Chrome Web Store.": "用于 Quinvium 应用的浏览器钱包，从 Chrome 应用商店安装。",
   "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub Releases</a>": "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub 版本发布</a>",
   "First launch.": "首次启动。",
   "macOS": "macOS",
@@ -186,7 +186,7 @@
   "Windows": "Windows",
   "Run the installer. If SmartScreen says Windows protected your PC, click More info, then Run anyway. The portable zip runs without installing.": "运行安装程序。如果 SmartScreen 提示“Windows 已保护你的电脑”，点击“更多信息”，再点“仍要运行”。便携版 zip 无需安装即可运行。",
   "Chrome wallet": "Chrome 钱包",
-  "Unzip to a folder you will keep. Open <code class=\"mono\">chrome://extensions</code>, switch on Developer mode, click Load unpacked and choose the folder.": "解压到一个会一直保留的文件夹。打开 <code class=\"mono\">chrome://extensions</code>，开启“开发者模式”，点击“加载已解压的扩展程序”并选择该文件夹。",
+  "Open the wallet in the <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a> and click Add to Chrome. In Edge, allow extensions from other stores when it asks.": "在<a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome 应用商店</a>打开钱包，点击“添加至 Chrome”。在 Edge 中，出现提示时允许来自其他商店的扩展。",
   "Check what you got.": "核对你下载的文件。",
   "Download only from quinvium.com or GitHub. Builds from anywhere else may be fake. Remote updates are off on mainnet, so new versions are installed by hand from this page.": "只从 quinvium.com 或 GitHub 下载。其他来源的安装包可能是假的。主网上的远程更新已关闭，所以新版本需要从本页手动安装。",
   "On a phone?": "用手机？",
@@ -452,7 +452,7 @@
   "Upgrade 1": "升级 1",
   "The first network upgrade. Ideas are collected until 31 December 2026 in <a href=\"https://github.com/Lakylife/quinvium/discussions/114\">GitHub Discussions</a>. Testnet around 1 March 2027, activation around block 1,500,000 in August 2027.": "第一次网络升级。2026年12月31日前在 <a href=\"https://github.com/Lakylife/quinvium/discussions/114\">GitHub Discussions</a> 征集想法。测试网约在 2027年3月1日，约在 2027年8月的第 1,500,000 个区块激活。",
   "Next": "下一步",
-  "An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds and the wallet in the Chrome Web Store.": "独立安全审计。更新签名密钥移出开发机器，并重新开启远程更新。签名的 Windows 安装包，以及上架 Chrome 应用商店的钱包。",
+  "An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds.": "独立安全审计。更新签名密钥移出开发机器，并重新开启远程更新。签名的 Windows 安装包。",
   "Later": "之后",
   "Swap and a verified token list on mainnet under multisig governance. A bridge with independent validators. Compact blocks for heavy traffic.": "在多签治理下把兑换和已验证代币列表带到主网。带独立验证者的跨链桥。应对高流量的紧凑区块。",
   "A miner pushes a cart full of blocks along the track.": "一名矿工推着装满方块的矿车沿轨道前进。",
@@ -603,7 +603,7 @@
   "Light or dark.": "浅色或深色。",
   "Where it runs.": "在哪里运行。",
   "<b>macOS and Windows</b><span class=\"body\">In the Quinvium app, together with the node, mining and the Explorer. <a href=\"/download/\">Download</a></span>": "<b>macOS 和 Windows</b><span class=\"body\">在 Quinvium 应用中，与节点、挖矿和浏览器一起。<a href=\"/download/\">下载</a></span>",
-  "<b>Chrome</b><span class=\"body\">As a browser extension for Quinvium apps, with its own encrypted storage. <a href=\"/download/\">Download</a></span>": "<b>Chrome</b><span class=\"body\">作为面向 Quinvium 应用的浏览器扩展，带有独立的加密存储。<a href=\"/download/\">下载</a></span>",
+  "<b>Chrome</b><span class=\"body\">As a browser extension for Quinvium apps, with its own encrypted storage. <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a></span>": "<b>Chrome</b><span class=\"body\">作为面向 Quinvium 应用的浏览器扩展，带有独立的加密存储。<a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome 应用商店</a></span>",
   "<b>iPhone and Android</b><span class=\"body\">The phone wallet is finished but not in the App Store or Google Play yet. Its code is open on <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/mobile\">GitHub</a>.</span>": "<b>iPhone 和 Android</b><span class=\"body\">手机钱包已经完成，但尚未上架 App Store 或 Google Play。它的代码在 <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/mobile\">GitHub</a> 上开源。</span>",
   "Four rules worth keeping.": "值得遵守的四条规则。",
   "Write the recovery phrase on paper and keep it offline. Whoever knows it owns your funds.": "把助记词写在纸上并离线保存。知道它的人就拥有你的资金。",
@@ -669,5 +669,6 @@
   "Quinvium Browser runs on Chromium, like Chrome, but it is new. Tell us what breaks on <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> or in <a href=\"https://t.me/Quinvium\">Telegram</a>. Its code is open in <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.": "Quinvium Browser 和 Chrome 一样基于 Chromium，但它还很新。如果遇到问题，请在 <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> 或 <a href=\"https://t.me/Quinvium\">Telegram</a> 告诉我们。它的代码在 <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a> 中公开。",
   "<a class=\"next\" href=\"/wallets/\"><span>The wallet inside it</span><b>Quinvium Wallet</b></a>": "<a class=\"next\" href=\"/wallets/\"><span>它内置的钱包</span><b>Quinvium Wallet</b></a>",
   "A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Private and Tor windows, one-click updates, eight languages.": "内置 Quinvium 钱包和 .qu 名称的网页浏览器，适用于 macOS 和 Windows。隐私窗口和 Tor 窗口，一键更新，八种语言。",
-  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">获取 Quinvium Browser</a>"
+  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">获取 Quinvium Browser</a>",
+  "Chrome Web Store": "Chrome 应用商店"
 }

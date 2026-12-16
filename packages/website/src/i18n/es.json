@@ -178,7 +178,7 @@
   "The full node from source with the Explorer. See README.txt inside.": "El nodo completo desde el código fuente, con el Explorer. Vea README.txt dentro.",
   "Wallet for Chrome": "Cartera para Chrome",
   "Chrome, Edge, Brave": "Chrome, Edge, Brave",
-  "A browser wallet for Quinvium apps. Install with Load unpacked, steps below.": "Una cartera de navegador para las apps de Quinvium. Se instala con Load unpacked, pasos abajo.",
+  "A browser wallet for Quinvium apps, installed from the Chrome Web Store.": "Una cartera de navegador para las apps de Quinvium, se instala desde la Chrome Web Store.",
   "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub Releases</a>": "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">Versiones en GitHub</a>",
   "First launch.": "Primer arranque.",
   "macOS": "macOS",
@@ -186,7 +186,7 @@
   "Windows": "Windows",
   "Run the installer. If SmartScreen says Windows protected your PC, click More info, then Run anyway. The portable zip runs without installing.": "Ejecute el instalador. Si SmartScreen dice que Windows protegió su PC, pulse Más información y luego Ejecutar de todas formas. El zip portátil funciona sin instalar.",
   "Chrome wallet": "Cartera para Chrome",
-  "Unzip to a folder you will keep. Open <code class=\"mono\">chrome://extensions</code>, switch on Developer mode, click Load unpacked and choose the folder.": "Descomprima en una carpeta que vaya a conservar. Abra <code class=\"mono\">chrome://extensions</code>, active el Modo de desarrollador, pulse Cargar descomprimida y elija la carpeta.",
+  "Open the wallet in the <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a> and click Add to Chrome. In Edge, allow extensions from other stores when it asks.": "Abra la cartera en la <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a> y pulse Añadir a Chrome. En Edge, permita extensiones de otras tiendas cuando lo pida.",
   "Check what you got.": "Compruebe lo que ha descargado.",
   "Download only from quinvium.com or GitHub. Builds from anywhere else may be fake. Remote updates are off on mainnet, so new versions are installed by hand from this page.": "Descargue solo desde quinvium.com o GitHub. Las compilaciones de cualquier otro sitio pueden ser falsas. Las actualizaciones remotas están desactivadas en la red principal, así que las nuevas versiones se instalan a mano desde esta página.",
   "On a phone?": "¿En el teléfono?",
@@ -452,7 +452,7 @@
   "Upgrade 1": "Actualización 1",
   "The first network upgrade. Ideas are collected until 31 December 2026 in <a href=\"https://github.com/Lakylife/quinvium/discussions/114\">GitHub Discussions</a>. Testnet around 1 March 2027, activation around block 1,500,000 in August 2027.": "La primera actualización de la red. Las ideas se recogen hasta el 31 de diciembre de 2026 en <a href=\"https://github.com/Lakylife/quinvium/discussions/114\">GitHub Discussions</a>. Testnet hacia el 1 de marzo de 2027 y activación hacia el bloque 1.500.000 en agosto de 2027.",
   "Next": "Lo próximo",
-  "An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds and the wallet in the Chrome Web Store.": "Una auditoría de seguridad independiente. La clave de firma de actualizaciones fuera de la máquina de desarrollo y las actualizaciones remotas de nuevo activas. Compilaciones firmadas para Windows y la cartera en la Chrome Web Store.",
+  "An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds.": "Una auditoría de seguridad independiente. La clave de firma de actualizaciones fuera de la máquina de desarrollo y las actualizaciones remotas de nuevo activas. Compilaciones firmadas para Windows.",
   "Later": "Más adelante",
   "Swap and a verified token list on mainnet under multisig governance. A bridge with independent validators. Compact blocks for heavy traffic.": "Swap y una lista de tokens verificados en la red principal bajo gobernanza multifirma. Un puente con validadores independientes. Bloques compactos para mucho tráfico.",
   "A miner pushes a cart full of blocks along the track.": "Un minero empuja por la vía una vagoneta llena de bloques.",
@@ -603,7 +603,7 @@
   "Light or dark.": "Claro u oscuro.",
   "Where it runs.": "Dónde funciona.",
   "<b>macOS and Windows</b><span class=\"body\">In the Quinvium app, together with the node, mining and the Explorer. <a href=\"/download/\">Download</a></span>": "<b>macOS y Windows</b><span class=\"body\">En la app Quinvium, junto con el nodo, la minería y el Explorer. <a href=\"/download/\">Descargar</a></span>",
-  "<b>Chrome</b><span class=\"body\">As a browser extension for Quinvium apps, with its own encrypted storage. <a href=\"/download/\">Download</a></span>": "<b>Chrome</b><span class=\"body\">Como extensión del navegador para apps de Quinvium, con su propio almacenamiento cifrado. <a href=\"/download/\">Descargar</a></span>",
+  "<b>Chrome</b><span class=\"body\">As a browser extension for Quinvium apps, with its own encrypted storage. <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a></span>": "<b>Chrome</b><span class=\"body\">Como extensión del navegador para apps de Quinvium, con su propio almacenamiento cifrado. <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a></span>",
   "<b>iPhone and Android</b><span class=\"body\">The phone wallet is finished but not in the App Store or Google Play yet. Its code is open on <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/mobile\">GitHub</a>.</span>": "<b>iPhone y Android</b><span class=\"body\">La cartera para teléfono está terminada, pero aún no está en el App Store ni en Google Play. Su código está abierto en <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/mobile\">GitHub</a>.</span>",
   "Four rules worth keeping.": "Cuatro reglas que vale la pena seguir.",
   "Write the recovery phrase on paper and keep it offline. Whoever knows it owns your funds.": "Escriba la frase de recuperación en papel y guárdela sin conexión. Quien la conozca es dueño de sus fondos.",
@@ -669,5 +669,6 @@
   "Quinvium Browser runs on Chromium, like Chrome, but it is new. Tell us what breaks on <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> or in <a href=\"https://t.me/Quinvium\">Telegram</a>. Its code is open in <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.": "Quinvium Browser funciona sobre Chromium, como Chrome, pero es nuevo. Cuéntenos qué falla en <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> o en <a href=\"https://t.me/Quinvium\">Telegram</a>. Su código está abierto en <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.",
   "<a class=\"next\" href=\"/wallets/\"><span>The wallet inside it</span><b>Quinvium Wallet</b></a>": "<a class=\"next\" href=\"/wallets/\"><span>La cartera que lleva dentro</span><b>Quinvium Wallet</b></a>",
   "A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Private and Tor windows, one-click updates, eight languages.": "Un navegador web con la cartera Quinvium y los nombres .qu integrados, para macOS y Windows. Ventanas privadas y con Tor, actualizaciones con un clic, ocho idiomas.",
-  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">Obtener el navegador</a>"
+  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">Obtener el navegador</a>",
+  "Chrome Web Store": "Chrome Web Store"
 }
