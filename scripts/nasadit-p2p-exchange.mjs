@@ -2,8 +2,8 @@
 // Deploys the P2P exchange (packages/contracts/src/P2PExchange.sol) and writes its address where the apps read it:
 // packages/explorer/public/deployments.json (p2pExchange of the chain) and, on mainnet, MARKETS in packages/mobile/src/core/p2p.js
 // and P2P_EXCHANGE in packages/announcer/src/p2p.js.
-// Usage: node scripts/nasadit-p2p-exchange.mjs <rpc> <phrase file>
-// The phrase is never printed. The wallet needs a little QU for the fee; the contract has no owner, so the deploying wallet
+// Usage: node scripts/nasadit-p2p-exchange.mjs <rpc> <file with phrase or private key>
+// The phrase or key is never printed. The wallet needs a little QU for the fee; the contract has no owner, so the deploying wallet
 // gets no rights over it. Offers of the previous exchange stay there: their makers post them again on the new one, and the
 // Explorer shows them under p2pPrevious. Since offers hold their coins, deploy P2PVault on the other chain first
 // (scripts/nasadit-p2p-vault.mjs): buy offers are paid by deposits there.
@@ -19,9 +19,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const artifact = JSON.parse(readFileSync(join(root, 'packages/contracts/dist/artifacts.json'))).P2PExchange;
 const provider = new ethers.JsonRpcProvider(rpc, undefined, { staticNetwork: true, cacheTimeout: -1 });
 const { chainId } = await provider.getNetwork();
-const words = /(?:\b[a-z]+\b\s+){11,23}\b[a-z]+\b/.exec(readFileSync(phraseFile, 'utf8'));
-if (!words) throw new Error('V souboru není fráze peněženky');
-const wallet = ethers.Wallet.fromPhrase(words[0].trim().replace(/\s+/g, ' '), provider);
+const secret = readFileSync(phraseFile, 'utf8');
+const key = /\b(?:0x)?([0-9a-fA-F]{64})\b/.exec(secret);
+const words = key ? null : /(?:\b[a-z]+\b\s+){11,23}\b[a-z]+\b/.exec(secret);
+if (!key && !words) throw new Error('V souboru není fráze ani privátní klíč peněženky');
+const wallet = key
+  ? new ethers.Wallet(`0x${key[1]}`, provider)
+  : ethers.Wallet.fromPhrase(words[0].trim().replace(/\s+/g, ' '), provider);
 console.log(`Síť ${chainId}, peněženka ${wallet.address}, zůstatek ${ethers.formatEther(await provider.getBalance(wallet.address))}`);
 
 const contract = await new ethers.ContractFactory(artifact.abi, artifact.bytecode, wallet).deploy();

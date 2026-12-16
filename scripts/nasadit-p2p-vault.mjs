@@ -2,8 +2,8 @@
 // Deploys P2PVault (packages/contracts/src/P2PVault.sol) on the other chain of the P2P market (BNB Smart Chain) and writes
 // it as the pair's swap contract: packages/explorer/public/deployments.json (p2pPairs[].swap, the old AtomicSwap kept as
 // swapPrevious for trades of the previous exchange) and, on BNB Chain, MARKETS in packages/mobile/src/core/p2p.js.
-// Usage: node scripts/nasadit-p2p-vault.mjs <rpc of the other chain> <phrase file> [Quinvium chain id, default 52401]
-// The phrase is never printed. The wallet needs a little BNB for the fee; the contract has no owner, so the deploying
+// Usage: node scripts/nasadit-p2p-vault.mjs <rpc of the other chain> <file with phrase or private key> [Quinvium chain id, default 52401]
+// The phrase or key is never printed. The wallet needs a little BNB for the fee; the contract has no owner, so the deploying
 // wallet gets no rights over it.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -21,9 +21,13 @@ const deployments = join(root, 'packages/explorer/public/deployments.json');
 const all = JSON.parse(readFileSync(deployments, 'utf8'));
 const pair = all[quinvium]?.p2pPairs?.find((p) => BigInt(p.chainId) === chainId);
 if (!pair) throw new Error(`V deployments.json chybí pár P2P pro síť ${chainId} na Quinviu ${quinvium}`);
-const words = /(?:\b[a-z]+\b\s+){11,23}\b[a-z]+\b/.exec(readFileSync(phraseFile, 'utf8'));
-if (!words) throw new Error('V souboru není fráze peněženky');
-const wallet = ethers.Wallet.fromPhrase(words[0].trim().replace(/\s+/g, ' '), provider);
+const secret = readFileSync(phraseFile, 'utf8');
+const key = /\b(?:0x)?([0-9a-fA-F]{64})\b/.exec(secret);
+const words = key ? null : /(?:\b[a-z]+\b\s+){11,23}\b[a-z]+\b/.exec(secret);
+if (!key && !words) throw new Error('V souboru není fráze ani privátní klíč peněženky');
+const wallet = key
+  ? new ethers.Wallet(`0x${key[1]}`, provider)
+  : ethers.Wallet.fromPhrase(words[0].trim().replace(/\s+/g, ' '), provider);
 console.log(`Síť ${chainId}, peněženka ${wallet.address}, zůstatek ${ethers.formatEther(await provider.getBalance(wallet.address))}`);
 
 const contract = await new ethers.ContractFactory(artifact.abi, artifact.bytecode, wallet).deploy();
