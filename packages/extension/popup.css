@@ -232,3 +232,26 @@ button.icon:hover { background: var(--card-2); color: var(--text); }
 .alert p { margin: 0; }
 .alert .check-row { display: flex; flex-direction: row; gap: 8px; align-items: center; font-weight: 500; color: var(--text); cursor: pointer; }
 .alert .check-row input { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; }
+/* Settings: a list of separate items, each opening its own page. */
+.settings-group { padding: 2px 6px; }
+.settings-item, .choice { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 10px; border-radius: var(--radius-s); background: none; text-align: start; }
+.card .settings-item, .card .choice { background: none; }
+.settings-item, .choice { border-bottom: 1px solid var(--line); border-radius: 0; }
+.settings-item:last-child, .choice:last-child { border-bottom: 0; }
+.settings-item:hover, .choice:hover, .card .settings-item:hover, .card .choice:hover { background: var(--card); }
+.settings-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.settings-text small { color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-go svg { width: 16px; height: 16px; color: var(--dim); transform: scaleX(-1); }
+[dir="rtl"] .settings-go svg { transform: none; }
+.choice span { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.choice small { color: var(--dim); font-size: 12px; }
+.choice svg { color: var(--accent); }
+.choice.on { font-weight: 600; }
+.coin-choice { font-size: 18px; }
+.coin-glyph { font-family: QuinviumSymbol; color: var(--accent); }
+label.check { flex-direction: row; align-items: center; gap: 10px; color: var(--text); font-size: 13.5px; cursor: pointer; text-transform: none; letter-spacing: 0; font-family: inherit; }
+label.check input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--accent-fill); }
+/* The network's name stands out wherever the wallet names it. */
+.net-name { display: inline-block; padding: 1px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-family: inherit; }
+.kv span.net { font-family: inherit; }
+#net { color: var(--accent); font-weight: 600; }
