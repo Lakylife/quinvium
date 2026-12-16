@@ -5,8 +5,12 @@ import {AtomicSwap} from "./AtomicSwap.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
 /// @title P2P offers of QU for a coin on another chain, settled by atomic swaps
-/// @notice The order book holds no coins: it lists offers and follows each trade. QU waits in this
-///         contract's hash time lock; the other coin waits in AtomicSwap on its own chain.
+/// @notice Every offer is paid for in advance and stays locked until it expires; nobody can cancel it earlier.
+///         A sell offer holds its QU in this contract from the moment it is posted, and the seller's lock for a trade
+///         comes out of it. A buy offer names the maker's deposit in P2PVault on the other chain, which holds the other
+///         coin until the same time; apps check that deposit before they show or take the offer. When an offer expires,
+///         anyone may close it and what nobody took goes back to its maker.
+///         QU waits in this contract's hash time lock; the other coin waits in P2PVault (an AtomicSwap) on its own chain.
 ///         A trade counts as done (event TradeFilled, the only source of the price chart) only when the
 ///         QU lock tied to it is claimed with the secret. Nobody owns this contract and it takes no fee.
 ///
@@ -61,6 +65,8 @@ contract P2PExchange is AtomicSwap {
     /// Once the buyer has reported the lock on the other chain, the seller gets the same time again.
     uint256 public constant RESERVE_TTL = 2 hours;
     uint256 public constant MAX_OFFER_TTL = 90 days;
+    /// Gas a payment to a maker or a relayer may use; one that refuses it takes the coins later with withdraw().
+    uint256 private constant PAY_GAS = 30_000;
 
     uint256 public offerCount;
     uint256 public tradeCount;
@@ -73,6 +79,14 @@ contract P2PExchange is AtomicSwap {
     /// Offers and trades of each address, so an app shows "my trades" with one call instead of reading every log.
     mapping(address => uint256[]) private offersOf;
     mapping(address => uint256[]) private tradesOf;
+    /// QU this contract holds for a sell offer: what remains on offer plus what running trades reserved and have not locked yet.
+    mapping(uint256 => uint256) public heldOf;
+    /// The maker's deposit in P2PVault on the other chain that pays for a buy offer.
+    mapping(uint256 => uint256) public counterDepositOf;
+    /// Coins a maker or a relayer could not be paid directly (a contract that refused them); taken with withdraw().
+    mapping(address => uint256) public owed;
+    /// The trade whose seller is locking QU from the offer right now, so the lock ties itself to that trade only.
+    uint256 private lockingTrade;
 
     event OfferPosted(
         uint256 indexed id,
@@ -84,7 +98,11 @@ contract P2PExchange is AtomicSwap {
         address counterToken,
         uint64 expiresAt
     );
+    /// The offer left the order book (it expired). The name stays from the first version, which let makers cancel.
     event OfferCancelled(uint256 indexed id);
+    /// QU of an expired sell offer that nobody took went back to the maker.
+    event OfferReturned(uint256 indexed id, uint256 returned);
+    event Paid(address indexed to, uint256 amount, bool owed);
     event TradeOpened(uint256 indexed id, uint256 indexed offerId, address indexed taker, uint256 quAmount, uint256 counterAmount);
     event TradeCommitted(uint256 indexed id, bytes32 hashlock);
     event CounterLocked(uint256 indexed id, bytes32 counterLockId);
@@ -128,13 +146,44 @@ contract P2PExchange is AtomicSwap {
     bytes32 public constant CLAIM_TYPEHASH = keccak256("Claim(bytes32 lockId,uint256 fee,uint256 deadline)");
 
     mapping(uint256 => RelayFee[]) private relayFees;
-    /// Fees a relayer could not be paid directly (a contract that refused the coins); it takes them with withdrawRelayFees().
-    mapping(address => uint256) public relayFeesOwed;
 
     event RelayFeeAdded(uint256 indexed id, address indexed relayer, uint256 amount);
     event RelayFeePaid(uint256 indexed id, address indexed relayer, uint256 amount);
 
-    function postOffer(
+    /// @notice Posts an offer to sell `amount` QU, sent with the call. The QU stays in this contract until the offer expires.
+    function postSellOffer(
+        uint256 amount,
+        uint256 minAmount,
+        uint256 price,
+        uint64 counterChainId,
+        address counterToken,
+        address makerCounterAddress,
+        uint64 expiresAt
+    ) external payable returns (uint256 id) {
+        if (msg.value != amount) revert InvalidOffer();
+        id = _post(true, amount, minAmount, price, counterChainId, counterToken, makerCounterAddress, expiresAt);
+        heldOf[id] = amount;
+    }
+
+    /// @notice Posts an offer to buy `amount` QU, paid for by deposit `counterDeposit` in P2PVault on the other chain.
+    ///         This contract cannot see that chain: apps check that the deposit belongs to `makerCounterAddress`, holds
+    ///         the token and stays locked until `expiresAt`, and show only as much of the offer as it covers.
+    function postBuyOffer(
+        uint256 amount,
+        uint256 minAmount,
+        uint256 price,
+        uint64 counterChainId,
+        address counterToken,
+        address makerCounterAddress,
+        uint64 expiresAt,
+        uint256 counterDeposit
+    ) external returns (uint256 id) {
+        if (counterDeposit == 0) revert InvalidOffer();
+        id = _post(false, amount, minAmount, price, counterChainId, counterToken, makerCounterAddress, expiresAt);
+        counterDepositOf[id] = counterDeposit;
+    }
+
+    function _post(
         bool makerSellsQU,
         uint256 amount,
         uint256 minAmount,
@@ -143,7 +192,7 @@ contract P2PExchange is AtomicSwap {
         address counterToken,
         address makerCounterAddress,
         uint64 expiresAt
-    ) external returns (uint256 id) {
+    ) private returns (uint256 id) {
         if (
             amount == 0 || minAmount > amount || price == 0 || counterChainId == 0 || counterChainId == block.chainid
                 || makerCounterAddress == address(0) || expiresAt <= block.timestamp
@@ -159,19 +208,47 @@ contract P2PExchange is AtomicSwap {
         emit OfferPosted(id, msg.sender, makerSellsQU, amount, price, counterChainId, counterToken, expiresAt);
     }
 
-    function cancelOffer(uint256 id) external {
-        Offer storage o = offers[id];
-        if (o.maker != msg.sender) revert NotAllowed();
-        if (!o.open) revert OfferClosed();
-        _close(id);
-    }
-
-    /// @notice An expired offer can be taken off the order book by anyone; running trades on it continue.
-    function closeExpired(uint256 id) external {
+    /// @notice An expired offer can be taken off the order book by anyone, and the QU nobody took goes back to the maker.
+    ///         Running trades on it continue; what they reserved goes back when they end without a lock.
+    function closeExpired(uint256 id) external nonReentrant {
         Offer storage o = offers[id];
         if (!o.open) revert OfferClosed();
         if (block.timestamp < o.expiresAt) revert TooEarly();
         _close(id);
+        if (o.makerSellsQU) {
+            uint256 back = o.remaining;
+            o.remaining = 0;
+            heldOf[id] -= back;
+            emit OfferReturned(id, back);
+            if (back != 0) _payOut(o.maker, back);
+        }
+    }
+
+    /// @notice The seller locks the QU of a trade on their sell offer, out of what the offer holds, for the buyer.
+    ///         Do it only after checking the buyer's lock of the other coin, as with a lock from the wallet.
+    function lockFromOffer(uint256 id, uint64 timelock, bytes32 salt) external nonReentrant returns (bytes32 lockId_) {
+        Trade storage t = trades[id];
+        Offer storage o = offers[t.offerId];
+        if (msg.sender != o.maker || !o.makerSellsQU) revert NotAllowed();
+        if (t.state != TradeState.Reserved || t.hashlock == bytes32(0)) revert InvalidTrade();
+        heldOf[t.offerId] -= t.quAmount;
+        lockingTrade = id;
+        lockId_ = _lockHeld(t.taker, address(0), t.quAmount, t.hashlock, timelock, salt);
+        lockingTrade = 0;
+        if (t.state != TradeState.Locked) revert InvalidTrade();
+    }
+
+    /// @notice Takes coins this contract could not pay directly (to a maker or a relayer that refused them).
+    function withdraw() external nonReentrant {
+        uint256 amount = owed[msg.sender];
+        owed[msg.sender] = 0;
+        (bool ok, ) = msg.sender.call{value: amount}("");
+        if (!ok) revert TransferFailed();
+    }
+
+    /// Only the refund of a lock made from an offer sends QU here.
+    receive() external payable {
+        if (msg.sender != address(this)) revert NotAllowed();
     }
 
     function openOfferCount() external view returns (uint256) {
@@ -302,13 +379,6 @@ contract P2PExchange is AtomicSwap {
         return relayFees[id];
     }
 
-    function withdrawRelayFees() external nonReentrant {
-        uint256 amount = relayFeesOwed[msg.sender];
-        relayFeesOwed[msg.sender] = 0;
-        (bool ok, ) = msg.sender.call{value: amount}("");
-        if (!ok) revert TransferFailed();
-    }
-
     /// @notice The EIP-712 domain the buyer signs in: name "Quinvium P2P", version "1", this chain and this contract.
     function domainSeparator() public view returns (bytes32) {
         return keccak256(abi.encode(DOMAIN_TYPEHASH, NAME_HASH, VERSION_HASH, block.chainid, address(this)));
@@ -333,14 +403,15 @@ contract P2PExchange is AtomicSwap {
         emit RelayFeeAdded(id, msg.sender, fee);
     }
 
-    /// @notice The seller did not lock QU in time: anyone may give the amount back to the offer.
-    function release(uint256 id) external {
+    /// @notice The seller did not lock QU in time: anyone may give the amount back to the offer, or to the maker of a
+    ///         sell offer that has already closed.
+    function release(uint256 id) external nonReentrant {
         Trade storage t = trades[id];
         if (t.state != TradeState.Reserved) revert InvalidTrade();
         if (block.timestamp < t.reservedAt + (t.counterLockId == bytes32(0) ? RESERVE_TTL : 2 * RESERVE_TTL)) revert TooEarly();
         t.state = TradeState.Released;
-        _restore(t);
         emit TradeReleased(id);
+        _giveBack(t);
     }
 
     /// @notice The newest `count` offers of `user` before position `end` (use type(uint256).max for the newest) and how many there are.
@@ -394,19 +465,35 @@ contract P2PExchange is AtomicSwap {
         emit OfferCancelled(id);
     }
 
-    function _restore(Trade storage t) private {
+    /// The amount of a trade that ended without QU changing hands goes back on offer, or to the maker of a closed sell
+    /// offer (the QU is still in this contract). A buy offer that closed meanwhile just does not take it back.
+    function _giveBack(Trade storage t) private {
         Offer storage o = offers[t.offerId];
-        if (o.open) o.remaining += t.quAmount;
+        if (o.open) {
+            o.remaining += t.quAmount;
+        } else if (o.makerSellsQU) {
+            heldOf[t.offerId] -= t.quAmount;
+            _payOut(o.maker, t.quAmount);
+        }
     }
 
-    /// A QU lock from the seller to the buyer for exactly the trade's amount ties itself to the trade.
+    /// Pays QU to a maker without letting them block the step: what they refuse they take with withdraw().
+    function _payOut(address to, uint256 amount) private {
+        (bool ok, ) = to.call{value: amount, gas: PAY_GAS}("");
+        if (!ok) owed[to] += amount;
+        emit Paid(to, amount, !ok);
+    }
+
+    /// A QU lock to the buyer for exactly the trade's amount ties itself to the trade: on a sell offer only the lock out
+    /// of the offer (lockFromOffer), on a buy offer a lock from the taker's wallet.
     function _afterLock(bytes32 lockId_, Lock storage l) internal override {
         uint256 id = tradeByHashlock[l.hashlock];
         if (id == 0) return;
         Trade storage t = trades[id];
         if (t.state != TradeState.Reserved || l.token != address(0) || l.amount != t.quAmount) return;
         (address seller, address buyer) = partiesOf(id);
-        if (l.sender != seller || l.recipient != buyer) return;
+        if (l.recipient != buyer) return;
+        if (offers[t.offerId].makerSellsQU ? (l.sender != address(this) || lockingTrade != id) : l.sender != seller) return;
         t.state = TradeState.Locked;
         t.lockId = lockId_;
         emit TradeLocked(id, lockId_);
@@ -430,8 +517,8 @@ contract P2PExchange is AtomicSwap {
             RelayFee storage f = list[i];
             total += f.amount;
             // A relayer that refuses the coins must not block the buyer's claim: it takes them later.
-            (bool ok, ) = f.relayer.call{value: f.amount, gas: 30_000}("");
-            if (!ok) relayFeesOwed[f.relayer] += f.amount;
+            (bool ok, ) = f.relayer.call{value: f.amount, gas: PAY_GAS}("");
+            if (!ok) owed[f.relayer] += f.amount;
             emit RelayFeePaid(id, f.relayer, f.amount);
         }
     }
@@ -442,7 +529,9 @@ contract P2PExchange is AtomicSwap {
         Trade storage t = trades[id];
         if (t.lockId != lockId_) return;
         t.state = TradeState.Failed;
-        _restore(t);
         emit TradeFailed(id);
+        // A lock out of a sell offer comes back to this contract (it was the sender), so the offer holds the QU again.
+        if (l.sender == address(this)) heldOf[t.offerId] += t.quAmount;
+        _giveBack(t);
     }
 }

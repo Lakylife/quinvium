@@ -11,7 +11,7 @@
         "fee": "0.35 % solo \u00b7 0.85 % PPLNS"
       }
     ],
-    "p2pExchange": "0x1A10198C5306941d6ae1D7Cc976e5c4645c753e6",
+    "p2pExchange": "0x732697d57E420d1e5D19cAA4650b8a6A95504e60",
     "p2pPairs": [
       {
         "chainId": 56,
@@ -19,7 +19,8 @@
         "token": "0x55d398326f99059fF775485246999027B3197955",
         "symbol": "USDT",
         "decimals": 18,
-        "swap": "0x52008F45B1b72B565755165FD94CbA971949716f",
+        "swap": "0x732697d57E420d1e5D19cAA4650b8a6A95504e60",
+        "swapPrevious": "0x52008F45B1b72B565755165FD94CbA971949716f",
         "rpc": "https://bsc-dataseed1.binance.org",
         "currency": {
           "name": "BNB",
@@ -28,7 +29,7 @@
         }
       }
     ],
-    "p2pPrevious": "0x0e6C033bc271FEf6c93B2Ad7c0766306beE01AeE"
+    "p2pPrevious": "0x1A10198C5306941d6ae1D7Cc976e5c4645c753e6"
   },
   "52402": {
     "registry": "0x1F29eD151d57E51706494aB3E9579B2212102C10",

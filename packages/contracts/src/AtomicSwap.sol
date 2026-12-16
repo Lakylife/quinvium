@@ -90,6 +90,24 @@ contract AtomicSwap is ReentrancyGuard {
         _afterLock(id, locks[id]);
     }
 
+    /// For contracts built on this one: locks coins this contract already holds (an offer's deposit). The contract itself
+    /// is the sender, so a refund comes back to it and its _afterRefund hook decides where the coins go. Only derived
+    /// contracts call it, so AtomicSwap's own code is unchanged.
+    function _lockHeld(address recipient, address token, uint256 amount, bytes32 hashlock, uint64 timelock, bytes32 salt)
+        internal
+        returns (bytes32 id)
+    {
+        if (
+            recipient == address(0) || recipient == address(this) || amount == 0 || hashlock == bytes32(0)
+                || timelock <= block.timestamp || timelock > block.timestamp + MAX_TIMELOCK
+        ) revert InvalidLock();
+        id = lockId(address(this), recipient, token, amount, hashlock, timelock, salt);
+        if (locks[id].state != State.None) revert LockExists();
+        locks[id] = Lock(address(this), recipient, token, amount, hashlock, timelock, State.Locked);
+        emit Locked(id, hashlock, address(this), recipient, token, amount, timelock);
+        _afterLock(id, locks[id]);
+    }
+
     /// @notice Anyone may call it (a watcher, a relayer); the coins always go to the recipient.
     function claim(bytes32 id, bytes32 secret) external nonReentrant {
         _claim(id, secret);
