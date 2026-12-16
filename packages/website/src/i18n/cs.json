@@ -178,7 +178,7 @@
   "The full node from source with the Explorer. See README.txt inside.": "Plný uzel ze zdrojů s Explorerem. Návod je uvnitř v README.txt.",
   "Wallet for Chrome": "Peněženka pro Chrome",
   "Chrome, Edge, Brave": "Chrome, Edge, Brave",
-  "A browser wallet for Quinvium apps. Install with Load unpacked, steps below.": "Peněženka v prohlížeči pro aplikace Quinvium. Instaluje se přes Load unpacked, postup níže.",
+  "A browser wallet for Quinvium apps, installed from the Chrome Web Store.": "Peněženka v prohlížeči pro aplikace Quinvium, instaluje se z Internetového obchodu Chrome.",
   "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub Releases</a>": "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">Vydání na GitHubu</a>",
   "First launch.": "První spuštění.",
   "macOS": "macOS",
@@ -186,7 +186,7 @@
   "Windows": "Windows",
   "Run the installer. If SmartScreen says Windows protected your PC, click More info, then Run anyway. The portable zip runs without installing.": "Spusťte instalátor. Pokud SmartScreen hlásí, že systém Windows ochránil váš počítač, klikněte na Další informace a pak na Přesto spustit. Přenosný zip běží bez instalace.",
   "Chrome wallet": "Peněženka pro Chrome",
-  "Unzip to a folder you will keep. Open <code class=\"mono\">chrome://extensions</code>, switch on Developer mode, click Load unpacked and choose the folder.": "Rozbalte do složky, kterou si necháte. Otevřete <code class=\"mono\">chrome://extensions</code>, zapněte Režim pro vývojáře, klikněte na Načíst nerozbalené a vyberte složku.",
+  "Open the wallet in the <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a> and click Add to Chrome. In Edge, allow extensions from other stores when it asks.": "Otevřete peněženku v <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Internetovém obchodě Chrome</a> a klikněte na Přidat do Chromu. V Edge povolte rozšíření z jiných obchodů, až se zeptá.",
   "Check what you got.": "Zkontrolujte, co jste stáhli.",
   "Download only from quinvium.com or GitHub. Builds from anywhere else may be fake. Remote updates are off on mainnet, so new versions are installed by hand from this page.": "Stahujte jen z quinvium.com nebo z GitHubu. Sestavení odjinud mohou být podvržená. Vzdálené aktualizace jsou na mainnetu vypnuté, takže nové verze se instalují ručně z této stránky.",
   "On a phone?": "Na telefonu?",
@@ -452,7 +452,7 @@
   "Upgrade 1": "Upgrade 1",
   "The first network upgrade. Ideas are collected until 31 December 2026 in <a href=\"https://github.com/Lakylife/quinvium/discussions/114\">GitHub Discussions</a>. Testnet around 1 March 2027, activation around block 1,500,000 in August 2027.": "První upgrade sítě. Nápady se sbírají do 31. prosince 2026 v <a href=\"https://github.com/Lakylife/quinvium/discussions/114\">GitHub Discussions</a>. Testnet kolem 1. března 2027, aktivace kolem bloku 1 500 000 v srpnu 2027.",
   "Next": "Brzy",
-  "An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds and the wallet in the Chrome Web Store.": "Nezávislý bezpečnostní audit. Klíč pro podepisování aktualizací pryč z vývojového počítače a znovu zapnuté vzdálené aktualizace. Podepsaná sestavení pro Windows a peněženka v Chrome Web Store.",
+  "An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds.": "Nezávislý bezpečnostní audit. Klíč pro podepisování aktualizací pryč z vývojového počítače a znovu zapnuté vzdálené aktualizace. Podepsaná sestavení pro Windows.",
   "Later": "Později",
   "Swap and a verified token list on mainnet under multisig governance. A bridge with independent validators. Compact blocks for heavy traffic.": "Swap a ověřený seznam tokenů na mainnetu pod správou přes multisig. Most s nezávislými validátory. Kompaktní bloky pro velký provoz.",
   "A miner pushes a cart full of blocks along the track.": "Horník tlačí po trati vozík plný bloků.",
@@ -603,7 +603,7 @@
   "Light or dark.": "Světlý, nebo tmavý.",
   "Where it runs.": "Kde běží.",
   "<b>macOS and Windows</b><span class=\"body\">In the Quinvium app, together with the node, mining and the Explorer. <a href=\"/download/\">Download</a></span>": "<b>macOS a Windows</b><span class=\"body\">V aplikaci Quinvium, spolu s uzlem, těžbou a Explorerem. <a href=\"/download/\">Stáhnout</a></span>",
-  "<b>Chrome</b><span class=\"body\">As a browser extension for Quinvium apps, with its own encrypted storage. <a href=\"/download/\">Download</a></span>": "<b>Chrome</b><span class=\"body\">Jako rozšíření prohlížeče pro aplikace na Quinvium, s vlastním šifrovaným úložištěm. <a href=\"/download/\">Stáhnout</a></span>",
+  "<b>Chrome</b><span class=\"body\">As a browser extension for Quinvium apps, with its own encrypted storage. <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a></span>": "<b>Chrome</b><span class=\"body\">Jako rozšíření prohlížeče pro aplikace na Quinvium, s vlastním šifrovaným úložištěm. <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Internetový obchod Chrome</a></span>",
   "<b>iPhone and Android</b><span class=\"body\">The phone wallet is finished but not in the App Store or Google Play yet. Its code is open on <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/mobile\">GitHub</a>.</span>": "<b>iPhone a Android</b><span class=\"body\">Mobilní peněženka je hotová, ale zatím není v App Store ani na Google Play. Její kód je otevřený na <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/mobile\">GitHubu</a>.</span>",
   "Four rules worth keeping.": "Čtyři pravidla, která stojí za to dodržovat.",
   "Write the recovery phrase on paper and keep it offline. Whoever knows it owns your funds.": "Frázi pro obnovení si zapište na papír a držte ji mimo internet. Kdo ji zná, vlastní vaše prostředky.",
@@ -669,5 +669,6 @@
   "Quinvium Browser runs on Chromium, like Chrome, but it is new. Tell us what breaks on <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> or in <a href=\"https://t.me/Quinvium\">Telegram</a>. Its code is open in <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.": "Quinvium Browser běží na Chromiu jako Chrome, ale je nový. Napište nám, co nefunguje, na <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> nebo na <a href=\"https://t.me/Quinvium\">Telegram</a>. Jeho kód je otevřený v <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.",
   "<a class=\"next\" href=\"/wallets/\"><span>The wallet inside it</span><b>Quinvium Wallet</b></a>": "<a class=\"next\" href=\"/wallets/\"><span>Peněženka uvnitř</span><b>Quinvium Wallet</b></a>",
   "A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Private and Tor windows, one-click updates, eight languages.": "Webový prohlížeč s vestavěnou peněženkou Quinvium a jmény .qu, pro macOS a Windows. Anonymní okna a okna přes Tor, aktualizace jedním kliknutím, osm jazyků.",
-  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">Získat prohlížeč</a>"
+  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">Získat prohlížeč</a>",
+  "Chrome Web Store": "Internetový obchod Chrome"
 }

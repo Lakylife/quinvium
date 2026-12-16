@@ -178,7 +178,7 @@
   "The full node from source with the Explorer. See README.txt inside.": "エクスプローラー付きのソースからのフルノード。中の README.txt を参照してください。",
   "Wallet for Chrome": "Chrome 用ウォレット",
   "Chrome, Edge, Brave": "Chrome、Edge、Brave",
-  "A browser wallet for Quinvium apps. Install with Load unpacked, steps below.": "Quinvium アプリ用のブラウザーウォレット。Load unpacked でインストールします（手順は下記）。",
+  "A browser wallet for Quinvium apps, installed from the Chrome Web Store.": "Quinvium アプリ用のブラウザーウォレット。Chrome ウェブストアからインストールします。",
   "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub Releases</a>": "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub のリリース</a>",
   "First launch.": "初回起動。",
   "macOS": "macOS",
@@ -186,7 +186,7 @@
   "Windows": "Windows",
   "Run the installer. If SmartScreen says Windows protected your PC, click More info, then Run anyway. The portable zip runs without installing.": "インストーラーを実行します。SmartScreen に「Windows によって PC が保護されました」と表示されたら、「詳細情報」をクリックしてから「実行」をクリックします。ポータブル版の zip はインストールなしで動きます。",
   "Chrome wallet": "Chrome ウォレット",
-  "Unzip to a folder you will keep. Open <code class=\"mono\">chrome://extensions</code>, switch on Developer mode, click Load unpacked and choose the folder.": "残しておくフォルダーに解凍します。<code class=\"mono\">chrome://extensions</code> を開き、「デベロッパー モード」をオンにして「パッケージ化されていない拡張機能を読み込む」をクリックし、そのフォルダーを選びます。",
+  "Open the wallet in the <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a> and click Add to Chrome. In Edge, allow extensions from other stores when it asks.": "<a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome ウェブストア</a>でウォレットを開き、「Chrome に追加」をクリックします。Edge では、確認されたら他のストアからの拡張機能を許可してください。",
   "Check what you got.": "手に入れたものを確認する。",
   "Download only from quinvium.com or GitHub. Builds from anywhere else may be fake. Remote updates are off on mainnet, so new versions are installed by hand from this page.": "ダウンロードは quinvium.com か GitHub からだけにしてください。それ以外の場所のビルドは偽物かもしれません。メインネットではリモート更新がオフなので、新しいバージョンはこのページから手動でインストールします。",
   "On a phone?": "スマートフォンでは？",
@@ -452,7 +452,7 @@
   "Upgrade 1": "アップグレード 1",
   "The first network upgrade. Ideas are collected until 31 December 2026 in <a href=\"https://github.com/Lakylife/quinvium/discussions/114\">GitHub Discussions</a>. Testnet around 1 March 2027, activation around block 1,500,000 in August 2027.": "最初のネットワークアップグレード。アイデアは 2026年12月31日まで <a href=\"https://github.com/Lakylife/quinvium/discussions/114\">GitHub Discussions</a> で募集しています。テストネットは 2027年3月1日ごろ、有効化は 2027年8月のブロック 1,500,000 前後の予定です。",
   "Next": "次に",
-  "An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds and the wallet in the Chrome Web Store.": "独立したセキュリティ監査。更新署名キーを開発マシンから移し、リモート更新を再開。署名済みの Windows ビルドと、Chrome ウェブストアでのウォレット公開。",
+  "An independent security audit. The update-signing key off the development machine and remote updates back on. Signed Windows builds.": "独立したセキュリティ監査。更新署名キーを開発マシンから移し、リモート更新を再開。署名済みの Windows ビルド。",
   "Later": "その後",
   "Swap and a verified token list on mainnet under multisig governance. A bridge with independent validators. Compact blocks for heavy traffic.": "マルチシグのガバナンスのもとで、メインネットにスワップと検証済みトークンリスト。独立したバリデーターによるブリッジ。混雑に備えたコンパクトブロック。",
   "A miner pushes a cart full of blocks along the track.": "鉱夫がブロックを満載したトロッコを線路に沿って押している。",
@@ -603,7 +603,7 @@
   "Light or dark.": "ライトでも、ダークでも。",
   "Where it runs.": "動く場所。",
   "<b>macOS and Windows</b><span class=\"body\">In the Quinvium app, together with the node, mining and the Explorer. <a href=\"/download/\">Download</a></span>": "<b>macOS と Windows</b><span class=\"body\">Quinvium アプリの中で、ノード、マイニング、エクスプローラーと一緒に。<a href=\"/download/\">ダウンロード</a></span>",
-  "<b>Chrome</b><span class=\"body\">As a browser extension for Quinvium apps, with its own encrypted storage. <a href=\"/download/\">Download</a></span>": "<b>Chrome</b><span class=\"body\">Quinvium のアプリ向けのブラウザー拡張機能として。独自の暗号化ストレージ付き。<a href=\"/download/\">ダウンロード</a></span>",
+  "<b>Chrome</b><span class=\"body\">As a browser extension for Quinvium apps, with its own encrypted storage. <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome Web Store</a></span>": "<b>Chrome</b><span class=\"body\">Quinvium のアプリ向けのブラウザー拡張機能として。独自の暗号化ストレージ付き。<a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\" rel=\"noopener\">Chrome ウェブストア</a></span>",
   "<b>iPhone and Android</b><span class=\"body\">The phone wallet is finished but not in the App Store or Google Play yet. Its code is open on <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/mobile\">GitHub</a>.</span>": "<b>iPhone と Android</b><span class=\"body\">スマートフォン用ウォレットは完成していますが、まだ App Store にも Google Play にもありません。コードは <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/mobile\">GitHub</a> で公開されています。</span>",
   "Four rules worth keeping.": "守るべき 4 つのルール。",
   "Write the recovery phrase on paper and keep it offline. Whoever knows it owns your funds.": "リカバリーフレーズは紙に書いてオフラインで保管してください。知っている人があなたの資金の持ち主になります。",
@@ -669,5 +669,6 @@
   "Quinvium Browser runs on Chromium, like Chrome, but it is new. Tell us what breaks on <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> or in <a href=\"https://t.me/Quinvium\">Telegram</a>. Its code is open in <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.": "Quinvium Browser は Chrome と同じく Chromium で動きますが、まだ新しいブラウザーです。うまく動かない点は <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> か <a href=\"https://t.me/Quinvium\">Telegram</a> で教えてください。コードは <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a> で公開しています。",
   "<a class=\"next\" href=\"/wallets/\"><span>The wallet inside it</span><b>Quinvium Wallet</b></a>": "<a class=\"next\" href=\"/wallets/\"><span>中に入っているウォレット</span><b>Quinvium Wallet</b></a>",
   "A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Private and Tor windows, one-click updates, eight languages.": "Quinvium ウォレットと .qu 名を内蔵した Web ブラウザー。macOS と Windows 向け。プライベートウィンドウと Tor ウィンドウ、ワンクリックのアップデート、8 言語。",
-  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">ブラウザーを入手</a>"
+  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">ブラウザーを入手</a>",
+  "Chrome Web Store": "Chrome ウェブストア"
 }
