@@ -302,3 +302,23 @@ test("pool miners from shares in the window and an operator's pools only from th
   assert.deepEqual(pools.map((p) => p.pool.toLowerCase()), [hex(pool)]);
   assert.equal((await methods.aether_poolsOf([hex(m1)])).length, 0);
 });
+
+test('quinvium_finality: depth tags, the passed checkpoint and whether it covers a transaction', async () => {
+  const { c, methods } = await setup();
+  const tx = c.getBlockByNumber(1n).txs[0].hash();
+  let f = methods.quinvium_finality([hex(tx)]);
+  assert.equal(f.height, 4);
+  assert.equal(f.maxReorgDepth, 256);
+  assert.equal(f.deepReorgWorkRatio, 2);
+  assert.equal(f.checkpoint, null);
+  assert.equal(f.syncing, false);
+  assert.deepEqual({ ...f.tx, blockHash: undefined }, { blockNumber: 1, blockHash: undefined, confirmations: 4, coveredByCheckpoint: false });
+  assert.equal(f.tx.blockHash, hex(c.getHeaderByNumber(1n).hash()));
+  c.checkpoints.set(2n, c.getHeaderByNumber(2n).hash());
+  f = methods.quinvium_finality([hex(tx)]);
+  assert.deepEqual(f.checkpoint, { number: 2, hash: hex(c.getHeaderByNumber(2n).hash()) });
+  assert.equal(f.tx.coveredByCheckpoint, true);
+  const late = c.getBlockByNumber(4n).txs[0].hash();
+  assert.equal(methods.quinvium_finality([hex(late)]).tx.coveredByCheckpoint, false, 'above the checkpoint only depth protects it');
+  assert.equal(methods.quinvium_finality([hex(new Uint8Array(32))]).tx, null);
+});

@@ -191,6 +191,7 @@ export class Network extends EventEmitter {
     this.nodeId = this.identity.id;
     this.peers = new Set();
     this.dialing = new Set();
+    this.dialSockets = new Set();   // outbound sockets still connecting; stop() closes them before the database goes
     this.bans = new Map();
     this.syncing = false;
     this.imported = 0;
@@ -273,8 +274,14 @@ export class Network extends EventEmitter {
     this.timers.forEach(clearInterval);
     this.chain.off('head', this._onHead);
     this.discovery?.stop();
+    // Connection attempts still in progress are closed and awaited: their handlers record a failed address in the database,
+    // and a caller closes the database right after stop() (ops/seeds/sync-seeds.mjs crashed on 'statement has been finalized').
+    const closing = [...this.dialSockets].map((socket) => new Promise((r) => {
+      if (socket.destroyed && socket.closed) r();
+      else { socket.once('close', r); socket.destroy(); }
+    }));
     for (const p of this.peers) p.disconnect('node shutting down');
-    await new Promise((r) => (this.server ? this.server.close(() => r()) : r()));
+    await Promise.all([...closing, new Promise((r) => (this.server ? this.server.close(() => r()) : r()))]);
   }
 
   get peerCount() { return [...this.peers].filter((p) => p.ready).length; }
@@ -352,6 +359,7 @@ export class Network extends EventEmitter {
     if ([...this.peers].some((p) => p.address === host && p.listenPort === port)) return;
     this.dialing.add(key);
     const socket = net.connect({ host, port });
+    this.dialSockets.add(socket);
     socket.setTimeout(HANDSHAKE_TIMEOUT, () => socket.destroy());
     // Every attempt must leave `dialing`, also one that times out: destroy() without an error emits only 'close'.
     // A forgotten attempt kept an outbound slot for good; after a few unanswered addresses (a laptop waking up,
@@ -361,11 +369,14 @@ export class Network extends EventEmitter {
       if (settled) return;
       settled = true;
       this.dialing.delete(key);
-      if (!ok) this.chain.store.peerFailed(key);
+      this.dialSockets.delete(socket);
+      // After stop() the database may already be closed; an attempt cut short by the shutdown is no failure of the address.
+      if (!ok && !this.stopped) this.chain.store.peerFailed(key);
     };
     socket.once('connect', () => {
       socket.setTimeout(0);
       done(true);
+      if (this.stopped) { socket.destroy(); return; }
       this._setup(socket, host, false, port);
     });
     socket.once('error', () => done(false));
@@ -382,6 +393,7 @@ export class Network extends EventEmitter {
     const timeout = setTimeout(() => peer.disconnect('handshake timed out'), HANDSHAKE_TIMEOUT);
     channel.on('ready', () => this._sendHello(peer));
     peer.on('message', (type, body) => {
+      if (this.stopped) return;   // a message already in flight when the node stopped; the database may be closed
       this._handle(peer, type, body).catch((e) => {
         this.log(`${L(`Chyba zpracování zprávy od ${ip}`, `Error handling a message from ${ip}`)}: ${e.message}`);
         peer.misbehave(20, e.message);

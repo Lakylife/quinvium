@@ -238,9 +238,30 @@ test('Quinvium mainnet and Ethereum require enough confirmations, otherwise the 
   const { MIN_CONFIRMATIONS } = await import('../src/relayer.js');
   const wallet = ethers.Wallet.createRandom();
   const chain = (id, confirmations) => ({ id, name: `síť ${id}`, provider: A.provider, gateway: gateA.target, confirmations });
-  assert.throws(() => new Relayer({ chains: [chain(52401n, 12)], privateKey: wallet.privateKey }), /at least 240 confirmations/);
+  assert.throws(() => new Relayer({ chains: [chain(52401n, 12)], privateKey: wallet.privateKey }), /at least 256 confirmations/);
   assert.throws(() => new Relayer({ chains: [chain(1n, 12)], privateKey: wallet.privateKey }), /at least 64 confirmations/);
   assert.throws(() => new Relayer({ chains: [chain(52402n, 0)], privateKey: wallet.privateKey }), /at least 1 confirmations/);
   assert.ok(new Relayer({ chains: [chain(52401n, MIN_CONFIRMATIONS[52401])], privateKey: wallet.privateKey }));
   assert.ok(new Relayer({ chains: [chain(52402n, 12)], privateKey: wallet.privateKey }), 'testnet s 12 potvrzeními projde');
+});
+
+test('on Ethereum a validator reads only up to the finalized block; when finality stalls, newer events are not signed', async () => {
+  const wallet = ethers.Wallet.createRandom();
+  let head = 1000;
+  const finalized = 900;
+  const provider = { getBlockNumber: async () => head, getBlock: async (tag) => (tag === 'finalized' ? { number: finalized } : null) };
+  const r = new Relayer({ chains: [{ id: 1n, name: 'Ethereum', provider, gateway: gateA.target, confirmations: 64 }], privateKey: wallet.privateKey });
+  const eth = r.chains.get(1n);
+  assert.equal(await r.safeHeight(eth), 900, 'below the depth bound the finalized block decides');
+  head = 5000;   // thousands of new blocks, finality has not moved
+  assert.equal(await r.safeHeight(eth), 900, 'a stalled finality stops the validator');
+  head = 950;
+  assert.equal(await r.safeHeight(eth), 886, 'the confirmation count still applies when it is lower');
+  // A node that does not know the tag: the read fails and nothing is signed.
+  const blind = { getBlockNumber: async () => 1000, getBlock: async () => null };
+  const r2 = new Relayer({ chains: [{ id: 1n, name: 'Ethereum', provider: blind, gateway: gateA.target, confirmations: 64 }], privateKey: wallet.privateKey });
+  await assert.rejects(r2.safeHeight(r2.chains.get(1n)), /no finalized block/);
+  // Quinvium (proof of work) has no protocol finality: depth only.
+  const qu = new Relayer({ chains: [{ id: 52401n, name: 'Quinvium', provider, gateway: gateA.target, confirmations: 256 }], privateKey: wallet.privateKey });
+  assert.equal(await qu.safeHeight(qu.chains.get(52401n)), 950 - 256);
 });

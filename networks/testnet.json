@@ -50,6 +50,7 @@
       "block": 1
     }
   ],
+  "checkpoints": [],
   "systemContracts": [
     {
       "address": "0xae00000000000000000000000000000000000001",

@@ -63,7 +63,7 @@ What needs to be decided and secured:
 3. An independent audit of the contracts and the validator.
 4. Gas on both chains for every validator.
 5. Limits according to the amount of funds. Start low.
-6. Enough confirmations. A validator does not start with fewer than 240 confirmations on Quinvium mainnet (an hour, below the 256-block finality boundary) and 64 on Ethereum. A small proof-of-work network can be rewritten for a few minutes with rented hashrate, and the same coins could then be sent twice. Daily limits should correspond to what such a rewrite would cost.
+6. Enough confirmations, and finality per chain. A validator does not start with fewer than 256 confirmations on Quinvium mainnet (the depth of the `finalized` tag, about an hour) and 64 on Ethereum. On Ethereum and its test networks it also reads events only up to the protocol's `finalized` block: when finality stalls, it signs nothing newer, however many blocks arrive (`finalized: true` in a chain's settings does the same for another proof-of-stake chain). Quinvium has no protocol finality, so before mainnet launch it still needs its own rule: amount limits, watching for reorganisations, and what validators do when their independent nodes disagree; then the independent audit of the contract and the validators. A small proof-of-work network can be rewritten for a few minutes with rented hashrate, and the same coins could then be sent twice. Daily limits should correspond to what such a rewrite would cost.
 
 Procedure:
 

@@ -246,6 +246,27 @@ test('the heavier branch wins, the state is rolled back and transactions go back
   assert.ok(x.store.txLocation(spend.hash()));
 });
 
+test('a reorganisation writes the balance index of abandoned accounts in the same transaction as the new head', async () => {
+  // Written after the head, a crash in between left the balance ranking with the abandoned branch's values after a restart.
+  const a = wallet(); const shop = wallet(); const other = wallet();
+  const [x, y] = await twin(fund(a));
+  await mine(x, { txs: [transfer(x, a, new Address(shop.address), 50n * WEI, 0n)] });
+  const one = await mine(y, { txs: [transfer(y, a, new Address(other.address), 50n * WEI, 0n)] });
+  const two = await mine(y);
+  x.setClock(y.now());
+  await x.insertBlock(one.block);
+  const outside = [];
+  const put = x.store.accountPut.bind(x.store);
+  x.store.accountPut = (addr, value, contract) => {
+    if (!(x.store.depth > 0)) outside.push(Buffer.from(addr).toString('hex'));
+    return put(addr, value, contract);
+  };
+  assert.equal((await x.insertBlock(two.block)).status, 'reorg');
+  assert.deepEqual(outside, [], 'every account write of the reorganisation is inside the transaction');
+  const row = x.store.db.prepare('SELECT balance_hex AS b FROM accounts WHERE addr = ?').get(Buffer.from(shop.address));
+  assert.equal(BigInt(`0x${row?.b ?? '0'}`), 0n, 'the abandoned payment is gone from the index');
+});
+
 test('both nodes end the same with any block order', async () => {
   const a = wallet(); const m1 = wallet(); const m2 = wallet();
   const [x, y] = await twin(fund(a));

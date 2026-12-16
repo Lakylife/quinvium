@@ -12,6 +12,7 @@
 // as CLOUDFLARE_ZONE_ID. Without them (or without --apply) the script only prints what it found and what it would change.
 //
 // Usage: node ops/seeds/sync-seeds.mjs --network mainnet --name seeds.quinvium.com [--seconds 240] [--max 24] [--apply]
+import { appendFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { isIP } from 'node:net';
 import { NETWORKS } from '../../packages/node/src/params.js';
@@ -89,7 +90,14 @@ async function apply(token, zone, name, found, log) {
   for (const r of p.mark) await cf(token, `/zones/${zone}/dns_records/${r.id}`, { method: 'PATCH', body: JSON.stringify({ comment: r.comment }) });
   for (const r of p.unmark) await cf(token, `/zones/${zone}/dns_records/${r.id}`, { method: 'PATCH', body: JSON.stringify({ comment: 'quinvium-seed' }) });
   for (const r of p.remove) await cf(token, `/zones/${zone}/dns_records/${r.id}`, { method: 'DELETE' });
-  log(`${name}: +${p.add.length} added, -${p.remove.length} removed, ${p.mark.length} missing once, ${records.length - p.remove.length + p.add.length} record(s) now`);
+  const line = `${name}: +${p.add.length} added, -${p.remove.length} removed, ${p.mark.length} missing once, ${records.length - p.remove.length + p.add.length} record(s) now`;
+  log(line);
+  return line;
+}
+
+/** One line per network in the run summary, so the last successful DNS update of each network is visible on its own. */
+function summary(line) {
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -100,7 +108,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Addresses are not printed: the log of a public repository is public. Only the count is.
   const token = process.env.CLOUDFLARE_DNS_TOKEN;
   const zone = process.env.CLOUDFLARE_ZONE_ID;
-  if (o.apply && token && zone) await apply(token, zone, o.name, found, console.log);
-  else console.log(`dry run: ${found.length} address(es) would be the A records of ${o.name}`);
+  if (o.apply && token && zone) {
+    const line = await apply(token, zone, o.name, found, console.log);
+    summary(`${o.network}: DNS updated ${new Date().toISOString()}, ${found.length} node(s) reached; ${line}`);
+  } else {
+    console.log(`dry run: ${found.length} address(es) would be the A records of ${o.name}`);
+    summary(`${o.network}: dry run ${new Date().toISOString()}, ${found.length} node(s) reached, DNS not changed`);
+  }
   process.exit(0);   // the crawler's sockets and timers end with the process
 }

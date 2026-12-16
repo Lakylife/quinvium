@@ -146,3 +146,21 @@ test('the pools fork adds the factory exactly at its height and a second node re
   old.setClock(Number(blocks[2].header.timestamp));
   await assert.rejects(old.insertBlock(blocks[2]), /state root/);
 });
+
+test('fork ID test vectors: the Quinvium format (Keccak, minimal heights), not EIP-2124 (CRC32, 8-byte heights)', () => {
+  // Published in docs/SPECIFICATION.md so a second client can check its implementation against them.
+  const hex = (b) => `0x${Buffer.from(b).toString('hex')}`;
+  const vectors = [
+    ['mainnet', '0x49c889ad9d4f44869cf7f97a6e079a50dbf13974263b1afedec3b774ebeeac39', [[0n, '0x99c8d1b3', 1n], [1n, '0xd5d3a644', 0n], [100_000n, '0xd5d3a644', 0n]]],
+    ['testnet', '0x4845f69c270efcf1f74a789a9ad85d31a5128a1907a7fdf5d1dd131eebaed121', [[0n, '0x2a839b61', 1n], [1n, '0xfb08080f', 0n]]],
+  ];
+  for (const [name, genesis, rows] of vectors) {
+    for (const [height, hash, next] of rows) {
+      const id = forkId(NETWORKS[name], fromHex(genesis), height);
+      assert.equal(hex(id.hash), hash, `${name} at ${height}`);
+      assert.equal(id.next, next, `${name} next fork at ${height}`);
+    }
+  }
+  // The EIP-2124 values for the same mainnet genesis differ (0xa07ef25f, 0x2ccdd642), so an EIP-only client disconnects.
+  assert.notEqual(hex(forkId(NETWORKS.mainnet, fromHex(vectors[0][1]), 0n).hash), '0xa07ef25f');
+});
