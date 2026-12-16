@@ -4,7 +4,11 @@ const { ethers } = self;
 const SAFETY = self.quinviumSafety;
 
 const KDF_ITERATIONS = 600000;
-const AUTO_LOCK_MINUTES = 15;
+// Only the Chrome extension runs this file as a service worker; the desktop app and Quinvium Browser load it into a page.
+const IN_EXTENSION = typeof ServiceWorkerGlobalScope !== 'undefined' && self instanceof ServiceWorkerGlobalScope;
+// The extension stays unlocked for a day of inactivity unless the user picks otherwise; the app keeps its 15 minutes.
+const AUTO_LOCK_MINUTES = IN_EXTENSION ? 1440 : 15;
+const MAX_LOCK_MINUTES = 30 * 1440;
 const HD_PATH = "m/44'/60'/0'/0/";
 const DEFAULT_NETWORKS = {
   52401: { chainId: 52401, name: 'Quinvium', rpc: 'https://rpc.quinvium.com', symbol: 'QU', explorer: 'https://explorer.quinvium.com' },
@@ -55,25 +59,106 @@ async function decryptVault(vault, password) {
 
 /** Unlocked secrets: the phrase and the keys of imported accounts. A wallet from a key has no phrase. */
 async function secrets() {
-  const s = await session.get(['open', 'mnemonic', 'keys']);
-  return s.open ? { phrase: s.mnemonic ?? '', keys: s.keys ?? [] } : null;
+  let s = await session.get(['open', 'mnemonic', 'keys', 'lockAt']);
+  if (!s.open) {
+    if (!(await resumeSession())) return null;
+    s = await session.get(['open', 'mnemonic', 'keys', 'lockAt']);
+    if (!s.open) return null;
+  }
+  // The lock time is checked here too: an alarm can be late, for example after the computer slept.
+  if (s.lockAt && s.lockAt <= Date.now()) {
+    await lock();
+    return null;
+  }
+  return { phrase: s.mnemonic ?? '', keys: s.keys ?? [] };
 }
-const openSession = (phrase, keys) => session.set({ open: true, mnemonic: phrase, keys });
+async function openSession(phrase, keys) {
+  await session.set({ open: true, mnemonic: phrase, keys });
+  if (await keepsAfterRestart()) await saveResume(phrase, keys);
+}
 
 /** Every user action extends the lock. The time is chosen in the settings. */
 async function touch() {
-  // 0 = no timer: the wallet locks only when the app (or the browser) closes.
+  // 0 = no timer: the wallet stays unlocked until the user locks it (or the app or browser closes).
   const minutes = await local.get('autoLockMinutes', AUTO_LOCK_MINUTES);
+  const lockAt = minutes > 0 ? Date.now() + minutes * 60_000 : 0;
+  await session.set({ lockAt });
   if (minutes > 0) chrome.alarms.create('autolock', { delayInMinutes: minutes });
   else chrome.alarms.clear?.('autolock');
+  const resume = await local.get('resume');
+  // Written at most once a minute: every request from a page extends the lock.
+  if (resume && (resume.lockAt !== lockAt) && (!lockAt || !resume.lockAt || Math.abs(resume.lockAt - lockAt) > 60_000)) await local.set('resume', { ...resume, lockAt });
 }
 
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'autolock') lock(); });
 
 async function lock() {
-  await session.remove(['open', 'mnemonic', 'keys']);
+  await session.remove(['open', 'mnemonic', 'keys', 'lockAt']);
+  await dropResume();
   broadcast('accountsChanged', []);
   globalThis.onWalletLocked?.();
+}
+
+// ---- staying unlocked after a browser restart -------------------------------------
+// Chrome forgets its session memory when it closes, so without this the password is needed again after every restart.
+// When the user turns it on (Chrome extension only, off by default), the unlocked keys are kept encrypted with a random
+// key that the browser stores as non-extractable: script cannot read it out, it can only use it inside this extension.
+// The copy is deleted when the wallet locks, when the lock time runs out, on sign-out and when the option is turned off.
+const RESUME_DB = 'quinvium-resume';
+function resumeDb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(RESUME_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('keys');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('keys', mode);
+      const req = fn(tx.objectStore('keys'));
+      tx.oncomplete = () => { db.close(); resolve(req?.result); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+const keepsAfterRestart = async () => IN_EXTENSION && typeof indexedDB !== 'undefined' && !!(await local.get('keepAfterRestart', false));
+
+async function saveResume(phrase, keys) {
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ phrase, keys })));
+  await resumeDb('readwrite', (store) => store.put(key, 'session'));
+  const { lockAt = 0 } = await session.get('lockAt');
+  await local.set('resume', { iv: b64(iv), data: b64(data), lockAt });
+}
+
+async function dropResume() {
+  if (!IN_EXTENSION) return;
+  await chrome.storage.local.remove('resume');
+  if (typeof indexedDB !== 'undefined') await resumeDb('readwrite', (store) => store.delete('session')).catch(() => {});
+}
+
+let resuming = null;
+/** After a browser restart: opens the wallet from the kept copy, if the user allowed it and the lock time has not run out. */
+function resumeSession() {
+  resuming ??= (async () => {
+    try {
+      const rec = await local.get('resume');
+      if (!rec) return false;
+      if (!(await keepsAfterRestart()) || (rec.lockAt && rec.lockAt <= Date.now())) { await dropResume(); return false; }
+      const key = await resumeDb('readonly', (store) => store.get('session'));
+      if (!key) { await dropResume(); return false; }
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, key, unb64(rec.data));
+      const { phrase, keys } = JSON.parse(new TextDecoder().decode(plain));
+      await session.set({ open: true, mnemonic: phrase, keys, lockAt: rec.lockAt ?? 0 });
+      if (rec.lockAt) chrome.alarms.create('autolock', { delayInMinutes: Math.max(0.5, (rec.lockAt - Date.now()) / 60_000) });
+      return true;
+    } catch {
+      await dropResume().catch(() => {});
+      return false;
+    } finally {
+      resuming = null;
+    }
+  })();
+  return resuming;
 }
 
 /** All accounts: first from the phrase, then imported keys. */
@@ -235,9 +320,10 @@ const APPROVAL_HEIGHT = 640;
  * The approval window opens at the top right of the browser window the user is looking at, as other wallets do.
  * Without a position Chrome puts it wherever it likes, sometimes on another screen or behind the browser.
  */
-async function approvalPlace() {
+async function approvalPlace(windowId) {
   try {
-    const w = await chrome.windows.getLastFocused?.({ windowTypes: ['normal'] });
+    // The browser window of the page that asked; the last focused one only when the page's window is not known.
+    const w = (windowId !== undefined && await chrome.windows.get?.(windowId).catch(() => null)) || await chrome.windows.getLastFocused?.({ windowTypes: ['normal'] });
     if (!w || w.left === undefined || w.width === undefined) return {};
     const stacked = [...approvals.values()].filter((a) => a.windowId).length;   // several windows step down, not on top of each other
     const left = Math.max(w.left, w.left + w.width - APPROVAL_WIDTH - 16);
@@ -252,7 +338,9 @@ async function approvalPlace() {
  * Asks the user in a window. data may be a promise: the window opens at once and shows that it is getting ready,
  * so a slow node does not leave the user clicking a page where nothing seems to happen.
  */
-function askUser(kind, origin, data) {
+// The browser window each site last asked from, so its approval window opens next to it.
+const pageWindow = new Map();
+function askUser(kind, origin, data, windowId = pageWindow.get(origin)) {
   return new Promise((resolve, reject) => {
     // A page must not flood the user with windows; in that rush it is easy to approve something unwanted.
     if ([...approvals.values()].filter((a) => a.origin === origin).length >= MAX_APPROVALS_PER_SITE) {
@@ -272,7 +360,7 @@ function askUser(kind, origin, data) {
         a.reject(e);
       },
     );
-    approvalPlace().then((place) => {
+    approvalPlace(windowId).then((place) => {
       if (!approvals.has(id)) return;
       chrome.windows.create({ url: `popup.html#approval=${id}`, type: 'popup', width: APPROVAL_WIDTH, height: APPROVAL_HEIGHT, focused: true, ...place }, (w) => {
         if (chrome.runtime.lastError && Object.keys(place).length) {
@@ -281,6 +369,11 @@ function askUser(kind, origin, data) {
           return;
         }
         a.windowId = w?.id;
+        // Chrome on macOS sometimes ignores the position of a new popup and puts it at the left edge of the screen.
+        // Moving the window once it exists puts it where it belongs.
+        if (w?.id !== undefined && place.left !== undefined && (Math.abs((w.left ?? place.left) - place.left) > 8 || Math.abs((w.top ?? place.top) - place.top) > 8)) {
+          chrome.windows.update?.(w.id, { left: place.left, top: place.top })?.catch?.(() => {});
+        }
       });
     });
   });
@@ -609,6 +702,7 @@ async function requireSelected(address) {
 
 async function dappRequest(port, method, params) {
   const origin = originOf(port);
+  if (port.sender?.tab?.windowId !== undefined) pageWindow.set(origin, port.sender.tab.windowId);
   const sites = await local.get('sites', {});
   const connected = !!sites[origin];
   const hexChain = async () => `0x${(await currentNetwork()).chainId.toString(16)}`;
@@ -802,9 +896,21 @@ const commands = {
   },
   autoLock: () => local.get('autoLockMinutes', AUTO_LOCK_MINUTES),
   async setAutoLock({ minutes }) {
-    if (!(minutes >= 0 && minutes <= 1440)) throw new Error('Invalid lock time');
+    if (!(Number.isInteger(minutes) && minutes >= 0 && minutes <= MAX_LOCK_MINUTES)) throw new Error('Invalid lock time');
     await chrome.storage.local.set({ autoLockMinutes: minutes });
-    await touch();
+    if (await secrets()) await touch();
+    return true;
+  },
+  /** How long the wallet stays unlocked, and whether it stays unlocked after the browser restarts (extension only). */
+  async lockSettings() {
+    return { minutes: await local.get('autoLockMinutes', AUTO_LOCK_MINUTES), keepAfterRestart: await keepsAfterRestart(), canKeep: IN_EXTENSION };
+  },
+  async setKeepAfterRestart({ on }) {
+    if (!IN_EXTENSION) throw new Error('Not available here');
+    await local.set('keepAfterRestart', !!on);
+    const s = on ? await secrets() : null;
+    if (s) await saveResume(s.phrase, s.keys);
+    else if (!on) await dropResume();
     return true;
   },
   /** Sign-out. Pages learn about it immediately; the chosen network belongs to the device and stays. */
@@ -814,6 +920,7 @@ const commands = {
     await chrome.storage.local.clear();
     await chrome.storage.local.set(keep);
     await session.clear();
+    await dropResume();
     return true;
   },
   async overview() {
@@ -862,6 +969,7 @@ const commands = {
     keys.push(clean);
     await saveKeys(keys, password);
     await session.set({ keys });
+    if (await keepsAfterRestart()) await saveResume(s.phrase, keys);
     await local.set('selected', known.length);
     const a = await selectedAddress();
     broadcast('accountsChanged', [a]);

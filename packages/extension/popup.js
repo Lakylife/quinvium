@@ -319,7 +319,28 @@ function unlockScreen(after, offerOther = true) {
   on('#other', () => logoutScreen(() => unlockScreen(after)));
 }
 
-const coinAmount = (hex) => aet(hex ?? 0);
+/**
+ * Balances show as many decimal places as the user chose in the settings (2 by default). The rest is cut off, never
+ * rounded up, so the wallet never shows more than the account holds. Amounts of payments and fees keep their precision.
+ */
+const DECIMALS_KEY = 'quinvium.decimals';
+const DECIMAL_CHOICES = [2, 4, 6, 0];   // 0 = all decimal places
+let shownDecimals = (() => { try { const n = Number(localStorage.getItem(DECIMALS_KEY) ?? 2); return DECIMAL_CHOICES.includes(n) ? n : 2; } catch { return 2; } })();
+function balanceText(value, decimals = 18) {
+  const v = BigInt(value ?? 0);
+  const [whole, frac = ''] = ethers.formatUnits(v, decimals).split('.');
+  if (!shownDecimals) {
+    const rest = frac.replace(/0+$/, '');
+    return decimal(rest ? `${whole}.${rest}` : whole);
+  }
+  const places = Math.min(shownDecimals, Number(decimals));
+  if (!places) return decimal(whole);
+  const cut = frac.slice(0, places).padEnd(places, '0');
+  // A small non-zero balance does not look like nothing.
+  if (v > 0n && /^-?0$/.test(whole) && /^0+$/.test(cut)) return `< ${decimal(`0.${'0'.repeat(places - 1)}1`)}`;
+  return decimal(`${whole}.${cut}`);
+}
+const coinAmount = (hex) => balanceText(hex ?? 0, 18);
 const unitsText = (value, decimals) => decimal(ethers.formatUnits(value, decimals).replace(/(\.\d{1,6})\d*$/, '$1').replace(/\.0$/, ''));
 
 // Kind of transaction by the called function. Selectors match the network's contracts; a test checks them against their ABI.
@@ -355,7 +376,7 @@ function txLabel(a) {
   }
 }
 /** What was sent: for a token its amount and symbol, nothing for a contract call without coins. */
-const sentAmount = (a, symbol) => (a.token ? `−${unitsText(a.token.amount, a.token.decimals)} ${esc(a.token.symbol)}` : BigInt(a.value ?? 0) > 0n ? `−${coinAmount(a.value)} ${esc(symbol)}` : '');
+const sentAmount = (a, symbol) => (a.token ? `−${unitsText(a.token.amount, a.token.decimals)} ${esc(a.token.symbol)}` : BigInt(a.value ?? 0) > 0n ? `−${aet(a.value)} ${esc(symbol)}` : '');
 /** The app opens the Explorer in its own tab, the extension in a new browser tab. Paths are plain: /tx/…, /address/…, /token/…. */
 const canOpenExplorer = (o) => !!window.openExplorer || !!o.network.explorer;
 function openInExplorer(o, path) {
@@ -363,7 +384,7 @@ function openInExplorer(o, path) {
   if (o.network.explorer) chrome.tabs.create({ url: `${o.network.explorer.replace(/\/$/, '')}${path}` });
   return undefined;
 }
-const tokenAmount = (a) => decimal(ethers.formatUnits(a.balance, a.decimals).replace(/(\.\d{1,6})\d*$/, '$1').replace(/\.0$/, ''));
+const tokenAmount = (a) => balanceText(a.balance, a.decimals);
 let walletView = 'assets';
 
 async function main() {
@@ -442,6 +463,8 @@ async function showView(o) {
   });
 }
 
+/** The network's name stands out wherever the wallet names it, so it is always clear where coins go. */
+const netName = (name) => `<strong class="net-name">${esc(name)}</strong>`;
 /** Detail rows with values already prepared as HTML. */
 const detailRows = (rows) => `<div class="kv">${rows.filter(Boolean).map(([k, v]) => `<b>${esc(k)}</b><span>${v}</span>`).join('')}</div>`;
 const copyLink = (value, label) => `<button class="link copy-value" data-copy-value="${esc(value)}">${esc(label)}</button>`;
@@ -633,7 +656,7 @@ async function assetDetail(o, index, tokens) {
       <div class="quick"><button class="quick-btn primary" id="a-send">${ICONS.send}<span>${_('Send')}</span></button><button class="quick-btn" id="a-deposit">${ICONS.deposit}<span>${_('Deposit')}</span></button>
       ${window.desktop ? `<button class="quick-btn" id="a-swap">${ICONS.swap}<span>${_('Swap')}</span></button>` : ''}</div></section>
     <div class="card">${detailRows([
-      [_('Network'), esc(o.network.name)],
+      [_('Network'), netName(o.network.name)],
       asset ? [_('Token'), esc(asset.verified ? _('Verified') : _('Not verified'))] : [_('Type'), esc(_('Main coin of the network'))],
       asset && [_('Contract address'), copyLink(asset.token, short(asset.token))],
     ])}</div>
@@ -706,7 +729,7 @@ function deposit(o) {
 
 /** A token's icon is drawn from its symbol; the main coin has its own. Foreign logos are not taken over. */
 const assetIcon = (a) => (a.token ? `<i class="asset-ic tint-${[...String(a.symbol)].reduce((n, c) => n + c.charCodeAt(0), 0) % 6}">${esc(String(a.symbol).replace(/^t(?=[A-Z])/, '').slice(0, 3))}</i>` : `<i class="asset-ic coin">${COIN}</i>`);
-const assetAmount = (a) => `${decimal(ethers.formatUnits(a.balance, a.decimals))} ${a.symbol}`;
+const assetAmount = (a) => `${balanceText(a.balance, a.decimals)} ${a.symbol}`;
 
 /** The first step of sending: what, to whom and how much. The fee and summary come in the next step. */
 async function send(o, draft = {}) {
@@ -736,7 +759,7 @@ async function send(o, draft = {}) {
     const query = q.trim().toLowerCase();
     $('#asset-sheet .asset-list').innerHTML = assets.map((a, i) => ({ a, i }))
       .filter(({ a }) => !query || a.symbol.toLowerCase().includes(query) || (a.token ?? '').toLowerCase().startsWith(query))
-      .map(({ a, i }) => `<button type="button" role="option" aria-selected="${i === chosen}" class="asset-row${i === chosen ? ' on' : ''}" data-i="${i}">${assetIcon(a)}<span class="asset-txt"><b>${esc(a.symbol)}</b><small>${esc(a.name ?? (a.verified ? _('Verified token') : short(a.token)))}</small></span><span class="asset-bal">${esc(decimal(ethers.formatUnits(a.balance, a.decimals)))}</span></button>`).join('')
+      .map(({ a, i }) => `<button type="button" role="option" aria-selected="${i === chosen}" class="asset-row${i === chosen ? ' on' : ''}" data-i="${i}">${assetIcon(a)}<span class="asset-txt"><b>${esc(a.symbol)}</b><small>${esc(a.name ?? (a.verified ? _('Verified token') : short(a.token)))}</small></span><span class="asset-bal">${esc(balanceText(a.balance, a.decimals))}</span></button>`).join('')
       || `<p class="dim">${_('Nothing found')}</p>`;
   };
   const sheet = $('#asset-sheet');
@@ -815,7 +838,7 @@ async function reviewPayment(o, draft, asset) {
   const symbol = o.network.symbol;
   // The whole address, never a shortened one: look-alike addresses differ only in the middle.
   render(`${screenHead(_('Review payment'))}<div class="card hero"><span class="dim">${_('You are sending')}</span><div class="balance">${esc(decimal(draft.value))} <small>${esc(asset.symbol)}</small></div></div>
-    ${kvRows([[_('From'), short(o.address)], [_('Network'), o.network.name]])}
+    ${kvRows([[_('From'), short(o.address)], [_('Network'), o.network.name, 'net']])}
     <div class="field"><span class="field-label">${_('To')}</span><div class="card mono">${esc(ethers.getAddress(draft.to))}</div></div>
     ${similar ? lookalikeWarning(similar) : known ? `<p class="ok">${_('You sent to this address before')}</p>` : `<p class="dim">${_('First payment to this address. Compare the whole address with the recipient.')}</p>`}
     <div id="fee-box"></div><div class="row"><span class="dim">${_('Maximum fee')}</span><span id="fee-max"></span></div>
@@ -872,44 +895,140 @@ function revealForm(selector, command, showValue) {
   });
 }
 
+const LOCK_CHOICES = [15, 30, 60, 240, 720, 1440, 4320, 10080, 43200, 0];
+const LOCK_NAMES = { 60: '1 hour', 240: '4 hours', 720: '12 hours', 1440: '1 day', 4320: '3 days', 10080: '7 days', 43200: '30 days' };
+const lockText = (m) => (m === 0 ? _('Until I lock it') : LOCK_NAMES[m] ? _(LOCK_NAMES[m]) : _('{n} minutes', { n: m }));
+const decimalsText = (n) => (n ? String(n) : _('All'));
+const SYMBOL_CHIP = '<span class="coin-glyph" aria-hidden="true">\uE000</span>';
+
+/** One choice per row, the chosen one marked. Rendered by the page, so the Quinvium symbol shows in its own font. */
+function choiceList(name, options, current) {
+  return `<div class="card list choice-list" role="radiogroup" id="${name}">${options.map(([value, label], i) => `<button type="button" class="choice${value === current ? ' on' : ''}" role="radio" aria-checked="${value === current}" data-i="${i}"><span>${label}</span>${value === current ? ICONS.check : ''}</button>`).join('')}</div>`;
+}
+function bindChoices(name, options, pick) {
+  app.querySelectorAll(`#${name} [data-i]`).forEach((b) => b.addEventListener('click', () => pick(options[Number(b.dataset.i)][0])));
+}
+
+/**
+ * Settings: a list where every setting has its own page, so each one is easy to find and nothing is mixed together.
+ * A page returns to the list; the list returns to the wallet.
+ */
 async function settings(o) {
-  const sites = await call('sites');
-  const copyButton = `<button type="button" data-copy>${_('Copy')}</button>`;
-  const language = window.desktop ? '' : `<div class="card"><label>${_('Language')}<select id="lang">${Object.entries(window.AetherI18n.languages).map(([code, name]) => `<option value="${code}" ${code === window.AetherI18n.lang() ? 'selected' : ''}>${name}</option>`).join('')}</select></label></div>`;
   if (o.external) {
     render(`${screenHead(_('Wallet settings'))}<div class="card"><p>${_('Connected through {name}. Keys stay in that wallet.', { name: esc(o.external.name) })}</p><p class="mono">${esc(o.external.address)}</p></div><div class="err"></div><button class="danger" id="logout">${_('Log out')}</button>`);
     on('#back', main);
     on('#logout', () => logoutExternal(() => settings(o)));
     return;
   }
-  const minutes = await call('autoLock');
-  const lockCard = window.desktop ? '' : `<div class="card"><label>${_('Lock after inactivity')}<select id="auto-lock">${[5, 15, 30, 60].map((m) => `<option value="${m}" ${m === minutes ? 'selected' : ''}>${_('{n} minutes', { n: m })}</option>`).join('')}</select></label></div>`;
-  const coinCard = `<div class="card"><label>${_('Show the currency as')}<select id="coin-style"><option value="text" ${coinSymbol ? '' : 'selected'}>QU</option><option value="symbol" ${coinSymbol ? 'selected' : ''}>${_('Quinvium symbol')} \uE000</option></select></label></div>`;
-  render(`${screenHead(_('Wallet settings'))}${language}${coinCard}${lockCard}
-    <div class="card"><h2>${_('Node for {name}', { name: esc(o.network.name) })}</h2><form id="r"><label>${_('RPC address')}<input name="rpc" value="${esc(o.network.rpc)}" required spellcheck="false"></label><button type="submit">${_('Save')}</button></form></div>
-    <div class="card"><h2>${_('Connected sites')}</h2>${sites.length ? sites.map((s) => `<div class="row"><span class="mono">${esc(s)}</span><button class="link" data-site="${esc(s)}">${_('Disconnect')}</button></div>`).join('') : `<p>${_('None.')}</p>`}</div>
-    <div class="card"><h2>${_('Recovery phrase')}</h2><p class="warn">${_('Anyone who sees the phrase owns all your accounts. Show it only when you are alone.')}</p>
-      <form id="s"><label>${_('Password')}<input type="password" name="password" required autocomplete="current-password"></label><button type="submit">${_('Show phrase')}</button></form><div id="s-out"></div></div>
-    <div class="card"><h2>${_('Private key')}</h2><p class="warn">${_('The private key controls the selected account. Nobody from Quinvium will ever ask you for it.')}</p>
-      <form id="k"><label>${_('Password')}<input type="password" name="password" required autocomplete="current-password"></label><button type="submit">${_('Show private key')}</button></form><div id="k-out"></div></div>
+  const version = screenVersion;
+  const [sites, lock] = await Promise.all([call('sites').catch(() => []), window.desktop ? null : call('lockSettings').catch(() => null)]);
+  if (version !== screenVersion) return;
+  const item = (id, title, value) => `<button type="button" class="settings-item" id="${id}"><span class="settings-text"><b>${title}</b>${value ? `<small>${value}</small>` : ''}</span><span class="settings-go" aria-hidden="true">${ICONS.back}</span></button>`;
+  const host = (() => { try { return new URL(o.network.rpc).host; } catch { return o.network.rpc; } })();
+  render(`${screenHead(_('Wallet settings'))}
+    <div class="settings-group card list">
+      ${window.desktop ? '' : item('set-language', _('Language'), esc(window.AetherI18n.languages[window.AetherI18n.lang()] ?? ''))}
+      ${item('set-coin', _('Show the currency as'), coinSymbol ? SYMBOL_CHIP : 'QU')}
+      ${item('set-decimals', _('Decimal places'), esc(decimalsText(shownDecimals)))}
+      ${lock ? item('set-lock', _('Lock after inactivity'), esc(lockText(lock.minutes))) : ''}
+    </div>
+    <div class="settings-group card list">
+      ${item('set-node', _('Node for {name}', { name: netName(o.network.name) }), esc(host))}
+      ${item('set-sites', _('Connected sites'), String(sites.length))}
+    </div>
+    <div class="settings-group card list">
+      ${item('set-phrase', _('Recovery phrase'), '')}
+      ${item('set-key', _('Private key'), '')}
+    </div>
     <div class="err"></div><button class="danger" id="logout">${_('Log out')}</button>`);
-  if ($('#lang')) $('#lang').onchange = (e) => { window.AetherI18n.setLang(e.target.value); settings(o); };
-  $('#coin-style').onchange = (e) => {
-    coinSymbol = e.target.value === 'symbol';
-    try { localStorage.setItem(COIN_KEY, coinSymbol ? 'symbol' : 'text'); } catch { /* the choice lasts until the window closes */ }
-    settings(o);
-  };
-  if ($('#auto-lock')) $('#auto-lock').onchange = (e) => call('setAutoLock', { minutes: Number(e.target.value) });
-  bindForm('#r', async (v) => { await call('setRpc', { chainId: o.network.chainId, rpc: v.rpc.trim() }); main(); });
-  revealForm('#s', 'revealSeed', (phrase) => (phrase ? `${seedGrid(phrase.split(' '))}${copyButton}` : `<p>${_('This wallet was created from a private key, so it has no recovery phrase.')}</p>`));
-  revealForm('#k', 'revealKey', (key) => `<div class="card mono" style="word-break:break-all">${esc(key)}</div>${copyButton}`);
-  app.querySelectorAll('[data-site]').forEach((b) => b.addEventListener('click', async () => { await call('disconnectSite', { origin: b.dataset.site }); settings(o); }));
+  const back = () => settings(o);
   on('#back', main);
-  on('#logout', () => logoutScreen(() => settings(o)));
+  on('#set-language', () => languagePage(o));
+  on('#set-coin', () => coinPage(o));
+  on('#set-decimals', () => decimalsPage(o));
+  on('#set-lock', () => lockPage(o));
+  on('#set-node', () => nodePage(o));
+  on('#set-sites', () => sitesPage(o));
+  on('#set-phrase', () => phrasePage(o));
+  on('#set-key', () => keyPage(o));
+  on('#logout', () => logoutScreen(back));
+}
+
+function languagePage(o) {
+  const options = Object.entries(window.AetherI18n.languages).map(([code, name]) => [code, esc(name)]);
+  render(`${screenHead(_('Language'))}${choiceList('lang', options, window.AetherI18n.lang())}`);
+  bindChoices('lang', options, (code) => { window.AetherI18n.setLang(code); languagePage(o); });
+  on('#back', () => settings(o));
+}
+
+function coinPage(o) {
+  const options = [['text', '<b class="coin-choice">QU</b>'], ['symbol', `<b class="coin-choice">${SYMBOL_CHIP}</b><small>${_('Quinvium symbol')}</small>`]];
+  render(`${screenHead(_('Show the currency as'))}${choiceList('coin-style', options, coinSymbol ? 'symbol' : 'text')}`);
+  bindChoices('coin-style', options, (value) => {
+    coinSymbol = value === 'symbol';
+    try { localStorage.setItem(COIN_KEY, coinSymbol ? 'symbol' : 'text'); } catch { /* the choice lasts until the window closes */ }
+    coinPage(o);
+  });
+  on('#back', () => settings(o));
+}
+
+function decimalsPage(o) {
+  const sample = 10759537353688443102140n;   // 10759.53735368844310214, so every choice shows a difference
+  const options = DECIMAL_CHOICES.map((n) => { const was = shownDecimals; shownDecimals = n; const text = `${esc(decimalsText(n))}<small class="mono">${esc(balanceText(sample))} ${esc(o.network.symbol)}</small>`; shownDecimals = was; return [n, text]; });
+  render(`${screenHead(_('Decimal places'))}<p class="dim">${_('Balances are shortened to this many decimal places. Amounts you send are never rounded.')}</p>${choiceList('decimals', options, shownDecimals)}`);
+  bindChoices('decimals', options, (n) => {
+    shownDecimals = n;
+    try { localStorage.setItem(DECIMALS_KEY, String(n)); } catch { /* the choice lasts until the window closes */ }
+    decimalsPage(o);
+  });
+  on('#back', () => settings(o));
+}
+
+async function lockPage(o) {
+  const lock = await call('lockSettings');
+  const choices = LOCK_CHOICES.includes(lock.minutes) ? LOCK_CHOICES : [...LOCK_CHOICES, lock.minutes].sort((a, b) => (a || Infinity) - (b || Infinity));
+  const options = choices.map((m) => [m, esc(lockText(m))]);
+  render(`${screenHead(_('Lock after inactivity'))}<p class="dim">${_('Counted from the last time you use the wallet. Lock it yourself any time with the lock button.')}</p>
+    ${choiceList('auto-lock', options, lock.minutes)}
+    ${lock.canKeep ? `<div class="card"><label class="check"><input type="checkbox" id="keep-restart" ${lock.keepAfterRestart ? 'checked' : ''}><span>${_('Stay unlocked after the browser restarts')}</span></label>
+      <p class="warn">${_('Anyone who opens this browser can then use the wallet without the password. Payments and connections still need your approval.')}</p></div>` : ''}
+    <div class="err"></div>`);
+  bindChoices('auto-lock', options, async (minutes) => { await call('setAutoLock', { minutes }); lockPage(o); });
+  $('#keep-restart')?.addEventListener('change', async (e) => {
+    try { await call('setKeepAfterRestart', { on: e.target.checked }); } catch (x) { $('.err').textContent = x.message; e.target.checked = !e.target.checked; }
+  });
+  on('#back', () => settings(o));
+}
+
+function nodePage(o) {
+  render(`${screenHead(_('Node for {name}', { name: netName(o.network.name) }))}<div class="card"><form id="r"><label>${_('RPC address')}<input name="rpc" value="${esc(o.network.rpc)}" required spellcheck="false"></label><div class="err"></div><button type="submit">${_('Save')}</button></form></div>`);
+  bindForm('#r', async (v) => { await call('setRpc', { chainId: o.network.chainId, rpc: v.rpc.trim() }); main(); });
+  on('#back', () => settings(o));
+}
+
+async function sitesPage(o) {
+  const sites = await call('sites').catch(() => []);
+  render(`${screenHead(_('Connected sites'))}<div class="card">${sites.length ? sites.map((s) => `<div class="row"><span class="mono">${esc(s)}</span><button class="link" data-site="${esc(s)}">${_('Disconnect')}</button></div>`).join('') : `<p>${_('None.')}</p>`}</div>`);
+  app.querySelectorAll('[data-site]').forEach((b) => b.addEventListener('click', async () => { await call('disconnectSite', { origin: b.dataset.site }); sitesPage(o); }));
+  on('#back', () => settings(o));
+}
+
+function phrasePage(o) {
+  render(`${screenHead(_('Recovery phrase'))}<div class="card"><p class="warn">${_('Anyone who sees the phrase owns all your accounts. Show it only when you are alone.')}</p>
+      <form id="s"><label>${_('Password')}<input type="password" name="password" required autocomplete="current-password"></label><div class="err"></div><button type="submit">${_('Show phrase')}</button></form><div id="s-out"></div></div>`);
+  revealForm('#s', 'revealSeed', (phrase) => (phrase ? `${seedGrid(phrase.split(' '))}<button type="button" data-copy>${_('Copy')}</button>` : `<p>${_('This wallet was created from a private key, so it has no recovery phrase.')}</p>`));
+  on('#back', () => settings(o));
+}
+
+function keyPage(o) {
+  render(`${screenHead(_('Private key'))}<div class="card"><p class="warn">${_('The private key controls the selected account. Nobody from Quinvium will ever ask you for it.')}</p>
+      <form id="k"><label>${_('Password')}<input type="password" name="password" required autocomplete="current-password"></label><div class="err"></div><button type="submit">${_('Show private key')}</button></form><div id="k-out"></div></div>`);
+  revealForm('#k', 'revealKey', (key) => `<div class="card mono" style="word-break:break-all">${esc(key)}</div><button type="button" data-copy>${_('Copy')}</button>`);
+  on('#back', () => settings(o));
 }
 
 // ---- approval windows ------------------------------------------------------------
-function kvRows(rows) { return `<div class="kv">${rows.map(([k, v]) => `<b>${esc(k)}</b><span>${esc(v)}</span>`).join('')}</div>`; }
+function kvRows(rows) { return `<div class="kv">${rows.map(([k, v, cls]) => `<b>${esc(k)}</b><span${cls ? ` class="${cls}"` : ''}>${cls === 'net' ? netName(v) : esc(v)}</span>`).join('')}</div>`; }
 
 /** The extension window closes after handling; the app continues in the same window instead. */
 const approvalDone = () => (window.onApprovalDone ? window.onApprovalDone() : window.close());
@@ -973,7 +1092,7 @@ function renderApproval(a, answer) {
   const n = a.data.network;
   const body = {
     connect: () => `<h1>${_('Connect this site?')}</h1><p>${_('The site will see your address and may ask for signatures. You approve every signature separately.')}</p>`,
-    switch: () => `<h1>${_('Switch network?')}</h1>${kvRows([[_('Network'), n.name], ['Chain ID', n.chainId]])}`,
+    switch: () => `<h1>${_('Switch network?')}</h1>${kvRows([[_('Network'), n.name, 'net'], ['Chain ID', n.chainId]])}`,
     addNetwork: () => `<h1>${_('Add network?')}</h1><p class="warn">${_('Only add networks you trust.')}</p>${kvRows([[_('Name'), n.name], ['Chain ID', n.chainId], [_('Node'), n.rpc], [_('Coin'), n.symbol]])}`,
     sign: () => `<h1>${_('Sign message?')}</h1>${a.data.typed ? `<p>${_('Type: {name}', { name: esc(a.data.typed) })}</p>` : ''}<div class="card mono" style="white-space:pre-wrap">${esc(a.data.message)}</div>`,
     transaction: () => {
@@ -981,7 +1100,7 @@ function renderApproval(a, answer) {
       const fee = BigInt(t.gasLimit) * BigInt(t.maxFeePerGas);
       const isCall = t.data && t.data !== '0x';
       return `<h1>${t.to ? (isCall ? _('Contract call') : _('Send payment')) : _('Contract deployment')}</h1>
-        ${kvRows([[_('Network'), n.name], [_('From'), short(a.data.from)], [_('To'), t.to ? ethers.getAddress(t.to) : _('new contract')], [_('Amount'), `${aet(t.value)} ${n.symbol}`]])}
+        ${kvRows([[_('Network'), n.name, 'net'], [_('From'), short(a.data.from)], [_('To'), t.to ? ethers.getAddress(t.to) : _('new contract')], [_('Amount'), `${aet(t.value)} ${n.symbol}`]])}
         ${a.data.similar ? lookalikeWarning(a.data.similar, false) : ''}
         <div id="fee-box"></div><div class="row"><span class="dim">${_('Maximum fee')}</span><span id="fee-max">${coinText(fee)} ${esc(n.symbol)}</span></div><div class="err"></div>
         ${isCall ? `<p class="warn">${_('This transaction calls a contract. Approve only what you understand.')}</p><div class="card mono">${esc(t.data.slice(0, 74))}${t.data.length > 74 ? '…' : ''}</div>` : ''}`;
