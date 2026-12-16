@@ -10,6 +10,8 @@ import { post } from './jsonrpc.js';
 export const MARKETS = {
   [MAINNET]: {
     exchange: '0x1A10198C5306941d6ae1D7Cc976e5c4645c753e6',
+    // true once the exchange holds the coins of its offers (P2PExchange since December 2026, with P2PVault as `swap`).
+    held: false,
     pair: {
       chainId: 56,
       network: 'BNB Chain',
@@ -55,6 +57,7 @@ export const EXCHANGE = new Interface([
   `function getTrade(uint256 id) view returns (${TRADE})`,
   'function userTrades(address user, uint256 end, uint256 count) view returns (uint256[] ids, uint256 total)',
   'function userOffers(address user, uint256 end, uint256 count) view returns (uint256[] ids, uint256 total)',
+  'function counterDepositOf(uint256 id) view returns (uint256)',
   `function getLock(bytes32 id) view returns (${LOCK_T})`,
   'event TradeFilled(uint256 indexed id, uint256 indexed offerId, uint64 counterChainId, address counterToken, uint256 quAmount, uint256 counterAmount)',
 ]);
@@ -114,13 +117,21 @@ export async function readBook(call, market, now = Date.now() / 1000) {
     pages.push(view(call, market.exchange, 'openOffers', [start, OFFER_PAGE]));
   }
   const offers = (await Promise.all(pages)).flatMap(([ids, list]) => list.map((o, i) => plainOffer(ids[i], o)));
-  return offers.filter((o) => o.open && o.expiresAt > now && o.remaining > 0n && ofPair(o, market.pair));
+  const open = offers.filter((o) => o.open && o.expiresAt > now && o.remaining > 0n && ofPair(o, market.pair));
+  // An exchange that holds the coins of its offers names the deposit that pays for each purchase.
+  if (market.held) {
+    await Promise.all(open.map(async (o) => {
+      o.deposit = o.sells ? 0n : (await view(call, market.exchange, 'counterDepositOf', [o.id]).catch(() => [0n]))[0];
+    }));
+  }
+  return open;
 }
 
 /** What the seller keeps aside for the network fee of the QU lock (the Explorer's reserve of 0.01 QU). */
 export const LOCK_FEE = 10n ** 16n;
 
 const BALANCE_OF = new Interface(['function balanceOf(address) view returns (uint256)']);
+const VAULT = new Interface(['function getDeposit(uint256 id) view returns (tuple(address owner, address token, uint256 amount, uint64 unlockAt))']);
 
 /**
  * Offers as far as the makers can pay for them now. The contract does not hold the coins of an offer, so an offer can
@@ -134,8 +145,8 @@ export function coverOffers(offers, funds, lockFee = LOCK_FEE) {
   const left = new Map();
   const out = [];
   for (const o of [...offers].sort((a, b) => a.id - b.id)) {
-    const key = `${o.sells ? 'q' : 'c'}:${String(o.maker).toLowerCase()}`;
-    if (!funds.has(key)) { out.push(o); continue; }
+    const key = fundKey(o);
+    if (!key || !funds.has(key)) { out.push(o); continue; }
     if (!left.has(key)) {
       const have = funds.get(key) - (o.sells ? lockFee : 0n);
       left.set(key, have > 0n ? have : 0n);
@@ -151,15 +162,35 @@ export function coverOffers(offers, funds, lockFee = LOCK_FEE) {
   return out;
 }
 
-/** Reads what the makers of the offers hold: QU on Quinvium (`call`) and the pair's coin on its chain (`remote`). */
+/**
+ * What pays for an offer. Offers of an exchange that holds their coins (`deposit` is set on them, see readBook): a sale needs
+ * no check (its QU is in the contract), a purchase is paid by its deposit in P2PVault ("d:<id>"). On older exchanges a
+ * seller's QU ("q:<maker>") and a buyer's coin on the other chain ("c:<maker>") cover them.
+ */
+function fundKey(o) {
+  if (o.deposit !== undefined) return o.sells ? null : `d:${o.deposit}`;
+  return `${o.sells ? 'q' : 'c'}:${String(o.maker).toLowerCase()}`;
+}
+
+/** The coin a P2PVault deposit holds for an offer: only a deposit of the maker's address there, in the pair's coin and
+ *  locked at least until the offer expires counts. */
+async function depositFor(remote, pair, o) {
+  if (!o.deposit) return 0n;
+  const out = await remote('eth_call', [{ to: pair.swap, data: VAULT.encodeFunctionData('getDeposit', [o.deposit]) }, 'latest']);
+  const [d] = VAULT.decodeFunctionResult('getDeposit', out);
+  return same(d.owner, o.makerCounter) && same(d.token, pair.token) && Number(d.unlockAt) >= o.expiresAt ? d.amount : 0n;
+}
+
+/** Reads what pays for the offers: the makers' QU on Quinvium (`call`), their coin or their deposits on the pair's chain (`remote`). */
 export async function readFunds(call, remote, pair, offers) {
   const funds = new Map();
   const ask = new Map();
   for (const o of offers) {
+    const key = fundKey(o);
+    if (!key || ask.has(key)) continue;
     const maker = String(o.maker).toLowerCase();
-    const key = `${o.sells ? 'q' : 'c'}:${maker}`;
-    if (ask.has(key)) continue;
-    ask.set(key, o.sells
+    if (o.deposit !== undefined) ask.set(key, remote ? depositFor(remote, pair, o).then((v) => `0x${v.toString(16)}`) : undefined);
+    else ask.set(key, o.sells
       ? call('eth_getBalance', [maker, 'latest'])
       : remote?.('eth_call', [{ to: pair.token, data: BALANCE_OF.encodeFunctionData('balanceOf', [maker]) }, 'latest']));
   }

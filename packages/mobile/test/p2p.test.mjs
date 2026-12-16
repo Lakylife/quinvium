@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ZeroHash, id } from 'ethers';
+import { Interface, ZeroHash, id } from 'ethers';
 import { MAINNET } from '../src/core/networks.js';
 import {
   EXCHANGE, LOCK, STATE, TRADE_FILLED, bookSides, costOf, counterProblem, marketOf, marketSummary, otherChain, priceOf,
@@ -344,4 +344,33 @@ test('funds of makers: QU from Quinvium, USDT from BNB Chain, one read per maker
   assert.equal(funds.get(`c:${ME}`), 2n * E18);
   assert.equal(seen.length, 2);
   assert.equal(seen[1][2], pair.token);
+});
+
+test('on an exchange that holds the coins, sales need no check and purchases are covered by their P2PVault deposit', async () => {
+  const VAULT = new Interface(['function getDeposit(uint256 id) view returns (tuple(address owner, address token, uint256 amount, uint64 unlockAt))']);
+  const deposits = {
+    1: [SELLER_BSC, pair.token, 2n * E18, NOW + 10 * HOUR],      // covers 40 QU at 0.05
+    2: [ELSEWHERE, pair.token, 100n * E18, NOW + 10 * HOUR],     // someone else's deposit
+    3: [BUYER_BSC, pair.token, 100n * E18, NOW + HOUR / 2],      // unlocks before the offer expires
+  };
+  const remote = async (method, [tx]) => {
+    const id = Number(VAULT.decodeFunctionData('getDeposit', tx.data)[0]);
+    assert.equal(tx.to, pair.swap);
+    return VAULT.encodeFunctionResult('getDeposit', [deposits[id]]);
+  };
+  const o = (id, x) => ({ id, maker: OTHER, sells: false, remaining: 100n * E18, minAmount: 0n, price: 5n * 10n ** 16n, expiresAt: NOW + HOUR, makerCounter: SELLER_BSC, ...x });
+  const offers = [
+    o(1, { sells: true, deposit: 0n }),
+    o(2, { deposit: 1n }),
+    o(3, { deposit: 2n }),
+    o(4, { deposit: 3n, makerCounter: BUYER_BSC }),
+    o(5, { deposit: 0n }),
+  ];
+  const funds = await readFunds(async () => assert.fail('no QU balance is read'), remote, pair, offers);
+  const by = Object.fromEntries(coverOffers(offers, funds).map((x) => [x.id, x]));
+  assert.equal(by[1].remaining, 100n * E18, 'a sale holds its QU');
+  assert.equal(by[2].remaining, 40n * E18);
+  assert.equal(by[3], undefined, 'a deposit of another address pays for nothing');
+  assert.equal(by[4], undefined, 'a deposit that unlocks before the offer expires pays for nothing');
+  assert.equal(by[5], undefined, 'a purchase with no deposit');
 });
