@@ -178,7 +178,6 @@
   "The full node from source with the Explorer. See README.txt inside.": "附带浏览器的源码版全节点。详见包内 README.txt。",
   "Wallet for Chrome": "Chrome 钱包",
   "Chrome, Edge, Brave": "Chrome、Edge、Brave",
-  "A browser wallet for Quinvium apps. Install with Load unpacked, steps below.": "用于 Quinvium 应用的浏览器钱包。通过 Load unpacked 安装，步骤见下文。",
   "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub Releases</a>": "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub 版本发布</a>",
   "First launch.": "首次启动。",
   "macOS": "macOS",
@@ -186,7 +185,6 @@
   "Windows": "Windows",
   "Run the installer. If SmartScreen says Windows protected your PC, click More info, then Run anyway. The portable zip runs without installing.": "运行安装程序。如果 SmartScreen 提示“Windows 已保护你的电脑”，点击“更多信息”，再点“仍要运行”。便携版 zip 无需安装即可运行。",
   "Chrome wallet": "Chrome 钱包",
-  "Unzip to a folder you will keep. Open <code class=\"mono\">chrome://extensions</code>, switch on Developer mode, click Load unpacked and choose the folder.": "解压到一个会一直保留的文件夹。打开 <code class=\"mono\">chrome://extensions</code>，开启“开发者模式”，点击“加载已解压的扩展程序”并选择该文件夹。",
   "Check what you got.": "核对你下载的文件。",
   "Download only from quinvium.com or GitHub. Builds from anywhere else may be fake. Remote updates are off on mainnet, so new versions are installed by hand from this page.": "只从 quinvium.com 或 GitHub 下载。其他来源的安装包可能是假的。主网上的远程更新已关闭，所以新版本需要从本页手动安装。",
   "On a phone?": "用手机？",
@@ -669,5 +667,8 @@
   "Quinvium Browser runs on Chromium, like Chrome, but it is new. Tell us what breaks on <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> or in <a href=\"https://t.me/Quinvium\">Telegram</a>. Its code is open in <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.": "Quinvium Browser 和 Chrome 一样基于 Chromium，但它还很新。如果遇到问题，请在 <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> 或 <a href=\"https://t.me/Quinvium\">Telegram</a> 告诉我们。它的代码在 <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a> 中公开。",
   "<a class=\"next\" href=\"/wallets/\"><span>The wallet inside it</span><b>Quinvium Wallet</b></a>": "<a class=\"next\" href=\"/wallets/\"><span>它内置的钱包</span><b>Quinvium Wallet</b></a>",
   "A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Private and Tor windows, one-click updates, eight languages.": "内置 Quinvium 钱包和 .qu 名称的网页浏览器，适用于 macOS 和 Windows。隐私窗口和 Tor 窗口，一键更新，八种语言。",
-  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">获取 Quinvium Browser</a>"
+  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">获取 Quinvium Browser</a>",
+  "Open the <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\">Chrome Web Store</a> and click Add to Chrome. Edge and Brave install it from the same page, and it updates itself.": "打开 <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\">Chrome 应用商店</a>，点击“添加至 Chrome”。Edge 和 Brave 也可从同一页面安装，并会自动更新。",
+  "A browser wallet for Quinvium apps. Install it from the Chrome Web Store.": "用于 Quinvium 应用的浏览器钱包。请从 Chrome 应用商店安装。",
+  "Chrome Web Store": "Chrome Web Store"
 }

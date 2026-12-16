@@ -178,7 +178,6 @@
   "The full node from source with the Explorer. See README.txt inside.": "El nodo completo desde el código fuente, con el Explorer. Vea README.txt dentro.",
   "Wallet for Chrome": "Cartera para Chrome",
   "Chrome, Edge, Brave": "Chrome, Edge, Brave",
-  "A browser wallet for Quinvium apps. Install with Load unpacked, steps below.": "Una cartera de navegador para las apps de Quinvium. Se instala con Load unpacked, pasos abajo.",
   "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub Releases</a>": "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">Versiones en GitHub</a>",
   "First launch.": "Primer arranque.",
   "macOS": "macOS",
@@ -186,7 +185,6 @@
   "Windows": "Windows",
   "Run the installer. If SmartScreen says Windows protected your PC, click More info, then Run anyway. The portable zip runs without installing.": "Ejecute el instalador. Si SmartScreen dice que Windows protegió su PC, pulse Más información y luego Ejecutar de todas formas. El zip portátil funciona sin instalar.",
   "Chrome wallet": "Cartera para Chrome",
-  "Unzip to a folder you will keep. Open <code class=\"mono\">chrome://extensions</code>, switch on Developer mode, click Load unpacked and choose the folder.": "Descomprima en una carpeta que vaya a conservar. Abra <code class=\"mono\">chrome://extensions</code>, active el Modo de desarrollador, pulse Cargar descomprimida y elija la carpeta.",
   "Check what you got.": "Compruebe lo que ha descargado.",
   "Download only from quinvium.com or GitHub. Builds from anywhere else may be fake. Remote updates are off on mainnet, so new versions are installed by hand from this page.": "Descargue solo desde quinvium.com o GitHub. Las compilaciones de cualquier otro sitio pueden ser falsas. Las actualizaciones remotas están desactivadas en la red principal, así que las nuevas versiones se instalan a mano desde esta página.",
   "On a phone?": "¿En el teléfono?",
@@ -669,5 +667,8 @@
   "Quinvium Browser runs on Chromium, like Chrome, but it is new. Tell us what breaks on <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> or in <a href=\"https://t.me/Quinvium\">Telegram</a>. Its code is open in <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.": "Quinvium Browser funciona sobre Chromium, como Chrome, pero es nuevo. Cuéntenos qué falla en <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> o en <a href=\"https://t.me/Quinvium\">Telegram</a>. Su código está abierto en <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.",
   "<a class=\"next\" href=\"/wallets/\"><span>The wallet inside it</span><b>Quinvium Wallet</b></a>": "<a class=\"next\" href=\"/wallets/\"><span>La cartera que lleva dentro</span><b>Quinvium Wallet</b></a>",
   "A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Private and Tor windows, one-click updates, eight languages.": "Un navegador web con la cartera Quinvium y los nombres .qu integrados, para macOS y Windows. Ventanas privadas y con Tor, actualizaciones con un clic, ocho idiomas.",
-  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">Obtener el navegador</a>"
+  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">Obtener el navegador</a>",
+  "Open the <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\">Chrome Web Store</a> and click Add to Chrome. Edge and Brave install it from the same page, and it updates itself.": "Abra la <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\">Chrome Web Store</a> y haga clic en Añadir a Chrome. Edge y Brave la instalan desde la misma página, y se actualiza sola.",
+  "A browser wallet for Quinvium apps. Install it from the Chrome Web Store.": "Una cartera de navegador para las apps de Quinvium. Instálela desde la Chrome Web Store.",
+  "Chrome Web Store": "Chrome Web Store"
 }

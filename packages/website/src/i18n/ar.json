@@ -178,7 +178,6 @@
   "The full node from source with the Explorer. See README.txt inside.": "العقدة الكاملة من المصدر مع المستكشف. راجع README.txt بالداخل.",
   "Wallet for Chrome": "محفظة لمتصفح Chrome",
   "Chrome, Edge, Brave": "Chrome وEdge وBrave",
-  "A browser wallet for Quinvium apps. Install with Load unpacked, steps below.": "محفظة متصفح لتطبيقات Quinvium. تُثبَّت عبر Load unpacked، الخطوات أدناه.",
   "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">GitHub Releases</a>": "<a class=\"lnk\" href=\"/downloads/{ver}/SHA256SUMS.txt\">SHA256SUMS.txt</a><a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/releases\">الإصدارات على GitHub</a>",
   "First launch.": "التشغيل الأول.",
   "macOS": "macOS",
@@ -186,7 +185,6 @@
   "Windows": "Windows",
   "Run the installer. If SmartScreen says Windows protected your PC, click More info, then Run anyway. The portable zip runs without installing.": "شغّل المثبّت. إذا ظهرت رسالة SmartScreen بأن Windows حمى جهازك، فانقر «مزيد من المعلومات» ثم «التشغيل على أي حال». ونسخة zip المحمولة تعمل دون تثبيت.",
   "Chrome wallet": "محفظة Chrome",
-  "Unzip to a folder you will keep. Open <code class=\"mono\">chrome://extensions</code>, switch on Developer mode, click Load unpacked and choose the folder.": "فكّ الضغط في مجلد ستحتفظ به. افتح <code class=\"mono\">chrome://extensions</code>، وشغّل وضع المطوّر، وانقر «تحميل إضافة غير مضغوطة» واختر المجلد.",
   "Check what you got.": "تحقّق مما نزّلته.",
   "Download only from quinvium.com or GitHub. Builds from anywhere else may be fake. Remote updates are off on mainnet, so new versions are installed by hand from this page.": "نزّل فقط من quinvium.com أو GitHub. قد تكون الإصدارات من أي مكان آخر مزيّفة. التحديثات عن بُعد معطّلة على الشبكة الرئيسية، لذا تُثبَّت الإصدارات الجديدة يدويًا من هذه الصفحة.",
   "On a phone?": "على الهاتف؟",
@@ -669,5 +667,8 @@
   "Quinvium Browser runs on Chromium, like Chrome, but it is new. Tell us what breaks on <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> or in <a href=\"https://t.me/Quinvium\">Telegram</a>. Its code is open in <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.": "يعمل Quinvium Browser على Chromium مثل Chrome، لكنه جديد. أخبرنا بما لا يعمل على <a href=\"https://github.com/Lakylife/quinvium/issues\">GitHub</a> أو في <a href=\"https://t.me/Quinvium\">Telegram</a>. شيفرته مفتوحة في <a href=\"https://github.com/Lakylife/quinvium/tree/main/packages/browser\">packages/browser</a>.",
   "<a class=\"next\" href=\"/wallets/\"><span>The wallet inside it</span><b>Quinvium Wallet</b></a>": "<a class=\"next\" href=\"/wallets/\"><span>المحفظة التي بداخله</span><b>Quinvium Wallet</b></a>",
   "A web browser with the Quinvium wallet and .qu names built in, for macOS and Windows. Private and Tor windows, one-click updates, eight languages.": "متصفح ويب مدمج فيه محفظة Quinvium وأسماء .qu، لنظامي macOS وWindows. نوافذ خاصة ونوافذ Tor، وتحديثات بنقرة واحدة، وثماني لغات.",
-  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">احصل على المتصفح</a>"
+  "<a class=\"btn t\" href=\"/browser/\">Get the browser</a>": "<a class=\"btn t\" href=\"/browser/\">احصل على المتصفح</a>",
+  "Open the <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\">Chrome Web Store</a> and click Add to Chrome. Edge and Brave install it from the same page, and it updates itself.": "افتح <a href=\"https://chromewebstore.google.com/detail/quinvium-wallet/fdmdpddbhphlejnehmkkffaiheehiljd\">سوق Chrome الإلكتروني</a> وانقر على الإضافة إلى Chrome. يثبّتها Edge وBrave من الصفحة نفسها، وتتحدّث تلقائيًا.",
+  "A browser wallet for Quinvium apps. Install it from the Chrome Web Store.": "محفظة متصفح لتطبيقات Quinvium. ثبّتها من سوق Chrome الإلكتروني.",
+  "Chrome Web Store": "Chrome Web Store"
 }
