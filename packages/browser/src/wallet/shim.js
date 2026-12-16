@@ -135,6 +135,7 @@
       local: {
         get: async (k) => { await loaded; return pick(localData, k); },
         set: async (o) => { await loaded; Object.assign(localData, o); reportSoon(); await persist(); },
+        remove: async (k) => { await loaded; for (const x of [k].flat()) delete localData[x]; reportSoon(); await persist(); },
         clear: async () => { localData = {}; reportSoon(); await persist(); },
       },
       session: {
@@ -163,6 +164,8 @@
       },
       // The approval shows in the pane beside the page, so there is no browser window to place it by.
       getLastFocused: async () => null,
+      get: async () => null,
+      update: async () => null,
       onRemoved: { addListener: (fn) => listeners.removed.push(fn) },
     },
     tabs: { create: ({ url }) => host.openTab(url) },
