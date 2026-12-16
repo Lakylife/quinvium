@@ -125,7 +125,7 @@ export function macros({ dl, br, wp, blog = '' }) {
   const bitem = (re) => br.items.find((x) => re.test(x.file)) ?? (() => { throw new Error(`browser.json has no file like ${re}`); })();
   // A row with `store` (the Chrome wallet) sends people to the store page instead of the file.
   const dlrow = (x, at) => (x.store
-    ? `<li><div><b>${x.title}</b><p>${x.platform}</p></div><p>${x.desc}</p><span class="sha"></span><a class="btn t" href="${x.store}" rel="noopener">Chrome Web Store</a></li>`
+    ? `<li class="st"><div><b>${x.title}</b><p>${x.platform}</p></div><p>${x.desc}</p><span class="sha"></span><a class="btn t" href="${x.store}" rel="noopener">Chrome Web Store</a></li>`
     : `<li><div><b>${x.title}</b><p>${x.platform}</p></div><p>${x.desc}</p><span class="sha mono" translate="no">SHA-256 ${x.sha256.slice(0, 8)}…${copy(x.sha256)}</span><a class="btn t" href="${at}${x.file}">${x.size}</a></li>`);
   const plain = {
     ver: dl.version,
