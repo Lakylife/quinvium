@@ -580,6 +580,7 @@ try {
     await open();
     await popup.waitForSelector('#settings');
     await popup.click('#settings');
+    await popup.click('#set-key');
     await popup.waitForSelector('#k input[name=password]');
     await popup.fill('#k input[name=password]', 'spatne-heslo-123');
     await popup.click('#k button[type=submit]');
@@ -588,9 +589,66 @@ try {
     await popup.fill('#k input[name=password]', PASSWORD);
     await popup.click('#k button[type=submit]');
     await popup.waitForFunction(() => /^0x[0-9a-f]{64}/.test(document.querySelector('#k-out .mono')?.textContent ?? ''));
+    await popup.click('#back');
+    await popup.click('#set-phrase');
     await popup.fill('#s input[name=password]', PASSWORD);
     await popup.click('#s button[type=submit]');
     await popup.waitForSelector('#s-out .seed');
+    await popup.click('#back');
+    await popup.waitForSelector('#set-key');
+    await popup.click('#back');
+    await popup.waitForSelector('#addr');
+  });
+
+  await step('balances show two decimal places by default, more when chosen', async () => {
+    await open();
+    await popup.waitForFunction(() => /QU/.test(document.querySelector('#balance')?.textContent ?? ''));
+    assert.match(await popup.textContent('#balance'), /^[0-9]+,[0-9]{2} /, 'dvě desetinná místa');
+    await popup.click('#settings');
+    await popup.click('#set-decimals');
+    await popup.click('#decimals [data-i="2"]');
+    await popup.waitForSelector('#decimals [data-i="2"].on');
+    await popup.click('#back');
+    await popup.click('#back');
+    await popup.waitForFunction(() => /^[0-9]+,[0-9]{6} /.test(document.querySelector('#balance')?.textContent ?? ''));
+    await popup.click('#send');
+    await popup.waitForFunction(() => /,[0-9]{6} /.test(document.querySelector('#available')?.textContent ?? ''));
+    await popup.click('#back');
+    await popup.click('#settings');
+    await popup.click('#set-decimals');
+    await popup.click('#decimals [data-i="0"]');
+    await popup.click('#back');
+    await popup.click('#back');
+    await popup.waitForFunction(() => /^[0-9]+,[0-9]{2} /.test(document.querySelector('#balance')?.textContent ?? ''));
+  });
+
+  await step('the wallet stays unlocked for the chosen time, also after a browser restart when allowed', async () => {
+    await open();
+    await popup.click('#settings');
+    await popup.click('#set-lock');
+    await popup.waitForSelector('#auto-lock .on');
+    assert.match(await popup.textContent('#auto-lock .on'), /1 den/, 'výchozí je jeden den');
+    await popup.click('#keep-restart');
+    await popup.waitForFunction(async () => !!(await chrome.storage.local.get('resume')).resume);
+    const stored = await popup.evaluate(() => chrome.storage.local.get(null));
+    assert.ok(!JSON.stringify(stored).includes('test test'), 'fráze není čitelně ani v uložené kopii');
+    // A browser restart empties the session memory; the wallet opens again from the kept copy.
+    await popup.evaluate(() => chrome.storage.session.clear());
+    assert.equal((await popup.evaluate(() => new Promise((r) => chrome.runtime.sendMessage({ cmd: 'status' }, r)))).result.unlocked, true);
+    // Once the time runs out, the copy is no longer used.
+    await popup.evaluate(async () => { const { resume } = await chrome.storage.local.get('resume'); await chrome.storage.local.set({ resume: { ...resume, lockAt: Date.now() - 1000 } }); await chrome.storage.session.clear(); });
+    assert.equal((await popup.evaluate(() => new Promise((r) => chrome.runtime.sendMessage({ cmd: 'status' }, r)))).result.unlocked, false);
+    assert.equal((await popup.evaluate(() => chrome.storage.local.get('resume'))).resume, undefined, 'kopie zmizela');
+    await open();
+    await popup.fill('input[name=password]', PASSWORD);
+    await popup.click('button[type=submit]');
+    await popup.waitForSelector('#addr');
+    // Turning the option off deletes the copy at once.
+    await popup.click('#settings');
+    await popup.click('#set-lock');
+    await popup.click('#keep-restart');
+    await popup.waitForFunction(async () => !(await chrome.storage.local.get('resume')).resume);
+    await popup.click('#back');
     await popup.click('#back');
     await popup.waitForSelector('#addr');
   });
@@ -599,13 +657,21 @@ try {
     await open();
     await popup.waitForSelector('#settings');
     await popup.click('#settings');
-    await popup.selectOption('#coin-style', 'symbol');
+    await popup.click('#set-coin');
+    // The choice is drawn by the page, so the symbol shows in its own font (a native list would show a question mark).
+    await popup.click('#coin-style [data-i="1"]');
+    await popup.waitForSelector('#coin-style [data-i="1"].on');
+    assert.ok(await popup.evaluate(async () => { await document.fonts.load('18px QuinviumSymbol', '\uE000'); return getComputedStyle(document.querySelector('#coin-style [data-i="1"] .coin-glyph')).fontFamily.includes('QuinviumSymbol'); }));
+    await popup.click('#back');
     await popup.click('#back');
     await popup.waitForSelector('#addr');
     await popup.waitForFunction(() => document.querySelector('#app').innerText.includes('\uE000') && !/\b[td]?QU\b/.test(document.querySelector('#app').innerText));
     assert.ok(await popup.evaluate(async () => { await document.fonts.load('14px QuinviumSymbol', '\uE000'); return document.fonts.check('14px QuinviumSymbol', '\uE000'); }), 'the symbol font loads');
     await popup.click('#settings');
-    await popup.selectOption('#coin-style', 'text');
+    await popup.click('#set-coin');
+    await popup.click('#coin-style [data-i="0"]');
+    await popup.waitForSelector('#coin-style [data-i="0"].on');
+    await popup.click('#back');
     await popup.click('#back');
     await popup.waitForFunction(() => /\b[td]?QU\b/.test(document.querySelector('#app').innerText) && !document.querySelector('#app').innerText.includes('\uE000'));
   });
@@ -621,7 +687,7 @@ try {
     await popup.waitForFunction(() => /velkými písmeny/.test(document.querySelector('.err')?.textContent ?? ''));
     assert.ok((await popup.evaluate(() => chrome.storage.local.get('vault'))).vault, 'peněženka zůstala');
     await popup.click('#back');
-    await popup.waitForSelector('#k input[name=password]');
+    await popup.waitForSelector('#set-key');
     await popup.click('#back');
     await popup.waitForSelector('#addr');
   });

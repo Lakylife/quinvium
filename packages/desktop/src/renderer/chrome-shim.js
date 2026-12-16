@@ -74,6 +74,7 @@
       local: {
         get: async (k) => { await ready; return pick(localData, k); },
         set: async (o) => { await ready; Object.assign(localData, o); await persist(); },
+        remove: async (k) => { await ready; for (const x of [k].flat()) delete localData[x]; await persist(); },
         clear: async () => { localData = {}; await persist(); },
       },
       session: {
@@ -99,6 +100,8 @@
         if (approvalQueue.length === 1) showApproval();
       },
       getLastFocused: async () => null,   // the approval shows in the wallet pane, not in a window of its own
+      get: async () => null,
+      update: async () => null,
       onRemoved: { addListener() {} },
     },
   };
