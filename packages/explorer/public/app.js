@@ -4,7 +4,7 @@
   const I18N = {
     cs: {
       'p2p.ohlc': 'O {o} · H {h} · L {l} · C {c}', 'p2p.candleVol': 'Objem {v} · obchodů {n}', 'p2p.live': 'Aktualizuje se s každým blokem', 'p2p.interval': 'Interval svíček', 'p2p.range': 'Rozpětí za 24 h', 'p2p.tradesShort': 'Obchody',
-      'p2p.newOffer': 'Nová nabídka', 'p2p.youGet': 'Dostanete {get}', 'p2p.youPayGet': 'Zaplatíte {pay} a dostanete {get}', 'p2p.youGetFor': 'Dostanete {get} za {give}', 'p2p.noTradesHint': 'Každá dokončená výměna se tu objeví s cenou, oběma částkami a oběma transakcemi.', 'p2p.title': 'P2P trh', 'p2p.postCost': 'zveřejnění stojí jen poplatek sítě', 'p2p.pairNote': '{symbol} na síti {network}', 'p2p.tradesTitle': 'Obchody', 'p2p.done': 'Dokončené', 'p2p.how1t': 'Nabídka a protistrana', 'p2p.how2t': 'Obě strany zamknou', 'p2p.how3t': 'Vyzvednutí tajemstvím', 'p2p.iSell': 'Prodávám {coin}', 'p2p.iBuy': 'Kupuji {coin}', 'p2p.amount': 'Množství {coin}', 'p2p.price': 'Cena za 1 {coin} v {symbol}', 'p2p.min': 'Nejmenší obchod v {coin} (nepovinné)', 'p2p.valid': 'Platnost nabídky', 'p2p.d1': '1 den', 'p2p.d7': '7 dní', 'p2p.d30': '30 dní', 'p2p.d90': '90 dní', 'p2p.totalIs': 'Celkem {amount} {symbol}', 'p2p.post': 'Zveřejnit nabídku', 'p2p.posted': 'Nabídka je v knize nabídek.', 'p2p.postNoteSell': '{coin} se teď nezamyká. Zamknete je, až kupující zamkne {symbol}, proto je mějte v peněžence.', 'p2p.postNoteBuy': 'Až někdo nabídku přijme, zamknete {symbol} na síti {network}. Mějte je tam připravené i s trochou {gas} na poplatek.', 'p2p.badNumber': 'Zadejte množství a cenu.', 'p2p.mine': 'Moje obchody', 'p2p.myOffers': 'Moje nabídky', 'p2p.connectHint': 'Připojte peněženku, uvidíte své nabídky a obchody a můžete obchodovat.', 'p2p.connect': 'Připojit peněženku', 'p2p.noMine': 'Zatím žádný obchod.', 'p2p.cancel': 'Zrušit', 'p2p.cancelled': 'Nabídka je zrušená.', 'p2p.sideSell': 'Prodej', 'p2p.sideBuy': 'Nákup', 'p2p.until': 'Platí do', 'p2p.youBuy': 'Kupujete {qu} {coin} za {other} {symbol}', 'p2p.youSell': 'Prodáváte {qu} {coin} za {other} {symbol}', 'p2p.sBuyCommit': 'Někdo přijal vaši nákupní nabídku. Potvrďte obchod do {time}.', 'p2p.aCommit': 'Potvrdit obchod', 'p2p.sLockOther': 'Krok 2 ze 3: zamkněte {other} {symbol} na síti {network} do {time}. Prodávající je dostane, jen když vy dostanete {coin}.', 'p2p.aLockOther': 'Zamknout {symbol}', 'p2p.sReport': '{symbol} jsou zamčené. Zbývá to zapsat na Quinvium, aby to prodávající viděl.', 'p2p.aReport': 'Dokončit krok 2', 'p2p.sWaitSellerLock': 'Čeká se, až prodávající zamkne {coin} (do {time}). Když to nestihne, {symbol} se vám vrátí.', 'p2p.sClaimQu': 'Krok 3 ze 3: prodávající zamkl {coin}. Vyzvedněte je do {time}.', 'p2p.aClaimQu': 'Vyzvednout {coin}', 'p2p.sLateQu': 'Lhůta pro vyzvednutí {coin} vypršela, vrátí se prodávajícímu.', 'p2p.sDoneBuy': 'Hotovo, {qu} {coin} je ve vaší peněžence.', 'p2p.sDoneSell': 'Hotovo, {other} {symbol} je ve vaší peněžence na síti {network}.', 'p2p.sDoneQu': 'Kupující vyzvedl {coin}.', 'p2p.sWaitCommit': 'Čeká se, až kupující potvrdí obchod (do {time}).', 'p2p.sWaitOther': 'Čeká se, až kupující zamkne {other} {symbol} pro vás (do {time}). {coin} zatím zůstávají ve vaší peněžence.', 'p2p.sLockQu': 'Kupující zamkl {other} {symbol} pro vás do {until}. Teď zamkněte {qu} {coin} (do {time}).', 'p2p.aLockQu': 'Zamknout {coin}', 'p2p.sBadLock': 'Zámek {symbol} od kupujícího nesouhlasí ({why}). {coin} nezamykejte.', 'p2p.why.missing': 'zámek nenalezen', 'p2p.why.recipient': 'jiný příjemce', 'p2p.why.token': 'jiný token', 'p2p.why.amount': 'nižší částka', 'p2p.why.hash': 'jiné tajemství', 'p2p.why.time': 'příliš krátká lhůta', 'p2p.sWaitClaim': 'Čeká se, až kupující vyzvedne {coin} (do {time}). Tím zveřejní tajemství pro vaše {symbol}.', 'p2p.sRefundQu': 'Kupující {coin} nevyzvedl. Vraťte si je.', 'p2p.aRefundQu': 'Vrátit {coin}', 'p2p.sClaimOther': 'Kupující vyzvedl {coin}. Vyzvedněte {other} {symbol} do {time}.', 'p2p.aClaimOther': 'Vyzvednout {symbol}', 'p2p.sLateOther': 'Lhůta pro vyzvednutí {symbol} vypršela.', 'p2p.sExpired': 'Rezervace vypršela, nabídka dostane množství zpět.', 'p2p.aRelease': 'Uvolnit rezervaci', 'p2p.sReleased': 'Obchod se nedokončil a rezervace je uvolněná.', 'p2p.sFailed': 'Obchod se nedokončil, {coin} se vrátily prodávajícímu.', 'p2p.sFailedSeller': 'Obchod se nedokončil, {coin} jsou zpět ve vaší peněžence.', 'p2p.sRefundOther': 'Vaše {other} {symbol} jsou zamčené do {time}, potom si je vrátíte.', 'p2p.sRefundOtherNow': 'Vraťte si {other} {symbol}.', 'p2p.aRefundOther': 'Vrátit {symbol}', 'p2p.sRefundedOther': '{symbol} jsou vrácené.', 'p2p.noSecret': 'Tajný klíč tohoto obchodu není v tomto prohlížeči. Bez něj {coin} nevyzvednete; zamčené {symbol} se vám po lhůtě vrátí.', 'p2p.secretNote': 'Tajný klíč je jen v tomto prohlížeči. Do konce obchodu nemažte data prohlížeče, nebo si klíč zkopírujte.', 'p2p.copySecret': 'Zkopírovat tajný klíč', 'p2p.copied': 'Zkopírováno', 'p2p.take': 'Přijmout nabídku', 'p2p.takeTitle': 'Nabídky za {price} {symbol}', 'p2p.maker': 'Kdo nabízí', 'p2p.remaining': 'Zbývá', 'p2p.minShort': 'Nejméně', 'p2p.choose': 'Vybrat', 'p2p.yours': 'vaše', 'p2p.takeBuy': 'Koupit {coin}', 'p2p.takeSell': 'Prodat {coin}', 'p2p.takeNoteBuy': 'Obchod se rezervuje na 2 hodiny. Potom zamknete {symbol} na síti {network}; mějte tam i trochu {gas} na poplatek.', 'p2p.takeNoteSell': 'Obchod se rezervuje. Kupující zamkne {symbol} a vy potom zamknete {coin}. Do té doby {coin} zůstávají ve vaší peněžence.', 'p2p.taken': 'Obchod je rezervovaný. Pokračujte v Moje obchody.', 'p2p.noTrading': 'Obchodování tohoto páru se zapne, až bude kontrakt nasazený i na síti {network}.', 'p2p.lowOther': 'Na síti {network} nemáte dost {symbol}: máte {have}.', 'p2p.overBalance': 'Tato peněženka může nabídnout nejvýš {max} {coin}: to, co má, bez poplatků sítě a vašich dalších otevřených nabídek.', 'p2p.noBalance': 'Zůstatek peněženky se nepodařilo načíst, proto se nabídka nezveřejnila. Zkuste to za chvíli znovu.', 'p2p.prevOffers': 'Na předchozí verzi burzy je otevřených nabídek: {n}. Aplikace do verze 2.18.0 na ni pořád zveřejňují nové.', 'p2p.prevShow': 'Zobrazit je', 'p2p.prevHere': 'Díváte se na předchozí verzi burzy. Nabídky odsud můžete dál přijímat, zrušit i dokončit.', 'p2p.prevBack': 'Zpět na aktuální burzu', 'p2p.lowGas': 'Na poplatek za síť {network} potřebujete asi {need} {gas}, ale tato peněženka má jen {have} {gas}. Pošlete na ni trochu {gas} na síti {network} a zkuste to znovu.', 'p2p.clickHint': 'Kliknutím na cenu přijmete nabídku', 'p2p.working': 'Potvrďte v peněžence…', 'p2p.switching': 'Přepínám peněženku na síť {network}…', 'p2p.signing': 'Podepište v peněžence, nic se neplatí…', 'p2p.handed': 'Podepsáno a předáno síti. Prodávající krok odešle a poplatek {fee} {coin} si vezme z {coin}, které dostanete.', 'p2p.sWaitTakeSent': 'Váš podpis čeká, až ho prodávající odešle (do {time}). Potom zamknete {symbol}.', 'p2p.sTakeExpired': 'Prodávající váš podpis neodeslal včas a obchod nevznikl. Nic se nezamklo.', 'p2p.sWaitReportSent': 'Zámek {symbol} je podepsaný a čeká, až ho prodávající zapíše na Quinvium (do {time}).', 'p2p.sWaitClaimSent': 'Vyzvednutí {coin} je podepsané a čeká, až ho někdo odešle (do {time}). Raději ho hned odešlete sami, na poplatek stačí trochu {coin}.', 'p2p.relayHead': 'Prodej {qu} {coin}', 'p2p.relayTake': 'Kupující bez {coin} na poplatek přijal vaši nabídku a podepsal to (platí do {time}). Odešlete jeho krok; až obchod proběhne, dostanete {fee} {coin}.', 'p2p.relayReport': 'Kupující zamkl {other} {symbol} a podepsal to. Zapište to za něj na Quinvium; až obchod proběhne, dostanete {fee} {coin}.', 'p2p.relayClaim': 'Kupující podepsal vyzvednutí {coin}. Odešlete ho, dostanete {fee} {coin} a hned potom vyzvednete své {symbol}.', 'p2p.aRelay': 'Odeslat za kupujícího', 'p2p.noTrusted': 'Hlavní uzel teď neodpovídá a tento krok uzlu komunity nesvěříme. Nic se neodeslalo. Zkuste to později, nebo si na stránce Síť a uzly nastavte vlastní uzel.', 'p2p.notConfirmed': 'Hlavní uzel ukazuje tento obchod jinak, proto se nic neodeslalo. Načtěte stránku znovu a obchod zkontrolujte.', 'p2p.needQu': 'Na nákup potřebuje tato peněženka asi {fee} {coin} na poplatky v síti Quinvium. Nákup úplně bez {coin} je pozastavený do další verze burzy.', 'p2p.needQuClaim': 'Na vyzvednutí potřebuje tato peněženka asi {fee} {coin} na poplatek. Pošlete do ní trochu {coin} a zkuste to znovu. Když je nevyzvednete, zamčené {symbol} se vám po lhůtě vrátí.',
+      'p2p.newOffer': 'Nová nabídka', 'p2p.youGet': 'Dostanete {get}', 'p2p.youPayGet': 'Zaplatíte {pay} a dostanete {get}', 'p2p.youGetFor': 'Dostanete {get} za {give}', 'p2p.noTradesHint': 'Každá dokončená výměna se tu objeví s cenou, oběma částkami a oběma transakcemi.', 'p2p.title': 'P2P trh', 'p2p.postCost': 'zveřejnění stojí jen poplatek sítě', 'p2p.pairNote': '{symbol} na síti {network}', 'p2p.tradesTitle': 'Obchody', 'p2p.done': 'Dokončené', 'p2p.how1t': 'Nabídka a protistrana', 'p2p.how2t': 'Obě strany zamknou', 'p2p.how3t': 'Vyzvednutí tajemstvím', 'p2p.iSell': 'Prodávám {coin}', 'p2p.iBuy': 'Kupuji {coin}', 'p2p.amount': 'Množství {coin}', 'p2p.price': 'Cena za 1 {coin} v {symbol}', 'p2p.min': 'Nejmenší obchod v {coin} (nepovinné)', 'p2p.valid': 'Platnost nabídky', 'p2p.d1': '1 den', 'p2p.d7': '7 dní', 'p2p.d30': '30 dní', 'p2p.d90': '90 dní', 'p2p.totalIs': 'Celkem {amount} {symbol}', 'p2p.post': 'Zveřejnit nabídku', 'p2p.posted': 'Nabídka je v knize nabídek.', 'p2p.postNoteSell': '{coin} se teď nezamyká. Zamknete je, až kupující zamkne {symbol}, proto je mějte v peněžence.', 'p2p.postNoteBuy': 'Až někdo nabídku přijme, zamknete {symbol} na síti {network}. Mějte je tam připravené i s trochou {gas} na poplatek.', 'p2p.badNumber': 'Zadejte množství a cenu.', 'p2p.mine': 'Moje obchody', 'p2p.myOffers': 'Moje nabídky', 'p2p.connectHint': 'Připojte peněženku, uvidíte své nabídky a obchody a můžete obchodovat.', 'p2p.connect': 'Připojit peněženku', 'p2p.noMine': 'Zatím žádný obchod.', 'p2p.cancel': 'Zrušit', 'p2p.cancelled': 'Nabídka je zrušená.', 'p2p.sideSell': 'Prodej', 'p2p.sideBuy': 'Nákup', 'p2p.until': 'Platí do', 'p2p.youBuy': 'Kupujete {qu} {coin} za {other} {symbol}', 'p2p.youSell': 'Prodáváte {qu} {coin} za {other} {symbol}', 'p2p.sBuyCommit': 'Někdo přijal vaši nákupní nabídku. Potvrďte obchod do {time}.', 'p2p.aCommit': 'Potvrdit obchod', 'p2p.sLockOther': 'Krok 2 ze 3: zamkněte {other} {symbol} na síti {network} do {time}. Prodávající je dostane, jen když vy dostanete {coin}.', 'p2p.aLockOther': 'Zamknout {symbol}', 'p2p.sReport': '{symbol} jsou zamčené. Zbývá to zapsat na Quinvium, aby to prodávající viděl.', 'p2p.aReport': 'Dokončit krok 2', 'p2p.sWaitSellerLock': 'Čeká se, až prodávající zamkne {coin} (do {time}). Když to nestihne, {symbol} se vám vrátí.', 'p2p.sClaimQu': 'Krok 3 ze 3: prodávající zamkl {coin}. Vyzvedněte je do {time}.', 'p2p.aClaimQu': 'Vyzvednout {coin}', 'p2p.sLateQu': 'Lhůta pro vyzvednutí {coin} vypršela, vrátí se prodávajícímu.', 'p2p.sDoneBuy': 'Hotovo, {qu} {coin} je ve vaší peněžence.', 'p2p.sDoneSell': 'Hotovo, {other} {symbol} je ve vaší peněžence na síti {network}.', 'p2p.sDoneQu': 'Kupující vyzvedl {coin}.', 'p2p.sWaitCommit': 'Čeká se, až kupující potvrdí obchod (do {time}).', 'p2p.sWaitOther': 'Čeká se, až kupující zamkne {other} {symbol} pro vás (do {time}). {coin} zatím zůstávají ve vaší peněžence.', 'p2p.sLockQu': 'Kupující zamkl {other} {symbol} pro vás do {until}. Teď zamkněte {qu} {coin} (do {time}).', 'p2p.aLockQu': 'Zamknout {coin}', 'p2p.sBadLock': 'Zámek {symbol} od kupujícího nesouhlasí ({why}). {coin} nezamykejte.', 'p2p.why.missing': 'zámek nenalezen', 'p2p.why.recipient': 'jiný příjemce', 'p2p.why.token': 'jiný token', 'p2p.why.amount': 'nižší částka', 'p2p.why.hash': 'jiné tajemství', 'p2p.why.time': 'příliš krátká lhůta', 'p2p.sWaitClaim': 'Čeká se, až kupující vyzvedne {coin} (do {time}). Tím zveřejní tajemství pro vaše {symbol}.', 'p2p.sRefundQu': 'Kupující {coin} nevyzvedl. Vraťte si je.', 'p2p.aRefundQu': 'Vrátit {coin}', 'p2p.sClaimOther': 'Kupující vyzvedl {coin}. Vyzvedněte {other} {symbol} do {time}.', 'p2p.aClaimOther': 'Vyzvednout {symbol}', 'p2p.sLateOther': 'Lhůta pro vyzvednutí {symbol} vypršela.', 'p2p.sExpired': 'Rezervace vypršela, nabídka dostane množství zpět.', 'p2p.aRelease': 'Uvolnit rezervaci', 'p2p.sReleased': 'Obchod se nedokončil a rezervace je uvolněná.', 'p2p.sFailed': 'Obchod se nedokončil, {coin} se vrátily prodávajícímu.', 'p2p.sFailedSeller': 'Obchod se nedokončil, {coin} jsou zpět ve vaší peněžence.', 'p2p.sRefundOther': 'Vaše {other} {symbol} jsou zamčené do {time}, potom si je vrátíte.', 'p2p.sRefundOtherNow': 'Vraťte si {other} {symbol}.', 'p2p.aRefundOther': 'Vrátit {symbol}', 'p2p.sRefundedOther': '{symbol} jsou vrácené.', 'p2p.noSecret': 'Tajný klíč tohoto obchodu není v tomto prohlížeči. Bez něj {coin} nevyzvednete; zamčené {symbol} se vám po lhůtě vrátí.', 'p2p.secretNote': 'Tajný klíč je jen v tomto prohlížeči. Do konce obchodu nemažte data prohlížeče, nebo si klíč zkopírujte.', 'p2p.copySecret': 'Zkopírovat tajný klíč', 'p2p.copied': 'Zkopírováno', 'p2p.take': 'Přijmout nabídku', 'p2p.takeTitle': 'Nabídky za {price} {symbol}', 'p2p.maker': 'Kdo nabízí', 'p2p.remaining': 'Zbývá', 'p2p.minShort': 'Nejméně', 'p2p.choose': 'Vybrat', 'p2p.yours': 'vaše', 'p2p.takeBuy': 'Koupit {coin}', 'p2p.takeSell': 'Prodat {coin}', 'p2p.takeNoteBuy': 'Obchod se rezervuje na 2 hodiny. Potom zamknete {symbol} na síti {network}; mějte tam i trochu {gas} na poplatek.', 'p2p.takeNoteSell': 'Obchod se rezervuje. Kupující zamkne {symbol} a vy potom zamknete {coin}. Do té doby {coin} zůstávají ve vaší peněžence.', 'p2p.taken': 'Obchod je rezervovaný. Pokračujte v Moje obchody.', 'p2p.noTrading': 'Obchodování tohoto páru se zapne, až bude kontrakt nasazený i na síti {network}.', 'p2p.lowOther': 'Na síti {network} nemáte dost {symbol}: máte {have}.', 'p2p.overBalance': 'Tato peněženka může nabídnout nejvýš {max} {coin}: to, co má, bez poplatků sítě a vašich dalších otevřených nabídek.', 'p2p.postNoteSellHeld': '{coin} jdou hned do kontraktu burzy a zůstanou tam zamčené až do konce platnosti nabídky; dřív ji zrušit nejde. Obchody kupujících se platí z nich a to, co nikdo nevezme, si potom vezmete zpět.', 'p2p.postNoteBuyHeld': '{symbol} jdou hned do zálohy na síti {network} a zůstanou zamčené až do konce platnosti nabídky; dřív ji zrušit nejde. Obchody se platí z ní a zbytek si potom vezmete zpět. Mějte tam i trochu {gas} na poplatky.', 'p2p.locked': 'Zamčeno', 'p2p.lockedUntil': 'Zamčeno do {time}; dřív zrušit nejde.', 'p2p.takeBack': 'Vzít zpět', 'p2p.takenBack': 'To, co nikdo nevzal, je zpět ve vaší peněžence.', 'p2p.noDeposit': 'Záloha, ze které se tato nabídka platí na síti {network}, nemá dost {symbol}, proto se nic nezamklo.', 'p2p.sWaitOtherHeld': 'Čeká se, až kupující zamkne {other} {symbol} pro vás (do {time}). Vaše {coin} zatím čekají v nabídce.', 'p2p.sFailedOffer': 'Obchod se nedokončil, {coin} jsou zpět ve vaší nabídce, nebo v peněžence, pokud nabídka už skončila.', 'p2p.noBalance': 'Zůstatek peněženky se nepodařilo načíst, proto se nabídka nezveřejnila. Zkuste to za chvíli znovu.', 'p2p.prevOffers': 'Na předchozí verzi burzy je otevřených nabídek: {n}. Starší verze aplikací na ni pořád zveřejňují nové.', 'p2p.prevShow': 'Zobrazit je', 'p2p.prevHere': 'Díváte se na předchozí verzi burzy. Nabídky odsud můžete dál přijímat, zrušit i dokončit.', 'p2p.prevBack': 'Zpět na aktuální burzu', 'p2p.lowGas': 'Na poplatek za síť {network} potřebujete asi {need} {gas}, ale tato peněženka má jen {have} {gas}. Pošlete na ni trochu {gas} na síti {network} a zkuste to znovu.', 'p2p.clickHint': 'Kliknutím na cenu přijmete nabídku', 'p2p.working': 'Potvrďte v peněžence…', 'p2p.switching': 'Přepínám peněženku na síť {network}…', 'p2p.signing': 'Podepište v peněžence, nic se neplatí…', 'p2p.handed': 'Podepsáno a předáno síti. Prodávající krok odešle a poplatek {fee} {coin} si vezme z {coin}, které dostanete.', 'p2p.sWaitTakeSent': 'Váš podpis čeká, až ho prodávající odešle (do {time}). Potom zamknete {symbol}.', 'p2p.sTakeExpired': 'Prodávající váš podpis neodeslal včas a obchod nevznikl. Nic se nezamklo.', 'p2p.sWaitReportSent': 'Zámek {symbol} je podepsaný a čeká, až ho prodávající zapíše na Quinvium (do {time}).', 'p2p.sWaitClaimSent': 'Vyzvednutí {coin} je podepsané a čeká, až ho někdo odešle (do {time}). Raději ho hned odešlete sami, na poplatek stačí trochu {coin}.', 'p2p.relayHead': 'Prodej {qu} {coin}', 'p2p.relayTake': 'Kupující bez {coin} na poplatek přijal vaši nabídku a podepsal to (platí do {time}). Odešlete jeho krok; až obchod proběhne, dostanete {fee} {coin}.', 'p2p.relayReport': 'Kupující zamkl {other} {symbol} a podepsal to. Zapište to za něj na Quinvium; až obchod proběhne, dostanete {fee} {coin}.', 'p2p.relayClaim': 'Kupující podepsal vyzvednutí {coin}. Odešlete ho, dostanete {fee} {coin} a hned potom vyzvednete své {symbol}.', 'p2p.aRelay': 'Odeslat za kupujícího', 'p2p.noTrusted': 'Hlavní uzel teď neodpovídá a tento krok uzlu komunity nesvěříme. Nic se neodeslalo. Zkuste to později, nebo si na stránce Síť a uzly nastavte vlastní uzel.', 'p2p.notConfirmed': 'Hlavní uzel ukazuje tento obchod jinak, proto se nic neodeslalo. Načtěte stránku znovu a obchod zkontrolujte.', 'p2p.needQu': 'Na nákup potřebuje tato peněženka asi {fee} {coin} na poplatky v síti Quinvium. Nákup úplně bez {coin} je pozastavený do další verze burzy.', 'p2p.needQuClaim': 'Na vyzvednutí potřebuje tato peněženka asi {fee} {coin} na poplatek. Pošlete do ní trochu {coin} a zkuste to znovu. Když je nevyzvednete, zamčené {symbol} se vám po lhůtě vrátí.',
       'p2p.offers': 'Nabídek', 'p2p.offerCount': 'Nabídek: {n}', 'p2p.showAll': 'Zobrazit všechny cenové úrovně ({n})', 'p2p.showLess': 'Zobrazit méně', 'p2p.spread': 'rozdíl nákup/prodej {p} %', 'p2p.tradesTotal': 'celkem {n}',
       'nav.p2p': 'P2P', 'p2p.sub': 'Výměna {coin} mezi lidmi přímo z peněženek. Cenu si určují sami a mince drží jen kontrakty, nikdy provozovatel.', 'p2p.notReady': 'P2P výměna na této síti ještě neběží', 'p2p.notReadyBody': 'Kontrakty jsou hotové a otestované. Zapnou se po nasazení na tuto síť.', 'p2p.deployTitle': 'Nasadit kontrakt P2P výměny', 'p2p.deployHint': 'Kdokoli ho může nasadit jednou transakcí. Nemá vlastníka, nebere poplatky a nedá se zastavit.', 'p2p.deploy': 'Nasadit kontrakt', 'p2p.deployed': 'Kontrakt je nasazený. Jeho adresa se do Exploreru dostane s příští aktualizací.', 'p2p.noPairs': 'Zatím není nastavený žádný obchodní pár.', 'p2p.chartNote': 'Graf ukazuje jen skutečně dokončené výměny mezi uživateli. Quinvium cenu nestanovuje a nepůsobí jako burza.', 'p2p.chartEmpty': 'Graf se naplní prvním dokončeným obchodem.', 'p2p.trades': 'Dokončené obchody', 'p2p.noTrades': 'Zatím žádný dokončený obchod.', 'p2p.asks': 'Nabídky k prodeji', 'p2p.bids': 'Nabídky k nákupu', 'p2p.noOffers': 'Žádná otevřená nabídka.', 'p2p.open': 'Otevřené nabídky', 'p2p.total': 'Celkem', 'p2p.howTitle': 'Jak výměna funguje', 'p2p.how1': 'Prodávající i kupující zadávají vlastní cenu. Nabídku přijímá konkrétní člověk, nic se nepáruje samo.', 'p2p.how2': 'Kupující zamkne {symbol} na síti {network}, prodávající pak zamkne {coin} na Quinviu. Obojí pod hash stejného tajemství.', 'p2p.how3': 'Kupující si vybere {coin} tajemstvím, a tím ho zveřejní. Prodávající s ním vybere {symbol}. Když jedna strana nedokončí, mince se po lhůtě vrátí.', 'p2p.contract': 'Kontrakt',
       'nav.swap': 'Swap', 'swap.sub': 'Okamžitá směna tokenů přes pooly likvidity. Kurz určuje poměr zásob v poolu a mince drží kontrakt, ne provozovatel.', 'swap.notReady': 'Swap na této síti ještě neběží', 'swap.notReadyBody': 'Kontrakty jsou hotové a otestované. Zapnou se po nasazení na tuto síť.', 'swap.tabSwap': 'Směna', 'swap.tabPools': 'Likvidita', 'swap.from': 'Z', 'swap.to': 'Na', 'swap.balance': 'Zůstatek', 'swap.max': 'Max', 'swap.rate': 'Kurz', 'swap.impact': 'Dopad na cenu', 'swap.min': 'Dostanete nejméně', 'swap.fee': 'Poplatek poolu', 'swap.route': 'Cesta', 'swap.slippage': 'Tolerance skluzu', 'swap.go': 'Směnit', 'swap.noPool': 'Pro tuto dvojici zatím není pool.', 'swap.enter': 'Zadejte částku', 'swap.same': 'Vyberte dva různé tokeny.', 'swap.done': 'Směna proběhla.', 'swap.high': 'Velký dopad na cenu: pool je pro tuto částku malý.', 'swap.flip': 'Prohodit', 'swap.pair': 'Dvojice', 'swap.reserves': 'Zásoby', 'swap.share': 'Můj podíl', 'swap.noPools': 'Zatím tu není žádný pool.', 'swap.add': 'Přidat likviditu', 'swap.addHelp': 'Poskytovatelé dostávají poplatek 0,3 % z každé směny podle svého podílu. Když se kurz změní, může být hodnota vkladu nižší, než kdyby mince jen drželi.', 'swap.tokenA': 'První token', 'swap.tokenB': 'Druhý token', 'swap.amountA': 'Částka prvního tokenu', 'swap.amountB': 'Částka druhého tokenu', 'swap.added': 'Likvidita je v poolu.', 'swap.remove': 'Vybrat vše', 'swap.removed': 'Likvidita je vybraná.', 'swap.test': 'Na testnetu mají tokeny nulovou hodnotu a kurzy jsou jen ukázkové.',
@@ -287,7 +287,7 @@
     },
     en: {
       'p2p.ohlc': 'O {o} · H {h} · L {l} · C {c}', 'p2p.candleVol': 'Volume {v} · {n} trades', 'p2p.live': 'Updates with every block', 'p2p.interval': 'Candle interval', 'p2p.range': '24h range', 'p2p.tradesShort': 'Trades',
-      'p2p.newOffer': 'New offer', 'p2p.youGet': 'You receive {get}', 'p2p.youPayGet': 'You pay {pay} and receive {get}', 'p2p.youGetFor': 'You receive {get} for {give}', 'p2p.noTradesHint': 'Every finished swap shows here with its price, both amounts and the two transactions.', 'p2p.title': 'P2P market', 'p2p.postCost': 'posting costs only the network fee', 'p2p.pairNote': '{symbol} on {network}', 'p2p.tradesTitle': 'Trades', 'p2p.done': 'Completed', 'p2p.how1t': 'An offer and a taker', 'p2p.how2t': 'Both sides lock', 'p2p.how3t': 'Claim with the secret', 'p2p.iSell': 'I sell {coin}', 'p2p.iBuy': 'I buy {coin}', 'p2p.amount': 'Amount of {coin}', 'p2p.price': 'Price of 1 {coin} in {symbol}', 'p2p.min': 'Smallest trade in {coin} (optional)', 'p2p.valid': 'Offer valid for', 'p2p.d1': '1 day', 'p2p.d7': '7 days', 'p2p.d30': '30 days', 'p2p.d90': '90 days', 'p2p.totalIs': 'Total {amount} {symbol}', 'p2p.post': 'Post offer', 'p2p.posted': 'The offer is in the order book.', 'p2p.postNoteSell': 'The {coin} is not locked now. You lock it once a buyer has locked {symbol}, so keep it in your wallet.', 'p2p.postNoteBuy': 'When someone takes the offer, you lock {symbol} on {network}. Have it ready there with a little {gas} for the fee.', 'p2p.badNumber': 'Enter the amount and the price.', 'p2p.mine': 'My trades', 'p2p.myOffers': 'My offers', 'p2p.connectHint': 'Connect a wallet to see your offers and trades and to trade.', 'p2p.connect': 'Connect wallet', 'p2p.noMine': 'No trades yet.', 'p2p.cancel': 'Cancel', 'p2p.cancelled': 'The offer is cancelled.', 'p2p.sideSell': 'Sell', 'p2p.sideBuy': 'Buy', 'p2p.until': 'Valid until', 'p2p.youBuy': 'You buy {qu} {coin} for {other} {symbol}', 'p2p.youSell': 'You sell {qu} {coin} for {other} {symbol}', 'p2p.sBuyCommit': 'Someone took your buy offer. Confirm the trade by {time}.', 'p2p.aCommit': 'Confirm trade', 'p2p.sLockOther': 'Step 2 of 3: lock {other} {symbol} on {network} by {time}. The seller gets it only if you get the {coin}.', 'p2p.aLockOther': 'Lock {symbol}', 'p2p.sReport': 'The {symbol} is locked. It remains to record it on Quinvium so the seller sees it.', 'p2p.aReport': 'Finish step 2', 'p2p.sWaitSellerLock': 'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.', 'p2p.sClaimQu': 'Step 3 of 3: the seller has locked the {coin}. Claim it by {time}.', 'p2p.aClaimQu': 'Claim {coin}', 'p2p.sLateQu': 'The time to claim the {coin} is over; it goes back to the seller.', 'p2p.sDoneBuy': 'Done, {qu} {coin} is in your wallet.', 'p2p.sDoneSell': 'Done, {other} {symbol} is in your wallet on {network}.', 'p2p.sDoneQu': 'The buyer has claimed the {coin}.', 'p2p.sWaitCommit': 'Waiting for the buyer to confirm the trade (until {time}).', 'p2p.sWaitOther': 'Waiting for the buyer to lock {other} {symbol} for you (until {time}). The {coin} stays in your wallet until then.', 'p2p.sLockQu': 'The buyer has locked {other} {symbol} for you until {until}. Now lock {qu} {coin} (by {time}).', 'p2p.aLockQu': 'Lock {coin}', 'p2p.sBadLock': 'The buyer’s {symbol} lock does not match ({why}). Do not lock the {coin}.', 'p2p.why.missing': 'lock not found', 'p2p.why.recipient': 'another recipient', 'p2p.why.token': 'another token', 'p2p.why.amount': 'smaller amount', 'p2p.why.hash': 'another secret', 'p2p.why.time': 'deadline too short', 'p2p.sWaitClaim': 'Waiting for the buyer to claim the {coin} (until {time}). That reveals the secret for your {symbol}.', 'p2p.sRefundQu': 'The buyer did not claim the {coin}. Take it back.', 'p2p.aRefundQu': 'Take back {coin}', 'p2p.sClaimOther': 'The buyer has claimed the {coin}. Claim {other} {symbol} by {time}.', 'p2p.aClaimOther': 'Claim {symbol}', 'p2p.sLateOther': 'The time to claim the {symbol} is over.', 'p2p.sExpired': 'The reservation has expired; the offer gets its amount back.', 'p2p.aRelease': 'Release reservation', 'p2p.sReleased': 'The trade did not finish and the reservation is released.', 'p2p.sFailed': 'The trade did not finish; the {coin} went back to the seller.', 'p2p.sFailedSeller': 'The trade did not finish; the {coin} is back in your wallet.', 'p2p.sRefundOther': 'Your {other} {symbol} is locked until {time}; then you take it back.', 'p2p.sRefundOtherNow': 'Take back your {other} {symbol}.', 'p2p.aRefundOther': 'Take back {symbol}', 'p2p.sRefundedOther': 'The {symbol} is back.', 'p2p.noSecret': 'The secret key of this trade is not in this browser. Without it you cannot claim the {coin}; locked {symbol} comes back after the deadline.', 'p2p.secretNote': 'The secret key is only in this browser. Do not clear the browser data until the trade ends, or copy the key.', 'p2p.copySecret': 'Copy secret key', 'p2p.copied': 'Copied', 'p2p.take': 'Take offer', 'p2p.takeTitle': 'Offers at {price} {symbol}', 'p2p.maker': 'Offered by', 'p2p.remaining': 'Available', 'p2p.minShort': 'Minimum', 'p2p.choose': 'Choose', 'p2p.yours': 'yours', 'p2p.takeBuy': 'Buy {coin}', 'p2p.takeSell': 'Sell {coin}', 'p2p.takeNoteBuy': 'The trade is reserved for 2 hours. Then you lock {symbol} on {network}; have a little {gas} there for the fee.', 'p2p.takeNoteSell': 'The trade is reserved. The buyer locks {symbol}, then you lock the {coin}. Until then the {coin} stays in your wallet.', 'p2p.taken': 'The trade is reserved. Continue in My trades.', 'p2p.noTrading': 'Trading this pair starts once the contract is deployed on {network} too.', 'p2p.lowOther': 'You do not have enough {symbol} on {network}: you have {have}.', 'p2p.overBalance': 'This wallet can offer at most {max} {coin}: what it holds less the network fees and your other open offers.', 'p2p.noBalance': 'The balance of this wallet could not be read, so the offer was not posted. Try again in a moment.', 'p2p.prevOffers': 'Open offers on the previous exchange: {n}. Apps up to version 2.18.0 still post new ones there.', 'p2p.prevShow': 'Show them', 'p2p.prevHere': 'You are looking at the previous exchange. You can still take, cancel and finish offers here.', 'p2p.prevBack': 'Back to the current exchange', 'p2p.lowGas': 'The network fee on {network} needs about {need} {gas}, but this wallet has only {have} {gas}. Send a little {gas} to it on {network} and try again.', 'p2p.clickHint': 'Click a price to take an offer', 'p2p.working': 'Confirm in your wallet…', 'p2p.switching': 'Switching the wallet to {network}…', 'p2p.signing': 'Sign in your wallet; it costs nothing…', 'p2p.handed': 'Signed and handed to the network. The seller sends the step and takes the {fee} {coin} fee from the {coin} you receive.', 'p2p.sWaitTakeSent': 'Your signature waits for the seller to send it (until {time}). Then you lock the {symbol}.', 'p2p.sTakeExpired': 'The seller did not send your signature in time and no trade was made. Nothing was locked.', 'p2p.sWaitReportSent': 'The {symbol} lock is signed and waits for the seller to record it on Quinvium (until {time}).', 'p2p.sWaitClaimSent': 'Claiming the {coin} is signed and waits for someone to send it (until {time}). Better send it yourself now; the fee takes a little {coin}.', 'p2p.relayHead': 'Sale of {qu} {coin}', 'p2p.relayTake': 'A buyer with no {coin} for the fee took your offer and signed it (valid until {time}). Send their step; when the trade completes you get {fee} {coin}.', 'p2p.relayReport': 'The buyer locked {other} {symbol} and signed it. Record it on Quinvium for them; when the trade completes you get {fee} {coin}.', 'p2p.relayClaim': 'The buyer signed the claim of the {coin}. Send it, you get {fee} {coin}, and right after that you claim your {symbol}.', 'p2p.aRelay': 'Send for the buyer', 'p2p.noTrusted': 'The main node does not answer right now, and this step is not left to a community node. Nothing was sent. Try again later, or add your own node on the Network page.', 'p2p.notConfirmed': 'The main node shows this trade differently, so nothing was sent. Reload the page and check the trade.', 'p2p.needQu': 'To buy, this wallet needs about {fee} {coin} for the fees on Quinvium. Buying with no {coin} at all is paused until the next version of the exchange.', 'p2p.needQuClaim': 'Claiming needs about {fee} {coin} in this wallet for the fee. Send a little {coin} to it and try again; if you do not claim, your locked {symbol} comes back after the deadline.',
+      'p2p.newOffer': 'New offer', 'p2p.youGet': 'You receive {get}', 'p2p.youPayGet': 'You pay {pay} and receive {get}', 'p2p.youGetFor': 'You receive {get} for {give}', 'p2p.noTradesHint': 'Every finished swap shows here with its price, both amounts and the two transactions.', 'p2p.title': 'P2P market', 'p2p.postCost': 'posting costs only the network fee', 'p2p.pairNote': '{symbol} on {network}', 'p2p.tradesTitle': 'Trades', 'p2p.done': 'Completed', 'p2p.how1t': 'An offer and a taker', 'p2p.how2t': 'Both sides lock', 'p2p.how3t': 'Claim with the secret', 'p2p.iSell': 'I sell {coin}', 'p2p.iBuy': 'I buy {coin}', 'p2p.amount': 'Amount of {coin}', 'p2p.price': 'Price of 1 {coin} in {symbol}', 'p2p.min': 'Smallest trade in {coin} (optional)', 'p2p.valid': 'Offer valid for', 'p2p.d1': '1 day', 'p2p.d7': '7 days', 'p2p.d30': '30 days', 'p2p.d90': '90 days', 'p2p.totalIs': 'Total {amount} {symbol}', 'p2p.post': 'Post offer', 'p2p.posted': 'The offer is in the order book.', 'p2p.postNoteSell': 'The {coin} is not locked now. You lock it once a buyer has locked {symbol}, so keep it in your wallet.', 'p2p.postNoteBuy': 'When someone takes the offer, you lock {symbol} on {network}. Have it ready there with a little {gas} for the fee.', 'p2p.badNumber': 'Enter the amount and the price.', 'p2p.mine': 'My trades', 'p2p.myOffers': 'My offers', 'p2p.connectHint': 'Connect a wallet to see your offers and trades and to trade.', 'p2p.connect': 'Connect wallet', 'p2p.noMine': 'No trades yet.', 'p2p.cancel': 'Cancel', 'p2p.cancelled': 'The offer is cancelled.', 'p2p.sideSell': 'Sell', 'p2p.sideBuy': 'Buy', 'p2p.until': 'Valid until', 'p2p.youBuy': 'You buy {qu} {coin} for {other} {symbol}', 'p2p.youSell': 'You sell {qu} {coin} for {other} {symbol}', 'p2p.sBuyCommit': 'Someone took your buy offer. Confirm the trade by {time}.', 'p2p.aCommit': 'Confirm trade', 'p2p.sLockOther': 'Step 2 of 3: lock {other} {symbol} on {network} by {time}. The seller gets it only if you get the {coin}.', 'p2p.aLockOther': 'Lock {symbol}', 'p2p.sReport': 'The {symbol} is locked. It remains to record it on Quinvium so the seller sees it.', 'p2p.aReport': 'Finish step 2', 'p2p.sWaitSellerLock': 'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.', 'p2p.sClaimQu': 'Step 3 of 3: the seller has locked the {coin}. Claim it by {time}.', 'p2p.aClaimQu': 'Claim {coin}', 'p2p.sLateQu': 'The time to claim the {coin} is over; it goes back to the seller.', 'p2p.sDoneBuy': 'Done, {qu} {coin} is in your wallet.', 'p2p.sDoneSell': 'Done, {other} {symbol} is in your wallet on {network}.', 'p2p.sDoneQu': 'The buyer has claimed the {coin}.', 'p2p.sWaitCommit': 'Waiting for the buyer to confirm the trade (until {time}).', 'p2p.sWaitOther': 'Waiting for the buyer to lock {other} {symbol} for you (until {time}). The {coin} stays in your wallet until then.', 'p2p.sLockQu': 'The buyer has locked {other} {symbol} for you until {until}. Now lock {qu} {coin} (by {time}).', 'p2p.aLockQu': 'Lock {coin}', 'p2p.sBadLock': 'The buyer’s {symbol} lock does not match ({why}). Do not lock the {coin}.', 'p2p.why.missing': 'lock not found', 'p2p.why.recipient': 'another recipient', 'p2p.why.token': 'another token', 'p2p.why.amount': 'smaller amount', 'p2p.why.hash': 'another secret', 'p2p.why.time': 'deadline too short', 'p2p.sWaitClaim': 'Waiting for the buyer to claim the {coin} (until {time}). That reveals the secret for your {symbol}.', 'p2p.sRefundQu': 'The buyer did not claim the {coin}. Take it back.', 'p2p.aRefundQu': 'Take back {coin}', 'p2p.sClaimOther': 'The buyer has claimed the {coin}. Claim {other} {symbol} by {time}.', 'p2p.aClaimOther': 'Claim {symbol}', 'p2p.sLateOther': 'The time to claim the {symbol} is over.', 'p2p.sExpired': 'The reservation has expired; the offer gets its amount back.', 'p2p.aRelease': 'Release reservation', 'p2p.sReleased': 'The trade did not finish and the reservation is released.', 'p2p.sFailed': 'The trade did not finish; the {coin} went back to the seller.', 'p2p.sFailedSeller': 'The trade did not finish; the {coin} is back in your wallet.', 'p2p.sRefundOther': 'Your {other} {symbol} is locked until {time}; then you take it back.', 'p2p.sRefundOtherNow': 'Take back your {other} {symbol}.', 'p2p.aRefundOther': 'Take back {symbol}', 'p2p.sRefundedOther': 'The {symbol} is back.', 'p2p.noSecret': 'The secret key of this trade is not in this browser. Without it you cannot claim the {coin}; locked {symbol} comes back after the deadline.', 'p2p.secretNote': 'The secret key is only in this browser. Do not clear the browser data until the trade ends, or copy the key.', 'p2p.copySecret': 'Copy secret key', 'p2p.copied': 'Copied', 'p2p.take': 'Take offer', 'p2p.takeTitle': 'Offers at {price} {symbol}', 'p2p.maker': 'Offered by', 'p2p.remaining': 'Available', 'p2p.minShort': 'Minimum', 'p2p.choose': 'Choose', 'p2p.yours': 'yours', 'p2p.takeBuy': 'Buy {coin}', 'p2p.takeSell': 'Sell {coin}', 'p2p.takeNoteBuy': 'The trade is reserved for 2 hours. Then you lock {symbol} on {network}; have a little {gas} there for the fee.', 'p2p.takeNoteSell': 'The trade is reserved. The buyer locks {symbol}, then you lock the {coin}. Until then the {coin} stays in your wallet.', 'p2p.taken': 'The trade is reserved. Continue in My trades.', 'p2p.noTrading': 'Trading this pair starts once the contract is deployed on {network} too.', 'p2p.lowOther': 'You do not have enough {symbol} on {network}: you have {have}.', 'p2p.overBalance': 'This wallet can offer at most {max} {coin}: what it holds less the network fees and your other open offers.', 'p2p.postNoteSellHeld': 'The {coin} goes into the exchange contract now and stays locked there until the offer expires; it cannot be cancelled earlier. A buyer’s trade is paid from it, and what nobody takes you take back after that.', 'p2p.postNoteBuyHeld': 'The {symbol} goes into a deposit on {network} now and stays locked until the offer expires; it cannot be cancelled earlier. Trades are paid from it, and you take back the rest after that. Have a little {gas} there for the fees.', 'p2p.locked': 'Locked', 'p2p.lockedUntil': 'Locked until {time}; it cannot be cancelled earlier.', 'p2p.takeBack': 'Take back', 'p2p.takenBack': 'What nobody took is back in your wallet.', 'p2p.noDeposit': 'The deposit that pays for this offer on {network} does not hold enough {symbol}, so nothing was locked.', 'p2p.sWaitOtherHeld': 'Waiting for the buyer to lock {other} {symbol} for you (until {time}). Your {coin} waits in the offer until then.', 'p2p.sFailedOffer': 'The trade did not finish; the {coin} is back in your offer, or in your wallet if the offer has ended.', 'p2p.noBalance': 'The balance of this wallet could not be read, so the offer was not posted. Try again in a moment.', 'p2p.prevOffers': 'Open offers on the previous exchange: {n}. Older versions of the apps still post new ones there.', 'p2p.prevShow': 'Show them', 'p2p.prevHere': 'You are looking at the previous exchange. You can still take, cancel and finish offers here.', 'p2p.prevBack': 'Back to the current exchange', 'p2p.lowGas': 'The network fee on {network} needs about {need} {gas}, but this wallet has only {have} {gas}. Send a little {gas} to it on {network} and try again.', 'p2p.clickHint': 'Click a price to take an offer', 'p2p.working': 'Confirm in your wallet…', 'p2p.switching': 'Switching the wallet to {network}…', 'p2p.signing': 'Sign in your wallet; it costs nothing…', 'p2p.handed': 'Signed and handed to the network. The seller sends the step and takes the {fee} {coin} fee from the {coin} you receive.', 'p2p.sWaitTakeSent': 'Your signature waits for the seller to send it (until {time}). Then you lock the {symbol}.', 'p2p.sTakeExpired': 'The seller did not send your signature in time and no trade was made. Nothing was locked.', 'p2p.sWaitReportSent': 'The {symbol} lock is signed and waits for the seller to record it on Quinvium (until {time}).', 'p2p.sWaitClaimSent': 'Claiming the {coin} is signed and waits for someone to send it (until {time}). Better send it yourself now; the fee takes a little {coin}.', 'p2p.relayHead': 'Sale of {qu} {coin}', 'p2p.relayTake': 'A buyer with no {coin} for the fee took your offer and signed it (valid until {time}). Send their step; when the trade completes you get {fee} {coin}.', 'p2p.relayReport': 'The buyer locked {other} {symbol} and signed it. Record it on Quinvium for them; when the trade completes you get {fee} {coin}.', 'p2p.relayClaim': 'The buyer signed the claim of the {coin}. Send it, you get {fee} {coin}, and right after that you claim your {symbol}.', 'p2p.aRelay': 'Send for the buyer', 'p2p.noTrusted': 'The main node does not answer right now, and this step is not left to a community node. Nothing was sent. Try again later, or add your own node on the Network page.', 'p2p.notConfirmed': 'The main node shows this trade differently, so nothing was sent. Reload the page and check the trade.', 'p2p.needQu': 'To buy, this wallet needs about {fee} {coin} for the fees on Quinvium. Buying with no {coin} at all is paused until the next version of the exchange.', 'p2p.needQuClaim': 'Claiming needs about {fee} {coin} in this wallet for the fee. Send a little {coin} to it and try again; if you do not claim, your locked {symbol} comes back after the deadline.',
       'p2p.offers': 'Offers', 'p2p.offerCount': 'Offers: {n}', 'p2p.showAll': 'Show all price levels ({n})', 'p2p.showLess': 'Show less', 'p2p.spread': 'bid/ask spread {p} %', 'p2p.tradesTotal': '{n} in total',
       'nav.p2p': 'P2P', 'p2p.sub': 'People swap {coin} directly from their wallets. They set the price themselves and only contracts hold the coins, never an operator.', 'p2p.notReady': 'P2P exchange is not running on this network yet', 'p2p.notReadyBody': 'The contracts are finished and tested. They switch on once deployed to this network.', 'p2p.deployTitle': 'Deploy the P2P exchange contract', 'p2p.deployHint': 'Anyone can deploy it with one transaction. It has no owner, takes no fees and cannot be stopped.', 'p2p.deploy': 'Deploy contract', 'p2p.deployed': 'The contract is deployed. Its address enters the Explorer with the next update.', 'p2p.noPairs': 'No trading pair is set up yet.', 'p2p.chartNote': 'The chart shows only swaps users actually completed. Quinvium does not set the price and is not an exchange.', 'p2p.chartEmpty': 'The chart fills up with the first completed trade.', 'p2p.trades': 'Completed trades', 'p2p.noTrades': 'No completed trade yet.', 'p2p.asks': 'Offers to sell', 'p2p.bids': 'Offers to buy', 'p2p.noOffers': 'No open offer.', 'p2p.open': 'Open offers', 'p2p.total': 'Total', 'p2p.howTitle': 'How a swap works', 'p2p.how1': 'Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.', 'p2p.how2': 'The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.', 'p2p.how3': 'The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.', 'p2p.contract': 'Contract',
       'nav.swap': 'Swap', 'swap.sub': 'Instant token exchange through liquidity pools. The rate comes from the pool reserves and a contract holds the coins, not an operator.', 'swap.notReady': 'Swap is not running on this network yet', 'swap.notReadyBody': 'The contracts are finished and tested. They switch on once deployed to this network.', 'swap.tabSwap': 'Swap', 'swap.tabPools': 'Liquidity', 'swap.from': 'From', 'swap.to': 'To', 'swap.balance': 'Balance', 'swap.max': 'Max', 'swap.rate': 'Rate', 'swap.impact': 'Price impact', 'swap.min': 'You receive at least', 'swap.fee': 'Pool fee', 'swap.route': 'Route', 'swap.slippage': 'Slippage tolerance', 'swap.go': 'Swap', 'swap.noPool': 'There is no pool for this pair yet.', 'swap.enter': 'Enter an amount', 'swap.same': 'Choose two different tokens.', 'swap.done': 'Swap complete.', 'swap.high': 'High price impact: the pool is small for this amount.', 'swap.flip': 'Flip', 'swap.pair': 'Pair', 'swap.reserves': 'Reserves', 'swap.share': 'My share', 'swap.noPools': 'There are no pools yet.', 'swap.add': 'Add liquidity', 'swap.addHelp': 'Providers earn the 0.3% fee from every swap according to their share. If the rate moves, the deposit can be worth less than simply holding the coins.', 'swap.tokenA': 'First token', 'swap.tokenB': 'Second token', 'swap.amountA': 'First token amount', 'swap.amountB': 'Second token amount', 'swap.added': 'Liquidity is in the pool.', 'swap.remove': 'Withdraw all', 'swap.removed': 'Liquidity withdrawn.', 'swap.test': 'On testnet tokens have no value and rates are only examples.',
@@ -6534,6 +6534,13 @@
   // The first exchange (December 2026) has the same functions except the signed steps of a buyer without QU. It keeps working
   // until deployments.json names the new one; the page then simply never offers to sign instead of paying the fee.
   const P2P_V1_SHA256 = '19c9004e5a9dcd01761952066bf4f215274907f3e37a41a4eecf3b9190753d72';
+  // The second exchange (5 December 2026) has the signed steps, but its offers hold no coins and makers can cancel them.
+  // Since the third one every offer is paid for in advance and stays locked until it expires.
+  const P2P_V2_SHA256 = '3b80d3338096a5e25fca98e907cd9664e9279c6c58d1c8002e779bd782ee0397';
+  const P2P_OLD_ABI = ['function cancelOffer(uint256 id)', 'function postOffer(bool makerSellsQU, uint256 amount, uint256 minAmount, uint256 price, uint64 counterChainId, address counterToken, address makerCounterAddress, uint64 expiresAt) returns (uint256 id)'];
+  const P2P_VAULT_ABI = ['function getDeposit(uint256 id) view returns (tuple(address owner, address token, uint256 amount, uint64 unlockAt))'];
+  /** Exchanges whose offers hold their coins (the current build), by lowercase address. */
+  const p2pHeld = new Set();
   let p2pSigned = false;
   async function p2pExchange(previous = false) {
     if (!previous && p2pCache !== undefined) return p2pCache;
@@ -6544,8 +6551,9 @@
     if (want && contracts.P2PExchange?.runtimeSha256) {
       const code = await provider().getCode(want).catch(() => '0x');
       const hash = code !== '0x' ? await sha256Hex(ethers.getBytes(code)) : null;
-      if (hash === contracts.P2PExchange.runtimeSha256 || hash === P2P_V1_SHA256) found = want;
-      signed = hash === contracts.P2PExchange.runtimeSha256;
+      if (hash === contracts.P2PExchange.runtimeSha256 || hash === P2P_V1_SHA256 || hash === P2P_V2_SHA256) found = want;
+      signed = hash === contracts.P2PExchange.runtimeSha256 || hash === P2P_V2_SHA256;
+      if (hash === contracts.P2PExchange.runtimeSha256) p2pHeld.add(want.toLowerCase());
     }
     if (previous) return found;
     p2pSigned = signed;
@@ -6609,6 +6617,10 @@
     $('p2p-how').innerHTML = `<div class="card pc how-card"><div class="card-header"><h2>${t('p2p.howTitle')}</h2><a class="link-btn" href="/address/${esc(address)}">${esc(t('p2p.contract'))}: P2P Exchange</a></div><ol class="steps">
       ${howStep(1, t('p2p.how1t'), t('p2p.how1'))}${howStep(2, t('p2p.how2t'), fill('p2p.how2', { symbol: pair.symbol, network: pair.network, coin: coin() }))}${howStep(3, t('p2p.how3t'), fill('p2p.how3', { symbol: pair.symbol, coin: coin() }))}</ol></div>`;
     const ex = at('P2PExchange', address);
+    // Offers of this exchange hold their coins: QU here for a sale, a deposit in P2PVault on the other chain for a purchase.
+    const held = p2pHeld.has(address.toLowerCase());
+    // Trades of the previous exchange lock the other coin in the AtomicSwap of that time; P2PVault is an AtomicSwap too.
+    const swapAddress = (previous && pair.swapPrevious) || pair.swap;
     if (previous) {
       $('p2p-previous').innerHTML = `<div class="notice info">${IC.info}<span>${esc(t('p2p.prevHere'))} <a href="/p2p${index ? `?pair=${index}` : ''}">${esc(t('p2p.prevBack'))}</a></span></div>`;
     } else if (previousAddress) {
@@ -6671,15 +6683,30 @@
     /** What a maker holds now: QU here for a sell offer, the pair's coin on its own chain for a buy offer; null when unknown. */
     const fundsOf = (maker, sells) => (sells ? provider().getBalance(maker) : remote ? new ethers.Contract(pair.token, TOKEN_ABI, remote).balanceOf(maker) : Promise.resolve(null)).catch(() => null);
     /**
-     * The contract does not hold the coins of an offer, so an offer can promise more than its maker has. Each offer shows
-     * only what the maker can pay for now (a seller's QU less the lock fee, a buyer's coin on the other chain), the oldest
-     * offer of a maker first; an offer of which nothing can be taken leaves the book. `offered` keeps the full amount.
+     * What a deposit in P2PVault holds for a buy offer: only a deposit of the maker's address there, in the pair's coin and
+     * locked at least until the offer expires counts (0n otherwise); null when the other chain does not answer.
+     */
+    const depositFunds = async (id, o) => {
+      if (!id || !remote) return id ? null : 0n;
+      try {
+        const d = await new ethers.Contract(swapAddress, vaultAbi, remote).getDeposit(id);
+        return same(d.owner, o.makerCounterAddress) && same(d.token, pair.token) && d.unlockAt >= o.expiresAt ? d.amount : 0n;
+      } catch { return null; }
+    };
+    /**
+     * Each offer shows only what pays for it now, the oldest offer first; an offer of which nothing can be taken leaves the
+     * book. On this exchange a sale holds its QU in the contract and needs no check, a purchase is paid by its deposit in
+     * P2PVault. On the previous ones offers hold nothing: a seller's QU less the lock fee and a buyer's coin on the other
+     * chain cover them. `offered` keeps the full amount.
      */
     async function coverOffers(list) {
+      const deposits = new Map();
+      if (held) await Promise.all(list.filter((x) => !x.o.makerSellsQU).map(async (x) => deposits.set(x.id, await ex.counterDepositOf(x.id).catch(() => 0n))));
+      const keyOf = ({ id, o }) => (held ? (o.makerSellsQU ? null : `d:${deposits.get(id) ?? 0n}`) : `${o.makerSellsQU ? 'q' : 'c'}:${o.maker.toLowerCase()}`);
       const funds = new Map();
-      for (const { o } of list) {
-        const key = `${o.makerSellsQU ? 'q' : 'c'}:${o.maker.toLowerCase()}`;
-        if (!funds.has(key)) funds.set(key, fundsOf(o.maker, o.makerSellsQU));
+      for (const x of list) {
+        const k = keyOf(x);
+        if (k && !funds.has(k)) funds.set(k, held ? depositFunds(deposits.get(x.id), x.o) : fundsOf(x.o.maker, x.o.makerSellsQU));
       }
       const have = new Map(await Promise.all([...funds].map(async ([k, p]) => [k, await p])));
       const left = new Map();
@@ -6687,19 +6714,19 @@
       for (const x of [...list].sort((a, b) => a.id - b.id)) {
         const { o } = x;
         const sells = o.makerSellsQU;
-        const key = `${sells ? 'q' : 'c'}:${o.maker.toLowerCase()}`;
-        const plain = { maker: o.maker, makerSellsQU: sells, open: o.open, expiresAt: o.expiresAt, remaining: o.remaining, minAmount: o.minAmount, price: o.price, counterChainId: o.counterChainId, counterToken: o.counterToken, makerCounterAddress: o.makerCounterAddress, offered: o.remaining };
-        if (have.get(key) === null || have.get(key) === undefined) { out.push({ id: x.id, o: plain }); continue; }
-        if (!left.has(key)) {
-          const free = have.get(key) - (sells ? ethers.parseEther(FEE_RESERVE) : 0n);
-          left.set(key, free > 0n ? free : 0n);
+        const k = keyOf(x);
+        const plain = { maker: o.maker, makerSellsQU: sells, open: o.open, expiresAt: o.expiresAt, remaining: o.remaining, minAmount: o.minAmount, price: o.price, counterChainId: o.counterChainId, counterToken: o.counterToken, makerCounterAddress: o.makerCounterAddress, offered: o.remaining, deposit: deposits.get(x.id) ?? 0n };
+        if (!k || have.get(k) === null || have.get(k) === undefined) { out.push({ id: x.id, o: plain }); continue; }
+        if (!left.has(k)) {
+          const free = have.get(k) - (sells ? ethers.parseEther(FEE_RESERVE) : 0n);
+          left.set(k, free > 0n ? free : 0n);
         }
-        const free = left.get(key);
+        const free = left.get(k);
         let qu = sells ? free : (free * WEI_PER_COIN) / o.price;
         if (qu > o.remaining) qu = o.remaining;
         // The contract allows a trade below the minimum only for all that remains of the offer.
         if (qu === 0n || (qu < o.remaining && qu < o.minAmount)) continue;
-        left.set(key, free - (sells ? qu : (qu * o.price) / WEI_PER_COIN));
+        left.set(k, free - (sells ? qu : (qu * o.price) / WEI_PER_COIN));
         out.push({ id: x.id, o: { ...plain, remaining: qu } });
       }
       return out;
@@ -6829,9 +6856,10 @@
     // The secret of the buyer stays in this browser only; the seller's page checks the buyer's lock on the other chain itself.
     const gas = pair.currency ?? { name: 'BNB', symbol: 'BNB', decimals: 18 };
     const net = { name: pair.network, rpc: pair.rpc, currency: gas };
-    const tradable = !!(pair.rpc && pair.swap && pair.swap !== ethers.ZeroAddress && contracts.AtomicSwap);
+    const tradable = !!(pair.rpc && swapAddress && swapAddress !== ethers.ZeroAddress && contracts.AtomicSwap);
     const remote = tradable ? new ethers.JsonRpcProvider(pair.rpc, undefined, { staticNetwork: true }) : null;
-    const remoteSwap = tradable ? at('AtomicSwap', pair.swap, remote) : null;
+    const remoteSwap = tradable ? at('AtomicSwap', swapAddress, remote) : null;
+    const vaultAbi = contracts.P2PVault?.abi ?? P2P_VAULT_ABI;
     const v = { coin: coin(), symbol: pair.symbol, network: pair.network, gas: gas.symbol };
     const ZERO = ethers.ZeroHash;
     const WEI_PER_COIN = 10n ** 18n;
@@ -6879,7 +6907,8 @@
     const onQuinvium = async (progress, call) => {
       progress(t('p2p.working'));
       const s = await signer();
-      return mined(progress, await call(at('P2PExchange', address, s), await s.getAddress()));
+      const c = new ethers.Contract(address, held ? contracts.P2PExchange.abi : [...contracts.P2PExchange.abi, ...P2P_OLD_ABI], s);
+      return mined(progress, await call(c, await s.getAddress()));
     };
     /** What a step costs in QU at today's fee, and whether this wallet can pay it itself. */
     async function relayFee(type, node = provider()) {
@@ -7028,6 +7057,8 @@
         if (why) throw new Error(fill('p2p.sBadLock', { ...v, why: t(`p2p.why.${why}`) }));
         // The earlier of the two clocks: a node that shows a later time must not stretch this lock past the buyer's one.
         const until = BigInt(Math.min(real.now, real.rNow) + P2P_SELLER_LOCK);
+        // A sale on this exchange already holds the QU: it is locked out of the offer, nothing leaves the wallet.
+        if (held && real.o.makerSellsQU) return onQuinvium(p, (c) => c.lockFromOffer(real.id, until, salt()));
         return onQuinvium(p, (c) => c.lock(real.buyer, ethers.ZeroAddress, real.tr.quAmount, real.tr.hashlock, until, salt(), { value: real.tr.quAmount }));
       },
       async lockOther(x, p) {
@@ -7039,6 +7070,19 @@
         const hash = real.tr.hashlock;
         const amount = real.tr.counterAmount;
         if (!secretOf(hash)) throw new Error(fill('p2p.noSecret', v));
+        // The maker of a purchase on this exchange pays from the deposit the offer names; the lock's sender is P2PVault.
+        if (held && !real.o.makerSellsQU) {
+          const dep = await at('P2PExchange', address, real.node).counterDepositOf(real.tr.offerId);
+          const d = await new ethers.Contract(swapAddress, vaultAbi, remote).getDeposit(dep);
+          if (!same(d.owner, me) || d.amount < amount) throw new Error(fill('p2p.noDeposit', v));
+          await feeCheck(P2P_GAS_LOCK);
+          const until = BigInt(await chainNow(remote) + P2P_BUYER_LOCK);
+          const s = salt();
+          const id = await remoteSwap.lockId(swapAddress, real.sellerCounter, pair.token, amount, hash, until, s);
+          store.set(key('counter', hash), id);
+          await onOther(p, async (signerThere) => mined(p, await at('P2PVault', swapAddress, signerThere).lockFromDeposit(dep, real.sellerCounter, amount, hash, until, s)));
+          return report(real, id, p);
+        }
         const have = await new ethers.Contract(pair.token, TOKEN_ABI, remote).balanceOf(me);
         if (have < amount) throw new Error(fill('p2p.lowOther', { ...v, have: units(have, pair.decimals, 4) }));
         await feeCheck(P2P_GAS_LOCK);
@@ -7049,8 +7093,8 @@
         store.set(key('counter', hash), id);
         await onOther(p, async (signerThere, from) => {
           const token = new ethers.Contract(pair.token, TOKEN_ABI, signerThere);
-          if (await token.allowance(from, pair.swap) < amount) await mined(p, await token.approve(pair.swap, amount));
-          await mined(p, await at('AtomicSwap', pair.swap, signerThere).lock(real.sellerCounter, pair.token, amount, hash, until, s));
+          if (await token.allowance(from, swapAddress) < amount) await mined(p, await token.approve(swapAddress, amount));
+          await mined(p, await at('AtomicSwap', swapAddress, signerThere).lock(real.sellerCounter, pair.token, amount, hash, until, s));
         });
         return report(real, id, p);
       },
@@ -7058,15 +7102,29 @@
         // The secret must open the buyer's lock there (read from that chain); a wrong one would only cost the fee.
         if (!x.counter || !x.revealed || x.revealed === ZERO || ethers.sha256(x.revealed) !== x.counter.hashlock) throw new Error(t('p2p.notConfirmed'));
         await feeCheck(P2P_GAS_CLAIM);
-        return onOther(p, async (s) => mined(p, await at('AtomicSwap', pair.swap, s).claim(x.counterId, x.revealed)));
+        return onOther(p, async (s) => mined(p, await at('AtomicSwap', swapAddress, s).claim(x.counterId, x.revealed)));
       },
       async refundOther(x, p) {
         await feeCheck(P2P_GAS_CLAIM);
-        return onOther(p, async (s) => mined(p, await at('AtomicSwap', pair.swap, s).refund(x.counterId)));
+        return onOther(p, async (s) => mined(p, await at('AtomicSwap', swapAddress, s).refund(x.counterId)));
       },
     };
 
-    const mineState = { me: null, trades: [], offers: [], pending: [], incoming: [], busy: false, html: '' };
+    /**
+     * After an offer expires its maker takes back what nobody took: the QU of a sale straight from the exchange, the deposit
+     * of a purchase from P2PVault on the other chain (closing the offer here first, so it leaves the book).
+     */
+    async function takeBack(x, p) {
+      if (x.o.open) await onQuinvium(p, (c) => c.closeExpired(x.id));
+      if (x.o.makerSellsQU || !remote) return;
+      const dep = await ex.counterDepositOf(x.id);
+      const d = dep ? await new ethers.Contract(swapAddress, vaultAbi, remote).getDeposit(dep) : null;
+      if (!d || d.amount === 0n || !same(d.owner, await connectedAddress())) return;
+      await feeCheck(P2P_GAS_CLAIM);
+      await onOther(p, async (s) => mined(p, await at('P2PVault', swapAddress, s).withdraw(dep)));
+    }
+
+    const mineState = { me: null, trades: [], offers: [], pending: [], incoming: [], busy: false, html: '', now: null };
     /** Takes this browser signed that no seller has sent yet: hash -> { offerId, quAmount, deadline } as JSON. */
     const pendingKey = () => key('pending', 'takes');
     const pendingTakes = () => { try { return JSON.parse(store.get(pendingKey()) ?? '{}'); } catch { return {}; } };
@@ -7082,6 +7140,7 @@
         return offers.get(String(id));
       };
       const [qNow, rNow] = await Promise.all([chainNow(provider()), chainNow(remote).catch(() => null)]);
+      mineState.now = qNow;
       const trades = await Promise.all(tradeIds.map(async (id) => {
         const tr = await ex.getTrade(id);
         const o = await offer(tr.offerId);
@@ -7140,13 +7199,13 @@
         return { text: b ? `${say(k)} ${b.text}` : say(k), tone: b?.action ? 'act' : tone, action: b?.action ?? null };
       };
       if (tr.state === P2P_STATE.released) return ended('p2p.sReleased', 'off');
-      if (tr.state === P2P_STATE.failed) return ended(x.iSell ? 'p2p.sFailedSeller' : 'p2p.sFailed', 'off');
+      if (tr.state === P2P_STATE.failed) return ended(!x.iSell ? 'p2p.sFailed' : held && x.o.makerSellsQU ? 'p2p.sFailedOffer' : 'p2p.sFailedSeller', 'off');
       if (x.iSell) {
         if (tr.state === P2P_STATE.reserved) {
           if (late) return expired;
           if (tr.hashlock === ZERO) return { text: say('p2p.sWaitCommit', { time: when(reserveEnd) }), tone: 'wait' };
           if (tr.counterLockId === ZERO && x.signed) return { text: say('p2p.relayReport', { fee: units(x.signed.args[2], 18, 6) }), tone: 'act', action: act('relay', 'p2p.aRelay') };
-          if (tr.counterLockId === ZERO) return { text: say('p2p.sWaitOther', { time: when(reserveEnd) }), tone: 'wait' };
+          if (tr.counterLockId === ZERO) return { text: say(held && x.o.makerSellsQU ? 'p2p.sWaitOtherHeld' : 'p2p.sWaitOther', { time: when(reserveEnd) }), tone: 'wait' };
           const why = counterProblem(x);
           if (why) return { text: say('p2p.sBadLock', { why: t(`p2p.why.${why}`) }), tone: 'bad' };
           return { text: say('p2p.sLockQu', { until: when(c.timelock), time: when(reserveEnd) }), tone: 'act', action: act('lockQu', 'p2p.aLockQu') };
@@ -7211,6 +7270,10 @@
             ${s.action ? `<button type="button" class="primary-btn" data-run="${s.action.run}" data-id="${x.id}">${esc(s.action.label)}</button>` : ''}</div>`;
         }).join('');
         const money = (qu, other) => ({ ...v, qu: units(qu, 18, 4), other: units(other, pair.decimals, 4) });
+        // An offer of this exchange cannot be cancelled: it says it is locked, and once it expires the maker takes the rest back.
+        const offerAction = (x) => (!held ? `<button type="button" class="text-btn" data-cancel="${x.id}">${esc(t('p2p.cancel'))}</button>`
+          : Number(x.o.expiresAt) <= (mineState.now ?? Date.now() / 1000) ? `<button type="button" class="text-btn" data-back="${x.id}">${esc(t('p2p.takeBack'))}</button>`
+            : `<span class="muted" title="${esc(fill('p2p.lockedUntil', { time: when(x.o.expiresAt) }))}">${IC.lock ?? ''}${esc(t('p2p.locked'))}</span>`);
         const pending = mineState.pending.map((x) => `<div class="p2p-trade ${x.late ? 'off' : 'wait'}"><div class="p2p-trade-head"><strong>${esc(fill('p2p.youBuy', money(x.quAmount, x.counterAmount)))}</strong></div>
             <p>${esc(fill(x.late ? 'p2p.sTakeExpired' : 'p2p.sWaitTakeSent', { ...v, time: when(x.deadline) }))}</p></div>`).join('');
         const incoming = mineState.incoming.map((c, i) => `<div class="p2p-trade act"><div class="p2p-trade-head"><strong>${esc(fill('p2p.relayHead', money(c.quAmount, 0n)))}</strong><span class="muted">${esc(short(c.args[0], 6))}</span></div>
@@ -7218,7 +7281,7 @@
             <button type="button" class="primary-btn" data-relay="${i}">${esc(t('p2p.aRelay'))}</button></div>`).join('');
         const offers = mineState.offers.map((x) => `<tr data-trade="o${x.id}"><td class="${x.o.makerSellsQU ? 'sell' : 'buy'}">${esc(t(x.o.makerSellsQU ? 'p2p.sideSell' : 'p2p.sideBuy'))}</td><td class="num">${units(x.o.remaining, 18, 4)}</td>
           <td class="num">${priceText(Number(ethers.formatUnits(x.o.price, pair.decimals)))}</td><td title="${esc(when(x.o.expiresAt))}">${esc(new Date(Number(x.o.expiresAt) * 1000).toLocaleDateString(locale()))}</td>
-          <td class="num"><button type="button" class="text-btn" data-cancel="${x.id}">${esc(t('p2p.cancel'))}</button></td></tr>`).join('');
+          <td class="num">${offerAction(x)}</td></tr>`).join('');
         const past = history ? `<h3 class="p2p-sub">${esc(t('p2p.history'))}</h3><div class="table-wrap p2p-history"><table class="compact"><thead><tr><th>#</th><th>${esc(t('f.time'))}</th><th>${esc(t('p2p.colTrade'))}</th>
           <th class="num">${esc(coin())}</th><th class="num">${esc(pair.symbol)}</th><th class="num">${esc(t('f.status'))}</th></tr></thead><tbody>${history}</tbody></table></div>` : '';
         html = `${incoming}${pending}${trades || (pending || incoming || history ? '' : emptyState('swap', esc(t('p2p.noMine'))))}
@@ -7277,6 +7340,11 @@
         if (c && await runStep(b, (p) => relay(p, c.data))) { await refreshMine(); await forceOffers(); }
         return;
       }
+      if (b.dataset.back) {
+        const x = mineState.offers.find((y) => String(y.id) === b.dataset.back);
+        if (x && await runStep(b, (p) => takeBack(x, p), t('p2p.takenBack'))) { await refreshMine(); await forceOffers(); }
+        return;
+      }
       if (b.dataset.cancel) {
         if (await runStep(b, (p) => onQuinvium(p, (c) => c.cancelOffer(b.dataset.cancel)), t('p2p.cancelled'))) { await refreshMine(); await forceOffers(); }
         return;
@@ -7295,7 +7363,7 @@
         const price = parseAmount(form.price.value, pair.decimals);
         const pay = `<b>${esc(units(amount > 0n && price > 0n ? (amount * price) / WEI_PER_COIN : 0n, pair.decimals, 4))} ${esc(pair.symbol)}</b>`;
         $('p2p-total').innerHTML = side() ? fillHtml('p2p.youGet', { get: pay }) : fillHtml('p2p.youPayGet', { pay, get: `<b>${esc(units(amount > 0n ? amount : 0n, 18, 4))} ${esc(coin())}</b>` });
-        $('p2p-note').textContent = fill(side() ? 'p2p.postNoteSell' : 'p2p.postNoteBuy', v);
+        $('p2p-note').textContent = fill(held ? (side() ? 'p2p.postNoteSellHeld' : 'p2p.postNoteBuyHeld') : (side() ? 'p2p.postNoteSell' : 'p2p.postNoteBuy'), v);
       };
       /** What the offer can be paid from: QU in this wallet when selling, the other coin on its own chain when buying. */
       const balance = async () => {
@@ -7305,6 +7373,8 @@
       };
       /** What my other open offers on this side already promise: QU when selling, the other coin when buying. */
       const promised = () => {
+        // On this exchange the coins of my other offers have already left the wallet.
+        if (held) return 0n;
         const now = Date.now() / 1000;
         return mineState.offers.filter((x) => x.o.open && x.o.makerSellsQU === side() && Number(x.o.expiresAt) > now)
           .reduce((sum, x) => sum + (side() ? x.o.remaining : (x.o.remaining * x.o.price) / WEI_PER_COIN), 0n);
@@ -7322,6 +7392,32 @@
         amount -= amount % 10n ** 12n;
         return amount > 0n ? amount : 0n;
       };
+      /**
+       * A purchase is paid by a deposit in P2PVault locked until the offer expires. A deposit made for an offer that then
+       * failed to post is used again (it is locked anyway), so a second click does not lock the coin twice.
+       */
+      const depositKey = () => key('deposit', 'pending');
+      async function depositFor(cost, until, p) {
+        const me = await connectedAddress();
+        const vault = new ethers.Contract(swapAddress, vaultAbi, remote);
+        let saved = null;
+        try { saved = JSON.parse(store.get(depositKey()) ?? 'null'); } catch { /* nothing saved */ }
+        if (saved) {
+          const d = await vault.getDeposit(saved.id).catch(() => null);
+          if (d && same(d.owner, me) && d.amount >= cost && Number(d.unlockAt) > (await chainNow(provider())) + 3600) return { id: BigInt(saved.id), unlockAt: BigInt(d.unlockAt) };
+        }
+        await feeCheck(P2P_GAS_LOCK);
+        return onOther(p, async (s, from) => {
+          const token = new ethers.Contract(pair.token, TOKEN_ABI, s);
+          if (await token.allowance(from, swapAddress) < cost) await mined(p, await token.approve(swapAddress, cost));
+          const vaultThere = at('P2PVault', swapAddress, s);
+          const r = await mined(p, await vaultThere.deposit(pair.token, cost, until));
+          const e = r.logs.map((l) => { try { return vaultThere.interface.parseLog(l); } catch { return null; } }).find((x) => x?.name === 'Deposited');
+          if (!e) throw new Error(t('tool.failed'));
+          store.set(depositKey(), JSON.stringify({ id: String(e.args.id) }));
+          return { id: e.args.id, unlockAt: until };
+        });
+      }
       let balanceSeq = 0;
       const showBalance = async () => {
         const seq = ++balanceSeq;
@@ -7378,7 +7474,13 @@
           if (amount > max) throw new Error(fill('p2p.overBalance', { ...v, max: units(max, 18, 4) }));
           if (!side()) await feeCheck(P2P_GAS_LOCK);
           const until = BigInt(await chainNow(provider()) + Number(form.days.value) * DAY_S);
-          await onQuinvium(p, (c, me) => c.postOffer(side(), amount, min, price, pair.chainId, pair.token, me, until));
+          if (!held) await onQuinvium(p, (c, me) => c.postOffer(side(), amount, min, price, pair.chainId, pair.token, me, until));
+          else if (side()) await onQuinvium(p, (c, me) => c.postSellOffer(amount, min, price, pair.chainId, pair.token, me, until, { value: amount }));
+          else {
+            const { id, unlockAt } = await depositFor((amount * price) / WEI_PER_COIN, until, p);
+            await onQuinvium(p, (c, me) => c.postBuyOffer(amount, min, price, pair.chainId, pair.token, me, unlockAt < until ? unlockAt : until, id));
+            store.del(depositKey());
+          }
           p(t('p2p.posted'), 'good');
         });
         // A trade step stays locked after success (a second click would send it twice); the form is ready for the next offer.

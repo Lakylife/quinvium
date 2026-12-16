@@ -42,7 +42,8 @@ try {
   await A.mine();
   await B.mine();
   const ex = await A.deploy('P2PExchange', admin);
-  const swapB = await B.deploy('AtomicSwap', admin);
+  // P2PVault: AtomicSwap with the deposits that pay for buy offers.
+  const swapB = await B.deploy('P2PVault', admin);
   const usdt = await B.deploy('StableToken', admin, 'Tether USD', 'USDT', 18, admin.address);
   await B.ok(usdt.configureMinter(admin.address, 10n ** 30n));
   await B.ok(usdt.mint(buyer.address, 100n * USD));
@@ -132,6 +133,9 @@ try {
     assert.equal(offer.price, USD / 200n);
     assert.equal(offer.minAmount, 100n * WEI);
     assert.equal(offer.counterChainId, B.id);
+    assert.equal(await A.provider.getBalance(ex.target), 1000n * WEI, 'the offer holds its QU in the exchange');
+    assert.match(await mine(S.page).locator('[data-trade^=o]').innerText(), /Zamčeno/, 'the offer says it is locked and has no cancel button');
+    assert.equal(await mine(S.page).getByRole('button', { name: 'Zrušit' }).count(), 0);
   });
 
   await step('Max fills the amount: all QU less the fees when selling, what the USDT pays for when buying; the button keeps the site colour', async () => {
@@ -325,10 +329,66 @@ try {
     await waitText(S.page, /Hotovo, 1 USDT je ve vaší peněžence/, 60000);
   });
 
-  await step('the seller cancels the offer', async () => {
-    await mine(S.page).getByRole('button', { name: 'Zrušit' }).click();
-    await mine(S.page).getByText('Moje nabídky').waitFor({ state: 'detached', timeout: 30000 });
+  await step('a buy offer locks USDT in a deposit; the seller takes it and the maker pays the trade from the deposit', async () => {
+    const f = K.page.locator('#p2p-form');
+    await K.page.reload();
+    await f.waitFor();
+    await f.locator('[data-side=buy]').click();
+    await f.locator('[name=amount]').fill('1000');
+    await f.locator('[name=price]').fill('0,004');
+    await K.page.getByText(/jdou hned do zálohy na síti BNB Chain/).waitFor();
+    const usdtBefore = await usdt.balanceOf(buyer.address);
+    await K.page.click('#p2p-post');
+    await K.page.locator('.txn-toast').getByText('Nabídka je v knize nabídek.').waitFor({ timeout: 60000 });
+    assert.equal(usdtBefore - await usdt.balanceOf(buyer.address), 4n * USD, '4 USDT went into the deposit');
+    const [[offerId]] = await ex.userOffers(buyer.address, ethers.MaxUint256, 1n);
+    const dep = await ex.counterDepositOf(offerId);
+    const d = await swapB.getDeposit(dep);
+    assert.equal(d.owner, buyer.address);
+    assert.equal(d.amount, 4n * USD);
+    assert.equal(d.unlockAt, (await ex.getOffer(offerId)).expiresAt, 'the deposit unlocks when the offer expires');
+    assert.equal(K.chain(), A.id);
+
+    await S.page.reload();
+    const bid = S.page.locator('.ob-list.bids .ob-row').first();
+    await bid.waitFor({ timeout: 30000 });
+    assert.match(await bid.innerText(), /^0,004\s+1\s?000\s/);
+    await bid.click();
+    const dialog = S.page.locator('.p2p-take');
+    await dialog.locator('[name=amount]').fill('500');
+    await dialog.getByRole('button', { name: /Prodat d?QU/ }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 30000 });
+    await button(K.page, 'Potvrdit obchod').click({ timeout: 30000 });
+    await button(K.page, 'Zamknout USDT').click({ timeout: 30000 });
+    await waitText(S.page, /Kupující zamkl 2 USDT pro vás/, 60000);
+    assert.equal((await swapB.getDeposit(dep)).amount, 2n * USD, 'the lock came out of the deposit');
+    assert.equal(await usdt.balanceOf(buyer.address), usdtBefore - 4n * USD, 'nothing more left the wallet');
+    await button(S.page, /Zamknout d?QU/).click();
+    await button(K.page, /Vyzvednout d?QU/).click({ timeout: 30000 });
+    await waitText(K.page, /Hotovo, 500 d?QU je ve vaší peněžence/, 60000);
+    await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
+    await waitText(S.page, /Hotovo, 2 USDT je ve vaší peněžence/, 60000);
+  });
+
+  await step('an offer cannot be cancelled; once it expires its maker takes back what nobody took', async () => {
+    await S.page.reload();
+    await mine(S.page).getByText('Moje nabídky').waitFor({ timeout: 30000 });
+    assert.equal(await mine(S.page).getByRole('button', { name: 'Zrušit' }).count(), 0);
+    const left = (await ex.getOffer((await ex.userOffers(seller.address, ethers.MaxUint256, 1n))[0][0])).remaining;
+    A.state.clock += 8 * 24 * HOUR;
+    B.state.clock += 8 * 24 * HOUR;
+    await new Promise((r) => { setTimeout(r, 1500); });
+    for (const [P_, who] of [[S, seller], [K, buyer]]) {
+      await P_.page.reload();
+      await mine(P_.page).getByRole('button', { name: 'Vzít zpět' }).click({ timeout: 30000 });
+      await P_.page.locator('.txn-toast').getByText('To, co nikdo nevzal, je zpět ve vaší peněžence.').waitFor({ timeout: 60000 });
+      void who;
+    }
     assert.equal(await ex.openOfferCount(), 0n);
+    assert.equal(left, 400n * WEI);
+    assert.equal(await A.provider.getBalance(ex.target), 0n, 'the exchange keeps nothing once the offers are back');
+    const [[depId]] = await swapB.userDeposits(buyer.address, ethers.MaxUint256, 1n);
+    assert.equal((await swapB.getDeposit(depId)).amount, 0n, `the deposit is back with the buyer (vault holds ${await usdt.balanceOf(swapB.target)}, deposit ${(await swapB.getDeposit(depId)).amount}, unlock ${(await swapB.getDeposit(depId)).unlockAt}, B now ${B.state.clock})`);
   });
 
   await step('a narrow screen does not overflow', async () => {

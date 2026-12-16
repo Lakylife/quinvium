@@ -56,15 +56,19 @@ try {
 
   const ex = await A.deploy('P2PExchange', admin);
   const as = (w) => ex.connect(A.connect(w));
-  const offer = async (w, sells, qu, price, token = USDT) => A.ok(as(w).postOffer(sells, qu * WEI, 0n, price, BNB, token, w.address, A.state.clock + 30 * 86400));
+  // Sales hold their QU in the exchange; a purchase names a deposit on the other chain (unknown here: no RPC of that chain).
+  const offer = async (w, sells, qu, price, token = USDT) => A.ok(sells
+    ? as(w).postSellOffer(qu * WEI, 0n, price, BNB, token, w.address, A.state.clock + 30 * 86400, { value: qu * WEI })
+    : as(w).postBuyOffer(qu * WEI, 0n, price, BNB, token, w.address, A.state.clock + 30 * 86400, 1n));
   // Three completed trades with a rising price, one that never finished and open offers on both sides.
   const trade = async (qu, price, finish = true, quick = false) => {
     const r = await offer(seller, true, qu, price);
     const offerId = ex.interface.parseLog(r.logs[0]).args.id;
     const s = randomBytes(32);
     const hash = `0x${createHash('sha256').update(s).digest('hex')}`;
-    await A.ok(as(buyer).take(offerId, qu * WEI, buyer.address, hash));
-    const lock = await A.ok(as(seller).lock(buyer.address, ethers.ZeroAddress, qu * WEI, hash, A.state.clock + 6 * 3600, ethers.ZeroHash, { value: qu * WEI }));
+    const taken = await A.ok(as(buyer).take(offerId, qu * WEI, buyer.address, hash));
+    const tradeId = ex.interface.parseLog(taken.logs[0]).args.id;
+    const lock = await A.ok(as(seller).lockFromOffer(tradeId, A.state.clock + 6 * 3600, ethers.ZeroHash));
     const id = ex.interface.parseLog(lock.logs.find((l) => ex.interface.parseLog(l)?.name === 'Locked')).args.id;
     if (finish || quick) await A.ok(as(buyer).claim(id, ethers.hexlify(s)));
     if (!quick) await A.mine(3600);
@@ -82,8 +86,10 @@ try {
   // A deep book: 20 sell levels (two offers at each of the first five) and an offer that gets cancelled.
   for (let i = 0n; i < 20n; i++) await offer(seller, true, 10n + i, USD / (139n - i));
   for (let i = 0n; i < 5n; i++) await offer(buyer, true, 5n, USD / (139n - i));
-  const gone = await offer(seller, true, 1n, USD / 300n);
-  await A.ok(as(seller).cancelOffer(ex.interface.parseLog(gone.logs[0]).args.id));
+  // An offer cannot be cancelled; one that expired is closed by anyone and leaves the book.
+  const gone = await A.ok(as(seller).postSellOffer(WEI, 0n, USD / 300n, BNB, USDT, seller.address, A.state.clock + 1800, { value: WEI }));
+  await A.mine(3600);
+  await A.ok(as(admin).closeExpired(ex.interface.parseLog(gone.logs[0]).args.id));
   await offer(seller, true, 10n, 10n ** 9n, '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d');        // another token on the same chain: not on this page
   deployments = { [A.id]: { p2pExchange: ex.target, p2pPairs: [{ chainId: 56, network: 'BNB Chain', token: USDT, symbol: 'USDT', decimals: 18, swap: ethers.ZeroAddress }] } };
 
@@ -125,19 +131,15 @@ try {
     await page.waitForFunction(() => document.querySelector('.mk-price strong')?.textContent.includes('0,00833'), null, { timeout: 20000 });
   });
 
-  await step('an offer shows only what its maker holds, and one with nothing left to take is hidden', async () => {
-    // The contract does not hold the coins of an offer: a wallet with 5 QU can post an offer of 1,000.
+  await step('a sale holds its QU in the exchange: a wallet cannot offer more than it sends', async () => {
     const poor = ethers.Wallet.createRandom();
     await A.ok(A.connect(admin).sendTransaction({ to: poor.address, value: 5n * WEI }));
-    await A.ok(as(poor).postOffer(true, 1000n * WEI, 0n, USD / 400n, BNB, USDT, poor.address, A.state.clock + 30 * 86400));
-    await A.ok(as(poor).postOffer(true, 100n * WEI, 50n * WEI, USD / 450n, BNB, USDT, poor.address, A.state.clock + 30 * 86400));
+    await assert.rejects(as(poor).postSellOffer(1000n * WEI, 0n, USD / 400n, BNB, USDT, poor.address, A.state.clock + 30 * 86400, { value: 4n * WEI }));
+    const before = await A.provider.getBalance(ex.target);
+    await A.ok(as(poor).postSellOffer(4n * WEI, 0n, USD / 400n, BNB, USDT, poor.address, A.state.clock + 30 * 86400, { value: 4n * WEI }));
+    assert.equal(await A.provider.getBalance(ex.target) - before, 4n * WEI);
     await go('/p2p');
-    const cheapest = await page.locator('.ob-list.asks .ob-row').last().innerText();
-    const m = cheapest.match(/^0,0025\s+([\d,]+)\s/);
-    assert.ok(m, `the cheapest ask is the poor wallet's offer: ${cheapest}`);
-    const shown = Number(m[1].replace(',', '.'));
-    assert.ok(shown > 4.9 && shown < 5, `only the QU the wallet has less the lock fee: ${shown}`);
-    assert.equal(await page.locator('.ob-list.asks .ob-row', { hasText: /^0,00222/ }).count(), 0, 'nothing of the second offer can be taken (minimum 50)');
+    assert.match(await page.locator('.ob-list.asks .ob-row').last().innerText(), /^0,0025\s+4\s/, 'the offer is in the book with what it holds');
   });
 
   await step('all languages and a narrow screen', async () => {
