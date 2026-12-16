@@ -4,7 +4,7 @@ import { ZeroHash, id } from 'ethers';
 import { MAINNET } from '../src/core/networks.js';
 import {
   EXCHANGE, LOCK, STATE, TRADE_FILLED, bookSides, costOf, counterProblem, marketOf, marketSummary, otherChain, priceOf,
-  readBook, readFilled, readMine, tradeStep,
+  coverOffers, readBook, readFilled, readFunds, readMine, tradeStep,
 } from '../src/core/p2p.js';
 
 const E18 = 10n ** 18n;
@@ -302,4 +302,46 @@ test('signed steps of buyers without QU wait for this account as the seller', as
   // An older node does not know the method: nothing waits, nothing breaks.
   const old = await readMine(base, market, ME);
   assert.deepEqual(old.takes, []);
+});
+
+test('offers show only what the makers can pay for: oldest first, minimum respected', () => {
+  const o = (id, x) => ({ id, maker: OTHER, sells: true, remaining: 100n * E18, minAmount: 0n, price: 5n * 10n ** 16n, ...x });
+  const funds = new Map([
+    [`q:${OTHER}`, 150n * E18 + 10n ** 16n],      // 150 QU after the lock fee
+    [`c:${ME}`, 3n * E18],                         // 3 USDT: 60 QU at 0.05
+  ]);
+  const list = coverOffers([
+    o(2, {}), o(1, {}), o(3, { minAmount: 10n * E18 }),
+    o(4, { maker: ME, sells: false }), o(5, { maker: ME, sells: false, minAmount: 50n * E18 }),
+    o(6, { maker: ELSEWHERE }),
+  ], funds);
+  const by = Object.fromEntries(list.map((x) => [x.id, x]));
+  assert.equal(by[1].remaining, 100n * E18);
+  assert.equal(by[1].offered, 100n * E18);
+  assert.equal(by[2].remaining, 50n * E18);
+  assert.equal(by[2].offered, 100n * E18);
+  assert.equal(by[3], undefined, 'nothing left for the third offer');
+  assert.equal(by[4].remaining, 60n * E18);
+  assert.equal(by[5], undefined, 'no USDT left and 0 is below the minimum');
+  assert.equal(by[6].remaining, 100n * E18, 'unknown balance leaves the offer as it is');
+});
+
+test('an offer covered only below its minimum is left out', () => {
+  const list = coverOffers([{ id: 1, maker: OTHER, sells: true, remaining: 100n * E18, minAmount: 20n * E18, price: 1n }],
+    new Map([[`q:${OTHER}`, 10n * E18]]));
+  assert.deepEqual(list, []);
+});
+
+test('funds of makers: QU from Quinvium, USDT from BNB Chain, one read per maker and side', async () => {
+  const seen = [];
+  const call = async (m, p) => { seen.push(['q', m, p[0]]); return '0x' + (7n * E18).toString(16); };
+  const remote = async (m, p) => { seen.push(['c', m, p[0].to]); return '0x' + (2n * E18).toString(16).padStart(64, '0'); };
+  const offers = [
+    { id: 1, maker: OTHER, sells: true }, { id: 2, maker: OTHER, sells: true }, { id: 3, maker: ME, sells: false },
+  ];
+  const funds = await readFunds(call, remote, pair, offers);
+  assert.equal(funds.get(`q:${OTHER}`), 7n * E18);
+  assert.equal(funds.get(`c:${ME}`), 2n * E18);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[1][2], pair.token);
 });
