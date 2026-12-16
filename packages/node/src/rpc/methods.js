@@ -8,6 +8,7 @@ import { emitted, nextBaseFee, blockReward } from '../core/economics.js';
 import { FEE_WINDOW, estimateFees } from '../core/fees.js';
 import { decodeTx } from '../core/types.js';
 import { MempoolError } from '../core/mempool.js';
+import { DEEP_REORG_WORK_RATIO } from '../core/chain.js';
 import { fromHex, keccak, quantity, toHex } from '../util/bytes.js';
 import { blockReceipts, blockToRpc, effectivePrice, logToRpc, receiptToRpc, txToRpc } from './format.js';
 import { RpcCallError, estimateGas, ethCall } from './call.js';
@@ -530,6 +531,41 @@ export function createMethods(node) {
         rewards: BigInt(Math.round(a.income)).toString(), pending: mempool.size, pendingHour: mempool.countSince(3600_000),
         safe: Number(safe), finalized: Number(finalized), height: Number(h.number), txCount: chain.store.txCount(),
       };
+    },
+    /**
+     * What a wallet or exchange needs to decide whether a payment is settled (docs: Explorer API → Confirmations).
+     * `safe` and `finalized` are only depths behind the head; they are not a protocol guarantee. A rewrite deeper than
+     * `maxReorgDepth` still succeeds with `deepReorgWorkRatio` times the work since the split, and only history at or below
+     * a checkpoint the node has passed is fixed for good. While the node is behind its peers `syncing` is true and no answer is final.
+     * With a transaction hash it also says where that transaction is and whether a checkpoint covers it.
+     */
+    aether_finality: ([txHash] = []) => {
+      const h = chain.head;
+      const depthTag = (d) => (h.number > d ? h.number - d : 0n);
+      const passed = chain.passedCheckpoint();
+      const behind = blocksBehind();
+      const syncing = !!network?.behind || behind > 0;
+      const out = {
+        height: Number(h.number), headHash: toHex(h.hash()),
+        safe: Number(depthTag(32n)), finalized: Number(depthTag(BigInt(C.maxReorgDepth))),
+        maxReorgDepth: C.maxReorgDepth, deepReorgWorkRatio: Number(DEEP_REORG_WORK_RATIO),
+        checkpoint: passed >= 0n ? { number: Number(passed), hash: toHex(chain.checkpoints.get(passed)) } : null,
+        checkpoints: [...chain.checkpoints].map(([number, hash]) => ({ number: Number(number), hash: toHex(hash) })),
+        syncing, blocksBehind: behind, peers: network?.peerCount ?? 0,
+      };
+      if (txHash !== undefined) {
+        const loc = chain.store.txLocation(hexHash(txHash));
+        if (!loc) {
+          out.tx = null;
+        } else {
+          const block = chain.getHeaderByNumber(loc.number);
+          out.tx = {
+            blockNumber: Number(loc.number), blockHash: toHex(block.hash()), confirmations: Number(h.number - loc.number) + 1,
+            coveredByCheckpoint: passed >= 0n && loc.number <= passed,
+          };
+        }
+      }
+      return out;
     },
     aether_feeEstimates: () => {
       const e = feeEstimates();

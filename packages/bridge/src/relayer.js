@@ -15,10 +15,17 @@ const RESEND_MS = 60_000;
 
 /**
  * Minimum number of confirmations by chain. On a small proof-of-work network rewriting a few minutes costs little; rented
- * hashrate, and the same coins could be sent through the bridge twice. Quinvium mainnet therefore waits an hour (below the 256-block finality boundary),
- * Ethereum for finality of two epochs. Test networks only have a general minimum.
+ * hashrate, and the same coins could be sent through the bridge twice. Quinvium mainnet therefore waits at least the 256-block
+ * depth of its `finalized` tag (which is only a depth, docs/SECURITY-MODEL.md); amount limits and reorganisation monitoring
+ * remain launch conditions (docs/BRIDGE.md). Test networks only have a general minimum.
  */
-export const MIN_CONFIRMATIONS = Object.freeze({ 52401: 240, 1: 64 });
+export const MIN_CONFIRMATIONS = Object.freeze({ 52401: 256, 1: 64 });
+
+/**
+ * Proof-of-stake chains whose `finalized` block is final by protocol. There a block count alone is not enough: blocks keep
+ * coming while finality stalls. A validator reads them only up to the finalized block, and never past it.
+ */
+export const FINALIZED_CHAINS = Object.freeze(new Set([1, 11155111, 17000, 560048]));
 const coder = ethers.AbiCoder.defaultAbiCoder();
 
 /** The same computation as `messageId` in the contract, just without querying a foreign node. */
@@ -130,9 +137,22 @@ export class Relayer {
     }
   }
 
+  /**
+   * The highest block this validator trusts on a chain: enough confirmations, and on a proof-of-stake chain (FINALIZED_CHAINS,
+   * or `finalized: true` in the chain's settings) also no higher than the protocol's finalized block. When finality stalls,
+   * that bound stops moving and nothing newer is signed. A node that does not know the tag makes the read fail: nothing is signed.
+   */
+  async safeHeight(chain) {
+    const byDepth = await chain.provider.getBlockNumber() - chain.confirmations;
+    if (!(chain.finalized ?? FINALIZED_CHAINS.has(Number(chain.id)))) return byDepth;
+    const finalized = await chain.provider.getBlock('finalized');
+    if (!finalized) throw new Error(`${chain.name}: the node returned no finalized block`);
+    return Math.min(byDepth, Number(finalized.number));
+  }
+
   /** Messages are taken only from sufficiently confirmed blocks, so a chain reorganisation cannot slip them in. */
   async scan(chain) {
-    const safe = await chain.provider.getBlockNumber() - chain.confirmations;
+    const safe = await this.safeHeight(chain);
     const key = chain.id.toString();
     let from = this.state.data.cursor[key] ?? chain.startBlock ?? 0;
     while (from <= safe) {
@@ -170,7 +190,7 @@ export class Relayer {
     if (await dst.gateway.delivered(id)) {
       // Closed only once the delivery is deep enough in the target chain. A short reorganisation could otherwise remove it
       // after every validator had forgotten the transfer, and nobody would deliver it again.
-      const safe = await dst.provider.getBlockNumber() - dst.confirmations;
+      const safe = await this.safeHeight(dst);
       if (safe >= 0 && await dst.gateway.delivered(id, { blockTag: safe })) this.finish(id);
       return;
     }
@@ -203,7 +223,7 @@ export class Relayer {
    * derived from the send, so it passes at most once.
    */
   async refund(id, message, dst) {
-    const safe = await dst.provider.getBlockNumber() - dst.confirmations;
+    const safe = await this.safeHeight(dst);
     if (safe < 0) return;
     const [queue, done] = await Promise.all([dst.gateway.queued(id, { blockTag: safe }), dst.gateway.delivered(id, { blockTag: safe })]);
     if (!queue.done || done) return;

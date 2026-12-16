@@ -1,6 +1,7 @@
 // Network upgrade plan. A fork changes the rules from a fixed height and nodes recognise each other by it when connecting,
 // so old software disconnects from the network cleanly instead of silently drifting onto another branch.
-// The identifier works the same way as EIP-2124.
+// The identifier follows the idea of EIP-2124 but is its own format: Keccak instead of CRC32 and minimal big-endian heights
+// instead of 8 bytes, so it is NOT the EIP-2124 value. Test vectors: docs/SPECIFICATION.md, test/forks.test.js.
 import { GENESIS_RULES } from '../params.js';
 import { equal, intToBytes, keccak } from '../util/bytes.js';
 import upgrades from '../genesis/upgrades.json' with { type: 'json' };

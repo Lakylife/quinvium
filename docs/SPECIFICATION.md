@@ -150,7 +150,9 @@ The implementation is verified against eight real Ethereum blocks in epochs 1 to
 
 The branch with the greatest total difficulty wins. On a tie the node keeps the branch it saw first. A reorganisation deeper than 256 blocks is accepted only if the new branch carries at least twice the work of our branch since the common ancestor. The node first downloads and verifies the work of all headers of the new branch and only then accepts its blocks.
 
-The finality rule is not part of block validity: a new node has no such boundary on its first sync and chooses the heaviest branch. A network split for longer than 256 blocks converges after reconnecting on the side with at least twice the work. If both sides have similar work, nodes stay on their branches, log it and do not block each other. History below a checkpoint (`checkpoints`) is never rewritten.
+The finality rule is not part of block validity: a new node has no such boundary on its first sync and chooses the heaviest branch. A network split for longer than 256 blocks converges after reconnecting on the side with at least twice the work. If both sides have similar work, nodes stay on their branches, log it and do not block each other. History below a checkpoint (`checkpoints`) is never rewritten. Mainnet has one checkpoint, block 20,000 (`0x1f0c96fe…f33617eb`); the same list is in `networks/mainnet.json`, and a test keeps the two equal.
+
+The RPC block tags `safe` (head − 32) and `finalized` (head − 256) are depths behind the head, kept for compatibility with Ethereum tools. They are not a protocol guarantee: a branch that split before them can still win with twice the work. `quinvium_finality` reports the depth tags, the last checkpoint passed, whether the node is still catching up and, for a transaction, its block hash, confirmations and whether a checkpoint covers it.
 
 ## 10. Network upgrades
 
@@ -182,12 +184,23 @@ The input is the RLP of a whole header. It returns empty output when any of the 
 
 Otherwise it returns seven 32-byte words: `miner`, `number`, `parentHash`, `difficulty`, `work`, `extraData` left-aligned, and the hash of the whole header, where `work = 2^256 // (result + 1)`, or `2^256 - 1` for a zero result. The function does not check difficulty; the calling contract decides.
 
-Nodes identify each other with a fork identifier per EIP-2124:
+Nodes identify each other with the Quinvium fork identifier. It follows the idea of EIP-2124 but is a different format and gives different values: Keccak-256 instead of CRC32, and each fork height in its minimal big-endian encoding (no leading zero bytes, the same as an RLP integer) instead of 8 bytes. A client written only from EIP-2124 announces a foreign identifier and is disconnected at the handshake.
 
 ```
-h[0] = keccak(genesisHash)[0..4]
-h[k] = keccak(genesisHash || block[1] || ... || block[k])[0..4]
+h[0] = keccak256(genesisHash)[0..4]
+h[k] = keccak256(genesisHash || minimal(block[1]) || ... || minimal(block[k]))[0..4]
 ```
+
+Test vectors (also checked in `packages/node/test/forks.test.js`; a second implementation must reproduce them):
+
+| Network | Genesis hash | Height | Quinvium `hash` | `next` | EIP-2124 value, for comparison |
+| --- | --- | --- | --- | --- | --- |
+| mainnet 52401 | `0x49c889ad…eeac39` | 0 | `0x99c8d1b3` | 1 | `0xa07ef25f` |
+| mainnet 52401 | | 1 and above | `0xd5d3a644` | 0 | `0x2ccdd642` |
+| testnet 52402 | `0x4845f69c…aed121` | 0 | `0x2a839b61` | 1 | |
+| testnet 52402 | | 1 and above | `0xfb08080f` | 0 | |
+
+Changing the format would split old and new nodes at the handshake, so it needs a new P2P protocol version and a transition test against old nodes.
 
 The handshake carries the current `h` and the height of the next known fork. A node with incompatible history disconnects, so old software separates from the network cleanly instead of silently following another branch.
 

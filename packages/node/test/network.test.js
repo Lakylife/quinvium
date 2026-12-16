@@ -475,3 +475,27 @@ test('signed P2P calls spread to peers that understand them, also to a peer conn
   assert.ok(await until(() => later.length === 1));
   await stopAll(a, b, c);
 });
+
+test('stop() closes connection attempts still in progress before the database is closed (seed crawler shutdown)', async () => {
+  // A port with nobody listening: every attempt to it fails a moment later, after stop() has begun.
+  const probe = net.createServer();
+  await new Promise((r) => probe.listen(0, '127.0.0.1', r));
+  const deadPort = probe.address().port;
+  await new Promise((r) => probe.close(r));
+
+  const chain = await newChain();
+  const netw = new Network({ chain, mempool: chain.mempool, port: 0, host: '127.0.0.1', seeds: [], allowPrivate: true });
+  await netw.start();
+  let closed = false;
+  let afterClose = 0;
+  const peerFailed = chain.store.peerFailed.bind(chain.store);
+  chain.store.peerFailed = (addr) => { if (closed) afterClose += 1; else peerFailed(addr); };
+  for (let i = 1; i <= 8; i++) netw.connect(`127.0.0.${i}`, deadPort);
+  assert.ok(netw.dialSockets.size > 0, 'attempts are in progress');
+  await netw.stop();
+  assert.equal(netw.dialSockets.size, 0, 'no attempt outlives stop()');
+  closed = true;
+  await chain.close();
+  await sleep(300);
+  assert.equal(afterClose, 0, 'nothing writes to the closed database');
+});

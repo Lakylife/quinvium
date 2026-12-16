@@ -52,6 +52,18 @@
       "block": 1
     }
   ],
+  "checkpoints": [
+    {
+      "number": 20000,
+      "hash": "0x1f0c96fe9836be541f558180afa45c15ba132d35416e6eb5b6954faaf33617eb"
+    }
+  ],
+  "finality": {
+    "safeTagDepth": 32,
+    "finalizedTagDepth": 256,
+    "deepReorgWorkRatio": 2,
+    "note": "`safe` and `finalized` are depths behind the head, not a protocol guarantee: a branch that split more than maxReorgDepth blocks back still wins with deepReorgWorkRatio times the work since the split. Only history at or below a checkpoint is fixed. The node's checkpoints must equal this list (packages/node/test/manifest.test.js)."
+  },
   "systemContracts": [
     {
       "address": "0xae00000000000000000000000000000000000001",

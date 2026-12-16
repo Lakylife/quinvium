@@ -24,7 +24,7 @@ function secret(file) {
 }
 
 const chains = config.chains.map((c) => ({
-  id: BigInt(c.id), name: c.name, gateway: c.gateway, confirmations: c.confirmations, startBlock: c.startBlock ?? 0,
+  id: BigInt(c.id), name: c.name, gateway: c.gateway, confirmations: c.confirmations, finalized: c.finalized, startBlock: c.startBlock ?? 0,
   provider: new ethers.JsonRpcProvider(c.rpc, undefined, { staticNetwork: ethers.Network.from(Number(c.id)), cacheTimeout: -1 }),
 }));
 const relayer = new Relayer({ chains, privateKey: secret(config.keyFile), statePath: resolve(base, config.stateFile ?? 'most-stav.json'), log });

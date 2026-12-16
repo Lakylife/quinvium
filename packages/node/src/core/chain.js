@@ -447,6 +447,15 @@ export class Chain extends EventEmitter {
       for (const a of this.getReceipts(b.hash())?.touched ?? []) touched.set(toHex(a), a);
     }
 
+    // Accounts affected by the abandoned branch are recomputed from the new state before anything is written, so their index
+    // goes into the same transaction as the new head. Written afterwards, a crash in between left stale balances in the index.
+    const state = await this.stateAt(block.header.stateRoot);
+    const accounts = [];
+    for (const a of touched.values()) {
+      const account = await state.getAccountByBytes(a);
+      accounts.push([a, account?.balance ?? 0n, account?.isContract() ?? false]);
+    }
+
     const { q } = this.store;
     const keep = Number(ancestor.number);
     this.store.transaction(() => {
@@ -458,15 +467,9 @@ export class Chain extends EventEmitter {
       q.blockIndexDel.run(keep);
       q.txIndexDel.run(keep);
       for (const { block: b, res } of results) this._connect(b, res);
+      for (const [a, balance, contract] of accounts) this.store.accountPut(a, balance, contract);
       this._setHead(block.header, td);
     });
-
-    // Accounts affected by the abandoned branch are recomputed from the new state.
-    const state = await this.stateAt(block.header.stateRoot);
-    for (const a of touched.values()) {
-      const account = await state.getAccountByBytes(a);
-      this.store.accountPut(a, account?.balance ?? 0n, account?.isContract() ?? false);
-    }
 
     this.reorgs.count += 1;
     if (depth > this.reorgs.deepest) this.reorgs.deepest = depth;
