@@ -153,6 +153,20 @@ try {
     assert.match(await K.page.locator('#p2p-total').innerText(), /^Zaplatíte 100 USDT a dostanete 20\s000 d?QU$/);
   });
 
+  await step('an offer above the balance is refused before the wallet is asked', async () => {
+    const f = K.page.locator('#p2p-form');
+    const count = await A.provider.send('eth_getTransactionCount', [buyer.address, 'latest']);
+    await f.locator('[name=amount]').fill('20001');
+    await K.page.click('#p2p-post');
+    await K.page.locator('.txn-toast').getByText(/nejvýš 20\s000 d?QU/).last().waitFor({ timeout: 10000 });
+    await f.locator('[data-side=sell]').click();
+    await f.locator('[name=amount]').fill('1000000');
+    await K.page.click('#p2p-post');
+    await K.page.locator('.txn-toast').getByText(/nejvýš 9\s\d{3}(,\d+)? d?QU/).last().waitFor({ timeout: 10000 });
+    assert.equal(await A.provider.send('eth_getTransactionCount', [buyer.address, 'latest']), count, 'nothing was sent');
+    await f.locator('[name=amount]').fill('');
+  });
+
   const quBefore = await A.provider.getBalance(buyer.address);
   await step('the buyer clicks the price, takes 400 QU and locks 2 USDT on the other chain', async () => {
     await K.page.reload();
