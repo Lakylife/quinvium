@@ -24,6 +24,8 @@ export const SCAM_PHRASES = [
   // investment fraud
   'guaranteed profit', 'guaranteed return', 'double your', 'investment plan', 'daily profit', 'account manager',
   'recover your funds', 'recover lost funds', 'funds recovery', 'free nitro', 'nitro for free',
+  // pump-and-dump "calls" groups (15 and 17 December 2026: "I'm in a Telegram GC that drops legit 100x calls")
+  '100x calls', '1000x calls', 'telegram gc', 'calls group', 'call group', 'pump group', 'wanna get in', 'want to get in',
 ];
 
 /** Asking for a secret is always a scam: nobody legitimate ever asks for these. */

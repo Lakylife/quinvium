@@ -46,6 +46,10 @@ test('buying wallets with a history bans (the Phantom wallet message from 17 Dec
     assert.equal(scamCheck({ text: t }), null, t);
 });
 
+test('invitations to "100x calls" groups are deleted', () => {
+  assert.equal(scamCheck({ text: 'I’m in a Telegram GC that drops legit 100x calls ngl, this dude really cooks LMK if you wanna get in!' })?.verdict, 'delete');
+});
+
 test('a scam phrase in the name bans, even with digits for letters', () => {
   assert.equal(scamCheck({ text: 'hello', name: '🟢AIRDR0P IS LIVE🟢' })?.verdict, 'ban');
   assert.equal(scamCheck({ text: 'hello', name: 'miner2024' }), null);
