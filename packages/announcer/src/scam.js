@@ -3,7 +3,8 @@
 //
 // scamCheck() answers with a verdict for a member's message:
 //   'ban'    a clear scam: a phishing link (a free host or a link shortener), a hidden link behind text together with
-//            a scam phrase, a request for a seed phrase or a private key, or a scam phrase with a link to another site.
+//            a scam phrase, a request for a seed phrase or a private key, an offer to buy or sell wallets or accounts
+//            with a history, or a scam phrase with a link to another site.
 //            The message is deleted and the author is banned.
 //   'delete' a scam phrase without a link ("DM me for support", "free mint"), or a name that pretends to be staff
 //            ("Quinvium Support", "Admin") sending a link. The message is deleted and counts as a strike.
@@ -19,7 +20,7 @@ export const SCAM_PHRASES = [
   'connect your wallet', 'validate your wallet', 'sync your wallet', 'rectify your wallet', 'restore your wallet',
   'wallet validation', 'wallet synchronization', 'dapp synchronization', 'fix your wallet', 'unlock your wallet',
   'open a ticket', 'support ticket', 'create a ticket', 'contact support', 'contact the admin', 'live support',
-  'dm me', 'dm for', 'inbox me', 'message me privately', 'text me on', 'write me on whatsapp', 'whatsapp me',
+  'dm me', 'dm for', 'dm with', 'dm your', 'dm the wallet', 'inbox me', 'message me privately', 'text me on', 'write me on whatsapp', 'whatsapp me',
   // investment fraud
   'guaranteed profit', 'guaranteed return', 'double your', 'investment plan', 'daily profit', 'account manager',
   'recover your funds', 'recover lost funds', 'funds recovery', 'free nitro', 'nitro for free',
@@ -27,6 +28,21 @@ export const SCAM_PHRASES = [
 
 /** Asking for a secret is always a scam: nobody legitimate ever asks for these. */
 const SECRET_ASK = /\b(send|share|enter|give|type|paste|provide|submit|input|import|verify)\b[^.!?\n]{0,40}\b(seed|recovery|secret|mnemonic)\s*(phrase|words?|key)?\b|\b(send|share|enter|give|paste|provide|submit)\b[^.!?\n]{0,40}\bprivate\s*key\b/i;
+
+/**
+ * Buying or selling wallets or accounts with a history ("Looking to purchase a phantom wallet with 3+ months of activity
+ * and transaction history ... DM with the wallet address", 17 December 2026). Such wallets are used to launder money and
+ * to fake a history for airdrops; the "verification" step is how the buyer drains the seller. A trade word at most two words before
+ * "wallet" or "account" and a word about its age or history in the same message.
+ */
+const WALLET_TRADE = /\b(buy|buying|purchase|purchasing|pay for|paying for|sell|selling|rent|renting)( [\w+-]+){0,2} (wallets?|accounts?)\b/;
+const WALLET_AGE = /\b(activity|history|aged|old|months?|years?|dead tokens?|previous tokens?|transactions? history|budget)\b|\d\s*\+\s*(months?|years?)/;
+
+/** A message that wants to buy or sell a wallet or an account with a history. */
+export function tradesWallets(text) {
+  const t = fold(text);
+  return WALLET_TRADE.test(t) && WALLET_AGE.test(t);
+}
 
 /** A sentence that asks for a secret, not one that warns about it ("never share your seed phrase"). */
 export function asksForSecret(text) {
@@ -91,6 +107,7 @@ export function scamCheck({ text = '', links = [], masked = false, name = '' } =
   const bad = hosts.find((h) => under(h, BAD_HOSTS) || IPV4.test(h));
   if (bad) return { verdict: 'ban', reason: `phishing link (${bad})` };
   if (asksForSecret(text)) return { verdict: 'ban', reason: 'asks for a seed phrase or a private key' };
+  if (tradesWallets(text)) return { verdict: 'ban', reason: 'buys or sells wallets or accounts' };
   const found = phrasesIn(text);
   const foreign = hosts.some((h) => !under(h, OFFICIAL_HOSTS));
   const hidden = masked || hasMaskedLink(text);

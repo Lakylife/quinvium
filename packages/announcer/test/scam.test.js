@@ -29,6 +29,19 @@ test('a scam phrase alone deletes, with a foreign or hidden link bans', () => {
   assert.equal(scamCheck({ text: 'Free mint! [here](https://quinvium.com)' })?.verdict, 'ban');
 });
 
+test('buying wallets with a history bans (the Phantom wallet message from 17 December 2026)', () => {
+  const msg = 'Hey guys am Looking to purchase a phantom wallet with 3+ months of  activity an transaction history.\n\n1. Dead tokens/previous token activity are a \nPlus Budget: 4–5 SOL depending on history.\nDM with the wallet adress for verification';
+  assert.equal(scamCheck({ text: msg })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'Buying aged Discord accounts, paying in USDT' })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'selling old MetaMask wallets with 2 years of transactions' })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'DM with your wallet address' })?.verdict, 'delete');
+  // honest questions about wallets pass
+  for (const t of ['Where can I buy QU? Which wallet should I use?', 'I want to buy QU into my wallet', 'How do I see my wallet history?',
+    'my account shows old balance after buying QU on P2P',
+    'I want to buy QU but my wallet history is empty', 'to buy QU into your wallet takes 2 months?'])
+    assert.equal(scamCheck({ text: t }), null, t);
+});
+
 test('look-alike letters and invisible characters do not hide a phrase', () => {
   assert.equal(fold('frее mіnt'), 'free mint');   // Cyrillic е and і
   assert.deepEqual(phrasesIn('fr​ee mint now'), ['free mint', 'mint now']);
