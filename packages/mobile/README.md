@@ -81,6 +81,35 @@ account in each store: the Apple Developer Program (99 USD a year; the App Store
 organizations) and Google Play (25 USD once). The app identifier is `com.quinvium.wallet` on both platforms. Signing
 keys never go into the repository.
 
+### Google Play
+
+The Android build is made with [EAS Build](https://docs.expo.dev/build/introduction/) (`eas.json`). Google Play signs
+the app it delivers (Play App Signing); EAS keeps the upload key, so it never sits on a computer or in the repository.
+
+```bash
+cd packages/mobile
+npx eas-cli login                                # a free Expo account
+npx eas-cli init                                 # once: links the project and writes extra.eas.projectId to app.json
+npx eas-cli build -p android --profile production   # a signed .aab for Google Play (versionCode counts up by itself)
+npx eas-cli build -p android --profile preview      # an .apk to install on a phone directly
+```
+
+The first `.aab` is uploaded by hand in Play Console (Test and release → Closed testing). Later builds can go there with
+`npx eas-cli submit -p android --profile production`, which needs a Google service account key; it lands as a draft on
+the closed testing track (`alpha`).
+
+What Play Console asks for:
+
+- Privacy policy: https://quinvium.com/privacy/
+- App content → Financial features: *Cryptocurrency wallet*, and "my app is a non-custodial software wallet". The wallet
+  holds no funds for anyone and the P2P market in the app is read only; trading happens in the Explorer.
+- Data safety: nothing is collected or shared. Keys stay on the phone, there are no accounts, analytics or crash reports;
+  nodes only answer requests and the camera reads QR codes on the phone.
+- Permissions in the build: internet, camera (QR codes) and biometrics. Storage, overlay and microphone permissions are
+  blocked in `app.json`.
+- A new personal developer account must run a closed test with at least 12 testers for 14 days in a row before it can
+  publish to everyone.
+
 ## Tests
 
 ```bash
