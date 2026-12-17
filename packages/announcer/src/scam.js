@@ -38,11 +38,18 @@ const SECRET_ASK = /\b(send|share|enter|give|type|paste|provide|submit|input|imp
 const WALLET_TRADE = /\b(buy|buying|purchase|purchasing|pay for|paying for|sell|selling|rent|renting)( [\w+-]+){0,2} (wallets?|accounts?)\b/;
 const WALLET_AGE = /\b(activity|history|aged|old|months?|years?|dead tokens?|previous tokens?|transactions? history|budget)\b|\d\s*\+\s*(months?|years?)/;
 
+/** "Anyone with a wallet that have plenty transactions? i will pay him" (12 December 2026). */
+const WALLET_USED = /\bwallets?\b[^.?!\n]{0,50}\b(transactions?|activity|history|tx)\b/;
+const PAYS = /\b(i(['’]| wi)?ll pay|will pay|i pay|pay (you|him|her|them|well)|paying)\b|\b\d+([.,]\d+)?\s*(sol|usdt|usd|eth|bnb)\b/;
+
 /** A message that wants to buy or sell a wallet or an account with a history. */
 export function tradesWallets(text) {
   const t = fold(text);
-  return WALLET_TRADE.test(t) && WALLET_AGE.test(t);
+  return (WALLET_TRADE.test(t) && WALLET_AGE.test(t)) || (WALLET_USED.test(t) && PAYS.test(t));
 }
+
+/** A display name with digits for letters ("AIRDR0P IS LIVE") read as letters. */
+const deleet = (name) => fold(name).replace(/[0134578@$]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's' })[c]);
 
 /** A sentence that asks for a secret, not one that warns about it ("never share your seed phrase"). */
 export function asksForSecret(text) {
@@ -108,6 +115,8 @@ export function scamCheck({ text = '', links = [], masked = false, name = '' } =
   if (bad) return { verdict: 'ban', reason: `phishing link (${bad})` };
   if (asksForSecret(text)) return { verdict: 'ban', reason: 'asks for a seed phrase or a private key' };
   if (tradesWallets(text)) return { verdict: 'ban', reason: 'buys or sells wallets or accounts' };
+  const named = phrasesIn(deleet(name));
+  if (named.length) return { verdict: 'ban', reason: `scam phrase "${named[0]}" in the name` };
   const found = phrasesIn(text);
   const foreign = hosts.some((h) => !under(h, OFFICIAL_HOSTS));
   const hidden = masked || hasMaskedLink(text);

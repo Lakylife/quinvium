@@ -35,11 +35,20 @@ test('buying wallets with a history bans (the Phantom wallet message from 17 Dec
   assert.equal(scamCheck({ text: 'Buying aged Discord accounts, paying in USDT' })?.verdict, 'ban');
   assert.equal(scamCheck({ text: 'selling old MetaMask wallets with 2 years of transactions' })?.verdict, 'ban');
   assert.equal(scamCheck({ text: 'DM with your wallet address' })?.verdict, 'delete');
+  // 12 and 14 December 2026, same trick
+  assert.equal(scamCheck({ text: 'Anyone with a wallet that have plenty transactions? i will pay him' })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'I’ll pay 3sol if the wallet has been use for a lot of transactions' })?.verdict, 'ban');
   // honest questions about wallets pass
   for (const t of ['Where can I buy QU? Which wallet should I use?', 'I want to buy QU into my wallet', 'How do I see my wallet history?',
     'my account shows old balance after buying QU on P2P',
-    'I want to buy QU but my wallet history is empty', 'to buy QU into your wallet takes 2 months?'])
+    'I want to buy QU but my wallet history is empty', 'I paid the gas but my wallet shows no transactions',
+    'my wallet history shows 5 QU from the pool', 'to buy QU into your wallet takes 2 months?'])
     assert.equal(scamCheck({ text: t }), null, t);
+});
+
+test('a scam phrase in the name bans, even with digits for letters', () => {
+  assert.equal(scamCheck({ text: 'hello', name: '🟢AIRDR0P IS LIVE🟢' })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'hello', name: 'miner2024' }), null);
 });
 
 test('look-alike letters and invisible characters do not hide a phrase', () => {
