@@ -29,6 +29,32 @@ test('a scam phrase alone deletes, with a foreign or hidden link bans', () => {
   assert.equal(scamCheck({ text: 'Free mint! [here](https://quinvium.com)' })?.verdict, 'ban');
 });
 
+test('buying wallets with a history bans (the Phantom wallet message from 17 December 2026)', () => {
+  const msg = 'Hey guys am Looking to purchase a phantom wallet with 3+ months of  activity an transaction history.\n\n1. Dead tokens/previous token activity are a \nPlus Budget: 4–5 SOL depending on history.\nDM with the wallet adress for verification';
+  assert.equal(scamCheck({ text: msg })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'Buying aged Discord accounts, paying in USDT' })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'selling old MetaMask wallets with 2 years of transactions' })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'DM with your wallet address' })?.verdict, 'delete');
+  // 12 and 14 December 2026, same trick
+  assert.equal(scamCheck({ text: 'Anyone with a wallet that have plenty transactions? i will pay him' })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'I’ll pay 3sol if the wallet has been use for a lot of transactions' })?.verdict, 'ban');
+  // honest questions about wallets pass
+  for (const t of ['Where can I buy QU? Which wallet should I use?', 'I want to buy QU into my wallet', 'How do I see my wallet history?',
+    'my account shows old balance after buying QU on P2P',
+    'I want to buy QU but my wallet history is empty', 'I paid the gas but my wallet shows no transactions',
+    'my wallet history shows 5 QU from the pool', 'to buy QU into your wallet takes 2 months?'])
+    assert.equal(scamCheck({ text: t }), null, t);
+});
+
+test('invitations to "100x calls" groups are deleted', () => {
+  assert.equal(scamCheck({ text: 'I’m in a Telegram GC that drops legit 100x calls ngl, this dude really cooks LMK if you wanna get in!' })?.verdict, 'delete');
+});
+
+test('a scam phrase in the name bans, even with digits for letters', () => {
+  assert.equal(scamCheck({ text: 'hello', name: '🟢AIRDR0P IS LIVE🟢' })?.verdict, 'ban');
+  assert.equal(scamCheck({ text: 'hello', name: 'miner2024' }), null);
+});
+
 test('look-alike letters and invisible characters do not hide a phrase', () => {
   assert.equal(fold('frее mіnt'), 'free mint');   // Cyrillic е and і
   assert.deepEqual(phrasesIn('fr​ee mint now'), ['free mint', 'mint now']);
