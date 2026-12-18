@@ -18,6 +18,15 @@ test('addresses with shell characters, queries, credentials or other schemes are
   for (const url of bad) assert.equal(safePoolUrl(url), null, JSON.stringify(url));
 });
 
+test('an address without a scheme means http:// and is passed on with it', () => {
+  assert.equal(safePoolUrl('50.185.54.33:8545'), 'http://50.185.54.33:8545');
+  assert.equal(safePoolUrl('50.185.54.33'), 'http://50.185.54.33');
+  assert.equal(safePoolUrl('x.io:1;id'), null);
+  assert.equal(safePoolUrl('javascript:alert(1)'), null);
+  const saved = { address: '0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8', url: 'https://pool.quinvium.com' };
+  assert.equal(chainPoolUrl(saved, { address: saved.address, url: '50.185.54.33:8545/' }), 'http://50.185.54.33:8545');
+});
+
 test('the Explorer and the app window use the same rule', () => {
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8');
   for (const file of ['explorer/public/app.js', 'desktop/src/renderer/desktop.js']) {

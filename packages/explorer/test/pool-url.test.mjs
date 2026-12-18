@@ -38,7 +38,8 @@ const REJECTED = [
   'https://user:pass@x.io/',
   'javascript:alert(1)',
   'ftp://x.io',
-  'x.io',
+  'x.io:1;id',
+  '203.0.113.7:99999',
   'https://',
   'https://x.io:99999',
   'https://x.io:80a',
@@ -56,6 +57,13 @@ test('safePoolUrl accepts plain pool addresses', () => {
 
 test('safePoolUrl rejects anything a shell or a link could misuse', () => {
   for (const url of REJECTED) assert.equal(safePoolUrl(url), null, JSON.stringify(url));
+});
+
+test('an address without a scheme, as NOMP and YIIMP operators give it, means http://', () => {
+  assert.equal(safePoolUrl('50.185.54.33'), 'http://50.185.54.33');
+  assert.equal(safePoolUrl('50.185.54.33:8545'), 'http://50.185.54.33:8545');
+  assert.equal(safePoolUrl('pool.example.org:3333/rpc'), 'http://pool.example.org:3333/rpc');
+  assert.equal(poolHost('50.185.54.33:8545'), '50.185.54.33');
 });
 
 test('poolHost takes the host only from an accepted address', () => {

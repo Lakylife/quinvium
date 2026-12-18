@@ -1,6 +1,6 @@
 {
   "name": "@quintium/cli",
-  "version": "2.19.1",
+  "version": "2.20.0",
   "private": true,
   "type": "module",
   "description": "Quinvium command line: wallet, transfers, swap, bridge, pools, mining and the node",

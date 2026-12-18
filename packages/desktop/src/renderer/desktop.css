@@ -517,3 +517,15 @@ body.w-dialog #tab-wallet #app .done-screen { padding: 8px 0; }
 .spinner { width: 16px; height: 16px; flex: none; border-radius: 50%; background: conic-gradient(var(--honey) 0 25%, transparent 0); -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px); mask: radial-gradient(circle, transparent 5px, #000 6px); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #lock-submit.busy { opacity: .75; cursor: progress; }
+
+/* Run a pool: the operator's fee and the gas refunds of the server, without the Explorer. */
+#s-pool-op { margin-top: 14px; }
+#s-pool-op small { display: block; }
+#s-pool-op .row { margin: 8px 0; }
+
+/* The Explorer tab says why it stays empty instead of showing a blank page. */
+#tab-explorer { position: relative; }
+.explorer-fail { position: absolute; inset: 16px 16px auto; z-index: 2; padding: 16px 20px; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
+.explorer-fail p { margin: 0 0 8px; }
+.explorer-fail pre { max-height: 160px; margin: 0 0 8px; overflow: auto; font-size: 12px; white-space: pre-wrap; color: var(--dim); }
+#s-pool-relayer-note { color: var(--warn); }

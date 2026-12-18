@@ -245,7 +245,8 @@ function readProgress(line) {
 function activePool() {
   const { pool } = loadSettings();
   // A stored address that is not a plain pool address (for example from an older version) is never passed to the miner.
-  return pool?.network === node.network && safePoolUrl(pool.url) ? pool : null;
+  const url = pool?.network === node.network ? safePoolUrl(pool.url) : null;
+  return url ? { ...pool, url } : null;
 }
 
 /** A sleeping computer does not mine. Only system sleep is blocked; the screen may turn off. */
@@ -561,7 +562,7 @@ ipcMain.handle('explorer:info', () => {
 ipcMain.handle('miner:pool', async (_, pool) => {
   if (pool && (!/^0x[0-9a-fA-F]{40}$/.test(pool.address ?? '') || !safePoolUrl(pool.url))) throw new Error('Invalid pool address');
   // solo: the user picked Solo themselves. Without it the app shows no choice as selected, although mining then runs solo.
-  saveSettings({ pool: pool ? { address: pool.address, url: pool.url.replace(/\/$/, ''), name: String(pool.name ?? '').slice(0, 64), network: node.network } : null, solo: !pool });
+  saveSettings({ pool: pool ? { address: pool.address, url: safePoolUrl(pool.url).replace(/\/$/, ''), name: String(pool.name ?? '').slice(0, 64), network: node.network } : null, solo: !pool });
   if (miner.proc) {
     const { address, device } = miner;
     await stop(miner.proc);

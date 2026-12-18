@@ -41,6 +41,34 @@
     if (e.type === 'wallet-request') ready.then(() => dappPort(e.origin).deliver(e));
   });
 
+  // The app's own pages (Mining → Run a pool) send a transaction like a page does: the wallet pane shows it for approval
+  // and nothing is signed without it. They need no working Explorer for it (a pool operator could not withdraw the fee
+  // while the embedded Explorer stayed blank, tester report of 18 December 2026).
+  const appPorts = new Map();
+  const appWaiting = new Map();
+  let appCall = 1;
+  window.appWalletRequest = async (origin, method, params = []) => {
+    await ready;
+    if (!appPorts.has(origin)) {
+      const receivers = [];
+      const port = {
+        name: 'dapp',
+        sender: { origin },
+        // Events (accountsChanged…) carry no id and are not for these pages.
+        postMessage: (m) => { if (m?.id != null && appWaiting.has(m.id)) { appWaiting.get(m.id)(m); appWaiting.delete(m.id); } },
+        onMessage: { addListener: (fn) => receivers.push(fn) },
+        onDisconnect: { addListener() {} },
+        deliver: (m) => receivers.forEach((fn) => fn(m)),
+      };
+      appPorts.set(origin, port);
+      listeners.connect.forEach((fn) => fn(port));
+    }
+    const id = `app-${appCall++}`;
+    const answer = await new Promise((resolve) => { appWaiting.set(id, resolve); appPorts.get(origin).deliver({ id, method, params }); });
+    if (answer.error) throw Object.assign(new Error(answer.error.message), { code: answer.error.code });
+    return answer.result;
+  };
+
   // The extension opens a window for each approval; the app shows them in the main window one after another.
   const approvalQueue = [];
   // After approval the user returns to where the request came from, for example Swap.

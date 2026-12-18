@@ -8,8 +8,9 @@
   const POOL_URL = /^https?:\/\/(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]*:[0-9a-f:.]*\])(?::(\d{1,5}))?(?:\/[a-z0-9/._~-]*)?$/i;
   const safePoolUrl = (url) => {
     if (typeof url !== 'string' || url.length > 128) return null;
-    const m = POOL_URL.exec(url);
-    return m && (m[1] === undefined || Number(m[1]) <= 65535) ? url : null;
+    const full = url.includes('://') ? url : `http://${url}`;
+    const m = POOL_URL.exec(full);
+    return m && (m[1] === undefined || Number(m[1]) <= 65535) ? full : null;
   };
   // The wallet is always on screen in its own pane on the left; these are the pages on the right.
   const TABS = ['mining', 'explorer', 'node', 'settings', 'about'];
@@ -635,6 +636,53 @@
     el('s-pool-state').textContent = !info ? '' : `${tr('Pool server is running, devices connected: {n}.', { n: info.workers })} ${tr('The gas account {address} holds {amount} {coin}. It pays for submitting shares, so keep a small balance on it.', {
       address: info.payer, amount: coin(info.payerBalance), coin: lastStats?.currency ?? '',
     })}${info.lastError ? ` ${info.lastError}` : ''}`;
+    showPoolOperator(running, info).catch(() => { el('s-pool-op').hidden = true; });
+  }
+
+  /**
+   * The operator's two jobs right in the app, without the Explorer: withdraw the fee, and let a version 2 pool pay back the
+   * gas of this server's account (by default it pays the operator's own address, so the server's account ran dry and had to
+   * be topped up by hand; tester report of 18 December 2026). Shown only to the wallet that operates the pool.
+   */
+  async function showPoolOperator(address, info) {
+    const box = el('s-pool-op');
+    const me = await payoutAddress();
+    if (!address || !me) { box.hidden = true; return; }
+    const provider = await chain();
+    const version = Number(await rpc('aether_poolVersion', [address]).catch(() => 0)) || 1;
+    const pool = new ethers.Contract(address, (version >= 2 ? abi.AetherPool2 ?? abi.AetherPool : abi.AetherPool).abi, provider);
+    const [operator, owed, relayer] = await Promise.all([pool.operator(), pool.operatorOwed(), version >= 2 ? pool.relayer().catch(() => null) : null]);
+    if (operator.toLowerCase() !== me.toLowerCase()) { box.hidden = true; return; }
+    box.hidden = false;
+    el('s-pool-fee').textContent = tr('Your pool fee ready to withdraw: {amount} {coin}', { amount: coin(owed), coin: lastStats?.currency ?? '' });
+    el('s-pool-withdraw').disabled = owed === 0n;
+    const payer = info?.payer && /^0x[0-9a-f]{40}$/i.test(info.payer) ? info.payer : null;
+    const wrongRelayer = !!(relayer && payer && relayer.toLowerCase() !== payer.toLowerCase());
+    el('s-pool-relayer').hidden = !wrongRelayer;
+    el('s-pool-relayer-note').textContent = wrongRelayer ? tr("The pool pays gas back to {relayer}, not to this server's gas account. Until you change it, the gas account has to be topped up by hand.", { relayer }) : '';
+    el('s-pool-withdraw').onclick = () => poolOperatorTx(el('s-pool-withdraw'), pool.interface.encodeFunctionData('withdrawFee'), address, me);
+    el('s-pool-relayer-set').onclick = () => poolOperatorTx(el('s-pool-relayer-set'), pool.interface.encodeFunctionData('setRelayer', [payer]), address, me);
+  }
+
+  /** One operator transaction: approved in the wallet pane, then followed until it is in a block. */
+  async function poolOperatorTx(button, data, to, from) {
+    const out = el('s-pool-op-out');
+    button.disabled = true;
+    out.textContent = tr('Confirm in your wallet');
+    try {
+      const { origin } = await d.explorerInfo();
+      const { sites = {} } = await chrome.storage.local.get('sites');
+      if (!sites[origin]) await chrome.storage.local.set({ sites: { ...sites, [origin]: { at: Date.now() } } });
+      const hash = await window.appWalletRequest(origin, 'eth_sendTransaction', [{ from, to, data }]);
+      out.textContent = tr('Waiting for confirmation');
+      const receipt = await (await chain()).waitForTransaction(hash, 1, 600_000);
+      out.textContent = receipt?.status === 1 ? tr('Confirmed in block {n}', { n: number(receipt.blockNumber) }) : tr('Failed');
+    } catch (e) {
+      out.textContent = errorText(e);
+    } finally {
+      button.disabled = false;
+      showRunPool();
+    }
   }
 
   el('s-pool-save').onclick = async () => {
@@ -898,8 +946,57 @@
   async function openExplorer() {
     if (explorer) return;
     explorer = await d.explorerInfo();
-    await trustExplorer();
+    // The page loads first; the wallet's trust follows. A wallet that answers late must not leave the tab blank.
     el('explorer-view').src = explorerUrl();
+    watchExplorer();
+    await trustExplorer().catch(() => {});
+  }
+
+  /**
+   * A blank Explorer tab told nobody why (tester report of 18 December 2026, Windows pool server after 2.19.1). The tab now says
+   * when the page did not load or crashed, shows the page's last errors so they can be reported, and offers a retry and the
+   * system browser. A node busy with a slow disk or a pool can take long to answer, so a slow load only gets a note.
+   */
+  const explorerErrors = [];
+  let explorerTimer = null;
+  function explorerProblem(text) {
+    clearTimeout(explorerTimer);
+    if (!text) { el('explorer-fail').hidden = true; return; }
+    el('explorer-fail-text').textContent = text;
+    el('explorer-fail-log').textContent = explorerErrors.slice(-8).join('\n');
+    el('explorer-fail-log').hidden = !explorerErrors.length;
+    el('explorer-fail').hidden = false;
+  }
+  function watchExplorer() {
+    clearTimeout(explorerTimer);
+    explorerTimer = setTimeout(() => explorerProblem(tr('The Explorer is still loading. A node on a slow disk or a busy pool server can take a while to answer.')), 20_000);
+  }
+  {
+    const view = el('explorer-view');
+    view.addEventListener('dom-ready', () => explorerProblem(null));
+    view.addEventListener('did-fail-load', (e) => {
+      // A load replaced by a newer address ends with ERR_ABORTED (-3); that is not a failure.
+      if (e.errorCode === -3 || e.isMainFrame === false) return;
+      explorerErrors.push(`${e.errorCode} ${e.errorDescription} ${e.validatedURL ?? ''}`.trim());
+      explorerProblem(tr('The Explorer did not load.'));
+    });
+    view.addEventListener('render-process-gone', (e) => {
+      explorerErrors.push(`renderer: ${e.details?.reason ?? e.reason ?? 'gone'}`);
+      explorerProblem(tr('The Explorer did not load.'));
+    });
+    view.addEventListener('console-message', (e) => {
+      if (e.level !== 3 && e.level !== 'error') return;
+      explorerErrors.push(`${e.message} (${String(e.sourceId ?? '').split('/').pop()}:${e.line ?? ''})`);
+      if (explorerErrors.length > 40) explorerErrors.splice(0, explorerErrors.length - 40);
+      if (!el('explorer-fail').hidden) el('explorer-fail-log').textContent = explorerErrors.slice(-8).join('\n');
+    });
+    el('explorer-retry').onclick = () => {
+      explorerProblem(null);
+      if (!explorer) { window.showTab('explorer'); return; }
+      watchExplorer();
+      view.loadURL(explorerUrl()).catch(() => {});
+    };
+    el('explorer-browser').onclick = () => { if (explorer) window.open(explorer.url); };
   }
   /** Shows an Explorer page. Swap and bridge have no Explorer header, as if they were app tabs. */
   async function showExplorerPage(path, solo) {
@@ -922,6 +1019,7 @@
       view.addEventListener('dom-ready', reloadExplorer, { once: true });
       return;
     }
+    watchExplorer();
     view.loadURL(explorerUrl()).catch(() => {});
     const tab = window.currentTab();
     if (tab === 'swap' || tab === 'bridge' || tab === 'p2p') view.addEventListener('did-finish-load', () => showExplorerPage(EXPLORER_PAGES[tab], true), { once: true });

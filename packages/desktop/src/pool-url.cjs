@@ -2,15 +2,18 @@
 // Only a plain address is accepted: http or https, a host of letters, digits, dots and dashes (or a bracketed IPv6
 // address), an optional port and an optional path of letters, digits and / . - _ ~; no query, fragment, spaces or
 // credentials, at most 128 characters. The same rule is in the Explorer (safePoolUrl in app.js) and the app window.
+// An address without a scheme, such as 203.0.113.7:8545 (as NOMP and YIIMP operators usually give it), means http://
+// and is returned with it (tester report of 18 December 2026: a bare IP and port was refused as "unusual characters").
 
 const POOL_URL = /^https?:\/\/(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]*:[0-9a-f:.]*\])(?::(\d{1,5}))?(?:\/[a-z0-9/._~-]*)?$/i;
 
-/** @returns {string | null} the address when it is a plain pool address, otherwise null */
+/** @returns {string | null} the address (with http:// when it had no scheme) when it is a plain pool address, otherwise null */
 function safePoolUrl(url) {
   if (typeof url !== 'string' || url.length > 128) return null;
-  const m = POOL_URL.exec(url);
+  const full = url.includes('://') ? url : `http://${url}`;
+  const m = POOL_URL.exec(full);
   if (!m || (m[1] !== undefined && Number(m[1]) > 65535)) return null;
-  return url;
+  return full;
 }
 
 /**
