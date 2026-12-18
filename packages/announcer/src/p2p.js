@@ -61,18 +61,24 @@ export function parseLog(l) {
 export async function readP2P(rpc, exchange = P2P_EXCHANGE) {
   const [offers, trades] = await Promise.all([OFFER_POSTED, TRADE_FILLED].map((t) => rpc('aether_contractLogs', [exchange, t, P2P_PAGE, 0])));
   if (!Number.isInteger(offers?.total) || !Number.isInteger(trades?.total)) return null;
-  return { offers: { total: offers.total, items: offers.items ?? [] }, trades: { total: trades.total, items: trades.items ?? [] } };
+  return { exchange: exchange.toLowerCase(), offers: { total: offers.total, items: offers.items ?? [] }, trades: { total: trades.total, items: trades.items ?? [] } };
 }
 
 /**
  * New P2P events since the last round. The first round only remembers the counts, so the history is not posted.
  * Items come newest first; only the ones beyond the remembered count are new.
+ * The counts belong to one exchange: when the exchange changes (a new P2PExchange starts again from zero), the counts
+ * of the old one would hide every new offer until the new one had more, so they start over like a first round.
  */
 export function detectP2P(state, p2p) {
   const s = structuredClone(state);
   const events = [];
   if (!p2p) return { events, state: s };
-  if (!s.p2p) { s.p2p = { offers: p2p.offers.total, trades: p2p.trades.total }; return { events, state: s }; }
+  const exchange = p2p.exchange ?? null;
+  if (!s.p2p || (s.p2p.exchange ?? null) !== exchange) {
+    s.p2p = { exchange, offers: p2p.offers.total, trades: p2p.trades.total };
+    return { events, state: s };
+  }
   for (const [name, kind] of [['offers', 'p2p-offer'], ['trades', 'p2p-trade']]) {
     const fresh = p2p[name].total - (s.p2p[name] ?? 0);
     if (fresh <= 0) { s.p2p[name] = Math.max(s.p2p[name] ?? 0, p2p[name].total); continue; }
