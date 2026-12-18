@@ -163,6 +163,15 @@
               <small class="dim" id="s-pool-state"></small>
               <div class="row"><button id="s-pool-save"><span data-t>Save and restart the node</span></button></div>
               <div class="err" id="s-pool-error"></div>
+              <div id="s-pool-op" hidden>
+                <small id="s-pool-fee"></small>
+                <div class="row"><button class="sm" id="s-pool-withdraw"><span data-t>Withdraw fee</span></button></div>
+                <div id="s-pool-relayer" hidden>
+                  <small id="s-pool-relayer-note"></small>
+                  <div class="row"><button class="sm" id="s-pool-relayer-set"><span data-t>Let the pool pay this server's gas</span></button></div>
+                </div>
+                <small class="dim" id="s-pool-op-out"></small>
+              </div>
             </details>
           </div>
           <div class="sheet" id="m-settings">
@@ -196,7 +205,12 @@
       </div>
     </section>
 
-    <section id="tab-explorer" class="full" hidden><webview id="explorer-view" partition="persist:explorer"></webview></section>
+    <section id="tab-explorer" class="full" hidden><webview id="explorer-view" partition="persist:explorer"></webview>
+      <div class="explorer-fail" id="explorer-fail" role="alert" hidden>
+        <p id="explorer-fail-text"></p>
+        <pre id="explorer-fail-log" hidden></pre>
+        <div class="row"><button class="sm" id="explorer-retry"><span data-t>Try again</span></button><button class="sm" id="explorer-browser"><span data-t>Open in the browser</span></button></div>
+      </div></section>
 
     <section id="tab-node" hidden>
       <div class="page">

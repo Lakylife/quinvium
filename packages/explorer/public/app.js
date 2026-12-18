@@ -819,14 +819,16 @@
    * A pool's server address comes from the operator, on chain, and goes into commands a miner copies into a terminal.
    * Only a plain address is used: http or https, a host of letters, digits, dots and dashes (or a bracketed IPv6
    * address), an optional port and an optional path of letters, digits and / . - _ ~; no query, fragment, spaces or
-   * credentials, at most 128 characters. Anything else gives null, and no command is built from it.
+   * credentials, at most 128 characters. Anything else gives null, and no command is built from it. An address without
+   * a scheme, such as 203.0.113.7:8545, means http:// and comes back with it.
    */
   const POOL_URL = /^https?:\/\/(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]*:[0-9a-f:.]*\])(?::(\d{1,5}))?(?:\/[a-z0-9/._~-]*)?$/i;
   function safePoolUrl(url) {
     if (typeof url !== 'string' || url.length > 128) return null;
-    const m = POOL_URL.exec(url);
+    const full = url.includes('://') ? url : `http://${url}`;
+    const m = POOL_URL.exec(full);
     if (!m || (m[1] !== undefined && Number(m[1]) > 65535)) return null;
-    return url;
+    return full;
   }
   /** The host of a pool's server address, only for an address safePoolUrl accepts. */
   function poolHost(url) {
@@ -835,6 +837,17 @@
     try { return new URL(safe).hostname || null; } catch { return null; }
   }
   // safePoolUrl:end
+  /**
+   * The server address an operator types: empty stays empty, 203.0.113.7:8545 is saved as http://203.0.113.7:8545, and an
+   * address miners could not use is refused before it costs a transaction.
+   */
+  function poolUrlInput(value) {
+    const text = String(value ?? '').trim().replace(/\/$/, '');
+    if (!text) return '';
+    const url = safePoolUrl(text);
+    if (!url) throw new Error(t('pools.fUrl'));
+    return url;
+  }
   let community = (() => { try { return (JSON.parse(store.get(COMMUNITY_KEY) ?? '[]') ?? []).filter((u) => COMMUNITY_URL.test(u)).slice(0, 8); } catch { return []; } })();
   // A node on the visitor's own computer (the Quinvium app or quinvium-node), on the default port of this network.
   // It is asked only after none of the network's own nodes answered, so ordinary visitors never see the browser's question
@@ -4793,12 +4806,13 @@
       const v = Object.fromEntries(new FormData(form));
       if (!String(v.name ?? '').trim()) throw new Error(`${t('tool.missing')}: ${t('pools.fName')}`);
       const fee = Math.round(Number(String(v.fee).replace(',', '.')) * 100);
+      const url = poolUrlInput(v.url);
       if (f2) {
         const relayer = String(v.relayer ?? '').trim() || ethers.ZeroAddress;
         if (!ethers.isAddress(relayer)) throw new Error(t('pools.fRelayer'));
-        return factory2(f2, s).createPool(v.name.trim(), v.url.trim(), fee, Number(v.round), Number(v.window), relayer);
+        return factory2(f2, s).createPool(v.name.trim(), url, fee, Number(v.round), Number(v.window), relayer);
       }
-      return contract('PoolFactory', s).createPool(v.name.trim(), v.url.trim(), fee, Number(v.round), Number(v.window));
+      return contract('PoolFactory', s).createPool(v.name.trim(), url, fee, Number(v.round), Number(v.window));
     }, async (r) => {
       const log = r.logs.map((l) => { try { return factory.interface.parseLog(l); } catch { return null; } }).find((l) => l?.name === 'PoolCreated');
       if (log) setTimeout(() => navigate(`/pool/${log.args.pool}?created=1`), 1500);
@@ -5118,7 +5132,7 @@
     txButton($('miner-claim'), out, (s) => poolContract(address, s).claim(minerAddress()), () => '', poolCall('claim'));
     if (search) $('pool-miners')?.scrollIntoView({ block: 'start' });
     if (isOperator) {
-      txButton($('op-url'), $('op-out'), (s) => poolContract(address, s).setUrl($('op-form').elements.url.value.trim()), () => '');
+      txButton($('op-url'), $('op-out'), (s) => poolContract(address, s).setUrl(poolUrlInput($('op-form').elements.url.value)), () => '');
       txButton($('op-fee'), $('op-out'), (s) => poolContract(address, s).withdrawFee(), () => '', poolCall('withdrawFee'));
       if (nameRules && !nameLocked) {
         txButton($('name-save'), $('name-out'), async (s) => {
