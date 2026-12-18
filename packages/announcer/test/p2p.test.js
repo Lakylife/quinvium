@@ -31,7 +31,8 @@ const tradeLog = ({ id, offerId = 1, qu = 500n * QU, other = 25n * QU, token = U
   topics: [TRADE_FILLED, `0x${w(id)}`, `0x${w(offerId)}`],
   data: `0x${w(56)}${w(BigInt(token))}${w(qu)}${w(other)}`,
 });
-const market = (offers, trades) => ({ offers: { total: offers.length, items: [...offers].reverse() }, trades: { total: trades.length, items: [...trades].reverse() } });
+const EXCHANGE = '0x732697d57e420d1e5d19caa4650b8a6a95504e60';
+const market = (offers, trades, exchange = EXCHANGE) => ({ exchange, offers: { total: offers.length, items: [...offers].reverse() }, trades: { total: trades.length, items: [...trades].reverse() } });
 
 test('logs are read into offers and trades; another chain or a token that only looks like USDT is ignored', () => {
   const o = parseLog(offerLog({ id: 7 }));
@@ -51,18 +52,31 @@ test('logs are read into offers and trades; another chain or a token that only l
 test('the first round remembers the history; later only new offers and trades, oldest first', () => {
   const first = detectP2P({}, market([offerLog({ id: 1 })], [tradeLog({ id: 1 })]));
   assert.deepEqual(first.events, []);
-  assert.deepEqual(first.state.p2p, { offers: 1, trades: 1 });
+  assert.deepEqual(first.state.p2p, { exchange: EXCHANGE, offers: 1, trades: 1 });
   const r = detectP2P(first.state, market([offerLog({ id: 1 }), offerLog({ id: 2, sells: false }), offerLog({ id: 3, token: FAKE })], [tradeLog({ id: 1 }), tradeLog({ id: 2 })]));
   assert.deepEqual(r.events.map((e) => e.key), ['p2p-offer:2', 'p2p-trade:2']);
-  assert.deepEqual(r.state.p2p, { offers: 3, trades: 2 });
+  assert.deepEqual(r.state.p2p, { exchange: EXCHANGE, offers: 3, trades: 2 });
   assert.deepEqual(detectP2P(r.state, null).events, [], 'a node without the logs changes nothing');
   assert.deepEqual(detectP2P(r.state, market([offerLog({ id: 1 }), offerLog({ id: 2 }), offerLog({ id: 3 })], [tradeLog({ id: 1 }), tradeLog({ id: 2 })])).events, []);
+});
+
+test('a new exchange starts its own counts, so the old exchange\'s higher counts do not hide its offers', () => {
+  // 16 Dec 2026: the bot remembered 9 offers of the old exchange, the new one had 3, and nothing was posted.
+  const old = { p2p: { offers: 9, trades: 4 } };   // state written before the counts named their exchange
+  const first = detectP2P(old, market([offerLog({ id: 1 }), offerLog({ id: 2 }), offerLog({ id: 3 })], []));
+  assert.deepEqual(first.events, [], 'the switch only remembers the new counts, like a first round');
+  assert.deepEqual(first.state.p2p, { exchange: EXCHANGE, offers: 3, trades: 0 });
+  const r = detectP2P(first.state, market([offerLog({ id: 1 }), offerLog({ id: 2 }), offerLog({ id: 3 }), offerLog({ id: 4 })], [tradeLog({ id: 1 })]));
+  assert.deepEqual(r.events.map((e) => e.key), ['p2p-offer:4', 'p2p-trade:1']);
+  const other = detectP2P(r.state, market([offerLog({ id: 1 })], [], '0x1a10198c5306941d6ae1d7cc976e5c4645c753e6'));
+  assert.deepEqual(other.events, []);
+  assert.equal(other.state.p2p.offers, 1);
 });
 
 test('readP2P asks the node for both kinds of logs and gives null when the node does not know them', async () => {
   const calls = [];
   const rpc = async (method, params) => { calls.push([method, params[1]]); return { total: 0, items: [] }; };
-  assert.deepEqual(await readP2P(rpc, '0xabc'), { offers: { total: 0, items: [] }, trades: { total: 0, items: [] } });
+  assert.deepEqual(await readP2P(rpc, '0xABC'), { exchange: '0xabc', offers: { total: 0, items: [] }, trades: { total: 0, items: [] } });
   assert.deepEqual(calls, [['aether_contractLogs', OFFER_POSTED], ['aether_contractLogs', TRADE_FILLED]]);
   assert.equal(await readP2P(async () => null), null);
 });
