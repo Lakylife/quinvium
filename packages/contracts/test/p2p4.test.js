@@ -172,6 +172,7 @@ test('bad takes are refused: buy-style take on a sell offer, no counter lock id,
   await reverts(sell([]), 'InvalidOffer');
   await reverts(sell([ethers.ZeroHash]), 'HashTaken');
   await reverts(sell([h]), 'HashTaken');
+  await reverts(asQ(seller).postSellOffer.staticCall(WEI, 0n, USDT, 999n, usdt.target, seller.address, now(Q) + HOUR, ethers.ZeroHash, [ethers.id('n')], { value: WEI }), 'InvalidOffer');
 });
 
 test('the buyer never locks USDT: after 8 h the QU goes back to the offer and the trade fails', async () => {
@@ -281,9 +282,9 @@ test('buy offers work as before, and a buyer\'s hash cannot be one a sell offer 
 test('cheats with the USDT lock never match the trade: less USDT, a longer deadline, another recipient', async () => {
   const { offerId, secrets } = await postSellOffer(1000n * WEI);
   const h = await ex.nextHashlock(offerId);
-  // The deadline the buyer picks must be 1 to 5 hours away, so QU (8 h) always outlives USDT by 3 hours or more.
+  // The deadline the buyer picks must be 2 to 5 hours away, so QU (8 h) always outlives USDT by 3 hours or more.
   await reverts(asQ(buyer).takeSell.staticCall(offerId, 1000n * WEI, buyer.address, h, BigInt(now(Q) + 15 + 5 * HOUR + 1)), 'InvalidTrade');
-  await reverts(asQ(buyer).takeSell.staticCall(offerId, 1000n * WEI, buyer.address, h, BigInt(now(Q) + 30 * 60)), 'InvalidTrade');
+  await reverts(asQ(buyer).takeSell.staticCall(offerId, 1000n * WEI, buyer.address, h, BigInt(now(Q) + 15 + 2 * HOUR - 1)), 'InvalidTrade');
   const t = await takeSell(buyer, offerId, 1000n * WEI);
   const lockAs = async (amount, timelock, to = seller.address) => event(await B.ok(asB(buyer).lock(to, usdt.target, amount, t.hash, timelock, t.salt)), swapB, 'Locked').args.id;
   const tiny = await lockAs(1n, t.timelock);
