@@ -5,6 +5,7 @@
 ## 2.20.1 (19 December 2026)
 
 - Desktop P2P: Lock USDT works in the desktop app (issues #216 to #219, Windows 2.19.1). The app's window allowed connections only to its own node, so the built-in wallet could not reach BNB Chain and every step there failed with "Node https://bsc-dataseed1.binance.org is not reachable", although the Explorer, which runs in a page of its own, read the USDT balance. The window now also allows the public BNB Chain nodes (bsc-dataseed1.binance.org, bsc-dataseed.bnbchain.org, bsc-dataseed-public.bnbchain.org), and a wallet network on one of them falls back to the others when it does not answer; a network added with its own node never goes to them. A test keeps the window's connect-src in step with the P2P pairs and the wallet's list. The Chrome extension was not affected. No consensus change.
+- Wallet: sites show the Quinvium logo (the yellow Q) as the icon of the Quinvium Wallet, in the extension's EIP-6963 announcement and in Quinvium Browser, instead of the old gold hexagon with an A (#222). No consensus change.
 
 ## 2.20.0 (18 December 2026)
 
