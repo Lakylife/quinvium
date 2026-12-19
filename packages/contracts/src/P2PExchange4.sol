@@ -87,7 +87,7 @@ contract P2PExchange4 is AtomicSwap {
     /// Longest and shortest time the buyer's lock of the other coin may run, counted from the take. Its id is computed
     /// here from the trade's own terms, so a lock for less, to someone else or for longer can never be the trade's.
     uint64 public constant COUNTER_LOCK_MAX = 5 hours;
-    uint64 public constant COUNTER_LOCK_MIN = 1 hours;
+    uint64 public constant COUNTER_LOCK_MIN = 2 hours;
     /// Hashes a sell offer may give at once; each trade on the offer uses one.
     uint256 public constant MAX_HASHES = 64;
     /// Gas a payment to a maker or a relayer may use; one that refuses it takes the coins later with withdraw().
@@ -203,7 +203,8 @@ contract P2PExchange4 is AtomicSwap {
         bytes32 salt,
         bytes32[] calldata hashlocks
     ) external payable returns (uint256 id) {
-        if (msg.value != amount) revert InvalidOffer();
+        // Nobody could take an offer for a chain this exchange has no swap for, and its QU would sit until it expires.
+        if (msg.value != amount || counterSwapOf[counterChainId] == address(0)) revert InvalidOffer();
         id = _post(true, amount, minAmount, price, counterChainId, counterToken, makerCounterAddress, expiresAt);
         heldOf[id] = amount;
         _addHashes(id, salt, hashlocks);
@@ -336,9 +337,9 @@ contract P2PExchange4 is AtomicSwap {
     }
 
     /// @notice Buys QU from a sell offer: the QU is locked for the buyer at once under `hashlock`, the offer's next hash
-    ///         (an older one means someone took it first, and the call fails). The buyer then locks the other coin with
-    ///         the other coin will have (AtomicSwap.lockId on that chain, the same hash, a deadline at most 5 hours away);
-    ///         the buyer locks it right after this call, and the seller's app checks it before claiming.
+    ///         (an older one means someone took it first, and the call fails). Right after this call the buyer locks the
+    ///         other coin on the counter chain with exactly the terms counterLockIdOf() fixes, under the same hash and
+    ///         with `counterTimelock` (2 to 5 hours from now) as its deadline. The seller's app claims only that lock.
     function takeSell(uint256 offerId, uint256 quAmount, address takerCounterAddress, bytes32 hashlock, uint64 counterTimelock)
         external
         nonReentrant
