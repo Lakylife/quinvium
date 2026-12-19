@@ -246,6 +246,15 @@ const GENESIS = { 52401: '0x49c889ad9d4f44869cf7f97a6e079a50dbf13974263b1afedec3
 const communityAt = {};
 const fallbackUntil = {};
 const usesDefaultNode = (n) => !self.AETHER_LOCAL_RPC && !self.AETHER_TEST_RPC && DEFAULT_NETWORKS[n.chainId]?.rpc === n.rpc && /^https:/.test(n.rpc);
+// Public nodes of BNB Chain (docs.bnbchain.org), where the P2P market's USDT is locked. A network added with one of them
+// falls back to the others when it does not answer. The desktop app lets its window reach only these hosts besides its own
+// node (connect-src in packages/desktop/src/renderer/index.html, kept in step by test/local-rpc.test.cjs).
+const PUBLIC_NODES = { 56: ['https://bsc-dataseed1.binance.org', 'https://bsc-dataseed.bnbchain.org', 'https://bsc-dataseed-public.bnbchain.org'] };
+const sameNode = (a, b) => String(a).replace(/\/+$/, '').toLowerCase() === String(b).replace(/\/+$/, '').toLowerCase();
+const publicFallbacks = (n) => {
+  const list = PUBLIC_NODES[n.chainId] ?? [];
+  return list.some((u) => sameNode(u, n.rpc)) ? list.filter((u) => !sameNode(u, n.rpc)) : [];
+};
 
 async function post(url, method, params, timeout = 8000) {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(timeout) });
@@ -299,6 +308,9 @@ async function rpc(method, params = [], net) {
   const other = fallback ? await communityNode(n) : null;
   if (other && !tried.includes(other)) {
     try { return answer(await post(other, method, params, 15000)); } catch (e) { if (e.answered) throw e; delete fallbackUntil[n.chainId]; }
+  }
+  for (const url of publicFallbacks(n)) {
+    try { return answer(await post(url, method, params, 15000)); } catch (e) { if (e.answered) throw e; }
   }
   throw rpcError(-32603, `Node ${n.rpc} is not reachable`);
 }
