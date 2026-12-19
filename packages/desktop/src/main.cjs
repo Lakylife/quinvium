@@ -742,8 +742,8 @@ ipcMain.handle('app:context', (_, c) => {
   return true;
 });
 
-// ---- notifications: found blocks, incoming payments, mining that stopped by itself, new versions ----------------
-const NOTIFY_KINDS = ['blocks', 'payments', 'mining', 'updates'];
+// ---- notifications: found blocks, incoming payments, mining that stopped by itself, new versions, P2P trades ----------------
+const NOTIFY_KINDS = ['blocks', 'payments', 'mining', 'updates', 'p2p'];
 const notifyOn = (kind) => loadSettings().notify?.[kind] !== false;
 function notify(kind, title, body) {
   if (!notifyOn(kind) || !Notification.isSupported()) return;
@@ -751,6 +751,12 @@ function notify(kind, title, body) {
   n.on('click', showWindow);
   n.show();
 }
+// A P2P trade that waits for the wallet (the bell in the window finds it). The window gives only the text; the title is fixed.
+ipcMain.handle('notify:p2p', (_, body) => {
+  if (typeof body !== 'string' || !body || body.length > 300) return false;
+  notify('p2p', tr('P2P trade waiting for you'), body);
+  return true;
+});
 ipcMain.handle('notify:set', (_, kind, on) => {
   if (!NOTIFY_KINDS.includes(kind)) throw new Error('Unknown notification');
   saveSettings({ notify: { ...(loadSettings().notify ?? {}), [kind]: !!on } });

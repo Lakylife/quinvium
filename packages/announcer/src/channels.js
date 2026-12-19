@@ -6,8 +6,20 @@ import { createHmac, randomBytes } from 'node:crypto';
  * topic (`msg.thread`, the topic's message_thread_id); without one it goes to the group's General chat.
  */
 export function telegram({ token, chat, fetch: f = fetch, log = console.log }) {
-  if (!token || !chat) return { name: 'telegram', dry: true, send: async (msg) => log(`[dry-run telegram${msg.thread ? ` topic ${msg.thread}` : ''}]\n${msg.text}\n`) };
+  if (!token || !chat) return { name: 'telegram', dry: true, send: async (msg) => log(`[dry-run telegram${msg.thread ? ` topic ${msg.thread}` : ''}${msg.image ? ` with ${msg.image.name}` : ''}]\n${msg.text}\n`) };
   const post = async (msg, thread) => {
+    // With a picture (a completed P2P trade) the text is its caption; the picture is sent from memory, never stored.
+    if (msg.image) {
+      const form = new FormData();
+      form.append('chat_id', String(chat));
+      if (thread) form.append('message_thread_id', String(thread));
+      form.append('caption', msg.text);
+      form.append('parse_mode', 'HTML');
+      form.append('photo', new Blob([msg.image.data], { type: msg.image.type }), msg.image.name);
+      const r = await f(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: form });
+      const j = await r.json().catch(() => ({}));
+      return { ok: r.ok && j.ok, status: r.status, description: j.description ?? 'error' };
+    }
     const r = await f(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -20,7 +32,10 @@ export function telegram({ token, chat, fetch: f = fetch, log = console.log }) {
   };
   return {
     name: 'telegram', dry: false,
-    /** @param {{text: string, link?: string, thread?: number}} msg HTML text; the link is shown as a preview card above the text. */
+    /**
+     * @param {{text: string, link?: string, thread?: number, image?: {data: Uint8Array, name: string, type: string}}} msg HTML text;
+     * the link is shown as a preview card above the text, or the image above it as its caption (at most 1024 characters).
+     */
     async send(msg) {
       let res = await post(msg, msg.thread);
       if (!res.ok && msg.thread && /TOPIC_CLOSED/i.test(res.description)) {

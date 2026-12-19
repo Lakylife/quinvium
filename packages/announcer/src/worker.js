@@ -29,6 +29,12 @@ import specification from '../../../docs/SPECIFICATION.md';
 import testnetMiner from '../../../docs/TESTNET-MINER.md';
 import security from '../../../SECURITY.md';
 import changelog from '../../../CHANGELOG.md';
+// The picture of a completed P2P trade: resvg's WebAssembly and the fonts it draws with (wrangler.toml bundles both).
+import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';
+import soraFont from '../assets/fonts/sora-latin-600-normal.ttf';
+import plexSansFont from '../assets/fonts/ibm-plex-sans-latin-500-normal.ttf';
+import plexMonoFont from '../assets/fonts/ibm-plex-mono-latin-500-normal.ttf';
+import { pngRenderer } from './trade-png.js';
 import { useBundledDocs } from './assistant.js';
 import { mount, preload } from './fs-shim.js';
 import { guardRound } from './discord-guard.js';
@@ -90,6 +96,7 @@ export class Announcer extends DurableObject {
       for (const [k, v] of Object.entries(env)) if (typeof v === 'string') process.env[k] = v;
       process.env.ANNOUNCER_STATE = `${STATE_DIR}/state.json`;
       this.main = await import('./main.js');
+      this.main.useTradeImage(pngRenderer({ wasm: resvgWasm, fonts: [soraFont, plexSansFont, plexMonoFont] }));
       this.gate = await import('./gatekeeper.js');
     });
     this.node = null;        // the community node the snapshot was last read from
