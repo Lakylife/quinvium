@@ -28,6 +28,14 @@ import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 ///         instead of sending them. Anyone may send a signed step, usually the seller; the sender gets the fee the
 ///         buyer signed out of the QU the buyer claims. If the trade never fills, nobody pays the sender anything.
 contract P2PExchange4 is AtomicSwap {
+    constructor(uint64[] memory counterChainIds, address[] memory counterSwaps) {
+        if (counterChainIds.length != counterSwaps.length) revert InvalidOffer();
+        for (uint256 i = 0; i < counterChainIds.length; i++) {
+            if (counterChainIds[i] == 0 || counterChainIds[i] == block.chainid || counterSwaps[i] == address(0)) revert InvalidOffer();
+            counterSwapOf[counterChainIds[i]] = counterSwaps[i];
+        }
+    }
+
     enum TradeState {
         None,
         Reserved,
@@ -64,7 +72,7 @@ contract P2PExchange4 is AtomicSwap {
         uint256 counterAmount;
         bytes32 hashlock;
         bytes32 lockId;
-        /// the buyer's lock on the other chain, given by the buyer so the seller can check it with one call
+        /// the buyer's lock on the other chain: on a sell offer computed here (counterLockIdOf), on a buy offer reported by the buyer
         bytes32 counterLockId;
     }
 
@@ -73,9 +81,13 @@ contract P2PExchange4 is AtomicSwap {
     uint256 public constant RESERVE_TTL = 2 hours;
     uint256 public constant MAX_OFFER_TTL = 90 days;
     /// How long the QU of a trade on a sell offer stays locked for the buyer. The buyer's lock of the other coin must end
-    /// well before (apps use at most 5 hours after the take), so after the seller's claim reveals the secret there are
+    /// well before (at most COUNTER_LOCK_MAX after the take), so after the seller's claim reveals the secret there are
     /// hours left to claim the QU for the buyer.
     uint64 public constant SELL_LOCK = 8 hours;
+    /// Longest and shortest time the buyer's lock of the other coin may run, counted from the take. Its id is computed
+    /// here from the trade's own terms, so a lock for less, to someone else or for longer can never be the trade's.
+    uint64 public constant COUNTER_LOCK_MAX = 5 hours;
+    uint64 public constant COUNTER_LOCK_MIN = 1 hours;
     /// Hashes a sell offer may give at once; each trade on the offer uses one.
     uint256 public constant MAX_HASHES = 64;
     /// Gas a payment to a maker or a relayer may use; one that refuses it takes the coins later with withdraw().
@@ -105,6 +117,10 @@ contract P2PExchange4 is AtomicSwap {
     mapping(uint256 => uint256) public nextHashOf;
     /// A hash given by any offer, so no two trades can ever share one (a revealed secret would open both).
     mapping(bytes32 => bool) public hashGiven;
+    /// The AtomicSwap that holds the other coin on each counter chain, fixed at deployment.
+    mapping(uint64 => address) public counterSwapOf;
+    /// The deadline of the buyer's lock of the other coin for a trade on a sell offer.
+    mapping(uint256 => uint64) public counterTimelockOf;
 
     event OfferPosted(
         uint256 indexed id,
@@ -161,7 +177,7 @@ contract P2PExchange4 is AtomicSwap {
     bytes32 private constant NAME_HASH = keccak256("Quinvium P2P");
     bytes32 private constant VERSION_HASH = keccak256("2");
     bytes32 public constant TAKE_TYPEHASH = keccak256(
-        "Take(uint256 offerId,uint256 quAmount,address takerCounterAddress,bytes32 hashlock,bytes32 counterLockId,uint256 fee,uint256 deadline)"
+        "Take(uint256 offerId,uint256 quAmount,address takerCounterAddress,bytes32 hashlock,uint64 counterTimelock,uint256 fee,uint256 deadline)"
     );
     bytes32 public constant REPORT_TYPEHASH =
         keccak256("ReportCounterLock(uint256 tradeId,bytes32 counterLockId,uint256 fee,uint256 deadline)");
@@ -320,15 +336,15 @@ contract P2PExchange4 is AtomicSwap {
     }
 
     /// @notice Buys QU from a sell offer: the QU is locked for the buyer at once under `hashlock`, the offer's next hash
-    ///         (an older one means someone took it first, and the call fails). `counterLockId` is the id the buyer's lock of
+    ///         (an older one means someone took it first, and the call fails). The buyer then locks the other coin with
     ///         the other coin will have (AtomicSwap.lockId on that chain, the same hash, a deadline at most 5 hours away);
     ///         the buyer locks it right after this call, and the seller's app checks it before claiming.
-    function takeSell(uint256 offerId, uint256 quAmount, address takerCounterAddress, bytes32 hashlock, bytes32 counterLockId)
+    function takeSell(uint256 offerId, uint256 quAmount, address takerCounterAddress, bytes32 hashlock, uint64 counterTimelock)
         external
         nonReentrant
         returns (uint256 id)
     {
-        return _takeSell(msg.sender, offerId, quAmount, takerCounterAddress, hashlock, counterLockId);
+        return _takeSell(msg.sender, offerId, quAmount, takerCounterAddress, hashlock, counterTimelock);
     }
 
     /// @notice Sends a buyer's signed takeSell. The buyer gets the QU minus `fee`, which goes to the sender when the trade
@@ -339,18 +355,18 @@ contract P2PExchange4 is AtomicSwap {
         uint256 quAmount,
         address takerCounterAddress,
         bytes32 hashlock,
-        bytes32 counterLockId,
+        uint64 counterTimelock,
         uint256 fee,
         uint256 deadline,
         bytes calldata signature
     ) external nonReentrant returns (uint256 id) {
         _checkSigned(
             taker,
-            keccak256(abi.encode(TAKE_TYPEHASH, offerId, quAmount, takerCounterAddress, hashlock, counterLockId, fee, deadline)),
+            keccak256(abi.encode(TAKE_TYPEHASH, offerId, quAmount, takerCounterAddress, hashlock, counterTimelock, fee, deadline)),
             deadline,
             signature
         );
-        id = _takeSell(taker, offerId, quAmount, takerCounterAddress, hashlock, counterLockId);
+        id = _takeSell(taker, offerId, quAmount, takerCounterAddress, hashlock, counterTimelock);
         _addFee(id, fee);
     }
 
@@ -360,23 +376,44 @@ contract P2PExchange4 is AtomicSwap {
         uint256 quAmount,
         address takerCounterAddress,
         bytes32 hashlock,
-        bytes32 counterLockId
+        uint64 counterTimelock
     ) private returns (uint256 id) {
         Offer storage o = offers[offerId];
-        if (!o.makerSellsQU || counterLockId == bytes32(0)) revert InvalidTrade();
+        address swap = counterSwapOf[o.counterChainId];
+        if (
+            !o.makerSellsQU || swap == address(0) || counterTimelock < block.timestamp + COUNTER_LOCK_MIN
+                || counterTimelock > block.timestamp + COUNTER_LOCK_MAX
+        ) revert InvalidTrade();
         bytes32 next = nextHashlock(offerId);
         if (next == bytes32(0)) revert NoHashLeft();
         if (hashlock != next) revert HashTaken();
         nextHashOf[offerId] += 1;
         id = _take(taker, offerId, quAmount, takerCounterAddress);
         _commit(id, hashlock);
+        bytes32 counterLockId = counterLockIdOf(id, counterTimelock);
         trades[id].counterLockId = counterLockId;
+        counterTimelockOf[id] = counterTimelock;
         emit CounterLocked(id, counterLockId);
         heldOf[offerId] -= quAmount;
         lockingTrade = id;
         _lockHeld(taker, address(0), quAmount, hashlock, uint64(block.timestamp) + SELL_LOCK, bytes32(id));
         lockingTrade = 0;
         if (trades[id].state != TradeState.Locked) revert InvalidTrade();
+    }
+
+    /// @notice The id the buyer's lock of the other coin must have, as AtomicSwap.lockId on the counter chain computes
+    ///         it: from the buyer's counter address to the maker's, the offer's token, exactly the trade's amount, the
+    ///         trade's hash, `timelock` and salt zero. The seller's app claims only a lock with this id, so it needs to
+    ///         check nothing else in it.
+    function counterLockIdOf(uint256 id, uint64 timelock) public view returns (bytes32) {
+        Trade storage t = trades[id];
+        Offer storage o = offers[t.offerId];
+        return keccak256(
+            abi.encode(
+                uint256(o.counterChainId), counterSwapOf[o.counterChainId], t.takerCounterAddress, o.makerCounterAddress,
+                o.counterToken, t.counterAmount, t.hashlock, timelock, bytes32(0)
+            )
+        );
     }
 
     function _take(address taker, uint256 offerId, uint256 quAmount, address takerCounterAddress) private returns (uint256 id) {
