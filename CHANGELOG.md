@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- P2P bell: the Explorer header (with a connected wallet) and the desktop app's top bar have a bell with the P2P trades where it is the wallet's turn, counted on the bell, such as a buyer who has locked USDT and waits for the seller to lock QU, and the ones that wait for the other side. A trade that newly needs the wallet shows a notification (a system notification in the desktop app, switchable in Settings); a click opens the trade on the P2P page. Both read the chain with the new `p2p-alerts.js` (wish of 19 December 2026).
+- P2P: a running trade in My trades is a new card with both amounts, the price, the four stages of the swap, the time left and the secret key as one quiet row; notifications of a step close by themselves after a few seconds (a failure after nine), pointing at one keeps it open.
+- Announcer: a completed P2P trade goes to Telegram and Discord with a picture of the trade (amounts, price, time, transaction), drawn in memory with resvg and sent with the message; nothing is stored. No consensus change.
+
 ## 2.20.1 (19 December 2026)
 
 - Desktop P2P: Lock USDT works in the desktop app (issues #216 to #219, Windows 2.19.1). The app's window allowed connections only to its own node, so the built-in wallet could not reach BNB Chain and every step there failed with "Node https://bsc-dataseed1.binance.org is not reachable", although the Explorer, which runs in a page of its own, read the USDT balance. The window now also allows the public BNB Chain nodes (bsc-dataseed1.binance.org, bsc-dataseed.bnbchain.org, bsc-dataseed-public.bnbchain.org), and a wallet network on one of them falls back to the others when it does not answer; a network added with its own node never goes to them. A test keeps the window's connect-src in step with the P2P pairs and the wallet's list. The Chrome extension was not affected. No consensus change.
