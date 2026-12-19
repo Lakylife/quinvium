@@ -1358,6 +1358,99 @@
   function lockOptions(minutes = el('s-lock').value === '' ? 15 : Number(el('s-lock').value)) {
     el('s-lock').innerHTML = LOCK_TIMES.map((m) => `<option value="${m}" ${m === minutes ? 'selected' : ''}>${m ? tr('{n} minutes', { n: m }) : tr('Only when the app starts')}</option>`).join('');
   }
+  // ---- the P2P bell in the top bar --------------------------------------------------------------------------------
+  /**
+   * Trades on the P2P market where it is this wallet's turn, counted on the bell, and the ones where it waits for the other
+   * side (wish of 19 December 2026: a seller did not see that a buyer had locked USDT and was waiting). The bell reads the
+   * app's own node every minute (wallet/p2p-alerts.js, the same file as the Explorer's bell); a trade that newly needs the
+   * wallet also gets a system notification. A click opens the trade on the P2P page.
+   */
+  const BELL_MS = 60_000;
+  const bell = { items: [], seen: null, address: null, remote: new Map(), timer: null, deploy: null };
+  const bellAmount = (wei, decimals) => (Number(BigInt(wei) / 10n ** BigInt(Math.max(0, decimals - 8))) / 10 ** Math.min(decimals, 8)).toLocaleString(i18n.locale(), { maximumFractionDigits: 4 });
+  function bellText(x) {
+    const v = { qu: bellAmount(x.qu, 18), other: bellAmount(x.other, x.pair.decimals), coin: 'QU', symbol: x.pair.symbol, network: x.pair.network };
+    switch (x.kind) {
+      case 'lockQu': return tr('The buyer locked {other} {symbol} for you. Lock {qu} {coin} to continue.', v);
+      case 'commit': return tr('Someone took your buy offer: {qu} {coin} for {other} {symbol}. Confirm the trade.', v);
+      case 'lockOther': return tr('Lock {other} {symbol} on {network} to get {qu} {coin}.', v);
+      case 'claimQu': return tr('The seller locked {qu} {coin} for you. Claim it.', v);
+      case 'claimOther': return tr('The buyer claimed the {coin}. Claim your {other} {symbol}.', v);
+      case 'refundQu': return tr('The buyer did not claim {qu} {coin}. Take it back.', v);
+      case 'buyerComing': return tr('Someone is buying {qu} {coin} from you for {other} {symbol}. Waiting for them to lock the {symbol}.', v);
+      case 'waitSeller': return tr('Your {symbol} is locked. Waiting for the seller to lock {qu} {coin}.', v);
+      case 'waitClaim': return tr('Your {coin} is locked. Waiting for the buyer to claim it.', v);
+      default: return tr('You took a buy offer for {qu} {coin}. Waiting for the buyer to confirm the trade.', v);
+    }
+  }
+  const bellLeft = (sec) => {
+    const s = Math.max(60, Math.round(sec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return h ? tr('{h} h {m} min left', { h, m }) : tr('{m} min left', { m });
+  };
+  async function checkBell() {
+    clearTimeout(bell.timer);
+    bell.timer = setTimeout(checkBell, BELL_MS);
+    const status = await walletStatus();
+    const address = status.initialized && status.unlocked ? await payoutAddress() : null;
+    if (address !== bell.address) { bell.address = address; bell.seen = null; bell.items = []; }
+    if (!address || !window.QuinviumP2PAlerts || document.hidden && bell.seen) { drawBell(); return; }
+    try {
+      const provider = await chain();
+      const chainId = Number(await rpc('eth_chainId'));
+      bell.deploy ??= await (await fetch(`${nodeUrl()}/deployments.json`)).json();
+      const dep = bell.deploy[chainId];
+      if (!dep?.p2pExchange || !abi.P2PExchange || !abi.AtomicSwap) { bell.items = []; drawBell(); return; }
+      const found = (await Promise.all((dep.p2pPairs ?? []).map((pair, i) => {
+        if (pair.rpc && !bell.remote.has(pair.rpc)) bell.remote.set(pair.rpc, new ethers.JsonRpcProvider(pair.rpc, undefined, { staticNetwork: true }));
+        return window.QuinviumP2PAlerts.check({ ethers, provider, contracts: abi, exchange: dep.p2pExchange, pair, account: address, remote: bell.remote.get(pair.rpc) ?? null })
+          .then((list) => list.map((x) => ({ ...x, pair, pairIndex: i }))).catch(() => []);
+      }))).flat();
+      if (address !== bell.address) return;
+      const fresh = found.filter((x) => x.act && bell.seen && !bell.seen.has(`${x.id}:${x.kind}`));
+      bell.seen = new Set(found.map((x) => `${x.id}:${x.kind}`));
+      bell.items = found;
+      for (const x of fresh.slice(0, 2)) d.notifyP2P?.(bellText(x)).catch(() => {});
+    } catch { /* the node is starting or busy: the next round tries again */ }
+    drawBell();
+  }
+  function drawBell() {
+    el('bell-wrap').hidden = !bell.address;
+    const act = bell.items.filter((x) => x.act);
+    el('bell-badge').hidden = !act.length;
+    el('bell-badge').textContent = act.length > 9 ? '9+' : String(act.length);
+    el('bell-btn').classList.toggle('has-act', !!act.length);
+    const now = Date.now() / 1000;
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const row = (x, i) => `<button type="button" class="bell-item${x.act ? ' act' : ''}" data-bell="${i}"><span class="bell-dot" aria-hidden="true"></span><span class="bell-body">
+        <b>${esc(x.iSell ? tr('Sell') : tr('Buy'))} ${esc(bellAmount(x.qu, 18))} QU <span class="bell-id">#${x.id}</span></b>
+        <span>${esc(bellText(x))}</span>${x.deadline && x.deadline > now ? `<small>${esc(bellLeft(x.deadline - now))}</small>` : ''}</span></button>`;
+    bell.list = [...act, ...bell.items.filter((x) => !x.act)];
+    el('bell-pop').innerHTML = `<div class="bell-head"><strong>${esc(tr('Notifications'))}</strong><button type="button" class="bell-open" data-bell="p2p">${esc(tr('Open P2P'))}</button></div>
+      ${bell.list.length ? `<div class="bell-list">${bell.list.map(row).join('')}</div>` : `<p class="bell-empty">${esc(tr('Nothing waits for you on the P2P market.'))}</p>`}`;
+  }
+  {
+    const pop = el('bell-pop');
+    const close = () => { pop.hidden = true; el('bell-btn').setAttribute('aria-expanded', 'false'); };
+    el('bell-btn').onclick = (e) => {
+      e.stopPropagation();
+      pop.hidden = !pop.hidden;
+      el('bell-btn').setAttribute('aria-expanded', String(!pop.hidden));
+      if (!pop.hidden) checkBell();
+    };
+    pop.onclick = (e) => {
+      const b = e.target.closest('[data-bell]');
+      if (!b) return;
+      close();
+      const x = bell.list?.[Number(b.dataset.bell)];
+      window.showTab('p2p', x ? { path: `/p2p?${x.pairIndex ? `pair=${x.pairIndex}&` : ''}trade=${x.id}` } : {});
+    };
+    document.addEventListener('click', (e) => { if (!e.target.closest('#bell-wrap')) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBell(); });
+  }
+
   (async () => {
     const minutes = (await wallet('autoLock'))?.result ?? 15;
     lockOptions(minutes);
@@ -1367,6 +1460,7 @@
     if (lockState.initialized && !lockState.unlocked) showLock();
     else window.resumeApproval();
     setInterval(followWallet, CHART_MS);
+    setTimeout(checkBell, 5000);   // after the node has started
     const devices = await d.listDevices();
     el('m-device').innerHTML = `<option value="all">${tr('All cards')}</option>${devices.map((x) => `<option value="${x.id}">${x.name.replace(/[<>&]/g, '')}</option>`).join('')}`;
     el('m-card').textContent = devices.length === 1 ? devices[0].name : devices.length ? tr('{n} graphics cards', { n: devices.length }) : tr('No graphics card found');

@@ -246,6 +246,29 @@ body:not(.compact-nav) .nav-link.active::after, body:not(.compact-nav) .nav-grou
 .pop .pop-head strong.pop-name { font-family: var(--sans); font-size: 14px; font-weight: 600; }
 .pop .pop-head small { color: var(--text-3); font-size: 12px; }
 .account-pop { min-width: 250px; }
+/* The P2P bell: trades where it is the wallet's turn are counted on it. */
+.bell-btn svg { width: 19px; height: 19px; }
+.bell-btn.has-act { color: var(--text); }
+.bell-btn.has-act svg { animation: bellRing 2.4s ease-in-out 1; transform-origin: 50% 10%; }
+@keyframes bellRing { 4%, 12% { transform: rotate(12deg); } 8%, 16% { transform: rotate(-10deg); } 20% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bell-btn.has-act svg { animation: none; } }
+.bell-badge { position: absolute; top: 3px; inset-inline-end: 2px; display: grid; min-width: 17px; height: 17px; box-sizing: border-box; place-items: center; padding: 0 4px; border-radius: 9px; box-shadow: 0 0 0 2px var(--surface); background: var(--danger); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; }
+.bell-badge[hidden] { display: none; }
+.pop.bell-pop { width: 360px; max-width: calc(100vw - 24px); padding: 0; overflow: hidden; }
+.bell-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.bell-head strong { font-size: 14px; }
+.pop .bell-head a { display: inline; width: auto; padding: 0; color: var(--accent); font-size: 13px; }
+.pop .bell-head a:hover { background: none; text-decoration: underline; }
+.bell-list { max-height: 420px; overflow-y: auto; padding: 6px; }
+.pop .bell-item { align-items: flex-start; gap: 10px; padding: 10px; }
+.bell-item > div { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.bell-item b { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bell-item span:not(.bell-dot):not(.muted) { color: var(--text-2); font-size: 13px; line-height: 1.4; }
+.bell-item small { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bell-dot { width: 8px; height: 8px; flex: none; margin-top: 6px; border-radius: 50%; background: var(--line); }
+.bell-item.act .bell-dot { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+.bell-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 26px 16px; color: var(--text-3); font-size: 13px; text-align: center; }
+.bell-empty .ic { width: 26px; height: 26px; opacity: .6; }
 
 /* =============== Footer: site map, network status and the community =============== */
 /* A white band on a grey page like a section: the surface tone forms the boundary. A thin line separates only the bottom row. */
@@ -771,6 +794,11 @@ body.embedded.hive .tool-output.txn-out { border-radius: 0; font-size: 13.5px; }
 .txn-close { position: absolute; top: 8px; inset-inline-end: 8px; display: grid; width: 26px; height: 26px; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--text-3); font-size: 18px; line-height: 1; cursor: pointer; }
 .txn-close:hover { background: var(--surface-2); color: var(--text); }
 [dir="rtl"] .txn-toast .txn { padding: 14px 14px 14px 40px; }
+.txn-toast { overflow: hidden; }
+.txn-toast.timed::after { position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: var(--text-3); content: ''; opacity: .35; transform-origin: left; }
+.txn-toast.timed-run::after { animation: toastLife var(--toast-life, 5s) linear forwards; }
+@keyframes toastLife { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .txn-toast.timed-run::after { animation: none; } }
 .toast .sub { margin-top: 1px; color: var(--text-3); font-family: var(--mono); font-size: 12px; }
 
 /* =============== Swap, Liquidity and Bridge: form on the right, market and lists next to it =============== */
@@ -1539,6 +1567,51 @@ button.text-link { background: none; border: 0; padding: 0; font: inherit; curso
 .p2p-trade.bad p { color: var(--danger); }
 .p2p-trade.done p, .p2p-trade.off p { color: var(--text-3); }
 .p2p-trade .primary-btn { margin-top: 4px; }
+/* A running trade as a card (19 December 2026): amounts, the four stages, where it stands and the one button. */
+.p2p-trade.pt { position: relative; margin-bottom: 12px; padding: 16px 18px; border-radius: calc(var(--radius) + 4px); background: var(--surface-2); box-shadow: none; }
+.p2p-trade.pt.act { box-shadow: none; }
+.p2p-trade.pt.bad { box-shadow: none; }
+.p2p-trade.pt p { margin: 0; color: var(--text-2); }
+.p2p-trade.pt.bad p { color: var(--danger); }
+.pt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.pt-side { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.pt-side.buy { background: var(--success-soft); color: var(--success); }
+.pt-side.sell { background: var(--danger-soft); color: var(--danger); }
+.pt-amt { display: flex; min-width: 0; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 17px; font-variant-numeric: tabular-nums; }
+.pt-amt b { font-weight: 650; white-space: nowrap; }
+.pt-swap { color: var(--text-3); font-size: 15px; }
+.pt-meta { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pt-id { padding: 2px 7px; border-radius: 6px; background: var(--surface); font-family: var(--mono); font-size: 12px; }
+.pt-steps { display: grid; margin: 16px 0 14px; padding: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; }
+.pt-steps li { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 6px; color: var(--text-3); font-size: 12px; text-align: center; }
+.pt-steps li::before { position: absolute; top: 6px; inset-inline: calc(-50% + 9px) calc(50% + 9px); height: 2px; border-radius: 2px; background: var(--line); content: ''; }
+.pt-steps li:first-child::before { display: none; }
+.pt-steps li.done::before, .pt-steps li.now::before { background: var(--success); }
+.pt-steps i { width: 14px; height: 14px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
+.pt-steps li.done i { background: var(--success); box-shadow: none; }
+.pt-steps li.now i { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px var(--accent-soft); }
+.pt.act .pt-steps li.now i { animation: ptPulse 1.6s ease-in-out infinite; }
+@keyframes ptPulse { 50% { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) { .pt.act .pt-steps li.now i { animation: none; } }
+.pt-steps li.done span, .pt-steps li.now span { color: var(--text); }
+.pt-steps li.now span { font-weight: 600; }
+.pt-steps span { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.pt-status { display: grid; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); grid-template-columns: auto 1fr; align-items: center; gap: 8px 10px; }
+.pt-status p { grid-column: 1 / -1; line-height: 1.5; }
+.pt-badge { justify-self: start; padding: 2px 8px; border-radius: 6px; background: var(--surface-3, var(--line)); color: var(--text-2); font-size: 12px; font-weight: 600; }
+.pt.act .pt-badge { background: var(--accent); color: #fff; }
+.pt.bad .pt-badge { background: var(--danger-soft); color: var(--danger); }
+.pt.wait .pt-badge { background: var(--warning-soft); color: var(--warning); }
+.pt-time { display: inline-flex; justify-self: end; align-items: center; gap: 5px; color: var(--text-3); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pt-time .ic { width: 14px; height: 14px; }
+.pt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 12px; }
+.pt-foot .primary-btn { margin: 0; }
+.pt-key { display: flex; min-width: 0; flex: 1 1 320px; align-items: center; gap: 10px; color: var(--text-3); font-size: 12.5px; line-height: 1.45; }
+.pt-key > .ic { width: 18px; height: 18px; flex: none; color: var(--warning); }
+.pt-key button { flex: none; background: var(--surface); }
+.p2p-trade.pt.flash { animation: ptFlash 1.8s ease-out; }
+@keyframes ptFlash { from { box-shadow: 0 0 0 6px var(--accent-soft); } }
+@media (max-width: 560px) { .pt-meta { width: 100%; justify-content: space-between; } .pt-steps span { font-size: 11px; } .pt-foot .primary-btn { width: 100%; } }
 .p2p-sub { margin: 18px 0 8px; font-size: 14px; }
 #p2p-mine td.sell { color: var(--danger); }
 #p2p-mine td.buy { color: var(--success); }
@@ -1639,6 +1712,11 @@ body.embedded.hive .tool-output { border-radius: 12px; font-size: 12px; }
 /* My trades: each one a tile with its one next step; the step to do now has a honey edge. */
 body.embedded.hive .p2p-trade { margin-bottom: 10px; padding: 14px 16px; border-radius: 14px; }
 body.embedded.hive .p2p-trade.act { box-shadow: inset 3px 0 0 var(--honey); }
+body.embedded.hive .p2p-trade.pt { padding: 16px 18px; border-radius: 16px; }
+body.embedded.hive .p2p-trade.pt.act { box-shadow: none; }
+body.embedded.hive .pt.act .pt-badge { background: var(--honey); color: #1a1405; }
+body.embedded.hive .pt-steps li.now i { background: color-mix(in srgb, var(--honey) 25%, transparent); box-shadow: inset 0 0 0 2px var(--honey), 0 0 0 4px color-mix(in srgb, var(--honey) 18%, transparent); }
+body.embedded.hive .pt-amt b, body.embedded.hive .pt-id { font-family: var(--mono); }
 body.embedded.hive .p2p-sub { margin: 22px 0 6px; }
 /* The order book: a honeycomb cell in the colour of the side, numbers in mono. */
 body.embedded.hive .ob-lbl::before { width: 10px; height: 11px; border-radius: 0; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }

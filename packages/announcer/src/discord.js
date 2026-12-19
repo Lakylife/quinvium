@@ -81,12 +81,17 @@ export function discord({ webhooks = {}, fetch: f = fetch, log = console.log, dr
       const url = webhooks[topic];
       if (!url || !msg?.text) return false;
       const content = discordText(msg.text);
-      if (dry) { log(`[dry-run discord ${topic}]\n${content}\n`); return true; }
-      const r = await f(`${url}?wait=true`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, allowed_mentions: { parse: [] }, flags: 4 }),   // 4 = no link embeds
-        signal: AbortSignal.timeout(10_000),
-      });
+      if (dry) { log(`[dry-run discord ${topic}${msg.image ? ` with ${msg.image.name}` : ''}]\n${content}\n`); return true; }
+      const payload = { content, allowed_mentions: { parse: [] }, flags: 4 };   // 4 = no link embeds
+      let init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+      if (msg.image) {
+        // A completed P2P trade: its picture goes along from memory and is not kept anywhere.
+        const form = new FormData();
+        form.append('payload_json', JSON.stringify(payload));
+        form.append('files[0]', new Blob([msg.image.data], { type: msg.image.type }), msg.image.name);
+        init = { method: 'POST', body: form };
+      }
+      const r = await f(`${url}?wait=true`, { ...init, signal: AbortSignal.timeout(20_000) });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
         throw new Error(`discord ${r.status}: ${j.message ?? 'error'}`);   // the webhook URL is never printed
