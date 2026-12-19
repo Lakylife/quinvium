@@ -35,9 +35,9 @@ async function sellerSecrets(wallet, salt, from, count) {
 test.before(async () => {
   await Q.start();
   await B.start();
-  ex = await Q.deploy('P2PExchange4', admin);
-  await Q.ok(Q.connect(admin).sendTransaction({ to: seller.address, value: 9000n * WEI }));
   swapB = await B.deploy('AtomicSwap', admin);
+  ex = await Q.deploy('P2PExchange4', admin, [B.id], [swapB.target]);
+  await Q.ok(Q.connect(admin).sendTransaction({ to: seller.address, value: 9000n * WEI }));
   usdt = await B.deploy('StableToken', admin, 'Tether USD', 'USDT', 18, admin.address);
   await B.ok(usdt.configureMinter(admin.address, 10n ** 30n));
   for (const w of [buyer, buyer2]) {
@@ -58,19 +58,29 @@ async function postSellOffer(amount, { count = 3, min = 100n * WEI, price = USDT
   return { offerId: event(r, ex, 'OfferPosted').args.id, salt, secrets };
 }
 
-/** What a buyer's app does: read the next hash, work out the id of its USDT lock, take the offer with both. */
+/** What a buyer's app does: read the next hash, pick the USDT deadline, take the offer; the contract fixes the lock id. */
 async function takeSell(who, offerId, quAmount, hours = 5) {
   const hash = await ex.nextHashlock(offerId);
   const o = await ex.getOffer(offerId);
   const usdtAmount = (quAmount * o.price) / 10n ** 18n;
-  const timelock = BigInt(now(B) + hours * HOUR);
+  const timelock = BigInt(now(Q) + 15 + hours * HOUR); // the take is mined 15 s later
   const salt = ethers.ZeroHash;
-  const counterLockId = await swapB.lockId(who.address, o.makerCounterAddress, usdt.target, usdtAmount, hash, timelock, salt);
-  const r = await Q.ok(asQ(who).takeSell(offerId, quAmount, who.address, hash, counterLockId));
+  const r = await Q.ok(asQ(who).takeSell(offerId, quAmount, who.address, hash, timelock));
   const tradeId = event(r, ex, 'TradeOpened').args.id;
   const quLockId = event(r, ex, 'TradeLocked').args.lockId;
+  const counterLockId = (await ex.getTrade(tradeId)).counterLockId;
+  assert.equal(counterLockId, await swapB.lockId(who.address, o.makerCounterAddress, usdt.target, usdtAmount, hash, timelock, salt),
+    'the id the exchange computed is exactly the one AtomicSwap on BNB Chain gives the right lock');
+  assert.equal(await ex.counterTimelockOf(tradeId), timelock);
   return { tradeId, quLockId, hash, counterLockId, usdtAmount, timelock, salt, receipt: r };
 }
+
+/** What the seller's app checks before claiming: only the lock with the id the exchange fixed, and not near its end. */
+const sellerMayClaim = async (tradeId) => {
+  const id = (await ex.getTrade(tradeId)).counterLockId;
+  const l = await swapB.getLock(id);
+  return l.state === 1n && Number(l.timelock) - now(B) > HOUR;
+};
 
 const lockUsdt = async (who, t) => {
   const r = await B.ok(asB(who).lock(seller.address, usdt.target, t.usdtAmount, t.hash, t.timelock, t.salt));
@@ -126,7 +136,7 @@ test('two buyers with the same hash: the second fails with HashTaken and takes a
   const stale = await ex.nextHashlock(offerId);
   const first = await takeSell(buyer, offerId, 400n * WEI);
   assert.equal(first.hash, stale);
-  await reverts(asQ(buyer2).takeSell.staticCall(offerId, 400n * WEI, buyer2.address, stale, ethers.id('x')), 'HashTaken');
+  await reverts(asQ(buyer2).takeSell.staticCall(offerId, 400n * WEI, buyer2.address, stale, BigInt(now(Q) + 4 * HOUR)), 'HashTaken');
   const second = await takeSell(buyer2, offerId, 400n * WEI);
   assert.equal(second.hash, secrets[1].hash);
   assert.equal((await ex.getOffer(offerId)).remaining, 200n * WEI);
@@ -134,7 +144,7 @@ test('two buyers with the same hash: the second fails with HashTaken and takes a
 
   // No hash left: the offer cannot be taken until the seller adds more.
   assert.equal(await ex.nextHashlock(offerId), ethers.ZeroHash);
-  await reverts(asQ(buyer).takeSell.staticCall(offerId, 200n * WEI, buyer.address, ethers.ZeroHash, ethers.id('x')), 'NoHashLeft');
+  await reverts(asQ(buyer).takeSell.staticCall(offerId, 200n * WEI, buyer.address, ethers.ZeroHash, BigInt(now(Q) + 4 * HOUR)), 'NoHashLeft');
   const salt2 = ethers.hexlify(ethers.randomBytes(32));
   const more = await sellerSecrets(seller, salt2, 0, 2);
   await reverts(asQ(mallory).addHashlocks.staticCall(offerId, salt2, more.map((s) => s.hash)), 'NotAllowed');
@@ -152,10 +162,10 @@ test('bad takes are refused: buy-style take on a sell offer, no counter lock id,
   const { offerId } = await postSellOffer(1000n * WEI);
   const h = await ex.nextHashlock(offerId);
   await reverts(asQ(buyer).take.staticCall(offerId, 1000n * WEI, buyer.address), 'InvalidTrade');
-  await reverts(asQ(buyer).takeSell.staticCall(offerId, 1000n * WEI, buyer.address, h, ethers.ZeroHash), 'InvalidTrade');
-  await reverts(asQ(seller).takeSell.staticCall(offerId, 1000n * WEI, seller.address, h, ethers.id('x')), 'InvalidTrade');
-  await reverts(asQ(buyer).takeSell.staticCall(offerId, 50n * WEI, buyer.address, h, ethers.id('x')), 'InvalidTrade');
-  await reverts(asQ(buyer).takeSell.staticCall(offerId, 2000n * WEI, buyer.address, h, ethers.id('x')), 'InvalidTrade');
+  await reverts(asQ(buyer).takeSell.staticCall(offerId, 1000n * WEI, buyer.address, h, BigInt(now(Q) + 6 * HOUR)), 'InvalidTrade');
+  await reverts(asQ(seller).takeSell.staticCall(offerId, 1000n * WEI, seller.address, h, BigInt(now(Q) + 4 * HOUR)), 'InvalidTrade');
+  await reverts(asQ(buyer).takeSell.staticCall(offerId, 50n * WEI, buyer.address, h, BigInt(now(Q) + 4 * HOUR)), 'InvalidTrade');
+  await reverts(asQ(buyer).takeSell.staticCall(offerId, 2000n * WEI, buyer.address, h, BigInt(now(Q) + 4 * HOUR)), 'InvalidTrade');
   assert.equal(ex.interface.getFunction('lockFromOffer'), null, 'the seller has no second step any more');
   assert.equal(ex.interface.getFunction('cancelOffer'), null, 'an offer still cannot be cancelled');
   const sell = (hashes, value = WEI) => asQ(seller).postSellOffer.staticCall(WEI, 0n, USDT, B.id, usdt.target, seller.address, now(Q) + HOUR, ethers.ZeroHash, hashes, { value });
@@ -184,7 +194,7 @@ test('the seller never claims USDT: the buyer gets USDT back after 5 h, QU retur
   const usdtId = await lockUsdt(buyer2, t);
   await reverts(asQ(buyer2).claim.staticCall(t.quLockId, ethers.hexlify(ethers.randomBytes(32))), 'WrongSecret');
   const before = await usdt.balanceOf(buyer2.address);
-  await B.mine(5 * HOUR);
+  await B.mine(Math.max(15, Number(t.timelock) - now(B)));
   await B.ok(asB(mallory).refund(usdtId));
   assert.equal(await usdt.balanceOf(buyer2.address) - before, 5n * USDT);
   await Q.mine(8 * HOUR);
@@ -212,7 +222,7 @@ test('an offer that expires during a trade: the rest goes back at once, the trad
 const TYPES = {
   Take: [
     { name: 'offerId', type: 'uint256' }, { name: 'quAmount', type: 'uint256' }, { name: 'takerCounterAddress', type: 'address' },
-    { name: 'hashlock', type: 'bytes32' }, { name: 'counterLockId', type: 'bytes32' }, { name: 'fee', type: 'uint256' },
+    { name: 'hashlock', type: 'bytes32' }, { name: 'counterTimelock', type: 'uint64' }, { name: 'fee', type: 'uint256' },
     { name: 'deadline', type: 'uint256' },
   ],
 };
@@ -225,21 +235,22 @@ test('a buyer with no QU only signs the take; the relayer gets its fee from the 
   await B.ok(usdt.connect(B.connect(poor)).approve(swapB.target, ethers.MaxUint256));
   const { offerId, secrets } = await postSellOffer(1000n * WEI);
   const hashlock = await ex.nextHashlock(offerId);
-  const timelock = BigInt(now(B) + 5 * HOUR);
+  const timelock = BigInt(now(Q) + 15 + 5 * HOUR);
   const counterLockId = await swapB.lockId(poor.address, seller.address, usdt.target, 5n * USDT, hashlock, timelock, ethers.ZeroHash);
   const fee = WEI;
   const deadline = BigInt(now(Q) + HOUR);
-  const take = { offerId, quAmount: 1000n * WEI, takerCounterAddress: poor.address, hashlock, counterLockId, fee, deadline };
+  const take = { offerId, quAmount: 1000n * WEI, takerCounterAddress: poor.address, hashlock, counterTimelock: timelock, fee, deadline };
   const sig = await sign(poor, take);
-  const args = [poor.address, offerId, take.quAmount, poor.address, hashlock, counterLockId, fee, deadline];
-  await reverts(asQ(mallory).takeFor.staticCall(poor.address, offerId, take.quAmount, poor.address, hashlock, ethers.id('other'), fee, deadline, sig), 'BadSignature');
+  const args = [poor.address, offerId, take.quAmount, poor.address, hashlock, timelock, fee, deadline];
+  await reverts(asQ(mallory).takeFor.staticCall(poor.address, offerId, take.quAmount, poor.address, hashlock, timelock - 60n, fee, deadline, sig), 'BadSignature');
   await reverts(asQ(mallory).takeFor.staticCall(...args, await sign(mallory, take)), 'BadSignature');
   const big = { ...take, fee: 1000n * WEI };
-  await reverts(asQ(mallory).takeFor.staticCall(poor.address, offerId, take.quAmount, poor.address, hashlock, counterLockId, big.fee, deadline, await sign(poor, big)), 'FeeTooHigh');
+  await reverts(asQ(mallory).takeFor.staticCall(poor.address, offerId, take.quAmount, poor.address, hashlock, timelock, big.fee, deadline, await sign(poor, big)), 'FeeTooHigh');
   const r = await Q.ok(asQ(mallory).takeFor(...args, sig));
   const tradeId = event(r, ex, 'TradeOpened').args.id;
   const quLockId = event(r, ex, 'TradeLocked').args.lockId;
   assert.equal((await ex.getTrade(tradeId)).taker, poor.address);
+  assert.equal((await ex.getTrade(tradeId)).counterLockId, counterLockId);
 
   await B.ok(asB(poor).lock(seller.address, usdt.target, 5n * USDT, hashlock, timelock, ethers.ZeroHash));
   await B.ok(asB(seller).claim(counterLockId, secrets[0].secret));
@@ -265,4 +276,37 @@ test('buy offers work as before, and a buyer\'s hash cannot be one a sell offer 
   assert.equal(event(claim, ex, 'TradeFilled').args.counterAmount, 10n * USDT);
   // And a seller cannot later give a hash that a buy-offer trade already used.
   await reverts(asQ(seller).addHashlocks.staticCall(sellId, ethers.ZeroHash, [hash]), 'HashTaken');
+});
+
+test('cheats with the USDT lock never match the trade: less USDT, a longer deadline, another recipient', async () => {
+  const { offerId, secrets } = await postSellOffer(1000n * WEI);
+  const h = await ex.nextHashlock(offerId);
+  // The deadline the buyer picks must be 1 to 5 hours away, so QU (8 h) always outlives USDT by 3 hours or more.
+  await reverts(asQ(buyer).takeSell.staticCall(offerId, 1000n * WEI, buyer.address, h, BigInt(now(Q) + 15 + 5 * HOUR + 1)), 'InvalidTrade');
+  await reverts(asQ(buyer).takeSell.staticCall(offerId, 1000n * WEI, buyer.address, h, BigInt(now(Q) + 30 * 60)), 'InvalidTrade');
+  const t = await takeSell(buyer, offerId, 1000n * WEI);
+  const lockAs = async (amount, timelock, to = seller.address) => event(await B.ok(asB(buyer).lock(to, usdt.target, amount, t.hash, timelock, t.salt)), swapB, 'Locked').args.id;
+  const tiny = await lockAs(1n, t.timelock);
+  const longer = await lockAs(t.usdtAmount, t.timelock + 12n * BigInt(HOUR));
+  const other = await lockAs(t.usdtAmount, t.timelock, mallory.address);
+  for (const id of [tiny, longer, other]) assert.notEqual(id, t.counterLockId);
+  assert.equal(await sellerMayClaim(t.tradeId), false, 'none of them is the trade\'s lock, so the seller does not reveal the secret');
+  // Without the secret the buyer cannot take the QU; it returns to the offer after 8 h and the cheat's USDT returns too.
+  await reverts(asQ(buyer).claim.staticCall(t.quLockId, ethers.hexlify(ethers.randomBytes(32))), 'WrongSecret');
+  await Q.mine(8 * HOUR);
+  await Q.ok(asQ(mallory).refund(t.quLockId));
+  assert.equal(await ex.heldOf(offerId), 1000n * WEI);
+  // The right lock: the seller's check passes, and the hash is spent, so the secret never opens anything else.
+  assert.equal((await ex.getTrade(t.tradeId)).state, State.Failed);
+  assert.notEqual(await ex.nextHashlock(offerId), secrets[0].hash);
+});
+
+test('the seller\'s app claims only the right lock, and not in its last hour', async () => {
+  const { offerId } = await postSellOffer(1000n * WEI);
+  const t = await takeSell(buyer, offerId, 1000n * WEI);
+  assert.equal(await sellerMayClaim(t.tradeId), false, 'nothing is locked yet');
+  await lockUsdt(buyer, t);
+  assert.equal(await sellerMayClaim(t.tradeId), true);
+  await B.mine(Number(t.timelock) - now(B) - HOUR + 60);
+  assert.equal(await sellerMayClaim(t.tradeId), false, 'too close to the end: the claim could miss it and still show the secret');
 });
