@@ -95,6 +95,10 @@
     <div class="tape-end">
       <div class="status"><span id="dot"></span><span id="status">Node is not running</span></div>
       <small id="version"></small>
+      <div class="bell-wrap" id="bell-wrap" hidden>
+        <button class="side-lock bell-btn" id="bell-btn" title="Notifications" aria-label="Notifications" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bell-badge" id="bell-badge" hidden></span></button>
+        <div class="bell-pop" id="bell-pop" hidden></div>
+      </div>
       <button class="side-lock" id="side-lock" title="Lock app" aria-label="Lock app"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
     </div>
   </header>
@@ -293,6 +297,7 @@
           <label class="switch-row"><span data-t>Incoming payments</span><input type="checkbox" class="tgl" data-notify="payments"></label>
           <label class="switch-row"><span data-t>Mining stopped by itself</span><input type="checkbox" class="tgl" data-notify="mining"></label>
           <label class="switch-row"><span data-t>New versions</span><input type="checkbox" class="tgl" data-notify="updates"></label>
+          <label class="switch-row"><span data-t>P2P trades waiting for you</span><input type="checkbox" class="tgl" data-notify="p2p"></label>
         </div>
         <div class="panel">
           <div class="panel-row"><b data-t>App updates</b><span class="dim" id="s-version"></span></div>
@@ -343,6 +348,7 @@
 </div>
 
 <script src="wallet/ethers.umd.min.js"></script>
+<script src="wallet/p2p-alerts.js"></script>
 <script src="wallet/i18n.js"></script>
 <script src="wallet/qrcode.js"></script>
 <script src="wallet/jsqr.js"></script>

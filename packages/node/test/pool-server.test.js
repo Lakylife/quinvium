@@ -258,9 +258,111 @@ test('version 2: a pool from a user-deployed factory with matching code runs, an
   }
 });
 
+test('version 3: the server commits each round once and proves it with sampled shares instead of sending every share', async () => {
+  const owner = ethers.Wallet.createRandom();
+  const payer = ethers.Wallet.createRandom();
+  const miners = [ethers.Wallet.createRandom().address, ethers.Wallet.createRandom().address];
+  const factoryAddress = ethers.getCreateAddress({ from: owner.address, nonce: 0 });
+  let clock = Number(NETWORKS.dev.genesisTimestamp);
+  const node = new AetherNode({
+    network: NETWORKS.dev, dataDir: tmpData(), powDir: POW_DIR, p2pPort: 0, rpcPort: 0, stratumPort: 0, p2pHost: '127.0.0.1', allowPrivate: true,
+    alloc: { ...loadAlloc(), [owner.address]: { balance: 100n * WEI }, [payer.address]: { balance: 100n * WEI } }, now: () => clock, log: () => {},
+    poolFactories: [factoryAddress],
+  });
+  await node.start();
+  const provider = new ethers.JsonRpcProvider(`http://127.0.0.1:${node.rpc.port}`, undefined, { staticNetwork: true, cacheTimeout: -1, pollingInterval: 50 });
+  const call = async (method, params = []) => {
+    const r = await (await fetch(`http://127.0.0.1:${node.rpc.port}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json();
+    if (r.error) throw new Error(r.error.message);
+    return r.result;
+  };
+  const mine = async (to = `0x${'bb'.repeat(20)}`) => {
+    clock += 15;
+    const w = await node.work.getWork(ethers.getBytes(to));
+    const tpl = node.work.templates.get(ethers.hexlify(w.sealHash));
+    const sealed = await seal(node.chain, tpl);
+    const r = await node.work.submit(sealed.header.nonce, w.sealHash, sealed.header.mixHash);
+    assert.ok(r.accepted, r.reason);
+    await node.mempool.settled();
+  };
+  try {
+    await mine();
+    const signer = owner.connect(provider);
+    const factory = await new ethers.ContractFactory(artifacts.PoolFactory3.abi, artifacts.PoolFactory3.bytecode, signer).deploy({ nonce: 0 });
+    await sleep(30);
+    await mine();
+    await factory.createPool('Pool 3', '', 100, 16, 4, payer.address, WEI, { nonce: 1 });
+    await sleep(30);
+    await mine();
+    const address = (await factory.list(0, 10))[0];
+    const pool = new ethers.Contract(address, artifacts.AetherPool3.abi, signer);
+    await pool.depositBond({ value: WEI, nonce: 2 });
+    await sleep(30);
+    await mine();
+    assert.deepEqual((await call('aether_pools', [{}])).items.map((p) => [p.address.toLowerCase(), p.version]), [[address.toLowerCase(), 3]]);
+    assert.equal(await call('aether_poolVersion', [address]), 3);
+
+    await node.startPool(ethers.getBytes(address), ethers.getBytes(payer.privateKey), { minShareDifficulty: 1n });
+    assert.equal(node.pool.version, 3);
+    assert.equal(node.pool.roundBlocks, 16n);
+    for (let i = 0; i < 3; i++) await mine(address);
+    const rounds = new Set();
+    let shares = 0;
+    for (const miner of miners) {
+      for (let k = 0; k < 2; k++) {
+        const [sealHash, , target, number] = await call('aether_poolWork', [miner, 'rig1']);
+        let found = null;
+        for (let i = 0; i < 256 && !found; i++) {
+          const nonce = new Uint8Array(randomBytes(8));
+          const { mixDigest, result } = await node.chain.pow.compute(ethers.getBytes(sealHash), nonce, BigInt(number));
+          if (bytesToBigInt(result) <= BigInt(target)) found = { nonce, mixDigest };
+        }
+        assert.ok(found);
+        assert.equal((await call('aether_poolSubmit', [ethers.hexlify(found.nonce), sealHash, ethers.hexlify(found.mixDigest)])).accepted, true);
+        rounds.add(BigInt(number) / 16n);
+        shares += 1;
+      }
+    }
+    // Blocks go by; the server commits after the round, proves after the seed block and sends nothing per share.
+    const iface = new ethers.Interface(artifacts.AetherPool3.abi);
+    const sent = [];
+    for (let i = 0; i < 80 && node.pool.rounds.size; i++) {
+      await node.pool.flush();
+      await sleep(10);
+      const before = node.chain.head.number;
+      await mine();
+      const block = await provider.getBlock(Number(before) + 1, true);
+      for (const t of block.prefetchedTransactions.filter((t) => t.from.toLowerCase() === payer.address.toLowerCase())) {
+        assert.equal((await provider.getTransactionReceipt(t.hash)).status, 1, iface.parseTransaction(t)?.name);
+        sent.push(iface.parseTransaction(t).name);
+      }
+    }
+    assert.equal(node.pool.rounds.size, 0, 'every round is done');
+    assert.ok(!sent.includes('submitShares'), `only summaries: ${sent}`);
+    assert.equal(sent.filter((n) => n === 'commitRound').length, rounds.size);
+    assert.equal(sent.filter((n) => n === 'proveRound').length, rounds.size);
+    for (const miner of miners) {
+      let work = 0n;
+      for (const r of rounds) work += await pool.workIn(r, miner);
+      assert.ok(work > 0n, 'the miner is credited');
+    }
+    assert.equal(node.pool.stats.sent, shares);
+    assert.equal(await pool.bondHeld(), WEI);
+  } finally {
+    node.pool?.stop();
+    provider.destroy();
+    await node.stop();
+  }
+});
+
 test('the node knows the code of the version 2 factory exactly as built', async () => {
   const { POOL_FACTORY2_SHA256 } = await import('../src/mining/pool-factories.js');
   assert.equal(POOL_FACTORY2_SHA256, artifacts.PoolFactory2.runtimeSha256, 'after a change of PoolFactory2.sol copy the new hash into pool-factories.js');
+});
+
+test('the node knows the code of the version 3 factory exactly as built', async () => {
+  const { POOL_FACTORY3_SHA256 } = await import('../src/mining/pool-factories.js');
+  assert.equal(POOL_FACTORY3_SHA256, artifacts.PoolFactory3.runtimeSha256, 'after a change of PoolFactory3.sol or AetherPool3.sol copy the new hash into pool-factories.js');
 });
 
 test('a hidden pool is left out of pool lists and found only by its exact address', async () => {

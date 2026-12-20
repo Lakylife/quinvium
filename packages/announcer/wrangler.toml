@@ -15,6 +15,12 @@ type = "Text"
 globs = ["**/*.md"]
 fallthrough = true
 
+# The fonts of the P2P trade picture (src/trade-png.js) as raw bytes.
+[[rules]]
+type = "Data"
+globs = ["**/*.ttf"]
+fallthrough = true
+
 [triggers]
 crons = ["* * * * *"]
 

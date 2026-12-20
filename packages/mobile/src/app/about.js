@@ -97,7 +97,7 @@ function Network() {
 
 function Wallet() {
   const t = useT();
-  const version = Constants.expoConfig?.version ?? '1.1.0';
+  const version = Constants.expoConfig?.version ?? '1.2.0';
   return (
     <>
       <Head title="Quinvium Wallet" sub={t('Version {v}', { v: version })} />

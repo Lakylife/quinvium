@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('desktop', {
   checkUpdate: () => invoke('update:check'),
   setContext: (c) => invoke('app:context', c),
   setNotify: (kind, on) => invoke('notify:set', kind, on),
+  notifyP2P: (body) => invoke('notify:p2p', body),
   setProofs: (on) => invoke('miner:proofs', on),
   checkRelease: () => invoke('release:check'),
   downloadRelease: () => invoke('release:download'),

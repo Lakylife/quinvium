@@ -20,7 +20,7 @@ import { estimateGas, ethCall } from './rpc/call.js';
 import { fromHex, toHex } from './util/bytes.js';
 import predeploys from './genesis/predeploys.json' with { type: 'json' };
 import { L } from './lang.js';
-import { pruneChain } from './core/prune.js';
+import { pruneChain, pruneChainOnline, vacuumIfWorth } from './core/prune.js';
 import { defaultPowThreads } from './core/pow.js';
 import { ChainWatch } from './watch/peers.js';
 import { PublicNodes } from './watch/public-nodes.js';
@@ -77,6 +77,7 @@ export class AetherNode extends EventEmitter {
     const powThreads = o.powThreads ?? (dataDir === ':memory:' ? 0 : defaultPowThreads());
     this.chain = await Chain.open({ network, dataDir, alloc: o.alloc ?? loadAlloc(), now: o.now, powDir: o.powDir, powThreads, log: this.log });
     if (o.pruneState && dataDir !== ':memory:') this.pruneOldState(o.pruneState === true ? {} : o.pruneState);
+    else if (dataDir !== ':memory:') this.shrinkFile();
     this.mempool = new Mempool(this.chain);
     // Pending transactions survive a restart and a program update; otherwise wallets would wait for a transaction the node forgot.
     if (dataDir !== ':memory:') {
@@ -184,6 +185,14 @@ export class AetherNode extends EventEmitter {
         this.log(`${L('Blok', 'Block')} #${h.number} ${toHex(h.hash()).slice(0, 12)} tx=${block.txs.length} ${L('obtížnost', 'difficulty')}=${h.difficulty}${removed.length ? ` reorg=${removed.length}` : ''}`);
       }
     });
+    if (dataDir !== ':memory:') {
+      this.chain.on('head', () => { if (!this.network.behind && !this.packing) this.packHistoryInBackground(); });
+    }
+    // A pruned node also prunes while it runs: the desktop app often runs for weeks without a restart.
+    if (o.pruneState && dataDir !== ':memory:') {
+      const opts = o.pruneState === true ? {} : o.pruneState;
+      this.chain.on('head', () => { if (!this.network.behind) this.pruneInBackground(opts); });
+    }
     this.chain.on('listener-error', ({ event, error }) => this.log(L(`Chyba posluchače události ${event}: ${error?.message ?? error}`, `Error in a listener of the ${event} event: ${error?.message ?? error}`)));
     this.chain.on('finality-violation', ({ depth }) => this.log(L(`VAROVÁNÍ: odmítnut přepis ${depth} bloků`, `WARNING: refused a reorganisation of ${depth} blocks`)));
     this.chain.on('reorg', ({ depth }) => { if (depth >= DEEP_REORG) this.log(L(`VAROVÁNÍ: přepis ${depth} bloků, ověřte, že nejde o útok`, `WARNING: reorganisation of ${depth} blocks, check that it is not an attack`)); });
@@ -264,14 +273,97 @@ export class AetherNode extends EventEmitter {
         `Pruning old state: the node keeps the state from block ${from}; blocks and history stay. This can take a few minutes…`)),
       log: (n) => this.log(L(`Úklid: ponecháno ${n} uzlů stavu`, `Pruning: ${n} state nodes kept`)),
     });
-    if (!r) return null;
     const gb = (b) => (b / 1e9).toFixed(1);
+    if (!r) return this.shrinkFile();
     const s = Math.round((Date.now() - started) / 1000);
     this.log(L(`Úklid hotový za ${s} s: data ${gb(r.before)} GB → ${gb(r.after)} GB`, `Pruning done in ${s} s: data ${gb(r.before)} GB → ${gb(r.after)} GB`));
     return r;
   }
 
+  /**
+   * Space freed while running (background pruning, compressed history) stays in the file as free pages that new blocks
+   * reuse. At start the file is shrunk when that is worth a minute or two. The log lines are the ones of pruning at start,
+   * so the desktop app shows its "cleaning up" message meanwhile.
+   */
+  shrinkFile() {
+    const started = Date.now();
+    const gb = (b) => (b / 1e9).toFixed(1);
+    const v = vacuumIfWorth(this.chain.store, join(this.dataDir, 'chain.db'), {
+      onStart: ({ free }) => this.log(L(`Úklid starého stavu: zmenšuji soubor s daty o ${gb(free)} GB volného místa…`,
+        `Pruning old state: shrinking the data file by ${gb(free)} GB of free space…`)),
+    });
+    if (v) this.log(L(`Úklid hotový za ${Math.round((Date.now() - started) / 1000)} s: data ${gb(v.before)} GB → ${gb(v.after)} GB`,
+      `Pruning done in ${Math.round((Date.now() - started) / 1000)} s: data ${gb(v.before)} GB → ${gb(v.after)} GB`));
+    return v;
+  }
+
+  /**
+   * Compresses the bodies and receipts of blocks stored by older versions (core/store.js pack), in small slices while the
+   * node runs. Once, then remembered in the database; the space is given back to the disk at the next start.
+   */
+  async packHistoryInBackground() {
+    const store = this.chain.store;
+    const meta = (k) => new TextDecoder().decode(store.metaGet(k) ?? new Uint8Array());
+    if (this.packing || meta('historyPacked') === '1') return;
+    this.packing = true;
+    const started = Date.now();
+    let from = Number(meta('historyPackedFrom') || 0);
+    let slice = performance.now();
+    try {
+      if (from === 0) this.log(L('Komprese historie na pozadí: starší bloky a účtenky se zmenší asi na pětinu', 'Background compression of history: older blocks and receipts shrink to about a fifth'));
+      while (!this.stopping) {
+        const next = store.packOldBlocks(from);
+        if (next == null) {
+          store.metaPut('historyPacked', new TextEncoder().encode('1'));
+          this.log(L(`Komprese historie hotová za ${Math.round((Date.now() - started) / 1000)} s; místo se vrátí disku při příštím startu`,
+            `History compression done in ${Math.round((Date.now() - started) / 1000)} s; the space goes back to the disk at the next start`));
+          break;
+        }
+        from = next;
+        if (performance.now() - slice > 200) {
+          store.metaPut('historyPackedFrom', new TextEncoder().encode(String(from)));
+          slice = performance.now();
+        }
+        await new Promise((resolve) => { setImmediate(resolve); });
+      }
+    } catch (e) {
+      this.log(L(`Komprese historie selhala: ${e.message}`, `History compression failed: ${e.message}`));
+    } finally {
+      store.metaPut('historyPackedFrom', new TextEncoder().encode(String(from)));
+      this.packing = false;
+    }
+  }
+
+  /**
+   * Prunes old state in the background when it is due (core/prune.js pruneChainOnline): blocks, RPC and mining keep
+   * running meanwhile. One at a time; stop() waits for the current slice.
+   */
+  pruneInBackground(opts = {}) {
+    if (this.pruning || this.stopping) return this.pruning;
+    const started = Date.now();
+    this.pruning = pruneChainOnline(this.chain, {
+      ...opts,
+      stopped: () => this.stopping,
+      onStart: ({ from }) => this.log(L(`Úklid na pozadí: uzel si nechá stav od bloku ${from}, bloky a historie zůstanou`,
+        `Background pruning: the node keeps the state from block ${from}; blocks and history stay`)),
+    }).then((r) => {
+      if (r) {
+        const s = Math.round((Date.now() - started) / 1000);
+        this.log(L(`Úklid na pozadí hotový za ${s} s: smazáno ${r.removed} starých uzlů stavu, ponecháno ${r.kept}; uvolněné místo použijí nové bloky`,
+          `Background pruning done in ${s} s: ${r.removed} old state nodes removed, ${r.kept} kept; new blocks reuse the freed space`));
+      }
+      return r;
+    }).catch((e) => {
+      this.log(L(`Úklid na pozadí selhal: ${e.message}`, `Background pruning failed: ${e.message}`));
+      return null;
+    }).finally(() => { this.pruning = null; });
+    return this.pruning;
+  }
+
   async stop() {
+    this.stopping = true;
+    await this.pruning;
+    while (this.packing) await new Promise((resolve) => { setTimeout(resolve, 10); });
     clearTimeout(this.poolRetry);
     await this.publicAccess?.stop();
     await this.p2pAccess?.stop();

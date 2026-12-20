@@ -82,6 +82,29 @@ when the network does not have it yet). Apps trust it only after its address is 
 and `packages/explorer/public/deployments.json` (`poolFactory2`), and only when the code at that address matches the build
 (SHA-256 of the runtime code). The original factory stays part of the network rules and keeps working.
 
+### One summary per round instead of every share (version 3, not deployed yet)
+
+Version 2 sends every share to the chain; shares are over 99 % of all transactions and most of every node's data.
+Version 3 (`AetherPool3`, created by `PoolFactory3`) keeps the shares on the pool server and sends two transactions per round:
+
+1. **Commit** (within 32 blocks after the round ends): a Merkle root over all the round's shares, their count, the total work
+   and the hash of the miners' list. The leaves are sorted by (miner, share hash) and each carries the work before it, so each
+   miner owns one stretch of the round's work.
+2. **Proof** (within 64 blocks after the commit): the hash of the second block after the commit picks 20 points in the round's
+   work, weighted by work. The server (or anyone) sends the shares under those points with their Merkle proofs and the next
+   leaf; the network checks each share's proof of work as in version 2 and credits every miner its listed work.
+
+Invented or repeated work is caught with probability 1 - (1 - f)^20 for a made-up fraction f of the work (88 % for 10 %).
+A round whose proof does not arrive is void: anyone calls `voidRound` and the operator's **bond** (set when creating the pool,
+deposited with `depositBond`, held while rounds are open) goes to the miners. A miner the server leaves out, or every miner if
+the server disappears, still submits shares directly (`submitShares`, as in version 2); a miner's work in a round is then its
+direct work alone, never both. Payouts, the fee and the server's gas refunds work as in version 2.
+
+On chain this is about 2.5 million gas and a few tens of kB per round (16 blocks or more) instead of about 220,000 gas and
+a few hundred bytes per share, and no storage slot per share. The pool server (`packages/node/src/mining/pool.js` with
+`pool3-tree.js`) does all of it by itself; above 128 miners in a round the rest are sent as direct shares. Nodes trust a
+`PoolFactory3` only when its code matches the build (`POOL_FACTORY3_SHA256` in `pool-factories.js`); no address is listed yet.
+
 ## Solo mining
 
 Without a pool, a miner mines for its own address and receives the whole block reward and all fees whenever it finds a block. The Explorer lists solo miners on [Miners](https://explorer.quinvium.com/miners); on the Pools page the largest solo miners are shown one by one and the rest are summed up in one row.

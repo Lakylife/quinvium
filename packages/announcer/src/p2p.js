@@ -49,6 +49,7 @@ export function parseLog(l) {
       kind: 'p2p-trade', id: Number(BigInt(l.topics[1])), offerId: Number(BigInt(l.topics[2])),
       qu: word(l.data, 2).toString(), other: word(l.data, 3).toString(),
       symbol: pair.symbol, decimals: pair.decimals, network: pair.network, hash: l.hash, number: l.number,
+      ...(Number.isFinite(Number(l.timestamp)) && l.timestamp != null ? { time: Number(l.timestamp) } : {}),
     };
   }
   return null;

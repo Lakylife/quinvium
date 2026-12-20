@@ -20,10 +20,14 @@ extension, so a phrase restored here shows the same accounts in the same order.
   its contract address and decimals.
 - The latest blocks open a block page: miner, reward, fees, space used and the block's transactions, with the previous
   and next block.
-- The P2P market of QU for USDT on BNB Chain, read only: the last price and the last 24 hours, the open offers to sell
-  and to buy, completed trades, and the account's own trades with the next step and its open offers. Trading itself is
-  done in the Quinvium Explorer (P2P), which keeps the buyer's secret in the browser; the wallet opens it. The buyer's
-  USDT lock is read from BNB Chain's public endpoints.
+- The P2P market of QU for USDT on BNB Chain, with trading (since 1.2.0): the last price and the last 24 hours, the
+  open offers to sell and to buy, completed trades; a tap on an offer takes it, New offer posts one (a sale holds its QU
+  in the exchange, a purchase its USDT in a deposit on BNB Chain), and each running trade is a card with its one next
+  step (lock USDT, lock QU, claim, take back), the same steps and checks as the Quinvium Explorer. The wallet signs both
+  chains with the account's key; steps that lock coins or reveal the secret read the trade again from the network's own
+  node. The buyer's secret is derived from the account key and kept in the iOS Keychain / Android Keystore, so a wallet
+  restored from the phrase finds it again. A bell on the home screen shows trades where someone waits for you; the
+  progress of a step shows in a notice that goes away by itself.
 - More accounts from the same phrase, with names kept on the phone.
 - Nodes: the node with the newest Quinvium release first, then the network's node; community nodes when it does not
   answer or runs an older release, or only a node of your own.

@@ -95,6 +95,7 @@ try {
     await page.addInitScript(() => {
       if (!localStorage.getItem('aether.lang')) localStorage.setItem('aether.lang', 'cs');
       localStorage.setItem('aether.wallet', 'injected');
+      window.AETHER_TEST_BELL_MS = 2000;   // the bell reads the chain every minute; here every two seconds
       window.ethereum = {
         async request({ method, params }) {
           const r = await window.walletBridge(method, params);
@@ -195,6 +196,7 @@ try {
     await mine(K.page).getByText('Tajný klíč je jen v tomto prohlížeči').waitFor();
     await button(K.page, 'Zamknout USDT').click();
     await waitText(K.page, /Čeká se, až prodávající zamkne d?QU/, 60000);
+    if (shots) await mine(K.page).locator('.pt').first().screenshot({ path: join(shots, 'p2p-card-buyer.png') });
     assert.equal(K.chain(), A.id, 'the wallet is back on Quinvium');
     assert.equal(await usdt.balanceOf(swapB.target), 2n * USD);
     const [[id]] = await ex.userTrades(buyer.address, ethers.MaxUint256, 1n);
@@ -204,6 +206,16 @@ try {
   await step('the seller sees the checked USDT lock and locks 400 QU', async () => {
     await waitText(S.page, /Kupující zamkl 2 USDT pro vás/, 30000);
     if (shots) await S.page.screenshot({ path: join(shots, 'p2p-seller.png'), fullPage: true });
+    // The bell in the header counts the trade that waits for the seller and names what to do.
+    await S.page.locator('#bell-badge:not([hidden])').waitFor({ timeout: 20000 });
+    assert.equal(await S.page.locator('#bell-badge').innerText(), '1');
+    await S.page.click('#bell-btn');
+    await S.page.locator('#bell-pop .bell-item.act').getByText(/Kupující pro vás zamkl 2 USDT/).waitFor();
+    if (shots) await S.page.screenshot({ path: join(shots, 'p2p-bell.png') });
+    await S.page.keyboard.press('Escape');
+    // The card shows the stage: reserved and USDT locked are done, locking QU is now.
+    assert.equal(await mine(S.page).locator('.pt-steps li.done').count(), 2);
+    assert.match(await mine(S.page).locator('.pt-steps li.now').innerText(), /d?QU zamčeno/);
     await button(S.page, /Zamknout d?QU/).click();
     await S.page.locator('.txn-toast').first().waitFor({ timeout: 30000 });
     if (shots) { await S.page.waitForTimeout(400); await S.page.screenshot({ path: join(shots, 'p2p-toast.png') }); }

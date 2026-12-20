@@ -11,6 +11,7 @@ import { GWEI } from '../params.js';
 import { equal, fromHex, keccak, toHex } from '../util/bytes.js';
 import { L } from '../lang.js';
 import { POOL_FACTORY } from './pool-factories.js';
+import { buildRound, encodeCommit, encodeProve, samplePoints } from './pool3-tree.js';
 
 const SHARE_SECONDS = 20;            // how often one device should send a share
 const SHARES_PER_BLOCK = 24;         // no more fits into the chain cheaply; for a large pool shares get more expensive
@@ -46,6 +47,16 @@ const MAX_TX_GAS = 7_000_000n;       // the node accepts at most 8 million
 const TIP = 2n * GWEI;
 const MIN_PAYOUT = 10n ** 17n;       // 0.1 coin: the miner withdraws smaller amounts themselves, or they wait
 const RATE_WINDOW_MS = 10 * 60_000;
+// Version 3: one commit and one proof per round instead of every share (see contracts/src/AetherPool3.sol).
+const COMMIT_WINDOW = 32n;           // the same limits as in the contract
+const SEED_DELAY = 2n;
+const PROVE_WINDOW = 64n;
+const MAX_ROUND_MINERS = 128;        // miners one proof credits; the rest are sent as direct shares
+const COMMIT_DEPTH = 4n;             // blocks after the round before committing: a short reorg must not take a committed share away
+const RETRY_BLOCKS = 8n;             // a commit or proof that has not arrived by then is sent again
+const MAX_ROUND_SHARES = 200_000;    // shares kept for one round; the server's memory, never the chain, holds them
+const COMMIT_GAS = 250_000n;
+const PROVE_GAS = 6_000_000n;
 
 const utf8 = new TextEncoder();
 const selector = (signature) => keccak(utf8.encode(signature)).subarray(0, 4);
@@ -54,6 +65,7 @@ const PAYOUT = selector('payout(address[])');
 const PENDING = selector('pendingOf(address)');
 const READY = selector('readyToSettle()');
 const SETTLE = selector('settle(uint256)');
+const BATCHES = selector('batches(uint256)');
 
 function word(value) {
   const out = new Uint8Array(32);
@@ -124,6 +136,7 @@ export class PoolServer {
     this.freshJobs = new Set();  // sealHashes of jobs of fresh sessions, oldest first
     this.provenJobs = new Set(); // sealHashes of jobs of sessions that delivered a share, oldest first
     this.queue = [];             // { header, number, parent }
+    this.rounds = new Map();     // version 3: round -> { shares: Map(hash -> share), state, tree, sentAt, committedAt }
     this.seen = new Set();
     this.miners = new Set();
     this.stats = { shares: 0, rejected: 0, stale: 0, blocks: 0, sent: 0, paid: 0, failed: 0 };
@@ -143,6 +156,12 @@ export class PoolServer {
     }
     if (!factory) throw new PoolError(`${toHex(this.address)} is not a pool from the factory, mining into it will not start`);
     this.version = factory.version;
+    if (this.version >= 3) {
+      const read = async (signature) => BigInt(await this.call({ to: toHex(this.address), data: toHex(selector(signature)) }));
+      this.roundBlocks = await read('roundBlocks()');
+      const [bond, held] = [await read('bond()'), await read('bondHeld()')];
+      if (held < bond) this.log(L(`Pool v3 nemá složenou zálohu (${held} z ${bond} wei); kola půjdou jen jako přímé podíly`, `Pool v3 has no bond deposited (${held} of ${bond} wei); rounds go as direct shares only`));
+    }
     if (this.version >= 2) {
       // Version 2 pays back the gas only to its relayer. Another account still works, it just pays its own gas.
       const relayer = await this.call({ to: toHex(this.address), data: toHex(selector('relayer()')) }).catch(() => '0x');
@@ -245,6 +264,7 @@ export class PoolServer {
    * Only devices that mined something are counted. Asking for work costs nothing, otherwise shares could be made more expensive for everyone else.
    */
   _interval() {
+    if (this.version >= 3) return SHARE_SECONDS;
     const now = Date.now();
     const active = [...this.sessions.values()].filter((s) => s.done + s.previous > 0n && now - s.seen < RATE_WINDOW_MS).length;
     const limit = (active * BLOCK_SECONDS) / this.sharesPerBlock();
@@ -373,8 +393,11 @@ export class PoolServer {
     this.miners.add(toHex(s.miner));
 
     const header = new Header({ ...copy(h), nonce, mixHash: mixDigest });
-    if (this.queue.length >= MAX_QUEUE) this.queue.shift();
-    this.queue.push(header);
+    if (this.version >= 3) this._keep(header, s.miner, job.difficulty);
+    else {
+      if (this.queue.length >= MAX_QUEUE) this.queue.shift();
+      this.queue.push(header);
+    }
 
     if (value > targetForDifficulty(h.difficulty)) return { accepted: true };
     // The share is also a block: it goes to the network immediately and the contract receives it like any other share.
@@ -390,7 +413,12 @@ export class PoolServer {
 
   _fresh(header) {
     const head = this.chain.head.number;
-    if (header.number + MAX_SHARE_AGE <= head + AGE_MARGIN) return false;
+    if (this.version >= 3) {
+      // Version 3 takes a direct share until its round closes (AetherPool3.closedBefore), not only for 32 blocks.
+      const delay = COMMIT_WINDOW + PROVE_WINDOW + 1n + AGE_MARGIN;
+      const closed = head + 1n < delay ? 0n : (head + 1n - delay) / this.roundBlocks;
+      if (header.number / this.roundBlocks < closed) return false;
+    } else if (header.number + MAX_SHARE_AGE <= head + AGE_MARGIN) return false;
     const parent = this.chain.store.canonicalHash(header.number - 1n);
     return !!parent && equal(parent, header.parentHash);
   }
@@ -419,8 +447,97 @@ export class PoolServer {
     return tx;
   }
 
+  /** Version 3: the share waits in its round for the commit. */
+  _keep(header, miner, credit) {
+    const round = header.number / this.roundBlocks;
+    let r = this.rounds.get(round);
+    if (!r) {
+      r = { round, shares: new Map(), state: 'open' };
+      this.rounds.set(round, r);
+    }
+    if (r.state !== 'open') {
+      // The round is already committed (a share that came very late): it still counts as a direct share.
+      this.queue.push(header);
+      return;
+    }
+    if (r.shares.size >= MAX_ROUND_SHARES) return;
+    r.shares.set(toHex(header.hash()), { hash: header.hash(), miner, credit, header: header.encode(), block: header });
+  }
+
+  /** Reads a committed round from the contract. */
+  async _batch(round) {
+    const hex = await this.call({ to: toHex(this.address), data: toHex(Buffer.concat([BATCHES, word(round)])) });
+    const w = (i) => BigInt(`0x${hex.slice(2 + i * 64, 2 + (i + 1) * 64) || '0'}`);
+    return { committedAt: w(3), proven: w(5) === 1n, voided: w(6) === 1n };
+  }
+
+  /**
+   * Version 3: commits every finished round once, proves it as soon as the seed block exists, and sends the shares of a
+   * round it could not commit (or of miners beyond what one proof credits) directly, as version 2 does.
+   */
+  async _advanceRounds() {
+    const head = this.chain.head.number;
+    const next = head + 1n;
+    for (const r of [...this.rounds.values()].sort((a, b) => (a.round < b.round ? -1 : 1))) {
+      const end = (r.round + 1n) * this.roundBlocks;
+      if (r.state === 'open') {
+        if (next < end + COMMIT_DEPTH) continue;
+        // A share whose parent is no longer on the chain would fail its sample and cost the bond.
+        const shares = [...r.shares.values()].filter((x) => equal(this.chain.store.canonicalHash(x.block.number - 1n) ?? new Uint8Array(0), x.block.parentHash));
+        if (!shares.length) { this.rounds.delete(r.round); continue; }
+        if (next > end + COMMIT_WINDOW - 2n) { this._direct(r, shares); continue; }
+        const work = new Map();
+        for (const x of shares) work.set(toHex(x.miner), (work.get(toHex(x.miner)) ?? 0n) + x.credit);
+        const top = new Set([...work.entries()].sort((a, b) => (a[1] === b[1] ? 0 : a[1] > b[1] ? -1 : 1)).slice(0, MAX_ROUND_MINERS).map(([m]) => m));
+        const rest = shares.filter((x) => !top.has(toHex(x.miner)));
+        if (rest.length) this._direct(r, rest, false);
+        r.tree = buildRound(shares.filter((x) => top.has(toHex(x.miner))));
+        await this._send(encodeCommit(r.round, r.tree), COMMIT_GAS);
+        Object.assign(r, { state: 'committing', sentAt: head });
+        this.stats.sent += r.tree.count;
+        this.log(L(`Pool: kolo ${r.round} zapsáno jedním souhrnem (${r.tree.count} podílů, ${r.tree.miners.length} těžařů)`, `Pool: round ${r.round} committed as one summary (${r.tree.count} shares, ${r.tree.miners.length} miners)`));
+        continue;
+      }
+      if (r.state === 'committing' || r.state === 'proving') {
+        const b = await this._batch(r.round);
+        if (b.proven || b.voided) { this.rounds.delete(r.round); continue; }
+        if (b.committedAt === 0n) {
+          if (next > end + COMMIT_WINDOW) { this._direct(r, [...r.shares.values()]); continue; }
+          if (head >= r.sentAt + RETRY_BLOCKS) r.state = 'open';
+          continue;
+        }
+        if (next <= b.committedAt + SEED_DELAY) continue;
+        if (next > b.committedAt + PROVE_WINDOW) { this._direct(r, [...r.shares.values()]); continue; }
+        if (r.state === 'proving' && head < r.sentAt + RETRY_BLOCKS) continue;
+        const seed = this.chain.store.canonicalHash(b.committedAt + SEED_DELAY);
+        const data = encodeProve(r.round, r.tree, samplePoints(seed, r.round, r.tree.total));
+        const gas = await this.estimate({ from: toHex(this.sender), to: toHex(this.address), data: toHex(data) }).then((g) => (BigInt(g) * 12n) / 10n, () => PROVE_GAS);
+        await this._send(data, gas < MAX_TX_GAS ? gas : MAX_TX_GAS);
+        Object.assign(r, { state: 'proving', sentAt: head });
+      }
+    }
+  }
+
+  /**
+   * Shares that will not make it into a proven round go to the contract one by one, while their round is still open.
+   * @param {boolean} [done] the whole round goes this way and is forgotten
+   */
+  _direct(r, shares, done = true) {
+    for (const x of shares) this.queue.push(x.block);
+    while (this.queue.length > MAX_QUEUE) this.queue.shift();
+    if (done) this.rounds.delete(r.round);
+  }
+
   /** Sends a batch of shares to the contract. A share off the chain or too old would only cost gas. */
   async flush() {
+    if (this.version >= 3 && !this.flushing) {
+      this.flushing = true;
+      try {
+        await this._advanceRounds();
+      } finally {
+        this.flushing = false;
+      }
+    }
     if (this.flushing || !this.queue.length) return null;
     this.flushing = true;
     try {
@@ -507,6 +624,7 @@ export class PoolServer {
       address: toHex(this.address), payer: toHex(this.sender), payerBalance: (account?.balance ?? 0n).toString(),
       workers: active.length, minersOnline: new Set(active.map((s) => toHex(s.miner))).size,
       miners: this.miners.size, hashrate: this.hashrate(), queue: this.queue.length, lastError: this.lastError, ...this.stats,
+      ...(this.version >= 3 ? { rounds: [...this.rounds.values()].map((r) => ({ round: r.round.toString(), state: r.state, shares: r.shares.size })) } : {}),
       deviceCount: shown.length, devices: shown.slice(offset ?? 0, (offset ?? 0) + size),
     };
   }

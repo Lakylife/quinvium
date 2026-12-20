@@ -17,6 +17,17 @@ const args = new Set(process.argv.slice(2));
 let RPC = env.QUINVIUM_RPC || 'https://rpc.quinvium.com';
 /** The node the snapshot is read from; the Cloudflare Worker (src/worker.js) picks a healthy community node with it. */
 export function useRpc(url) { RPC = url; }
+/**
+ * Makes the picture of a completed P2P trade (src/trade-png.js); null sends the text alone. The Worker passes its bundled
+ * WebAssembly and fonts, a server loads them from disk at the start.
+ */
+let tradeImage = null;
+export function useTradeImage(fn) { tradeImage = fn; }
+/** The picture for an event, or null; a failure only costs the picture, never the message. */
+async function imageFor(q) {
+  if (q.kind !== 'p2p-trade' || !tradeImage) return null;
+  try { return await tradeImage(q.data); } catch (e) { log(`p2p picture for ${q.key} failed, sending the text alone: ${e.message}`); return null; }
+}
 const STATE = env.ANNOUNCER_STATE || 'announcer-state.json';
 const INTERVAL = Math.max(30, Number(env.ANNOUNCER_INTERVAL || 60)) * 1000;
 const REPO = env.ANNOUNCER_GITHUB_REPO || 'Lakylife/quinvium';
@@ -112,11 +123,11 @@ const channels = DRY ? [telegram({}), x({})] : [
 /** Discord channels mirror the Telegram topics (src/discord.js); only topics with a webhook URL get posts. */
 const discord = makeDiscord({ webhooks: discordWebhooks(env), dry: DRY, log });
 /** After a Telegram post: the same event into its Discord channel. Best effort, never retried, so never posted twice. */
-export async function mirrorToDiscord(q, ch = discord) {
+export async function mirrorToDiscord(q, ch = discord, image = null) {
   const topic = TOPIC[q.kind] ?? 'general';
   if (!ch.has(topic)) return;
   try {
-    await ch.send(topic, telegramMessage(q));
+    await ch.send(topic, { ...telegramMessage(q), ...(image ? { image } : {}) });
     log(`discord${ch.dry ? ' (dry run)' : ''}: ${q.key} to ${topic}`);
   } catch (err) {
     log(`discord: ${q.key} failed: ${err.message}`);
@@ -167,10 +178,12 @@ export async function tick() {
       if (ch.name === 'telegram' && P2P_KINDS.has(q.kind)) {
         if (!q.due) continue;
         const msg = telegramFor(q);
+        // A completed trade gets its picture, made now in memory for both channels and gone after this round.
+        const image = await imageFor(q);
         try {
-          if (msg) await ch.send(msg);
+          if (msg) await ch.send(image ? { ...msg, image } : msg);
           q.done.push(ch.name);
-          await mirrorToDiscord(q);
+          await mirrorToDiscord(q, discord, image);
           log(`${ch.name}${ch.dry ? ' (dry run)' : ''}: ${q.key}${msg ? '' : ' (no P2P topic linked, not posted)'}`);
         } catch (err) {
           log(`${ch.name}: ${q.key} failed, will retry: ${err.message}`);
@@ -205,6 +218,14 @@ export async function tick() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  // On a server the picture of a completed trade is made with resvg's WebAssembly and the fonts in assets/fonts.
+  try {
+    const { pngRenderer } = await import('./trade-png.js');
+    const { createRequire } = await import('node:module');
+    const here = dirname(new URL(import.meta.url).pathname);
+    const fonts = ['sora-latin-600-normal', 'ibm-plex-sans-latin-500-normal', 'ibm-plex-mono-latin-500-normal'].map((f) => readFileSync(join(here, '..', 'assets', 'fonts', `${f}.ttf`)));
+    useTradeImage(pngRenderer({ wasm: readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')), fonts }));
+  } catch (e) { log('p2p pictures off:', e.message); }
   log(`announcer: ${RPC}, state ${STATE}, telegram ${channels[0].dry ? 'dry run' : 'live'} to ${TO_COMMUNITY ? 'the community group' : TELEGRAM_TARGET}, x ${channels[1].dry ? 'dry run' : 'live'}, discord ${discord.topics.length ? discord.topics.join('+') : 'off'}`);
   await tick();
   let busy = false;   // a slow round must not overlap with the next one
