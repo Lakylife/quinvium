@@ -13,8 +13,8 @@ export const POOL_FACTORY3_SHA256 = 'e2282f3b4acbe9079973922ce24bad170adbf72a4ea
 const VERSION_OF_CODE = new Map([[POOL_FACTORY2_SHA256, 2], [POOL_FACTORY3_SHA256, 3]]);
 /** Deployed version 2 factories by chain ID. An address is added after it is deployed. */
 export const POOL_FACTORIES_V2 = Object.freeze({ 52401: Object.freeze(['0x0c381536835836Fb1AFFEc95BA9121d388E5D90c']), 52402: Object.freeze([]), 52403: Object.freeze([]) });
-/** Deployed version 3 factories by chain ID; none yet. */
-export const POOL_FACTORIES_V3 = Object.freeze({ 52401: Object.freeze([]), 52402: Object.freeze([]), 52403: Object.freeze([]) });
+/** Deployed version 3 factories by chain ID. Mainnet: deployed on 20 December 2026 (block 210727). */
+export const POOL_FACTORIES_V3 = Object.freeze({ 52401: Object.freeze(['0xEF989B69BF09f25570CF402748F624F9572FCcbE']), 52402: Object.freeze([]), 52403: Object.freeze([]) });
 
 /**
  * Pools left out of pool lists (the Explorer's Pools page, the app). They still open by address and are found by searching
