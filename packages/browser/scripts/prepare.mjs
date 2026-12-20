@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const packages = join(here, '..', '..');
 const vendor = join(here, '..', 'src', 'vendor');
 
-export const WALLET_FILES = ['background.js', 'safety.js', 'popup.js', 'popup.css', 'i18n.js', 'qrcode.js', 'jsqr.js', 'jsqr.js.LICENSE.txt', 'qr-tools.js', 'quinvium-symbol.ttf', 'ethers.umd.min.js'];
+export const WALLET_FILES = ['background.js', 'safety.js', 'popup.js', 'popup.css', 'i18n.js', 'qrcode.js', 'jsqr.js', 'jsqr.js.LICENSE.txt', 'qr-tools.js', 'p2p-alerts.js', 'quinvium-symbol.ttf', 'ethers.umd.min.js'];
 
 export function prepare() {
   rmSync(vendor, { recursive: true, force: true });   // nothing from an older copy may stay

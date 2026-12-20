@@ -169,6 +169,8 @@
       onRemoved: { addListener: (fn) => listeners.removed.push(fn) },
     },
     tabs: { create: ({ url }) => host.openTab(url) },
+    // The toolbar badge of the P2P market exists only in the Chrome extension.
+    action: { setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {}, setBadgeTextColor: async () => {} },
   };
 
   started.then(() => { host.ready(); report(); });
