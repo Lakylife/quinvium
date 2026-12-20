@@ -4,6 +4,7 @@ export default {
   '{n} accounts': { one: '{n} account', other: '{n} accounts' },
   '{n} blocks behind · not used': { one: '{n} block behind · not used', other: '{n} blocks behind · not used' },
   'Confirmed · {n} confirmations': { one: 'Confirmed · {n} confirmation', other: 'Confirmed · {n} confirmations' },
+  '{n} days': { one: '{n} day', other: '{n} days' },
   'Mined {n} blocks': { one: 'Mined {n} block', other: 'Mined {n} blocks' },
   'Wrong PIN. {n} tries left before a pause.': { one: 'Wrong PIN. {n} try left before a pause.', other: 'Wrong PIN. {n} tries left before a pause.' },
   'Word {list} is not a recovery word. Check the spelling.': {

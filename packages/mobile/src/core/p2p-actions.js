@@ -1,0 +1,324 @@
+// Trading on the P2P market from the phone: posting and taking offers and every step of a swap, the same steps and the
+// same checks as the Quinvium Explorer's /p2p page (packages/explorer/public/app.js). The wallet signs both chains with
+// the account's key: Quinvium for the offer, the trade and the QU lock, BNB Chain for the USDT lock.
+//
+// Steps that lock coins or reveal the secret read the trade again from a node nobody else controls (`trusted`: the
+// network's own node, or the user's own node): a community node could show another trade, another address or a lock
+// that does not exist, and the coins would go to someone else.
+import { Interface, Wallet, ZeroAddress, ZeroHash, hexlify, sha256 } from 'ethers';
+import { EXCHANGE, LOCK, STATE, counterProblem } from './p2p.js';
+import { sendCall, waitReceipt } from './p2p-tx.js';
+
+export const HOUR = 3600;
+export const DAY = 24 * HOUR;
+export const RESERVE = 2 * HOUR;          // P2PExchange.RESERVE_TTL
+export const BUYER_LOCK = 12 * HOUR;      // the buyer's USDT lock, the longer one
+export const SELLER_LOCK = 6 * HOUR;      // the seller's QU lock
+export const CLAIM_MARGIN = 15 * 60;      // the secret goes out only while the QU lock runs at least this long
+export const SIGN_TTL = 3 * HOUR;
+export const OFFER_DAYS = [1, 7, 30, 90];
+/** QU kept aside for the network fees of a sale: one for the offer now, one for a lock later (the Explorer's reserve). */
+export const FEE_RESERVE = 2n * 10n ** 16n;
+/** Gas of the buyer's Quinvium steps; the fee is counted twice over, as in the Explorer. */
+export const BUYER_GAS = { Take: 320000n, ReportCounterLock: 90000n, Claim: 160000n };
+const WEI = 10n ** 18n;
+
+/** The calls the wallet sends to P2PExchange (and AtomicSwap's lock, claim and refund on it). */
+export const WRITE = new Interface([
+  'function postSellOffer(uint256 amount, uint256 minAmount, uint256 price, uint64 counterChainId, address counterToken, address makerCounterAddress, uint64 expiresAt) payable returns (uint256 id)',
+  'function postBuyOffer(uint256 amount, uint256 minAmount, uint256 price, uint64 counterChainId, address counterToken, address makerCounterAddress, uint64 expiresAt, uint256 counterDeposit) returns (uint256 id)',
+  'function take(uint256 offerId, uint256 quAmount, address takerCounterAddress, bytes32 hashlock) returns (uint256 id)',
+  'function commit(uint256 id, bytes32 hashlock)',
+  'function reportCounterLock(uint256 id, bytes32 counterLockId)',
+  'function reportCounterLockFor(uint256 id, bytes32 counterLockId, uint256 fee, uint256 deadline, bytes signature)',
+  'function lockFromOffer(uint256 id, uint64 timelock, bytes32 salt) returns (bytes32)',
+  'function lock(address recipient, address token, uint256 amount, bytes32 hashlock, uint64 timelock, bytes32 salt) payable returns (bytes32)',
+  'function claim(bytes32 id, bytes32 secret)',
+  'function refund(bytes32 id)',
+  'function release(uint256 id)',
+  'function closeExpired(uint256 id)',
+  'function revealed(bytes32 hashlock) view returns (bytes32)',
+  'function tradeByHashlock(bytes32 hashlock) view returns (uint256)',
+  'function lockId(address sender, address recipient, address token, uint256 amount, bytes32 hashlock, uint64 timelock, bytes32 salt) view returns (bytes32)',
+]);
+
+/** The token and P2PVault (an AtomicSwap with deposits) on the other chain. */
+export const REMOTE = new Interface([
+  'function balanceOf(address) view returns (uint256)',
+  'function allowance(address owner, address spender) view returns (uint256)',
+  'function approve(address spender, uint256 amount) returns (bool)',
+  'function lock(address recipient, address token, uint256 amount, bytes32 hashlock, uint64 timelock, bytes32 salt) payable returns (bytes32)',
+  'function claim(bytes32 id, bytes32 secret)',
+  'function refund(bytes32 id)',
+  'function lockId(address sender, address recipient, address token, uint256 amount, bytes32 hashlock, uint64 timelock, bytes32 salt) view returns (bytes32)',
+  'function deposit(address token, uint256 amount, uint64 unlockAt) payable returns (uint256 id)',
+  'function lockFromDeposit(uint256 depositId, address recipient, uint256 amount, bytes32 hashlock, uint64 timelock, bytes32 salt) returns (bytes32)',
+  'function withdraw(uint256 depositId)',
+  'function getDeposit(uint256 id) view returns (tuple(address owner, address token, uint256 amount, uint64 unlockAt))',
+  `function getLock(bytes32 id) view returns (tuple(address sender, address recipient, address token, uint256 amount, bytes32 hashlock, uint64 timelock, uint8 state))`,
+  'event Deposited(uint256 indexed id, address indexed owner, address token, uint256 amount, uint64 unlockAt)',
+]);
+
+export const SIGN_TYPES = {
+  ReportCounterLock: [{ name: 'tradeId', type: 'uint256' }, { name: 'counterLockId', type: 'bytes32' }, { name: 'fee', type: 'uint256' }, { name: 'deadline', type: 'uint256' }],
+};
+
+/** A step the wallet refuses before anything is sent; `reason` names the text the screen shows, `v` its values. */
+export class StepError extends Error {
+  constructor(reason, v = {}) {
+    super(reason);
+    this.reason = reason;
+    this.v = v;
+  }
+}
+
+const same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
+
+async function read(call, to, iface, name, args = []) {
+  const out = await call('eth_call', [{ to, data: iface.encodeFunctionData(name, args) }, 'latest']);
+  return iface.decodeFunctionResult(name, out);
+}
+
+const blockTime = async (call) => Number(BigInt((await call('eth_getBlockByNumber', ['latest', false])).timestamp));
+
+/** A random 32-byte salt for a lock (lets the same two people lock the same amount twice). */
+export const salt = (random) => hexlify(random(32));
+
+/** The highest amount of QU a sale can offer from a balance. */
+export function maxSell(balance) {
+  const left = BigInt(balance) - FEE_RESERVE;
+  return left > 0n ? left - (left % 10n ** 12n) : 0n;
+}
+
+/** The highest amount of QU a purchase can offer at a price from a balance of the other coin. */
+export function maxBuy(otherBalance, price) {
+  if (!price || price <= 0n) return 0n;
+  const qu = (BigInt(otherBalance) * WEI) / price;
+  return qu - (qu % 10n ** 12n);
+}
+
+/** What the buyer's own Quinvium steps cost at today's fee, counted twice over. */
+export async function buyerFees(call, types = ['Take', 'ReportCounterLock', 'Claim']) {
+  const fees = await call('aether_feeEstimates', []).catch(() => null);
+  const perGas = fees?.tiers?.normal?.maxFee ? BigInt(fees.tiers.normal.maxFee) : BigInt(await call('eth_gasPrice', []));
+  return types.reduce((s, t) => s + BUYER_GAS[t] * perGas * 2n, 0n);
+}
+
+/**
+ * The trading context of one account:
+ *   market, chainId (Quinvium), me, privateKey, random(n) -> bytes,
+ *   call (the wallet's node pool), trusted (a node nobody else controls; throws when it does not answer), remote (BNB Chain),
+ *   secrets: { fresh() -> hash (saved before it is returned), of(hash) -> secret | null },
+ *   memo: { get(key), set(key, value), remove(key) } for public notes (USDT lock ids, a deposit waiting for its offer),
+ *   progress(what, extra) where what is 'confirm' | 'sent' | 'signed', and sleep for tests.
+ */
+export function trader(ctx) {
+  const { market, chainId, me, privateKey, call, remote, memo, secrets } = ctx;
+  const { exchange, pair } = market;
+  const progress = ctx.progress ?? (() => {});
+  const waitOpts = ctx.sleep ? { sleep: ctx.sleep, everyMs: 1 } : {};
+
+  async function trusted() {
+    try {
+      return await ctx.trusted();
+    } catch {
+      throw new StepError('noTrusted');
+    }
+  }
+
+  async function onQuinvium(data, value = 0n) {
+    progress('confirm', { chain: 'qu' });
+    const hash = await sendCall(call, { chainId, privateKey, from: me, to: exchange, data, value });
+    progress('sent', { chain: 'qu', hash });
+    return waitReceipt(call, hash, waitOpts);
+  }
+
+  async function onOther(to, data) {
+    progress('confirm', { chain: 'other' });
+    const hash = await sendCall(remote, { chainId: pair.chainId, privateKey, from: me, to, data, legacy: true }).catch((e) => {
+      if (e?.reason === 'lowGas') throw new StepError('lowGasOther', { need: e.need, have: e.have });
+      throw e;
+    });
+    progress('sent', { chain: 'other', hash });
+    return waitReceipt(remote, hash, waitOpts);
+  }
+
+  const quFailed = (e) => {
+    if (e?.reason === 'lowGas') throw new StepError('lowGas', { need: e.need, have: e.have });
+    throw e;
+  };
+
+  /** The trade as the trusted node shows it, with both parties and the seller's address on the other chain. */
+  async function sure(id) {
+    const node = await trusted();
+    const [[tr], now] = await Promise.all([read(node, exchange, EXCHANGE, 'getTrade', [id]), blockTime(node)]);
+    const [[o], lock] = await Promise.all([
+      read(node, exchange, EXCHANGE, 'getOffer', [tr.offerId]),
+      tr.lockId !== ZeroHash ? read(node, exchange, EXCHANGE, 'getLock', [tr.lockId]).then(([l]) => l) : null,
+    ]);
+    if (Number(o.counterChainId) !== pair.chainId || !same(o.counterToken, pair.token)) throw new StepError('notConfirmed');
+    const [seller, buyer] = o.makerSellsQU ? [o.maker, tr.taker] : [tr.taker, o.maker];
+    return { id, tr, o, seller, buyer, sellerCounter: o.makerSellsQU ? o.makerCounterAddress : tr.takerCounterAddress, lock, now, node };
+  }
+
+  /** The buyer's report of their USDT lock: sent, or signed for the seller to send when the wallet has no QU for the fee. */
+  async function report(id, counterLockId, hashlock) {
+    const [have, fee] = await Promise.all([call('eth_getBalance', [me, 'latest']).then(BigInt), buyerFees(call, ['ReportCounterLock'])]);
+    if (have >= fee) return onQuinvium(WRITE.encodeFunctionData('reportCounterLock', [id, counterLockId])).catch(quFailed);
+    const node = await trusted();
+    const deadline = BigInt((await blockTime(node)) + SIGN_TTL);
+    const value = { tradeId: BigInt(id), counterLockId, fee, deadline };
+    const sig = await new Wallet(privateKey).signTypedData({ name: 'Quinvium P2P', version: '1', chainId, verifyingContract: exchange }, SIGN_TYPES, value);
+    await node('quinvium_sendSignedCall', [{ to: exchange, data: WRITE.encodeFunctionData('reportCounterLockFor', [id, counterLockId, fee, deadline, sig]) }]);
+    await memo.set(`report.${hashlock}`, Number(deadline));
+    progress('signed', { fee });
+    return null;
+  }
+
+  /** A deposit made for a purchase that then failed to post is used again: it is locked anyway. */
+  async function depositFor(cost, until) {
+    const saved = await memo.get('deposit');
+    if (saved?.id) {
+      const [d] = await read(remote, pair.swap, REMOTE, 'getDeposit', [saved.id]).catch(() => [null]);
+      if (d && same(d.owner, me) && d.amount >= cost && Number(d.unlockAt) > Date.now() / 1000 + HOUR) return { id: BigInt(saved.id), unlockAt: BigInt(d.unlockAt) };
+    }
+    const [[have], [allowed]] = await Promise.all([
+      read(remote, pair.token, REMOTE, 'balanceOf', [me]),
+      read(remote, pair.token, REMOTE, 'allowance', [me, pair.swap]),
+    ]);
+    if (have < cost) throw new StepError('lowOther', { have });
+    if (allowed < cost) await onOther(pair.token, REMOTE.encodeFunctionData('approve', [pair.swap, cost]));
+    const r = await onOther(pair.swap, REMOTE.encodeFunctionData('deposit', [pair.token, cost, until]));
+    const e = (r.logs ?? []).map((l) => { try { return REMOTE.parseLog(l); } catch { return null; } }).find((x) => x?.name === 'Deposited');
+    if (!e) throw new StepError('failed');
+    await memo.set('deposit', { id: String(e.args.id) });
+    return { id: e.args.id, unlockAt: until };
+  }
+
+  return {
+    /** Posts an offer. A sale sends its QU into the exchange; a purchase first locks its USDT in a deposit on BNB Chain. */
+    async post({ sells, amount, price, min = 0n, days }) {
+      if (amount <= 0n || price <= 0n || !OFFER_DAYS.includes(days)) throw new StepError('badNumber');
+      if (min > amount) throw new StepError('badMin');
+      const until = BigInt((await blockTime(call)) + days * DAY);
+      if (sells) {
+        const max = maxSell(await call('eth_getBalance', [me, 'latest']).then(BigInt));
+        if (amount > max) throw new StepError('overBalance', { max });
+        return onQuinvium(WRITE.encodeFunctionData('postSellOffer', [amount, min, price, pair.chainId, pair.token, me, until]), amount).catch(quFailed);
+      }
+      const cost = (amount * price) / WEI;
+      const { id, unlockAt } = await depositFor(cost, until);
+      const r = await onQuinvium(WRITE.encodeFunctionData('postBuyOffer', [amount, min, price, pair.chainId, pair.token, me, unlockAt < until ? unlockAt : until, id])).catch(quFailed);
+      await memo.remove('deposit');
+      return r;
+    },
+
+    /** Takes an offer. A buyer of QU gives the hash of a new secret now; a seller gives none (the maker commits later). */
+    async take(offer, amount) {
+      if (amount <= 0n || amount > offer.remaining || (amount < offer.minAmount && amount !== offer.remaining)) throw new StepError('badAmount');
+      if (same(offer.maker, me)) throw new StepError('ownOffer');
+      const have = await call('eth_getBalance', [me, 'latest']).then(BigInt);
+      if (offer.sells) {
+        const need = await buyerFees(call);
+        if (have < need) throw new StepError('needQu', { fee: need });
+      } else if (have < amount + FEE_RESERVE) {
+        throw new StepError('lowQu', { have });
+      }
+      const hash = offer.sells ? await secrets.fresh() : ZeroHash;
+      return onQuinvium(WRITE.encodeFunctionData('take', [offer.id, amount, me, hash])).catch(quFailed);
+    },
+
+    commit: async (x) => onQuinvium(WRITE.encodeFunctionData('commit', [x.id, await secrets.fresh()])).catch(quFailed),
+    release: (x) => onQuinvium(WRITE.encodeFunctionData('release', [x.id])).catch(quFailed),
+    refundQu: (x) => onQuinvium(WRITE.encodeFunctionData('refund', [x.lockId])).catch(quFailed),
+    report: (x) => report(x.id, x.counterLockId !== ZeroHash ? x.counterLockId : x.localCounter, x.hashlock),
+
+    /** Sends a buyer's signed step (take, report or claim) as the seller's own transaction, after checking it still passes. */
+    async relay(data) {
+      await call('eth_call', [{ from: me, to: exchange, data }, 'latest']);
+      return onQuinvium(data).catch(quFailed);
+    },
+
+    /** The buyer locks the USDT for the seller on BNB Chain (from the offer's deposit, or from the wallet), then reports it. */
+    async lockOther(x) {
+      const real = await sure(x.id);
+      if (Number(real.tr.state) !== STATE.reserved || !same(real.buyer, me)) throw new StepError('notConfirmed');
+      const hash = real.tr.hashlock;
+      const amount = real.tr.counterAmount;
+      if (!(await secrets.of(hash))) throw new StepError('noSecret');
+      const until = BigInt((await blockTime(remote)) + BUYER_LOCK);
+      const s = salt(ctx.random);
+      let id;
+      if (!real.o.makerSellsQU) {
+        // The maker of a purchase pays from the deposit the offer names; the lock's sender is P2PVault itself.
+        const [dep] = await read(real.node, exchange, EXCHANGE, 'counterDepositOf', [real.tr.offerId]);
+        const [d] = await read(remote, pair.swap, REMOTE, 'getDeposit', [dep]);
+        if (!same(d.owner, me) || d.amount < amount) throw new StepError('noDeposit');
+        [id] = await read(remote, pair.swap, REMOTE, 'lockId', [pair.swap, real.sellerCounter, pair.token, amount, hash, until, s]);
+        // Saved first: if the app closes after the lock, it finds the lock and only reports it (or takes it back later).
+        await memo.set(`counter.${hash}`, id);
+        await onOther(pair.swap, REMOTE.encodeFunctionData('lockFromDeposit', [dep, real.sellerCounter, amount, hash, until, s]));
+      } else {
+        const [[have], [allowed]] = await Promise.all([
+          read(remote, pair.token, REMOTE, 'balanceOf', [me]),
+          read(remote, pair.token, REMOTE, 'allowance', [me, pair.swap]),
+        ]);
+        if (have < amount) throw new StepError('lowOther', { have });
+        [id] = await read(remote, pair.swap, REMOTE, 'lockId', [me, real.sellerCounter, pair.token, amount, hash, until, s]);
+        await memo.set(`counter.${hash}`, id);
+        if (allowed < amount) await onOther(pair.token, REMOTE.encodeFunctionData('approve', [pair.swap, amount]));
+        await onOther(pair.swap, REMOTE.encodeFunctionData('lock', [real.sellerCounter, pair.token, amount, hash, until, s]));
+      }
+      return report(x.id, id, hash);
+    },
+
+    /** The seller locks the QU for the buyer, only after checking the buyer's USDT lock on BNB Chain itself. */
+    async lockQu(x) {
+      const real = await sure(x.id);
+      if (Number(real.tr.state) !== STATE.reserved || real.tr.counterLockId === ZeroHash || !same(real.seller, me)) throw new StepError('notConfirmed');
+      const [[c], rNow] = await Promise.all([read(remote, pair.swap, REMOTE, 'getLock', [real.tr.counterLockId]), blockTime(remote)]);
+      const counter = { recipient: c.recipient, token: c.token, amount: c.amount, hashlock: c.hashlock, timelock: Number(c.timelock), state: Number(c.state) };
+      const why = counterProblem({ counter, sellerCounter: real.sellerCounter, other: real.tr.counterAmount, hashlock: real.tr.hashlock }, pair, rNow);
+      if (why) throw new StepError('badLock', { why });
+      // The earlier of the two clocks: a node that shows a later time must not stretch this lock past the buyer's one.
+      const until = BigInt(Math.min(real.now, rNow) + SELLER_LOCK);
+      const s = salt(ctx.random);
+      // A sale already holds its QU in the exchange: it is locked out of the offer, nothing leaves the wallet.
+      if (real.o.makerSellsQU) return onQuinvium(WRITE.encodeFunctionData('lockFromOffer', [x.id, until, s])).catch(quFailed);
+      return onQuinvium(WRITE.encodeFunctionData('lock', [real.buyer, ZeroAddress, real.tr.quAmount, real.tr.hashlock, until, s]), real.tr.quAmount).catch(quFailed);
+    },
+
+    /** The buyer claims the QU and so reveals the secret, only for a lock the trusted node shows open, for this wallet, with time left. */
+    async claimQu(x) {
+      const real = await sure(x.id);
+      const l = real.lock;
+      const secret = await secrets.of(real.tr.hashlock);
+      if (!secret) throw new StepError('noSecret');
+      if (Number(real.tr.state) !== STATE.locked || !l || Number(l.state) !== LOCK.open || !same(l.recipient, me) || !same(real.buyer, me)
+        || l.hashlock !== real.tr.hashlock || Number(l.timelock) <= real.now + CLAIM_MARGIN) throw new StepError('notConfirmed');
+      const [have, need] = await Promise.all([call('eth_getBalance', [me, 'latest']).then(BigInt), buyerFees(call, ['Claim'])]);
+      if (have < need) throw new StepError('needQuClaim', { fee: need });
+      return onQuinvium(WRITE.encodeFunctionData('claim', [real.tr.lockId, secret])).catch(quFailed);
+    },
+
+    /** The seller claims the USDT with the secret the buyer revealed; the secret must open that lock. */
+    async claimOther(x) {
+      const [revealed] = await read(call, exchange, WRITE, 'revealed', [x.hashlock]);
+      if (!x.counter || revealed === ZeroHash || sha256(revealed) !== x.counter.hashlock) throw new StepError('notConfirmed');
+      return onOther(pair.swap, REMOTE.encodeFunctionData('claim', [x.counterLockId, revealed]));
+    },
+
+    refundOther: (x) => onOther(pair.swap, REMOTE.encodeFunctionData('refund', [x.counterLockId !== ZeroHash ? x.counterLockId : x.localCounter])),
+
+    /** After an offer expires its maker takes back what nobody took: QU from the exchange, a purchase's deposit from P2PVault. */
+    async takeBack(o) {
+      if (o.open) await onQuinvium(WRITE.encodeFunctionData('closeExpired', [o.id])).catch(quFailed);
+      if (o.sells) return;
+      const [dep] = await read(call, exchange, EXCHANGE, 'counterDepositOf', [o.id]);
+      if (!dep) return;
+      const [d] = await read(remote, pair.swap, REMOTE, 'getDeposit', [dep]);
+      if (d.amount === 0n || !same(d.owner, me)) return;
+      await onOther(pair.swap, REMOTE.encodeFunctionData('withdraw', [dep]));
+    },
+  };
+}

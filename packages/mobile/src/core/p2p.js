@@ -1,7 +1,8 @@
-// The P2P market of QU for USDT on BNB Chain, read only: the order book, completed trades and where the trades of an
-// account stand. Trading itself happens on the Quinvium Explorer's /p2p page, which keeps the buyer's secret in the
-// browser; the wallet shows the market and tells what the next step is. Contracts: P2PExchange (offers and trades, and
-// the QU lock) on Quinvium and AtomicSwap (the USDT lock) on BNB Chain, see packages/contracts/src.
+// The P2P market of QU for USDT on BNB Chain, the reading side: the order book, completed trades and where the trades of
+// an account stand with the next step. The steps themselves are in p2p-actions.js (since December 2026 the wallet trades
+// itself; the buyer's secret stays in the phone's secure storage, see p2p-secret.js). Contracts: P2PExchange (offers and
+// trades, and the QU lock) on Quinvium and P2PVault, an AtomicSwap with deposits (the USDT lock), on BNB Chain; see
+// packages/contracts/src.
 import { Interface, MaxUint256, ZeroHash } from 'ethers';
 import { MAINNET } from './networks.js';
 import { post } from './jsonrpc.js';
@@ -19,7 +20,7 @@ export const MARKETS = {
       decimals: 18,
       token: '0x55d398326f99059fF775485246999027B3197955',
       swap: '0x732697d57E420d1e5D19cAA4650b8a6A95504e60',
-      // Public endpoints of BNB Chain (docs.bnbchain.org); the wallet only reads the buyer's USDT lock there.
+      // Public endpoints of BNB Chain (docs.bnbchain.org): the wallet reads the USDT locks there and sends its own steps.
       rpc: ['https://bsc-dataseed.bnbchain.org', 'https://bsc-dataseed1.binance.org', 'https://bsc-dataseed-public.bnbchain.org'],
     },
   },
@@ -62,7 +63,7 @@ export const EXCHANGE = new Interface([
   'event TradeFilled(uint256 indexed id, uint256 indexed offerId, uint64 counterChainId, address counterToken, uint256 quAmount, uint256 counterAmount)',
 ]);
 
-/** Steps a buyer with no QU signed and handed to the nodes (quinvium_signedCalls); the seller sends them in the Explorer. */
+/** Steps a buyer with no QU signed and handed to the nodes (quinvium_signedCalls); the seller sends them for the buyer. */
 export const SIGNED = new Interface([
   'function takeFor(address taker, uint256 offerId, uint256 quAmount, address takerCounterAddress, bytes32 hashlock, uint256 fee, uint256 deadline, bytes signature)',
   'function reportCounterLockFor(uint256 id, bytes32 counterLockId, uint256 fee, uint256 deadline, bytes signature)',
@@ -75,7 +76,7 @@ export async function readSigned(call, exchange) {
   return (Array.isArray(list) ? list : []).map((c) => {
     try {
       const d = SIGNED.parseTransaction({ data: c.data });
-      return { name: d.name, args: d.args, fee: d.args.fee, deadline: Number(c.deadline) };
+      return { name: d.name, args: d.args, fee: d.args.fee, deadline: Number(c.deadline), data: c.data };
     } catch { return null; }
   }).filter(Boolean);
 }
@@ -275,9 +276,11 @@ export function otherChain(pair, fetchFn = (...a) => fetch(...a)) {
 
 /**
  * The newest trades and open offers of an address on the pair. `remote` reads the buyer's USDT lock on BNB Chain for
- * trades that have one; without it (or when BNB Chain does not answer) `counter` stays null.
+ * trades that have one; without it (or when BNB Chain does not answer) `counter` stays null. `counterOf(hash)` gives the
+ * id of a USDT lock this wallet made and has not reported on Quinvium yet (`localCounter`); `counterId` is the lock the
+ * trade has, reported or local.
  */
-export async function readMine(call, market, me, { remote } = {}) {
+export async function readMine(call, market, me, { remote, counterOf } = {}) {
   const { exchange, pair } = market;
   const [[tradeIds], [offerIds]] = await Promise.all([
     view(call, exchange, 'userTrades', [me, MaxUint256, MY_TRADES]),
@@ -294,14 +297,16 @@ export async function readMine(call, market, me, { remote } = {}) {
     const o = await offer(tr.offerId);
     if (!ofPair(o, pair)) return null;
     const seller = o.sells ? o.maker : tr.taker;
+    const localCounter = tr.counterLockId === ZeroHash && tr.hashlock !== ZeroHash && counterOf ? (await counterOf(tr.hashlock)) ?? null : null;
+    const counterId = tr.counterLockId !== ZeroHash ? tr.counterLockId : localCounter;
     const [lock, counter] = await Promise.all([
       tr.lockId !== ZeroHash ? view(call, exchange, 'getLock', [tr.lockId]).then(([l]) => plainLock(l)) : null,
-      remote && tr.counterLockId !== ZeroHash ? view(remote, pair.swap, 'getLock', [tr.counterLockId]).then(([l]) => plainLock(l), () => null) : null,
+      remote && counterId ? view(remote, pair.swap, 'getLock', [counterId]).then(([l]) => plainLock(l), () => null) : null,
     ]);
     return {
-      id: Number(id), offerId: Number(tr.offerId), iSell: same(seller, me), qu: tr.quAmount, other: tr.counterAmount,
+      id: Number(id), offerId: Number(tr.offerId), iSell: same(seller, me), sells: o.sells, qu: tr.quAmount, other: tr.counterAmount,
       state: Number(tr.state), reservedAt: Number(tr.reservedAt), hashlock: tr.hashlock, lockId: tr.lockId,
-      counterLockId: tr.counterLockId, sellerCounter: o.sells ? o.makerCounter : tr.takerCounterAddress, lock, counter,
+      counterLockId: tr.counterLockId, localCounter, counterId, sellerCounter: o.sells ? o.makerCounter : tr.takerCounterAddress, lock, counter,
     };
   }));
   const mine = await Promise.all(offerIds.map((id) => offer(id)));
@@ -316,7 +321,7 @@ export async function readMine(call, market, me, { remote } = {}) {
   }
   const offerIds2 = new Set(open.filter((o) => o.sells).map((o) => o.id));
   const takes = signed.filter((c) => c.name === 'takeFor' && offerIds2.has(Number(c.args.offerId)))
-    .map((c) => ({ offerId: Number(c.args.offerId), qu: c.args.quAmount, fee: c.fee, deadline: c.deadline }));
+    .map((c) => ({ offerId: Number(c.args.offerId), qu: c.args.quAmount, fee: c.fee, deadline: c.deadline, data: c.data, hashlock: c.args.hashlock }));
   return { trades: list, offers: open, takes };
 }
 
@@ -333,12 +338,13 @@ export function counterProblem(x, pair, now) {
 }
 
 /**
- * Where a trade stands for this account and what comes next, read only. Returns `parts` (each a text `key` with the
- * deadlines it names: `time` and `until` in seconds, `why` for a lock that does not match; the screen words them) and a
- * `tone`: act (a step waits for this account in the Explorer), wait (for the other side), done, off (did not finish) or
- * bad.
+ * Where a trade stands for this account and what comes next. Returns `parts` (each a text `key` with the deadlines it
+ * names: `time` and `until` in seconds, `why` for a lock that does not match; the screen words them) and a `tone`: act
+ * (a step waits for this account), wait (for the other side), done, off (did not finish) or bad.
+ * `ctx.secret` is false when the phone does not have the secret of this trade (a purchase started in a browser), and
+ * `ctx.reportSent` the deadline of a report of the USDT lock this wallet signed for the seller to send.
  */
-export function tradeStep(x, pair, now = Date.now() / 1000) {
+export function tradeStep(x, pair, now = Date.now() / 1000, ctx = {}) {
   const reserveEnd = x.reservedAt + (x.counterLockId !== ZeroHash ? 2 : 1) * RESERVE;
   const late = now >= reserveEnd;
   const c = x.counter;
@@ -388,10 +394,41 @@ export function tradeStep(x, pair, now = Date.now() / 1000) {
       const b = back();
       return { parts: b ? [{ key: 'expired' }, b] : [{ key: 'expired' }], tone: b?.act ? 'act' : 'bad' };
     }
-    if (x.counterLockId === ZeroHash) return one('lockOther', 'act', { time: reserveEnd });
+    if (x.counterLockId === ZeroHash) {
+      // This wallet locked the USDT but the report did not get to Quinvium yet (the app closed, or no QU for the fee).
+      if (c?.state === LOCK.open) return (ctx.reportSent ?? 0) > now ? one('waitReport', 'wait', { time: reserveEnd }) : one('report', 'act', { time: reserveEnd });
+      if (ctx.secret === false) return one('noSecret', 'bad');
+      // Too close to the end of the reservation: the seller would have no time to lock, and the USDT would wait 12 hours.
+      if (now >= reserveEnd - LOCK_CUTOFF) return one('tooLate', 'bad', { time: reserveEnd });
+      return one('lockOther', 'act', { time: reserveEnd });
+    }
     return one('waitSellerLock', 'wait', { time: reserveEnd });
   }
   // Locked: the QU waits for the buyer.
   if (x.lock && now >= x.lock.timelock) return ended('lateQu', 'bad');
+  if (ctx.secret === false) return ended('noSecret', 'bad');
   return one('claimQu', 'act', { time: x.lock?.timelock ?? null });
+}
+
+const LOCK_CUTOFF = 15 * 60;
+
+/** The step a button runs for where a trade stands (see tradeStep), or null when nothing can be done from here now. */
+export function stepAction(s) {
+  if (s.parts.some((p) => p.act)) return 'refundOther';
+  return {
+    confirm: 'commit', lockOther: 'lockOther', report: 'report', lockQu: 'lockQu', takeBackQu: 'refundQu', claimOther: 'claimOther',
+    claimQu: 'claimQu', relayStep: 'relay', expired: 'release',
+  }[s.parts[0]?.key] ?? null;
+}
+
+/**
+ * What the bell shows: the running trades where this account is on turn (`act`) or waits for the other side, newest
+ * first, with the step and its deadline. The same idea as the Explorer's bell (packages/explorer/public/p2p-alerts.js).
+ */
+export function waiting(mine, pair, now = Date.now() / 1000, ctxOf = () => ({})) {
+  const items = (mine?.trades ?? []).map((x) => ({ x, s: tradeStep(x, pair, now, ctxOf(x)) }))
+    .filter(({ s }) => s.tone === 'act' || s.tone === 'wait')
+    .map(({ x, s }) => ({ id: x.id, act: s.tone === 'act', key: s.parts[0].key, time: s.parts[0].time ?? null, iSell: x.iSell, qu: x.qu, other: x.other }));
+  const takes = (mine?.takes ?? []).filter((t) => t.deadline > now).map((t) => ({ id: `take${t.offerId}:${t.hashlock}`, act: true, key: 'relayTake', time: t.deadline, iSell: true, qu: t.qu, other: 0n, fee: t.fee }));
+  return [...takes, ...items].sort((a, b) => Number(b.act) - Number(a.act));
 }
