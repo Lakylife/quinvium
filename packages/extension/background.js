@@ -1,5 +1,11 @@
 // Wallet core. The phrase is encrypted with the password and after unlocking lives only in the browser's session memory.
 importScripts('ethers.umd.min.js', 'safety.js');
+// The P2P bell's rules (the Explorer's p2p-alerts.js); the desktop app and Quinvium Browser load it with the core.
+if (typeof ServiceWorkerGlobalScope !== 'undefined' && self instanceof ServiceWorkerGlobalScope) {
+  self.module = self.p2pAlertsModule = { exports: {} };
+  importScripts('p2p-alerts.js');
+  delete self.module;
+}
 const { ethers } = self;
 const SAFETY = self.quinviumSafety;
 
@@ -846,6 +852,144 @@ chrome.runtime.onConnect.addListener((port) => {
   });
 });
 
+// ---- P2P market (reading) ------------------------------------------------------------------
+// The wallet's P2P page shows the market of QU for USDT on BNB Chain and the trades where the account is on turn; the steps
+// themselves run on the Explorer's /p2p page, where this wallet signs each one. In the Chrome extension a badge on the
+// toolbar icon counts the trades waiting for the user, checked every few minutes (the same rules as the Explorer's bell,
+// p2p-alerts.js). Addresses as in packages/explorer/public/deployments.json (test/p2p.test.cjs keeps them in step).
+const P2P = {
+  chainId: 52401,
+  exchange: '0x732697d57E420d1e5D19cAA4650b8a6A95504e60',
+  pair: { chainId: 56, network: 'BNB Chain', symbol: 'USDT', decimals: 18, token: '0x55d398326f99059fF775485246999027B3197955', swap: '0x732697d57E420d1e5D19cAA4650b8a6A95504e60' },
+};
+const P2P_OFFER = 'tuple(address maker, bool makerSellsQU, bool open, uint64 expiresAt, uint256 remaining, uint256 minAmount, uint256 price, uint64 counterChainId, address counterToken, address makerCounterAddress)';
+const P2P_TRADE = 'tuple(uint256 offerId, address taker, address takerCounterAddress, uint64 reservedAt, uint8 state, uint256 quAmount, uint256 counterAmount, bytes32 hashlock, bytes32 lockId, bytes32 counterLockId)';
+const P2P_LOCK = 'tuple(address sender, address recipient, address token, uint256 amount, bytes32 hashlock, uint64 timelock, uint8 state)';
+const P2P_ABI = {
+  P2PExchange: { abi: [
+    'function openOfferCount() view returns (uint256)',
+    `function openOffers(uint256 start, uint256 count) view returns (uint256[] ids, ${P2P_OFFER}[] list)`,
+    `function getOffer(uint256 id) view returns (${P2P_OFFER})`,
+    `function getTrade(uint256 id) view returns (${P2P_TRADE})`,
+    'function userTrades(address user, uint256 end, uint256 count) view returns (uint256[] ids, uint256 total)',
+    'function counterDepositOf(uint256 id) view returns (uint256)',
+    `function getLock(bytes32 id) view returns (${P2P_LOCK})`,
+    'event TradeFilled(uint256 indexed id, uint256 indexed offerId, uint64 counterChainId, address counterToken, uint256 quAmount, uint256 counterAmount)',
+  ] },
+  AtomicSwap: { abi: [
+    `function getLock(bytes32 id) view returns (${P2P_LOCK})`,
+    'function getDeposit(uint256 id) view returns (tuple(address owner, address token, uint256 amount, uint64 unlockAt))',
+  ] },
+};
+const P2P_FILLED = '0x6799cf1b406eef2d2625255836f27b7d590d61da3b04d637d3d214f243a08efe';   // keccak256 of the TradeFilled event
+const P2P_SHOWN = 6;              // offers per side on the wallet's page
+const P2P_CHECK_MINUTES = 5;
+const sameAddress = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+/** A read-only runner for ethers contracts over the wallet's own node calls (with their fallbacks). */
+function p2pRunner(net) {
+  const runner = {
+    call: (tx) => rpc('eth_call', [{ to: tx.to, data: tx.data }, 'latest'], net),
+    getBlock: async () => ({ timestamp: BigInt((await rpc('eth_getBlockByNumber', ['latest', false], net)).timestamp) }),
+  };
+  runner.provider = runner;
+  return runner;
+}
+async function p2pChains() {
+  const quinvium = (await networks())[P2P.chainId] ?? DEFAULT_NETWORKS[P2P.chainId];
+  const bnb = { chainId: P2P.pair.chainId, name: P2P.pair.network, rpc: PUBLIC_NODES[P2P.pair.chainId][0], symbol: 'BNB' };
+  return { quinvium: p2pRunner(quinvium), bnb: p2pRunner(bnb), net: quinvium };
+}
+// p2p-alerts.js sets window.QuinviumP2PAlerts in a page (the desktop app and Quinvium Browser load it with the core);
+// the extension's service worker has no window, so the file hands its API over as a module.
+const p2pAlerts = () => self.QuinviumP2PAlerts ?? self.p2pAlertsModule?.exports ?? null;
+
+/** The trades of `address` that wait for it or for the other side (p2p-alerts.js), amounts as decimal strings. */
+async function p2pWaiting(address, chains) {
+  const alerts = p2pAlerts();
+  if (!alerts || !address) return [];
+  const list = await alerts.check({ ethers, provider: chains.quinvium, remote: chains.bnb, contracts: P2P_ABI, exchange: P2P.exchange, pair: P2P.pair, account: address });
+  return list.map((x) => ({ ...x, qu: x.qu.toString(), other: x.other.toString() }));
+}
+
+/** Open offers of the pair, as far as their makers can pay for them: a purchase only up to its USDT deposit on BNB Chain. */
+async function p2pBook(chains, now) {
+  const ex = new ethers.Contract(P2P.exchange, P2P_ABI.P2PExchange.abi, chains.quinvium);
+  const vault = new ethers.Contract(P2P.pair.swap, P2P_ABI.AtomicSwap.abi, chains.bnb);
+  const count = Number(await ex.openOfferCount());
+  const pages = [];
+  for (let start = 0; start < count && pages.length < 5; start += 200) pages.push(ex.openOffers(start, 200));
+  const offers = (await Promise.all(pages)).flatMap(([ids, list]) => list.map((o, i) => ({
+    id: Number(ids[i]), maker: o.maker, sells: o.makerSellsQU, open: o.open, expiresAt: Number(o.expiresAt), remaining: o.remaining,
+    minAmount: o.minAmount, price: o.price, chainId: Number(o.counterChainId), token: o.counterToken, makerCounter: o.makerCounterAddress,
+  }))).filter((o) => o.open && o.expiresAt > now && o.remaining > 0n && o.chainId === P2P.pair.chainId && sameAddress(o.token, P2P.pair.token));
+  // An offer to buy pays from a P2PVault deposit of the maker's address, in USDT and locked at least until the offer ends.
+  const deposits = new Map();
+  const left = new Map();
+  const shown = [];
+  for (const o of offers.sort((a, b) => a.id - b.id)) {
+    if (o.sells) { shown.push(o); continue; }
+    const id = await ex.counterDepositOf(o.id).catch(() => 0n);
+    if (!id) continue;
+    const key = String(id);
+    if (!deposits.has(key)) deposits.set(key, vault.getDeposit(id).catch(() => null));
+    const d = await deposits.get(key);
+    if (!d || !sameAddress(d.owner, o.makerCounter) || !sameAddress(d.token, P2P.pair.token) || Number(d.unlockAt) < o.expiresAt) continue;
+    if (!left.has(key)) left.set(key, d.amount);
+    let qu = o.price > 0n ? (left.get(key) * 10n ** 18n) / o.price : 0n;
+    if (qu > o.remaining) qu = o.remaining;
+    if (qu === 0n || (qu < o.remaining && qu < o.minAmount)) continue;
+    left.set(key, left.get(key) - (qu * o.price) / 10n ** 18n);
+    shown.push({ ...o, remaining: qu });
+  }
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const asks = shown.filter((o) => o.sells).sort((a, b) => cmp(a.price, b.price) || cmp(b.remaining, a.remaining));
+  const bids = shown.filter((o) => !o.sells).sort((a, b) => cmp(b.price, a.price) || cmp(b.remaining, a.remaining));
+  const plain = (o) => ({ id: o.id, maker: o.maker, price: o.price.toString(), remaining: o.remaining.toString(), minAmount: o.minAmount.toString() });
+  return { asks: asks.slice(0, P2P_SHOWN).map(plain), bids: bids.slice(0, P2P_SHOWN).map(plain), askCount: asks.length, bidCount: bids.length };
+}
+
+/** The last price, its change over 24 hours and the volume of the last 24 hours, from completed trades only. */
+async function p2pPrice(chains, now) {
+  const iface = new ethers.Interface(P2P_ABI.P2PExchange.abi);
+  const r = await rpc('aether_contractLogs', [P2P.exchange, P2P_FILLED, 200, 0], chains.net);
+  const fills = (r?.items ?? []).map((l) => {
+    try {
+      const e = iface.parseLog({ topics: l.topics, data: l.data });
+      if (Number(e.args.counterChainId) !== P2P.pair.chainId || !sameAddress(e.args.counterToken, P2P.pair.token) || e.args.quAmount === 0n) return null;
+      return { price: (e.args.counterAmount * 10n ** 18n) / e.args.quAmount, other: e.args.counterAmount, time: Number(l.timestamp), number: Number(l.number) };
+    } catch { return null; }
+  }).filter(Boolean).sort((a, b) => b.number - a.number || b.time - a.time);
+  const day = fills.filter((x) => x.time > now - 86400);
+  const last = fills[0]?.price ?? null;
+  const open = fills.find((x) => x.time <= now - 86400)?.price ?? day.at(-1)?.price ?? null;
+  return {
+    last: last === null ? null : last.toString(),
+    change: last !== null && open ? Number(last - open) / Number(open) : null,
+    volume: day.reduce((s, x) => s + x.other, 0n).toString(),
+    trades: day.length,
+  };
+}
+
+/** Shows on the toolbar icon how many trades wait for a step of the user (the Chrome extension only). */
+async function p2pBadge(waiting) {
+  const n = waiting.filter((x) => x.act).length;
+  await local.set('p2pTurn', n);
+  if (!IN_EXTENSION || !chrome.action?.setBadgeText) return;
+  await chrome.action.setBadgeBackgroundColor({ color: '#FFCD02' });
+  chrome.action.setBadgeTextColor?.({ color: '#0B1622' });
+  await chrome.action.setBadgeText({ text: n ? String(n) : '' });
+}
+async function p2pCheck() {
+  const address = await selectedAddress();
+  if (!address) return undefined;     // locked: the last count stays
+  return p2pBadge(await p2pWaiting(address, await p2pChains()));
+}
+if (IN_EXTENSION) {
+  chrome.alarms.create('p2p', { periodInMinutes: P2P_CHECK_MINUTES, delayInMinutes: 0.2 });
+  chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'p2p') p2pCheck().catch(() => {}); });
+}
+
 // ---- commands from the extension's own windows ------------------------------------------
 const commands = {
   async status() {
@@ -947,7 +1091,7 @@ const commands = {
     } catch { online = false; }
     const recent = (await local.get('activity', [])).filter((a) => a.chainId === net.chainId).slice(0, 10);
     const activity = online ? await withStatus(recent, net) : recent;
-    return { network: net, networks: Object.values(await networks()), accounts, selected, address, balance, online, activity, external: await externalWallet() };
+    return { network: net, networks: Object.values(await networks()), accounts, selected, address, balance, online, activity, external: await externalWallet(), p2pTurn: await local.get('p2pTurn', 0) };
   },
   /** Accounts for selection: name, balance and where the account comes from. */
   async accounts() {
@@ -1052,6 +1196,20 @@ const commands = {
     return signAndSend(from, applyFee(prepared, fee), undefined, extra);
   },
   activityFeed: () => activityFeed(),
+  /** The wallet's P2P page: the market and the trades of the selected account. Parts that do not load come back as null. */
+  async p2p() {
+    const chains = await p2pChains();
+    const now = Math.floor(Date.now() / 1000);
+    const address = await selectedAddress();
+    const [book, price, waiting] = await Promise.all([
+      p2pBook(chains, now).catch(() => null),
+      p2pPrice(chains, now).catch(() => null),
+      p2pWaiting(address, chains).catch(() => null),
+    ]);
+    if (waiting) await p2pBadge(waiting).catch(() => {});
+    const explorer = (chains.net.explorer || DEFAULT_NETWORKS[P2P.chainId].explorer).replace(/\/$/, '');
+    return { book, price, waiting, address, explorer, pair: { symbol: P2P.pair.symbol, network: P2P.pair.network, decimals: P2P.pair.decimals }, onMainnet: (await currentNetwork()).chainId === P2P.chainId };
+  },
   /** Details of a transaction from history: status, block, time and the fee actually paid. For a token transfer also its symbol. */
   async txDetail({ hash }) {
     const net = await currentNetwork();
