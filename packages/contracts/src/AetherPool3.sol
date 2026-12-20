@@ -639,4 +639,14 @@ contract AetherPool3 {
     function unsettled() external view returns (uint256) {
         return _free();
     }
+
+    /// @notice The work in the last windowRounds distributed rounds and the miner's part of it (as in version 2).
+    function windowWork(address miner) external view returns (uint256 total, uint256 own) {
+        uint256 count = steps.length;
+        uint256 start = count > windowRounds ? count - windowRounds : 0;
+        for (uint256 i = start; i < count; ++i) {
+            total += steps[i].work;
+            own += workIn[steps[i].round][miner];
+        }
+    }
 }

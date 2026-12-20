@@ -9,7 +9,7 @@ export const POOL_FACTORY = '0xae0000000000000000000000000000000000000c';
 /** SHA-256 of the runtime code of PoolFactory2 (packages/contracts/dist/artifacts.json, checked by a test). */
 export const POOL_FACTORY2_SHA256 = '59caab4a02b84b91b525820de93b8ea940bb2417b59f32717506b80c4dcff8ed';
 /** SHA-256 of the runtime code of PoolFactory3 (checked by a test like the one above). */
-export const POOL_FACTORY3_SHA256 = '470f15c69a27a01aba38af068bd2dbb020f1d29c88f5ad52992d09384ac46a1d';
+export const POOL_FACTORY3_SHA256 = 'e2282f3b4acbe9079973922ce24bad170adbf72a4ea905003a25c723bcd7a721';
 const VERSION_OF_CODE = new Map([[POOL_FACTORY2_SHA256, 2], [POOL_FACTORY3_SHA256, 3]]);
 /** Deployed version 2 factories by chain ID. An address is added after it is deployed. */
 export const POOL_FACTORIES_V2 = Object.freeze({ 52401: Object.freeze(['0x0c381536835836Fb1AFFEc95BA9121d388E5D90c']), 52402: Object.freeze([]), 52403: Object.freeze([]) });
