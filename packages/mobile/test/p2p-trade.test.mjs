@@ -134,6 +134,11 @@ test('offers: only up to what the account holds, a purchase locks its USDT in a 
   assert.equal(sale.args.makerCounterAddress, ME);
   await assert.rejects(t.post({ sells: true, amount: E18, price: 1n, days: 5 }), (e) => e.reason === 'badNumber');
 
+  // Without QU for posting the offer, no USDT goes into a deposit (issue #234).
+  const noQu = setup({ qu: { balance: 1000n }, other: { views: { balanceOf: () => [2n * E18], allowance: () => [0n] } } });
+  await assert.rejects(noQu.t.post({ sells: false, amount: 20n * E18, price: 5n * 10n ** 16n, days: 7 }), (e) => e.reason === 'needQu');
+  assert.equal(noQu.r.sent.length, 0);
+
   const buy = setup({ other: { views: { balanceOf: () => [2n * E18], allowance: () => [0n] } } });
   buy.r.logs = (tx) => (decode(REMOTE, tx).name === 'deposit' ? [REMOTE.encodeEventLog('Deposited', [9, ME, pair.token, E18, NOW + 7 * 24 * HOUR])] : []);
   await buy.t.post({ sells: false, amount: 20n * E18, price: 5n * 10n ** 16n, days: 7 });

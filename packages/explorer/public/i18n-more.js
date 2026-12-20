@@ -2,6 +2,12 @@
 // Row: "key or English text": [Japanese, Chinese, Arabic]. Developer documentation stays in English.
 window.AetherExplorerText2 = {
   keys: {
+    'p2p.deposits': ["{network} のデポジット", "{network} 上的保证金", "الودائع على {network}"],
+    'p2p.depositsNote': ["どの公開中のオファーにも使われていないデポジットの {symbol} です。ロック解除後にウォレットへ引き出せます。", "未被任何开放报价使用的保证金中的 {symbol}。保证金解锁后，可将其提回您的钱包。", "{symbol} في ودائع لا يستخدمها أي عرض مفتوح. بعد فتح الوديعة اسحبها إلى محفظتك."],
+    'p2p.depositId': ["デポジット #{id}", "保证金 #{id}", "الوديعة #{id}"],
+    'p2p.unlocks': ["ロック解除", "解锁时间", "يُفتح في"],
+    'p2p.withdraw': ["引き出す", "提取", "سحب"],
+    'p2p.withdrawn': ["{symbol} は {network} のウォレットに戻りました。", "{symbol} 已回到您在 {network} 上的钱包。", "عادت {symbol} إلى محفظتك على {network}."],
     'p2p.stepReserved': ["予約済み", "已预留", "محجوز"],
     'p2p.stepCounter': ["{symbol} ロック済み", "{symbol} 已锁定", "{symbol} مقفل"],
     'p2p.stepQu': ["{coin} ロック済み", "{coin} 已锁定", "{coin} مقفل"],
