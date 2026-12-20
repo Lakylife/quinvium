@@ -396,6 +396,9 @@ export function WalletProvider({ children }) {
 
   const sentList = useCallback(() => store.get('wallet.sent', []), []);
 
+  /** The private key of the account on screen, for steps signed on the phone (the P2P market). Only while unlocked. */
+  const accountKey = useCallback(() => privateKeyOf(account), [account, privateKeyOf]);
+
   const revealSecrets = useCallback(async () => {
     const [phrase, keys] = await Promise.all([getSecret('wallet.phrase'), getSecretJson('wallet.keys', [])]);
     return { phrase, key: account?.kind === 'key' ? keys?.[account.index] ?? null : account ? privateKeyOf(account) : null };
@@ -405,12 +408,12 @@ export function WalletProvider({ children }) {
     status, network, call, pool, nodeStatus, accounts, selected, account, hasPhrase: !!meta?.hasPhrase, bioKind, appState,
     data, refresh, loadMore, prompt, answerPrompt, toastText, toast,
     setDraft, getDraft, finishSetup, checkPin, unlock, unlockWithBiometrics, lock, wipe, authenticate,
-    selectAccount, addAccount, renameAccount, send, replace, sentList, revealSecrets,
+    selectAccount, addAccount, renameAccount, send, replace, sentList, revealSecrets, accountKey, custom,
     setScan: (v) => { scan.current = v; },
     takeScan: () => { const v = scan.current; scan.current = null; return v; },
   }), [status, network, call, pool, nodeStatus, accounts, selected, account, meta, bioKind, appState, data, refresh, loadMore, prompt, answerPrompt,
     toastText, toast, setDraft, getDraft, finishSetup, checkPin, unlock, unlockWithBiometrics, lock, wipe, authenticate, selectAccount,
-    addAccount, renameAccount, send, replace, sentList, revealSecrets]);
+    addAccount, renameAccount, send, replace, sentList, revealSecrets, accountKey, custom]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
