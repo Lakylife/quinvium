@@ -18,9 +18,11 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SettingsProvider, useSettings, useTheme } from '../state/settings.js';
+import { P2PProvider } from '../state/p2p.js';
 import { WalletProvider, useWallet } from '../state/wallet.js';
 import { brand } from '../theme/index.js';
 import { PinPrompt, PrivacyCover, Toast } from '../ui/Overlays.js';
+import { P2PNotice } from '../ui/P2PTrade.js';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -35,7 +37,9 @@ export default function Root() {
     <SafeAreaProvider>
       <SettingsProvider>
         <WalletProvider>
-          <App fontsReady={fontsLoaded || !!fontError} />
+          <P2PProvider>
+            <App fontsReady={fontsLoaded || !!fontError} />
+          </P2PProvider>
         </WalletProvider>
       </SettingsProvider>
     </SafeAreaProvider>
@@ -88,6 +92,7 @@ function App({ fontsReady }) {
         </Stack.Protected>
       </Stack>
       <Toast />
+      <P2PNotice />
       <PrivacyCover />
       <PinPrompt />
     </View>
