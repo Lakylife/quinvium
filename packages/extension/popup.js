@@ -411,7 +411,8 @@ async function main() {
       <div class="quick">
         <button class="quick-btn primary" id="send">${ICONS.send}<span>${_('Send')}</span></button>
         <button class="quick-btn" id="deposit">${ICONS.deposit}<span>${_('Deposit')}</span></button>
-        ${window.desktop ? `<button class="quick-btn" id="go-swap">${ICONS.swap}<span>${_('Swap')}</span></button><button class="quick-btn" id="go-bridge">${ICONS.bridge}<span>${_('Bridge')}</span></button><button class="quick-btn" id="go-p2p">${ICONS.p2p}<span>P2P</span></button>` : ''}
+        ${window.desktop ? `<button class="quick-btn" id="go-swap">${ICONS.swap}<span>${_('Swap')}</span></button><button class="quick-btn" id="go-bridge">${ICONS.bridge}<span>${_('Bridge')}</span></button>` : ''}
+        <button class="quick-btn" id="go-p2p">${ICONS.p2p}<span>P2P</span>${!window.desktop && o.p2pTurn ? `<i class="p2p-badge" title="${_(o.p2pTurn === 1 ? 'P2P trade waiting for you' : 'P2P trades waiting for you')}">${o.p2pTurn > 9 ? '9+' : Number(o.p2pTurn)}</i>` : ''}</button>
       </div>
     </section>
     <div class="tabs" role="tablist"><button data-view="assets" class="${walletView === 'assets' ? 'active' : ''}">${_('Assets')}</button><button data-view="activity" class="${walletView === 'activity' ? 'active' : ''}">${_('Activity')}</button></div>
@@ -424,7 +425,7 @@ async function main() {
   on('#deposit', () => deposit(o));
   on('#go-swap', () => window.openAppTab?.('swap'));
   on('#go-bridge', () => window.openAppTab?.('bridge'));
-  on('#go-p2p', () => window.openAppTab?.('p2p'));
+  on('#go-p2p', () => (window.desktop ? window.openAppTab?.('p2p') : p2pScreen(o)));
   on('#settings', () => settings(o));
   app.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { walletView = b.dataset.view; app.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('active', x === b)); showView(o); }));
   showView(o);
@@ -680,6 +681,93 @@ async function assetDetail(o, index, tokens) {
     if (known) activityDetail(o, known);
     else if (canOpenExplorer(o)) openInExplorer(o, `/tx/${el.dataset.hash}`);
   }));
+}
+
+// ---- P2P market ------------------------------------------------------------------------------------------------------
+// The Chrome extension's P2P page: the price, the best offers and the trades waiting for this account. Trading itself runs
+// on the Explorer's /p2p page in a browser tab, where this wallet is connected and asks for every step; the app opens its
+// own P2P tab instead (window.openAppTab).
+// Each text goes through _() literally, so the translation test finds it; the same texts as the app's bell.
+const P2P_TEXT = {
+  lockQu: (v) => _('The buyer locked {other} {symbol} for you. Lock {qu} {coin} to continue.', v),
+  commit: (v) => _('Someone took your buy offer: {qu} {coin} for {other} {symbol}. Confirm the trade.', v),
+  lockOther: (v) => _('Lock {other} {symbol} on {network} to get {qu} {coin}.', v),
+  claimQu: (v) => _('The seller locked {qu} {coin} for you. Claim it.', v),
+  claimOther: (v) => _('The buyer claimed the {coin}. Claim your {other} {symbol}.', v),
+  refundQu: (v) => _('The buyer did not claim {qu} {coin}. Take it back.', v),
+  buyerComing: (v) => _('Someone is buying {qu} {coin} from you for {other} {symbol}. Waiting for them to lock the {symbol}.', v),
+  waitSeller: (v) => _('Your {symbol} is locked. Waiting for the seller to lock {qu} {coin}.', v),
+  waitClaim: (v) => _('Your {coin} is locked. Waiting for the buyer to claim it.', v),
+  waitCommit: (v) => _('You took a buy offer for {qu} {coin}. Waiting for the buyer to confirm the trade.', v),
+};
+/** An amount in smallest units with at most `max` decimals, in the user's number format. */
+const p2pNum = (value, decimals = 18, max = 4) => {
+  const [w, f = ''] = ethers.formatUnits(BigInt(value), decimals).split('.');
+  const frac = f.slice(0, max).replace(/0+$/, '');
+  return decimal(frac ? `${w}.${frac}` : w);
+};
+const p2pLeft = (sec) => {
+  const s = Math.max(60, Math.round(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h ? _('{h} h {m} min left', { h, m }) : _('{m} min left', { m });
+};
+let p2pCache = null;
+
+async function p2pScreen(o) {
+  const open = (path = '/p2p') => {
+    const base = p2pCache?.explorer ?? 'https://explorer.quinvium.com';
+    chrome.tabs.create({ url: `${base}${path}` });
+  };
+  const draw = (d) => {
+    const coin = 'QU';
+    const pair = d?.pair ?? { symbol: 'USDT', network: 'BNB Chain', decimals: 18 };
+    const now = Date.now() / 1000;
+    const price = d?.price;
+    const change = price?.change;
+    const priceText = price?.last ? `${p2pNum(price.last, pair.decimals, 6)} <small>${esc(pair.symbol)}</small>` : '—';
+    const changeText = typeof change === 'number' ? `<span class="dim ${change >= 0 ? 'ok' : 'bad'}">${change >= 0 ? '+' : '−'}${decimal(Math.abs(change * 100).toFixed(1))} %</span>` : '';
+    const waiting = d?.waiting ?? [];
+    const act = waiting.filter((x) => x.act);
+    const row = (x, i) => {
+      const v = { qu: p2pNum(x.qu), other: p2pNum(x.other, pair.decimals), coin, symbol: pair.symbol, network: pair.network };
+      return `<button class="p2p-item${x.act ? ' act' : ''}" data-trade="${i}"><span class="p2p-dot" aria-hidden="true"></span><span class="p2p-body">
+        <b>${esc(x.iSell ? _('Sell') : _('Buy'))} ${esc(v.qu)} ${coin} <span class="dim">#${Number(x.id)}</span></b>
+        <span>${esc((P2P_TEXT[x.kind] ?? P2P_TEXT.waitCommit)(v))}</span>${x.deadline && x.deadline > now ? `<small>${esc(p2pLeft(x.deadline - now))}</small>` : ''}</span></button>`;
+    };
+    const list = [...act, ...waiting.filter((x) => !x.act)];
+    const offers = (side, items) => (items?.length
+      ? items.map((x) => `<button class="p2p-offer" data-offer="${side}"><b class="${side === 'ask' ? 'p2p-ask' : 'p2p-bid'}">${p2pNum(x.price, pair.decimals, 6)}</b><span>${p2pNum(x.remaining)} ${coin}</span></button>`).join('')
+      : `<p class="dim">${_('No open offer.')}</p>`);
+    render(`${screenHead(_('P2P market'))}<div class="wallet-detail">
+      <section class="card hero"><span class="dim">${_('Price of 1 {coin}', { coin })} ${changeText}</span><div class="balance">${priceText}</div>
+        ${price ? `<span class="dim">${_('24 h volume: {amount} {symbol} in {n} trades', { amount: p2pNum(price.volume, pair.decimals, 2), symbol: pair.symbol, n: price.trades })}</span>` : ''}
+        <div class="quick"><button class="quick-btn primary" id="p2p-buy">${ICONS.deposit}<span>${_('Buy {coin}', { coin })}</span></button><button class="quick-btn" id="p2p-sell">${ICONS.send}<span>${_('Sell {coin}', { coin })}</span></button><button class="quick-btn" id="p2p-open">${ICONS.p2p}<span>${_('Open P2P')}</span></button></div></section>
+      ${d && !d.waiting && d.address ? '' : list.length ? `<h2 class="section-title">${_(act.length === 1 ? 'P2P trade waiting for you' : 'P2P trades waiting for you')}</h2><div class="card list p2p-list">${list.map(row).join('')}</div>`
+        : d?.address ? `<p class="dim p2p-none">${_('Nothing waits for you on the P2P market.')}</p>` : ''}
+      ${d === null ? `<div class="card list"><p class="dim">${_('Loading…')}</p></div>` : d.book ? `<div class="p2p-book">
+        <div><h2 class="section-title">${_('Offers to sell')}</h2><div class="card list">${offers('ask', d.book.asks)}</div></div>
+        <div><h2 class="section-title">${_('Offers to buy')}</h2><div class="card list">${offers('bid', d.book.bids)}</div></div></div>
+        <p class="dim p2p-pair">${_('Price in {symbol} on {network} for 1 {coin}.', { symbol: pair.symbol, network: pair.network, coin })}</p>`
+        : `<p class="err">${_('The P2P market could not be loaded. Try again in a moment.')}</p>`}
+      <p class="dim p2p-note">${_('You trade on the P2P page of the Quinvium Explorer with this wallet connected. The wallet asks you to approve every step, and only the contracts hold the coins.')}</p>
+    </div>`);
+    on('#back', main);
+    on('#p2p-buy', () => open());
+    on('#p2p-sell', () => open());
+    on('#p2p-open', () => open());
+    app.querySelectorAll('[data-offer]').forEach((b) => b.addEventListener('click', () => open()));
+    app.querySelectorAll('[data-trade]').forEach((b) => b.addEventListener('click', () => {
+      const x = list[Number(b.dataset.trade)];
+      open(x ? `/p2p?trade=${Number(x.id)}` : '/p2p');
+    }));
+  };
+  const version = screenVersion;
+  draw(p2pCache);
+  const d = await call('p2p').catch(() => ({ book: null, price: null, waiting: null }));
+  if (version + 1 !== screenVersion) return;    // the user has left the page meanwhile
+  p2pCache = d;
+  draw(d);
 }
 
 function accountsScreen(o) {
