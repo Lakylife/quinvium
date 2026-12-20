@@ -133,5 +133,7 @@
       update: async () => null,
       onRemoved: { addListener() {} },
     },
+    // The toolbar badge of the P2P market exists only in the Chrome extension.
+    action: { setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {}, setBadgeTextColor: async () => {} },
   };
 })();
