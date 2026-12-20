@@ -2,6 +2,7 @@
 // and runs the same on Windows, macOS and Linux.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { totalmem } from 'node:os';
 import { dirname } from 'node:path';
 
@@ -91,6 +92,28 @@ const MAX_TOKENS = 200;
 
 const buf = (b) => (b instanceof Uint8Array && !Buffer.isBuffer(b) ? Buffer.from(b.buffer, b.byteOffset, b.length) : b);
 const u8 = (b) => (b == null ? b : new Uint8Array(b));
+
+/**
+ * Block bodies and receipts are stored compressed. Pool shares make up almost every transaction, and the shares in one
+ * block repeat the same pool, parent and zero padding: on mainnet blocks of December 2026 deflate made bodies and
+ * receipts five to six times smaller. A stored value is either plain RLP, which always starts with a list byte
+ * (0xc0 or more), or the byte 0x00 followed by raw deflate; older rows stay readable as they are.
+ */
+const PACKED = 0x00;
+export function pack(b) {
+  if (b == null || b.length < 64) return b;
+  const z = deflateRawSync(b);
+  if (z.length + 1 >= b.length) return b;
+  const out = Buffer.allocUnsafe(z.length + 1);
+  out[0] = PACKED;
+  z.copy(out, 1);
+  return out;
+}
+export function unpack(b) {
+  if (b == null || b.length === 0 || b[0] !== PACKED) return b;
+  return inflateRawSync(b.subarray(1));
+}
+const isPacked = (b) => b != null && b.length > 0 && b[0] === PACKED;
 
 /** Memory of a cached state node besides its bytes: the hex key, the Map entry and the Uint8Array object. */
 const NODE_OVERHEAD = 200;
@@ -269,20 +292,37 @@ export class Store {
   metaPut(k, v) { this.q.metaPut.run(k, buf(v)); }
 
   blockPut(hash, number, parent, td, header, body) {
-    this.q.blockPut.run(buf(hash), Number(number), buf(parent), td.toString(), buf(header), buf(body));
+    this.q.blockPut.run(buf(hash), Number(number), buf(parent), td.toString(), buf(header), pack(buf(body)));
   }
   blockHas(hash) { return this.q.blockHas.get(buf(hash)) !== undefined; }
   blockDelete(hash) { this.q.blockDel.run(buf(hash)); }
   blockGet(hash) {
     const r = this.q.blockGet.get(buf(hash));
     if (!r) return null;
-    return { number: BigInt(r.number), parent: u8(r.parent), td: BigInt(r.td), header: u8(r.header), body: u8(r.body), receipts: u8(r.receipts) };
+    return { number: BigInt(r.number), parent: u8(r.parent), td: BigInt(r.td), header: u8(r.header), body: u8(unpack(r.body)), receipts: u8(unpack(r.receipts)) };
   }
   headerGet(hash) {
     const r = this.q.headerGet.get(buf(hash));
     return r ? { header: u8(r.header), td: BigInt(r.td) } : null;
   }
-  receiptsPut(hash, receipts) { this.q.receiptsPut.run(buf(receipts), buf(hash)); }
+  receiptsPut(hash, receipts) { this.q.receiptsPut.run(pack(buf(receipts)), buf(hash)); }
+
+  /**
+   * Compresses the bodies and receipts of blocks stored by older versions, `limit` blocks from block number `from` on.
+   * Returns the next block number to continue from, or null when every block is done.
+   */
+  packOldBlocks(from, limit = 200) {
+    const rows = this.db.prepare('SELECT hash, number, body, receipts FROM blocks WHERE number >= ? ORDER BY number LIMIT ?').all(from, limit);
+    if (!rows.length) return null;
+    const put = this.db.prepare('UPDATE blocks SET body=?, receipts=? WHERE hash=?');
+    this.transaction(() => {
+      for (const r of rows) {
+        if ((isPacked(r.body) || !r.body) && (isPacked(r.receipts) || !r.receipts)) continue;
+        put.run(isPacked(r.body) ? r.body : pack(r.body), isPacked(r.receipts) ? r.receipts : pack(r.receipts), r.hash);
+      }
+    });
+    return rows[rows.length - 1].number + 1;
+  }
   canonicalHash(number) { return u8(this.q.canonGet.get(Number(number))?.hash); }
   markBad(hash, reason) { this.q.badPut.run(buf(hash), String(reason).slice(0, 200)); }
   badReason(hash) { return this.q.badGet.get(buf(hash))?.reason; }
