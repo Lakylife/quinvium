@@ -96,7 +96,7 @@ The node runs in JavaScript. The limit of 10 million gas per block corresponds t
 
 ### Data size
 
-The node is an archive node and does not delete the state of old blocks. With heavy traffic the data will grow quickly; state pruning is not finished yet.
+A standalone node is an archive node unless started with `--prune`; the desktop app prunes by default and keeps the state of only the newest 1,024 blocks, pruning at start and in the background about once a day. Blocks, receipts and the Explorer indexes are always kept, so history still grows with traffic; history expiry and snapshot sync are not done yet.
 
 ## Nodes watch each other
 

@@ -6,8 +6,13 @@
 // Only questions about the state at an old block (balance at block 5,000, eth_call in the past, replaying an old
 // transaction) need an archive node.
 //
-// It runs only while the node is not running yet (before the RPC and the network start). New blocks write trie nodes
-// that point to existing ones, so deleting while blocks come in could remove a node that a new block just started using.
+// Two ways:
+// - pruneChain() at start, before the RPC and the network: copies the kept state into a new table and shrinks the file.
+// - pruneChainOnline() while the node runs: the desktop app runs for weeks without a restart, and with pruning only at start
+//   its data grew by about 1 GB a day. It marks the kept state in small slices, then deletes the rest in small slices.
+//   New blocks write trie nodes that point to existing ones; every node written after the marking started is kept too
+//   (Store.pruneGuard), so nothing a new block uses can go away. The freed pages are reused by new blocks, so the file
+//   stops growing; the next start shrinks it (vacuumIfWorth).
 import { statfsSync } from 'node:fs';
 import { RLP } from '@ethereumjs/rlp';
 
@@ -21,8 +26,46 @@ const CODE_PREFIX = '63';   // MerkleStateManager with prefixCodeHashes: code is
 export const PRUNE_KEEP = 1024;
 /** The state grows again after pruning; the node prunes at start once this many blocks were added since the last time. */
 export const PRUNE_EVERY = 20000;
+/** While running, the node prunes once this many blocks were added since the last time: about a day, about 0.9 GB. */
+export const PRUNE_ONLINE_EVERY = 5000;
+/** At start the file is shrunk when at least this share of it, and at least VACUUM_MIN_BYTES, is free pages. */
+export const VACUUM_SHARE = 0.25;
+export const VACUUM_MIN_BYTES = 1e9;
 
 const hex = (b) => Buffer.from(b).toString('hex');
+
+/**
+ * The hashes a trie node points to, and for an account leaf its storage root and code. Shared by both kinds of pruning.
+ * @param {Array} node decoded RLP
+ * @param {boolean} accounts the account trie (leaves are accounts)
+ * @param {(c: Array) => void} inline a child shorter than 32 bytes, which sits inside its parent
+ * @param {(keyHex: string, kind: 'node'|'storage'|'code') => void} ref
+ */
+function children(node, accounts, inline, ref) {
+  const child = (c) => {
+    if (Array.isArray(c)) inline(c);
+    else if (c.length === 32) ref(hex(c), 'node');
+  };
+  if (node.length === 17) {
+    for (let i = 0; i < 16; i++) child(node[i]);
+  } else if (node.length === 2) {
+    const leaf = node[0].length > 0 && (node[0][0] >> 4) >= 2;
+    if (!leaf) child(node[1]);
+    else if (accounts) {
+      const [, , storageRoot, codeHash] = RLP.decode(node[1]);
+      if (hex(storageRoot) !== EMPTY_ROOT) ref(hex(storageRoot), 'storage');
+      if (hex(codeHash) !== EMPTY_CODE) ref(CODE_PREFIX + hex(codeHash), 'code');
+    }
+  }
+}
+
+const sizeOf = (db) => {
+  const pages = Number(db.prepare('PRAGMA page_count').get().page_count);
+  const free = Number(db.prepare('PRAGMA freelist_count').get().freelist_count);
+  const page = Number(db.prepare('PRAGMA page_size').get().page_size);
+  return { used: (pages - free) * page, free: free * page };
+};
+const diskFree = (path) => { try { const s = statfsSync(path); return Number(s.bavail) * Number(s.bsize); } catch { return 0; } };
 
 /**
  * Copies every trie node reachable from the given state roots (accounts, their storage tries and code) into a new table,
@@ -31,12 +74,7 @@ const hex = (b) => Buffer.from(b).toString('hex');
  */
 export function pruneState(store, roots, { log = () => {}, path = null } = {}) {
   const db = store.db;
-  const size = () => {
-    if (!path) return 0;
-    const pages = Number(db.prepare('PRAGMA page_count').get().page_count);
-    const free = Number(db.prepare('PRAGMA freelist_count').get().freelist_count);
-    return (pages - free) * Number(db.prepare('PRAGMA page_size').get().page_size);
-  };
+  const size = () => (path ? sizeOf(db).used : 0);
   const before = size();
   const read = db.prepare('SELECT v FROM kv WHERE k=?');
   const seen = new Set();
@@ -64,28 +102,14 @@ export function pruneState(store, roots, { log = () => {}, path = null } = {}) {
     const walkTrie = (rootHex, accounts) => {
       if (rootHex === EMPTY_ROOT) return;
       const stack = [];
-      const raw = keep(rootHex, true);
-      if (raw) stack.push(RLP.decode(raw));
+      const push = (raw) => { if (raw) stack.push(RLP.decode(raw)); };
+      push(keep(rootHex, true));
       while (stack.length) {
-        const node = stack.pop();
-        const child = (c) => {
-          if (Array.isArray(c)) stack.push(c);                       // a node shorter than 32 bytes sits inside its parent
-          else if (c.length === 32) {
-            const r = keep(hex(c), true);
-            if (r) stack.push(RLP.decode(r));
-          }
-        };
-        if (node.length === 17) {
-          for (let i = 0; i < 16; i++) child(node[i]);
-        } else if (node.length === 2) {
-          const leaf = node[0].length > 0 && (node[0][0] >> 4) >= 2;
-          if (!leaf) child(node[1]);
-          else if (accounts) {
-            const [, , storageRoot, codeHash] = RLP.decode(node[1]);
-            walkTrie(hex(storageRoot), false);
-            if (hex(codeHash) !== EMPTY_CODE) keep(CODE_PREFIX + hex(codeHash), false);
-          }
-        }
+        children(stack.pop(), accounts, (c) => stack.push(c), (k, kind) => {
+          if (kind === 'node') push(keep(k, true));
+          else if (kind === 'storage') walkTrie(k, false);
+          else keep(k, false);
+        });
       }
     };
     for (const root of roots) walkTrie(hex(root), true);
@@ -98,7 +122,7 @@ export function pruneState(store, roots, { log = () => {}, path = null } = {}) {
   }
   // The dropped pages are reused by new blocks anyway; shrinking the file needs free disk for a copy of what remains.
   if (path) {
-    const free = (() => { try { const s = statfsSync(path); return Number(s.bavail) * Number(s.bsize); } catch { return 0; } })();
+    const free = diskFree(path);
     // In WAL mode VACUUM writes the whole new file into the WAL; without the last checkpoint a multi-GB WAL would stay
     // next to the database and the next start would spend a minute or more reading it back.
     if (free > size() * 1.2) db.exec('PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE)');
@@ -129,3 +153,121 @@ export function pruneChain(chain, { keep = PRUNE_KEEP, every = PRUNE_EVERY, path
 
 /** The oldest block whose state a pruned node still has, or 0 for an archive node. */
 export const stateFrom = (store) => Number(text(store.metaGet('stateFrom')) || 0);
+
+/** Lets RPC answers, Stratum shares and network messages run between slices of pruning work. */
+function slicer(ms = 15) {
+  let start = performance.now();
+  return async () => {
+    if (performance.now() - start < ms) return;
+    await new Promise((resolve) => { setImmediate(resolve); });
+    start = performance.now();
+  };
+}
+
+/**
+ * Deletes every state node that is not reachable from `roots`, while the node keeps running.
+ * The caller sets `store.pruneGuard` to a new Set before it picks the roots, at a moment when no block is being executed
+ * (Chain._exclusive): every node written from then on is kept, whatever the marking finds.
+ * @returns {Promise<{ kept: number, removed: number }>}
+ */
+export async function pruneStateOnline(store, roots, { log = () => {}, slice = slicer(), stopped = () => false } = {}) {
+  const db = store.db;
+  const guard = store.pruneGuard;
+  if (!guard) throw new Error('store.pruneGuard must be set before the roots are chosen');
+  const read = db.prepare('SELECT v FROM kv WHERE k=?');
+  const seen = new Set();
+
+  // 1. Marking, in slices. Reads straight from the database: the node cache stays for blocks and queries.
+  const keep = (keyHex, required) => {
+    if (seen.has(keyHex)) return null;
+    seen.add(keyHex);
+    const row = read.get(Buffer.from(keyHex, 'hex'));
+    if (!row && required) throw new Error(`state node ${keyHex} is missing; the database is not complete, pruning stopped`);
+    if (seen.size % 500000 === 0) log({ phase: 'mark', kept: seen.size });
+    return row?.v ?? null;
+  };
+  const tries = roots.map((r) => [hex(r), true]);
+  while (tries.length) {
+    const [rootHex, accounts] = tries.pop();
+    if (rootHex === EMPTY_ROOT) continue;
+    const stack = [];
+    const push = (raw) => { if (raw) stack.push(RLP.decode(raw)); };
+    push(keep(rootHex, true));
+    while (stack.length) {
+      children(stack.pop(), accounts, (c) => stack.push(c), (k, kind) => {
+        if (kind === 'node') push(keep(k, true));
+        else if (kind === 'storage') { if (!seen.has(k)) tries.push([k, false]); }
+        else keep(k, false);
+      });
+      await slice();
+      if (stopped()) return null;
+    }
+  }
+
+  // 2. Deleting, in slices, in key order. One slice is synchronous, so no block can write between its check and its delete.
+  const page = db.prepare('SELECT k FROM kv WHERE k > ? ORDER BY k LIMIT 2000');
+  const del = db.prepare('DELETE FROM kv WHERE k=?');
+  let after = Buffer.alloc(0);
+  let removed = 0;
+  for (;;) {
+    const rows = page.all(after);
+    if (!rows.length) break;
+    after = Buffer.from(rows[rows.length - 1].k);
+    const drop = rows.filter((r) => { const h = hex(r.k); return !seen.has(h) && !guard.has(h); });
+    if (drop.length) store.transaction(() => { for (const r of drop) del.run(r.k); });
+    removed += drop.length;
+    if (drop.length && removed % 500000 < drop.length) log({ phase: 'delete', removed });
+    await slice();
+    if (stopped()) break;
+  }
+  return { kept: seen.size, removed };
+}
+
+/**
+ * Prunes the state while the node runs, when it is due: keeps the state of the newest `keep` canonical blocks, once `every`
+ * blocks were added since the last pruning. Returns null when nothing was done or when it was stopped.
+ */
+export async function pruneChainOnline(chain, { keep = PRUNE_KEEP, every = PRUNE_ONLINE_EVERY, log = () => {}, onStart = () => {}, slice, stopped } = {}) {
+  const { store } = chain;
+  if (store.pruneGuard) return null;   // already running
+  let head;
+  let from;
+  let roots;
+  // Roots and the guard at one moment when no block is being executed: everything written later is kept.
+  const due = await chain._exclusive(async () => {
+    head = Number(chain.head.number);
+    const last = Number(text(store.metaGet('statePrunedAt')) || 0);
+    if (head < keep || head - last < every) return false;
+    from = head - keep + 1;
+    roots = [];
+    for (let n = from; n <= head; n++) roots.push(chain.getHeaderByNumber(BigInt(n)).stateRoot);
+    store.pruneGuard = new Set();
+    return true;
+  });
+  if (!due) return null;
+  try {
+    onStart({ head, from });
+    // Before anything is deleted: questions about older blocks get the clear "no longer kept" answer from now on.
+    store.metaPut('stateFrom', new TextEncoder().encode(String(from)));
+    const r = await pruneStateOnline(store, roots, { log, slice, stopped });
+    if (!r) return null;
+    store.metaPut('statePrunedAt', new TextEncoder().encode(String(head)));
+    return { ...r, head, from };
+  } finally {
+    store.pruneGuard = null;
+  }
+}
+
+/**
+ * Shrinks the database file at start when much of it is free pages (after pruning while running), if the disk has room
+ * for the copy. Returns the sizes, or null when it was not worth it.
+ */
+export function vacuumIfWorth(store, path, { share = VACUUM_SHARE, min = VACUUM_MIN_BYTES, onStart = () => {} } = {}) {
+  const db = store.db;
+  const { used, free } = sizeOf(db);
+  if (free < min || free < (used + free) * share) return null;
+  if (diskFree(path) < used * 1.2) return null;
+  onStart({ used, free });
+  db.exec('PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE)');
+  return { before: used + free, after: sizeOf(db).used + sizeOf(db).free };
+}
