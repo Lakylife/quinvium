@@ -123,13 +123,15 @@ The user name is your address with a device name (`0xYOUR_ADDRESS.rig1`), any pa
 
 The official Quinvium Pool keeps running: on 8 December 2026 its server moved to a new machine (the same addresses, the same contract), so it does not end on 12 December as announced earlier.
 
-Coins earned here stay in the contract: withdraw them with **Withdraw** on its pool page or `quinvium pool claim 0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8`.
+On 20 December 2026 the pool got a version 3 contract (one commitment per round instead of one transaction per share, see the version 3 section above). A contract cannot be upgraded, so the pool has a new address; the server, Stratum address, operator and relayer stay the same, and miners change nothing: Stratum miners follow the server, and the Quinvium app from 2.21.0 moves a miner saved on the version 2 pool to the version 3 pool by itself once the server works for it. Older versions of the app do not know version 3 pools and mine solo after the switch until they are updated.
+
+Coins earned here stay in the contract: withdraw them with **Withdraw** on its pool page or `quinvium pool claim 0x54816dabdb710c3dcf55d635e392526b47c64bc6`. What the version 2 contract still owes stays there and is withdrawn the same way with its address.
 
 | | |
 | --- | --- |
-| Contract | `0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8` (version 2: the pool pays its server gas from mined rewards, since 18 November 2026) |
-| Earlier contract | `0x7ec85f6dfd7baa9f4d0ff93713a7297150a23e5a` (until 18 November 2026; miners withdraw what is left with Claim on its pool page) |
+| Contract | `0x54816dabdb710c3dcf55d635e392526b47c64bc6` (version 3, created 20 December 2026, bond 100 QU) |
+| Earlier contracts | `0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8` (version 2, 18 November to 20 December 2026) and `0x7ec85f6dfd7baa9f4d0ff93713a7297150a23e5a` (until 18 November 2026); miners withdraw what is left on their pool pages |
 | Server | `https://pool.quinvium.com` |
 | Stratum | `stratum+tcp://pool.quinvium.com:4444` |
-| Fee | 1 % |
+| Fee | 2 % (version 3; 1 % in version 2) |
 | Round / window | 32 blocks / 16 rounds |
