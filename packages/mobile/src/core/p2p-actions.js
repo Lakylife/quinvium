@@ -206,6 +206,10 @@ export function trader(ctx) {
         if (amount > max) throw new StepError('overBalance', { max });
         return onQuinvium(WRITE.encodeFunctionData('postSellOffer', [amount, min, price, pair.chainId, pair.token, me, until]), amount).catch(quFailed);
       }
+      // The USDT goes into the deposit first and the offer is posted on Quinvium after that: without QU for that fee
+      // the USDT would wait in a deposit with no offer until it unlocks (issue #234).
+      const have = await call('eth_getBalance', [me, 'latest']).then(BigInt);
+      if (have < FEE_RESERVE) throw new StepError('needQu', { fee: FEE_RESERVE });
       const cost = (amount * price) / WEI;
       const { id, unlockAt } = await depositFor(cost, until);
       const r = await onQuinvium(WRITE.encodeFunctionData('postBuyOffer', [amount, min, price, pair.chainId, pair.token, me, unlockAt < until ? unlockAt : until, id])).catch(quFailed);
