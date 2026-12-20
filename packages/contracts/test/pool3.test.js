@@ -168,6 +168,8 @@ test('an honest round: one commit and one proof credit every miner by their work
 
   await mineUntil(roundEnd(round) + BigInt(COMMIT_WINDOW + PROVE_WINDOW) + 1n, coinbase);
   await ok(pool.connect(stranger.connect(provider)).settle(10));
+  const [windowTotal, windowAlice] = await pool.windowWork(alice.address);
+  assert.deepEqual([windowTotal, windowAlice], [60n, 40n], 'the Explorer reads the window as for version 2');
   const owedAlice = await pool.pendingOf(alice.address);
   const owedBob = await pool.pendingOf(bob.address);
   assert.ok(owedBob > 0n);
