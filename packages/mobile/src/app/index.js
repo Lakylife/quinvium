@@ -14,6 +14,7 @@ import { brand, font } from '../theme/index.js';
 import { ActivityList, useEndReached } from '../ui/ActivityList.js';
 import { Unit } from '../ui/Coin.js';
 import { IconButton } from '../ui/Controls.js';
+import { Bell } from '../ui/P2PTrade.js';
 import { Icon } from '../ui/Icon.js';
 import { useStatusBar } from '../ui/Screen.js';
 import { Avatar, BlockShape, Dot, Hex } from '../ui/Shapes.js';
@@ -187,6 +188,7 @@ export default function Home() {
           </View>
           <Icon name="chevronDown" size={16} color={c.dim} />
         </Pressable>
+        <Bell />
         <IconButton name="scan" label={t('Scan QR code')} bg={c.panel} onPress={() => router.push('/scan')} />
         <IconButton name="settings" label={t('Settings')} bg={c.panel} onPress={() => router.push('/settings')} />
       </View>
