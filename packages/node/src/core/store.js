@@ -151,6 +151,8 @@ export class Store {
     // sort tables live in memory; the WAL is copied into the database every 32 MB instead of every 4 MB.
     if (path !== ':memory:') this.db.exec('PRAGMA cache_size=-65536; PRAGMA temp_store=MEMORY; PRAGMA wal_autocheckpoint=8192;');
     this.depth = 0;
+    /** @type {Set<string>|null} keys written while the state is pruned in the background */
+    this.pruneGuard = null;
     const p = (sql) => this.db.prepare(sql);
     this.q = {
       kvGet: p('SELECT v FROM kv WHERE k=?'),
@@ -252,8 +254,14 @@ export class Store {
   kvGet(k) { return u8(this.q.kvGet.get(k)?.v); }
   /** @param {Map<string, Uint8Array>} entries keys in hex */
   kvPutMany(entries) {
+    // While the state is being pruned (core/prune.js pruneStateOnline), every node a block writes stays, also one that
+    // was already there: the new block may now point to it.
+    const guard = this.pruneGuard;
     this.transaction(() => {
-      for (const [k, v] of entries) this.q.kvPut.run(Buffer.from(k, 'hex'), buf(v));
+      for (const [k, v] of entries) {
+        this.q.kvPut.run(Buffer.from(k, 'hex'), buf(v));
+        guard?.add(k);
+      }
     });
   }
 

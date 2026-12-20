@@ -20,7 +20,7 @@ import { estimateGas, ethCall } from './rpc/call.js';
 import { fromHex, toHex } from './util/bytes.js';
 import predeploys from './genesis/predeploys.json' with { type: 'json' };
 import { L } from './lang.js';
-import { pruneChain } from './core/prune.js';
+import { pruneChain, pruneChainOnline, vacuumIfWorth } from './core/prune.js';
 import { defaultPowThreads } from './core/pow.js';
 import { ChainWatch } from './watch/peers.js';
 import { PublicNodes } from './watch/public-nodes.js';
@@ -184,6 +184,11 @@ export class AetherNode extends EventEmitter {
         this.log(`${L('Blok', 'Block')} #${h.number} ${toHex(h.hash()).slice(0, 12)} tx=${block.txs.length} ${L('obtížnost', 'difficulty')}=${h.difficulty}${removed.length ? ` reorg=${removed.length}` : ''}`);
       }
     });
+    // A pruned node also prunes while it runs: the desktop app often runs for weeks without a restart.
+    if (o.pruneState && dataDir !== ':memory:') {
+      const opts = o.pruneState === true ? {} : o.pruneState;
+      this.chain.on('head', () => { if (!this.network.behind) this.pruneInBackground(opts); });
+    }
     this.chain.on('listener-error', ({ event, error }) => this.log(L(`Chyba posluchače události ${event}: ${error?.message ?? error}`, `Error in a listener of the ${event} event: ${error?.message ?? error}`)));
     this.chain.on('finality-violation', ({ depth }) => this.log(L(`VAROVÁNÍ: odmítnut přepis ${depth} bloků`, `WARNING: refused a reorganisation of ${depth} blocks`)));
     this.chain.on('reorg', ({ depth }) => { if (depth >= DEEP_REORG) this.log(L(`VAROVÁNÍ: přepis ${depth} bloků, ověřte, že nejde o útok`, `WARNING: reorganisation of ${depth} blocks, check that it is not an attack`)); });
@@ -264,14 +269,51 @@ export class AetherNode extends EventEmitter {
         `Pruning old state: the node keeps the state from block ${from}; blocks and history stay. This can take a few minutes…`)),
       log: (n) => this.log(L(`Úklid: ponecháno ${n} uzlů stavu`, `Pruning: ${n} state nodes kept`)),
     });
-    if (!r) return null;
     const gb = (b) => (b / 1e9).toFixed(1);
+    if (!r) {
+      // After pruning while running the freed pages stay in the file; shrink it when that is worth a minute or two.
+      const v = vacuumIfWorth(this.chain.store, join(this.dataDir, 'chain.db'), {
+        onStart: ({ free }) => this.log(L(`Úklid starého stavu: zmenšuji soubor s daty o ${gb(free)} GB volného místa…`,
+          `Pruning old state: shrinking the data file by ${gb(free)} GB of free space…`)),
+      });
+      if (v) this.log(L(`Úklid hotový za ${Math.round((Date.now() - started) / 1000)} s: data ${gb(v.before)} GB → ${gb(v.after)} GB`,
+        `Pruning done in ${Math.round((Date.now() - started) / 1000)} s: data ${gb(v.before)} GB → ${gb(v.after)} GB`));
+      return v;
+    }
     const s = Math.round((Date.now() - started) / 1000);
     this.log(L(`Úklid hotový za ${s} s: data ${gb(r.before)} GB → ${gb(r.after)} GB`, `Pruning done in ${s} s: data ${gb(r.before)} GB → ${gb(r.after)} GB`));
     return r;
   }
 
+  /**
+   * Prunes old state in the background when it is due (core/prune.js pruneChainOnline): blocks, RPC and mining keep
+   * running meanwhile. One at a time; stop() waits for the current slice.
+   */
+  pruneInBackground(opts = {}) {
+    if (this.pruning || this.stopping) return this.pruning;
+    const started = Date.now();
+    this.pruning = pruneChainOnline(this.chain, {
+      ...opts,
+      stopped: () => this.stopping,
+      onStart: ({ from }) => this.log(L(`Úklid na pozadí: uzel si nechá stav od bloku ${from}, bloky a historie zůstanou`,
+        `Background pruning: the node keeps the state from block ${from}; blocks and history stay`)),
+    }).then((r) => {
+      if (r) {
+        const s = Math.round((Date.now() - started) / 1000);
+        this.log(L(`Úklid na pozadí hotový za ${s} s: smazáno ${r.removed} starých uzlů stavu, ponecháno ${r.kept}; uvolněné místo použijí nové bloky`,
+          `Background pruning done in ${s} s: ${r.removed} old state nodes removed, ${r.kept} kept; new blocks reuse the freed space`));
+      }
+      return r;
+    }).catch((e) => {
+      this.log(L(`Úklid na pozadí selhal: ${e.message}`, `Background pruning failed: ${e.message}`));
+      return null;
+    }).finally(() => { this.pruning = null; });
+    return this.pruning;
+  }
+
   async stop() {
+    this.stopping = true;
+    await this.pruning;
     clearTimeout(this.poolRetry);
     await this.publicAccess?.stop();
     await this.p2pAccess?.stop();
