@@ -10,7 +10,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-POOL_ADDRESS=${POOL_ADDRESS:-0xd7B63BCE0E77E0e53D7309e7E64cA4346e0dF5c8}
+POOL_ADDRESS=${POOL_ADDRESS:-0x54816dabdb710c3dcf55d635e392526b47c64bc6}
 POOL_HOST=${POOL_HOST:-pool.quinvium.com}
 REF=${REF:-main}
 DATA=/var/lib/quinvium/pool
