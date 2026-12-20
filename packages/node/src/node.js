@@ -77,6 +77,7 @@ export class AetherNode extends EventEmitter {
     const powThreads = o.powThreads ?? (dataDir === ':memory:' ? 0 : defaultPowThreads());
     this.chain = await Chain.open({ network, dataDir, alloc: o.alloc ?? loadAlloc(), now: o.now, powDir: o.powDir, powThreads, log: this.log });
     if (o.pruneState && dataDir !== ':memory:') this.pruneOldState(o.pruneState === true ? {} : o.pruneState);
+    else if (dataDir !== ':memory:') this.shrinkFile();
     this.mempool = new Mempool(this.chain);
     // Pending transactions survive a restart and a program update; otherwise wallets would wait for a transaction the node forgot.
     if (dataDir !== ':memory:') {
@@ -184,6 +185,9 @@ export class AetherNode extends EventEmitter {
         this.log(`${L('Blok', 'Block')} #${h.number} ${toHex(h.hash()).slice(0, 12)} tx=${block.txs.length} ${L('obtížnost', 'difficulty')}=${h.difficulty}${removed.length ? ` reorg=${removed.length}` : ''}`);
       }
     });
+    if (dataDir !== ':memory:') {
+      this.chain.on('head', () => { if (!this.network.behind && !this.packing) this.packHistoryInBackground(); });
+    }
     // A pruned node also prunes while it runs: the desktop app often runs for weeks without a restart.
     if (o.pruneState && dataDir !== ':memory:') {
       const opts = o.pruneState === true ? {} : o.pruneState;
@@ -270,19 +274,64 @@ export class AetherNode extends EventEmitter {
       log: (n) => this.log(L(`Úklid: ponecháno ${n} uzlů stavu`, `Pruning: ${n} state nodes kept`)),
     });
     const gb = (b) => (b / 1e9).toFixed(1);
-    if (!r) {
-      // After pruning while running the freed pages stay in the file; shrink it when that is worth a minute or two.
-      const v = vacuumIfWorth(this.chain.store, join(this.dataDir, 'chain.db'), {
-        onStart: ({ free }) => this.log(L(`Úklid starého stavu: zmenšuji soubor s daty o ${gb(free)} GB volného místa…`,
-          `Pruning old state: shrinking the data file by ${gb(free)} GB of free space…`)),
-      });
-      if (v) this.log(L(`Úklid hotový za ${Math.round((Date.now() - started) / 1000)} s: data ${gb(v.before)} GB → ${gb(v.after)} GB`,
-        `Pruning done in ${Math.round((Date.now() - started) / 1000)} s: data ${gb(v.before)} GB → ${gb(v.after)} GB`));
-      return v;
-    }
+    if (!r) return this.shrinkFile();
     const s = Math.round((Date.now() - started) / 1000);
     this.log(L(`Úklid hotový za ${s} s: data ${gb(r.before)} GB → ${gb(r.after)} GB`, `Pruning done in ${s} s: data ${gb(r.before)} GB → ${gb(r.after)} GB`));
     return r;
+  }
+
+  /**
+   * Space freed while running (background pruning, compressed history) stays in the file as free pages that new blocks
+   * reuse. At start the file is shrunk when that is worth a minute or two. The log lines are the ones of pruning at start,
+   * so the desktop app shows its "cleaning up" message meanwhile.
+   */
+  shrinkFile() {
+    const started = Date.now();
+    const gb = (b) => (b / 1e9).toFixed(1);
+    const v = vacuumIfWorth(this.chain.store, join(this.dataDir, 'chain.db'), {
+      onStart: ({ free }) => this.log(L(`Úklid starého stavu: zmenšuji soubor s daty o ${gb(free)} GB volného místa…`,
+        `Pruning old state: shrinking the data file by ${gb(free)} GB of free space…`)),
+    });
+    if (v) this.log(L(`Úklid hotový za ${Math.round((Date.now() - started) / 1000)} s: data ${gb(v.before)} GB → ${gb(v.after)} GB`,
+      `Pruning done in ${Math.round((Date.now() - started) / 1000)} s: data ${gb(v.before)} GB → ${gb(v.after)} GB`));
+    return v;
+  }
+
+  /**
+   * Compresses the bodies and receipts of blocks stored by older versions (core/store.js pack), in small slices while the
+   * node runs. Once, then remembered in the database; the space is given back to the disk at the next start.
+   */
+  async packHistoryInBackground() {
+    const store = this.chain.store;
+    const meta = (k) => new TextDecoder().decode(store.metaGet(k) ?? new Uint8Array());
+    if (this.packing || meta('historyPacked') === '1') return;
+    this.packing = true;
+    const started = Date.now();
+    let from = Number(meta('historyPackedFrom') || 0);
+    let slice = performance.now();
+    try {
+      if (from === 0) this.log(L('Komprese historie na pozadí: starší bloky a účtenky se zmenší asi na pětinu', 'Background compression of history: older blocks and receipts shrink to about a fifth'));
+      while (!this.stopping) {
+        const next = store.packOldBlocks(from);
+        if (next == null) {
+          store.metaPut('historyPacked', new TextEncoder().encode('1'));
+          this.log(L(`Komprese historie hotová za ${Math.round((Date.now() - started) / 1000)} s; místo se vrátí disku při příštím startu`,
+            `History compression done in ${Math.round((Date.now() - started) / 1000)} s; the space goes back to the disk at the next start`));
+          break;
+        }
+        from = next;
+        if (performance.now() - slice > 200) {
+          store.metaPut('historyPackedFrom', new TextEncoder().encode(String(from)));
+          slice = performance.now();
+        }
+        await new Promise((resolve) => { setImmediate(resolve); });
+      }
+    } catch (e) {
+      this.log(L(`Komprese historie selhala: ${e.message}`, `History compression failed: ${e.message}`));
+    } finally {
+      store.metaPut('historyPackedFrom', new TextEncoder().encode(String(from)));
+      this.packing = false;
+    }
   }
 
   /**
@@ -314,6 +363,7 @@ export class AetherNode extends EventEmitter {
   async stop() {
     this.stopping = true;
     await this.pruning;
+    while (this.packing) await new Promise((resolve) => { setTimeout(resolve, 10); });
     clearTimeout(this.poolRetry);
     await this.publicAccess?.stop();
     await this.p2pAccess?.stop();

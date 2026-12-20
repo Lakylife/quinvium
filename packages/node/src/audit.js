@@ -12,6 +12,7 @@ import { Block, Header } from './core/types.js';
 import { equal, keccak, toHex } from './util/bytes.js';
 import { loadAlloc } from './node.js';
 import { L } from './lang.js';
+import { unpack } from './core/store.js';
 
 const HASH_BYTES = 32;
 const CODE_PREFIX_BYTES = 1;      // contract code is stored under its hash with a one-byte prefix
@@ -104,7 +105,7 @@ export async function auditChain({ network, dataDir, powDir, alloc = loadAlloc()
       if (!equal(header.hash(), hash)) { problems.push(L(`hlavička bloku ${n} byla změněna: její hash nesouhlasí`, `the header of block ${n} was changed: its hash does not match`)); break; }
       let block;
       try {
-        block = Block.decodeBody(header, u8(row.body), fresh.commonAt);
+        block = Block.decodeBody(header, u8(unpack(row.body)), fresh.commonAt);
       } catch (e) {
         problems.push(`${L(`tělo bloku ${n} nejde přečíst`, `the body of block ${n} cannot be read`)}: ${e.message}`);
         break;
@@ -117,7 +118,7 @@ export async function auditChain({ network, dataDir, powDir, alloc = loadAlloc()
         break;
       }
       const redone = fresh.store.blockGet(hash);
-      if (!equal(redone.receipts, u8(row.receipts ?? new Uint8Array()))) problems.push(L(`účtenky bloku ${n} v databázi nesouhlasí s provedením`, `the receipts of block ${n} in the database do not match the execution`));
+      if (!equal(redone.receipts, u8(unpack(row.receipts) ?? new Uint8Array()))) problems.push(L(`účtenky bloku ${n} v databázi nesouhlasí s provedením`, `the receipts of block ${n} in the database do not match the execution`));
       report.blocks += 1;
       report.transactions += block.txs.length;
       if (n % BigInt(PROGRESS_EVERY) === 0n) onProgress(n, height);
