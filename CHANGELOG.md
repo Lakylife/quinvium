@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Explorer: quinscan.org is a second address of the mainnet Explorer (its own GitHub Pages copy from ops/pages/quinscan.yml, same files and nodes). config.js reads mainnet there, and the network switch treats it as explorer.quinvium.com. explorer.quinvium.com stays the main, canonical address.
 - Explorer: the Source registry (SourceRegistry, no owner, no fees) is now on mainnet at 0x3A284EcA7F3ab24bF5b075c6E653bf5c656A5f73 (block 216,443), so verified contract sources can be published on chain and shown on the contract page. No consensus change.
 - Pools: operators of traditional Stratum pools can get listed by pull request (an entry in `stratumPools` of the Explorer's deployments.json, checked by a new test) or by the new issue form List my mining pool; docs/POOLS.md, Get your pool listed. No consensus change.
 - Node: shrinking the database file (VACUUM at start after pruning) builds its copy on disk next to the database instead of in memory. The store runs with temp_store=MEMORY for speed, so VACUUM held the whole remaining database in RAM; on 21 December 2026 the official pool node (3.5 GB left of a 37 GB file, 3 GB memory limit) never finished it. No consensus change.
