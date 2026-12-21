@@ -42,7 +42,20 @@ export const ANNOUNCE_HELP = `To post in 📢 ANNOUNCEMENTS (and Discord #announ
 
 /announce Quinvium 2.19.0 is out!
 
-For a post with a picture, send the picture with the caption starting with /announce. Plain text only; a caption can have at most 1024 characters.`;
+For a post with a picture or a video, send it with the caption starting with /announce. Plain text only; a caption can have at most 1024 characters.`;
+
+/**
+ * The picture or video of an admin's /announce: a photo, a video, a GIF, or a picture or video sent as a file.
+ * `size` is in bytes when Telegram tells it.
+ */
+export function announceMedia(msg) {
+  if (msg.photo?.length) { const p = msg.photo.at(-1); return { id: p.file_id, name: 'image.jpg', type: 'image/jpeg', kind: 'picture', size: p.file_size ?? null }; }
+  const v = msg.video ?? msg.animation;
+  if (v) return { id: v.file_id, name: v.file_name || 'video.mp4', type: v.mime_type || 'video/mp4', kind: 'video', size: v.file_size ?? null };
+  const d = msg.document;
+  if (d && /^(image|video)\//.test(d.mime_type ?? '')) return { id: d.file_id, name: d.file_name || (d.mime_type.startsWith('video/') ? 'video.mp4' : 'image'), type: d.mime_type, kind: d.mime_type.startsWith('video/') ? 'video' : 'picture', size: d.file_size ?? null };
+  return null;
+}
 const CAPTION_MAX = 1024;
 const TEXT_MAX = 4096;
 
@@ -471,8 +484,7 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
     const dm = (text) => call('sendMessage', { chat_id: msg.chat.id, text, reply_parameters: { message_id: msg.message_id }, link_preview_options: { is_disabled: true } })
       .catch((e) => log(`announce: could not answer user ${user}: ${e.description || e.message}`));
     const body = source.replace(ANNOUNCE, '').trim();
-    const image = msg.photo?.length ? { id: msg.photo.at(-1).file_id, name: 'image.jpg', type: 'image/jpeg' }
-      : msg.document && /^image\//.test(msg.document.mime_type ?? '') ? { id: msg.document.file_id, name: msg.document.file_name || 'image', type: msg.document.mime_type } : null;
+    const image = announceMedia(msg);
     if (!body && !image) return dm(ANNOUNCE_HELP);
     if (body.length > (image ? CAPTION_MAX : TEXT_MAX)) return dm(`❌ Not posted: the ${image ? 'caption' : 'text'} has ${body.length} characters, at most ${image ? CAPTION_MAX : TEXT_MAX} fit.`);
     const where = topics.announcements ? { message_thread_id: topics.announcements } : {};
@@ -483,10 +495,13 @@ export function gatekeeper({ call, chatId, stateFile = null, log = console.log, 
       log(`announce: Telegram refused the post of user ${user}: ${e.description || e.message}`);
       return dm(`❌ Not posted: Telegram said "${e.description || e.message}".`);
     }
-    log(`announce: posted for user ${user}${image ? ' with a picture' : ''}`);
+    log(`announce: posted for user ${user}${image ? ` with a ${image.kind}` : ''}`);
     let discord = '';
     if (mirror) {
-      try { discord = (await mirror({ text: body, image })) ? ' and to Discord #announcements' : ''; }
+      try {
+        const done = await mirror({ text: body, image });
+        discord = typeof done === 'string' ? ` and to Discord #announcements (${done})` : done ? ' and to Discord #announcements' : '';
+      }
       catch (e) { log(`announce: Discord failed: ${e.message}`); discord = `, but Discord failed (${e.message})`; }
     }
     return dm(`✅ Posted to 📢 ANNOUNCEMENTS${discord}.`);
