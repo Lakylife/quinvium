@@ -1006,6 +1006,12 @@ a.bridge-arrow:hover { color: var(--accent); }
 .route-btn .chev { width: 10px; height: 10px; color: var(--text-3); }
 /* How the bridge works: three steps as surfaces with icons, below them answers to the most common questions. */
 .how-card { container-type: inline-size; }
+.video-card { margin-top: var(--gap); }
+.p2p-videos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: var(--pad); }
+.p2p-video { margin: 0; min-width: 0; }
+.p2p-video video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #0b1622; }
+.p2p-video figcaption { margin-top: 8px; color: var(--text); font-weight: 600; font-size: 14px; }
+@media (max-width: 760px) { .p2p-videos { grid-template-columns: minmax(0, 1fr); } }
 .how-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .how-flow li { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-l); background: var(--surface-2); }
 .how-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--surface); color: var(--accent); }
