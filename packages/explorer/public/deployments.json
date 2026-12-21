@@ -4,6 +4,7 @@
     "avatars": "0x0ADcCf762A0a57c0Dd16a661bf624A478e7677C3",
     "poolFactory2": "0x0c381536835836Fb1AFFEc95BA9121d388E5D90c",
     "poolFactory3": "0xEF989B69BF09f25570CF402748F624F9572FCcbE",
+    "sources": "0x3A284EcA7F3ab24bF5b075c6E653bf5c656A5f73",
     "stratumPools": [
       {
         "name": "miners.science",
