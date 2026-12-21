@@ -35,8 +35,8 @@ button.primary, form button[type=submit]:not(.danger):not(.link) { min-height: 5
 button.primary:hover, form button[type=submit]:not(.danger):not(.link):hover { background: var(--honey); filter: brightness(1.05); }
 button.danger { background: var(--panel); }
 button.link, button.link:hover, .pw-eye, .pw-eye:hover { min-height: 0; }
-.card button:not(.primary):not(.link):not(.danger):not(.fee-option):not(.icon):not(.account-pick):not(.quick-btn):not([type=submit]):not(.settings-item):not(.choice):not(.p2p-item):not(.p2p-offer) { background: var(--card); }
-.card button:not(.primary):not(.link):not(.danger):not(.fee-option):not(.icon):not(.account-pick):not(.quick-btn):not([type=submit]):not(.settings-item):not(.choice):not(.p2p-item):not(.p2p-offer):hover { background: var(--card-2); }
+.card button:not(.primary):not(.link):not(.danger):not(.fee-option):not(.icon):not(.account-pick):not(.quick-btn):not([type=submit]):not(.settings-item):not(.choice):not(.p2p-trade):not(.p2p-row) { background: var(--card); }
+.card button:not(.primary):not(.link):not(.danger):not(.fee-option):not(.icon):not(.account-pick):not(.quick-btn):not([type=submit]):not(.settings-item):not(.choice):not(.p2p-trade):not(.p2p-row):hover { background: var(--card-2); }
 input, textarea, select { min-height: 46px; padding: 11px 14px; border-radius: var(--radius-s); }
 input:focus, textarea:focus, select:focus { box-shadow: 0 0 0 2px var(--honey); }
 button:focus-visible { outline-color: var(--honey); }
@@ -118,7 +118,10 @@ button.icon:hover { background: var(--card-2); }
 .settings-text b, .choice span { font-family: var(--sans); }
 label.check { font: 500 13.5px/1.4 var(--sans); letter-spacing: 0; text-transform: none; }
 #net { color: var(--accent); }
-/* P2P market page: offers and trades in the sans face, the badge on the round P2P action. */
+/* P2P market page: numbers in the mono face, the price in Sora, the badge on the round P2P action. */
 .p2p-badge { top: -2px; inset-inline-end: calc(50% - 32px); }
-.p2p-offer b, .p2p-offer span { font-family: var(--mono); }
-.hero > .dim.bad { color: #f07070; }
+.p2p-big { font-family: var(--display); font-size: 26px; }
+.p2p-row, .p2p-sub { font-family: var(--mono); }
+.p2p-label, .p2p-head { font: 500 10.5px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.p2p-trade, .p2p-trade:hover { border-radius: var(--radius-l); }
+.p2p-tabs { border-radius: 16px; }
