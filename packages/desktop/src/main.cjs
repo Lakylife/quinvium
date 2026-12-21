@@ -8,7 +8,7 @@ const updater = require('./updater.cjs');
 const versions = require('./versions.cjs');
 const { WalletLink } = require('./wallet-link.cjs');
 const { followHost } = require('./home-network.cjs');
-const { safePoolUrl, chainPoolUrl, poolWorks } = require('./pool-url.cjs');
+const { safePoolUrl, chainPoolUrl, poolWorks, servedPool, poolSuccessor } = require('./pool-url.cjs');
 const cliLauncher = require('./cli-launcher.cjs');
 const { poolOfferDue } = require('./pool-offer.cjs');
 const releases = require('./release-check.cjs');
@@ -393,6 +393,7 @@ async function followPoolUrl() {
   const pool = activePool();
   if (!pool || Date.now() - poolUrlAt < 600_000) return;
   poolUrlAt = Date.now();
+  if (await followPoolSuccessor(pool)) return;
   const found = (await rpc('aether_pools', [{ query: pool.address.toLowerCase(), limit: 1 }]))?.items?.[0];
   const url = chainPoolUrl(pool, found);
   if (!url || activePool()?.address !== pool.address) return;
@@ -403,6 +404,29 @@ async function followPoolUrl() {
     await stop(miner.proc);
     startMiner({ address, device });
   }
+}
+
+/**
+ * When the pool moved to a new contract and its server now gives out work for it (pool-url.cjs, POOL_SUCCESSORS), the app
+ * saves the new pool and restarts a running miner, so the miner does not fall back to solo. The new pool must be one the
+ * network's factory knows (aether_pools); its name and server address come from the chain.
+ * @returns {Promise<boolean>} whether the pool was switched
+ */
+async function followPoolSuccessor(pool) {
+  const next = poolSuccessor(node.network, pool, await servedPool(pool.url));
+  if (!next) return false;
+  const found = (await rpc('aether_pools', [{ query: next, limit: 1 }]))?.items?.[0];
+  if (!found || String(found.address).toLowerCase() !== next || activePool()?.address !== pool.address) return false;
+  const url = safePoolUrl(String(found.url ?? '').replace(/\/$/, '')) ?? pool.url;
+  saveSettings({ pool: { address: found.address, url: url.replace(/\/$/, ''), name: String(found.name ?? pool.name ?? '').slice(0, 64), network: node.network } });
+  push(miner.log, `The pool moved to a new contract ${found.address}; mining continues there`);
+  if (miner.proc && miner.pool === pool.address) {
+    const { address, device } = miner;
+    await stop(miner.proc);
+    startMiner({ address, device });
+  }
+  send({ type: 'state' });
+  return true;
 }
 
 let knownDevices = null;   // the last successful list of cards with their memory, for the check before mining

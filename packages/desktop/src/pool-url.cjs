@@ -33,23 +33,63 @@ function chainPoolUrl(saved, found) {
 const PROBE = '0x0000000000000000000000000000000000000001';     // a placeholder miner; the probe sends no real address
 
 /**
+ * The pool contract the pool's server hands out work for (the last field of aether_poolWork), or null when the server
+ * does not give out work like the Quinvium miner asks for it. A server that only speaks Stratum, or answers every call
+ * with the same text, gives null.
+ * @param {string} url the pool's server address
+ * @param {typeof fetch} fetchFn
+ * @returns {Promise<string | null>} the pool address in lower case
+ */
+async function servedPool(url, fetchFn = fetch, timeoutMs = 4000) {
+  const target = safePoolUrl(String(url ?? '').replace(/\/$/, ''));
+  if (!target) return null;
+  try {
+    const r = await fetchFn(target, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'aether_poolWork', params: [PROBE, 'check'] }), signal: AbortSignal.timeout(timeoutMs) });
+    const work = (await r.json())?.result;
+    // header hash, seed hash, target, block number, seal fields, pool address
+    if (!Array.isArray(work) || work.length < 5 || !/^0x[0-9a-f]{64}$/i.test(String(work[0]))) return null;
+    const pool = String(work.at(-1));
+    return /^0x[0-9a-f]{40}$/i.test(pool) ? pool.toLowerCase() : null;
+  } catch { return null; }
+}
+
+/**
  * Whether the app can mine through the pool's server: it must give out work like the Quinvium miner asks for it
- * (aether_poolWork) and name this pool as the one the work pays into. A server that only speaks Stratum, or answers
- * every call with the same text, fails, because the app's miner would fall back to solo there.
+ * (aether_poolWork) and name this pool as the one the work pays into, because the app's miner would fall back to solo
+ * anywhere else.
  * @param {string} url the pool's server address from the chain
  * @param {string} pool the pool contract address
  * @param {typeof fetch} fetchFn
  * @returns {Promise<boolean>}
  */
 async function poolWorks(url, pool, fetchFn = fetch, timeoutMs = 4000) {
-  const target = safePoolUrl(String(url ?? '').replace(/\/$/, ''));
-  if (!target || !/^0x[0-9a-f]{40}$/i.test(String(pool ?? ''))) return false;
-  try {
-    const r = await fetchFn(target, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'aether_poolWork', params: [PROBE, 'check'] }), signal: AbortSignal.timeout(timeoutMs) });
-    const work = (await r.json())?.result;
-    // header hash, seed hash, target, block number, seal fields, pool address: the last one must be this pool.
-    return Array.isArray(work) && work.length >= 5 && /^0x[0-9a-f]{64}$/i.test(String(work[0])) && String(work.at(-1)).toLowerCase() === pool.toLowerCase();
-  } catch { return false; }
+  if (!/^0x[0-9a-f]{40}$/i.test(String(pool ?? ''))) return false;
+  return (await servedPool(url, fetchFn, timeoutMs)) === pool.toLowerCase();
 }
 
-module.exports = { POOL_URL, safePoolUrl, chainPoolUrl, poolWorks };
+/**
+ * Pools that moved to a new contract with the same server, per network: old address -> new address, in lower case.
+ * A pool contract cannot be upgraded, so an operator who moves to a newer pool version creates a new pool and points
+ * the server at it; the app's miner checks that every job pays into the saved pool and would mine solo from then on.
+ * Quinvium Pool moved from version 2 to version 3 on 20 December 2026 (same server, operator and relayer).
+ */
+const POOL_SUCCESSORS = {
+  mainnet: { '0xd7b63bce0e77e0e53d7309e7e64ca4346e0df5c8': '0x54816dabdb710c3dcf55d635e392526b47c64bc6' },
+};
+
+/**
+ * The pool to switch to when the saved pool's server now gives out work for its listed successor, otherwise null.
+ * The switch needs both: the successor is written in this file and the server itself names it, so neither a server
+ * nor this list alone can move a miner to another contract.
+ * @param {string} network the running network
+ * @param {{ address: string } | null} saved the pool in the settings
+ * @param {string | null} served the pool the server gives out work for (servedPool)
+ * @param {Record<string, Record<string, string>>} [successors]
+ * @returns {string | null} the new pool address in lower case
+ */
+function poolSuccessor(network, saved, served, successors = POOL_SUCCESSORS) {
+  const next = successors[network]?.[String(saved?.address ?? '').toLowerCase()];
+  return next && served && next === String(served).toLowerCase() ? next : null;
+}
+
+module.exports = { POOL_URL, safePoolUrl, chainPoolUrl, poolWorks, servedPool, POOL_SUCCESSORS, poolSuccessor };
