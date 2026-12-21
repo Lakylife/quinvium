@@ -882,7 +882,7 @@ const P2P_ABI = {
   ] },
 };
 const P2P_FILLED = '0x6799cf1b406eef2d2625255836f27b7d590d61da3b04d637d3d214f243a08efe';   // keccak256 of the TradeFilled event
-const P2P_SHOWN = 6;              // offers per side on the wallet's page
+const P2P_SHOWN = 10;              // offers per side on the wallet's page
 const P2P_CHECK_MINUTES = 5;
 const sameAddress = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
