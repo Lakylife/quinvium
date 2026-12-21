@@ -8202,6 +8202,8 @@
 
   /** The Quinvium domains: the network switch moves between explorer. and testnet. instead of local ports. */
   const NET_DOMAINS = { mainnet: 'explorer.quinvium.com', testnet: 'testnet.quinvium.com' };
+  /** Other addresses of the same Explorer (quinscan.org serves the mainnet one): the switch treats them as that network's domain. */
+  const NET_ALIASES = { 'quinscan.org': 'explorer.quinvium.com', 'www.quinscan.org': 'explorer.quinvium.com' };
 
   async function init() {
     // The Quinvium app switches Explorer pages directly through this path, without the old # address. Applies right from load.
@@ -8260,8 +8262,9 @@
     document.querySelectorAll('.net-pop [data-net]').forEach((b) => {
       b.onclick = async () => {
         const domain = NET_DOMAINS[b.dataset.net];
-        if (Object.values(NET_DOMAINS).includes(location.hostname)) {
-          if (domain === location.hostname) return;
+        const here = NET_ALIASES[location.hostname] ?? location.hostname;
+        if (Object.values(NET_DOMAINS).includes(here)) {
+          if (domain === here) return;
           // Blocks, transactions and addresses differ between networks; other pages exist on both.
           const { name } = route();
           const same = !['block', 'tx', 'address', 'token', 'pool'].includes(name);
