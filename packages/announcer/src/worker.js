@@ -41,6 +41,8 @@ import { guardRound } from './discord-guard.js';
 import { discordPost, discordWebhooks } from './discord.js';
 import { askText, commandsHash, editReply, interactionResponse, NO_ASSISTANT_TEXT, QUIET_TEXT, registerCommands, statsText, verifyDiscord } from './discord-bot.js';
 
+const DISCORD_FILE_MAX = 10 * 1024 * 1024;   // largest file a Discord webhook takes
+
 const NODE_LISTS = ['https://explorer.quinvium.com/nodes.json', 'https://quinvium.com/nodes.json'];
 const CHAIN_ID = 52401;
 const STATE_DIR = '/state';
@@ -139,6 +141,12 @@ export class Announcer extends DurableObject {
     const hook = discordWebhooks(env).announcements;
     const mirror = hook ? async ({ text, image }) => {
       let file = null;
+      // A Discord webhook takes files up to 10 MiB, and the bot may download at most 20 MB from Telegram: a bigger
+      // video goes to Discord as text only, and the admin is told why.
+      if (image && image.size != null && image.size > DISCORD_FILE_MAX) {
+        await discordPost(hook, { text });
+        return `text only, the ${image.kind} has ${(image.size / 1048576).toFixed(1)} MB and Discord takes at most 10 MB`;
+      }
       if (image) {
         const info = await call('getFile', { file_id: image.id });
         const r = await fetch(`https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${info.file_path}`, { signal: AbortSignal.timeout(20_000) });
