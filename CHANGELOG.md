@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pools: operators of traditional Stratum pools can get listed by pull request (an entry in `stratumPools` of the Explorer's deployments.json, checked by a new test) or by the new issue form List my mining pool; docs/POOLS.md, Get your pool listed. No consensus change.
 - Node: shrinking the database file (VACUUM at start after pruning) builds its copy on disk next to the database instead of in memory. The store runs with temp_store=MEMORY for speed, so VACUUM held the whole remaining database in RAM; on 21 December 2026 the official pool node (3.5 GB left of a 37 GB file, 3 GB memory limit) never finished it. No consensus change.
 
 ## 2.21.0 (21 December 2026)

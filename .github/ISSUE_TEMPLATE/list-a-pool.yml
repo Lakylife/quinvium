@@ -1,0 +1,56 @@
+name: List my mining pool
+description: Ask for your Stratum pool to be named in the Explorer's hashrate split (or open a pull request yourself, see docs/POOLS.md).
+title: "Pool listing: "
+labels: ["pool listing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Pools that pay miners from the operator's own wallet are named in the Explorer by the wallet that receives the block rewards.
+        A pool contract created in the Explorer (Pools → Create a pool) is listed by itself and needs no request.
+        You can also add your pool yourself: edit `stratumPools` in `packages/explorer/public/deployments.json` and open a pull request (docs/POOLS.md, "Get your pool listed").
+  - type: input
+    id: name
+    attributes:
+      label: Pool name
+      description: 2 to 32 characters, as it should appear in the Explorer.
+      placeholder: Example Pool
+    validations:
+      required: true
+  - type: input
+    id: address
+    attributes:
+      label: Wallet that receives the block rewards (coinbase)
+      placeholder: "0x…"
+    validations:
+      required: true
+  - type: input
+    id: website
+    attributes:
+      label: Pool website (https)
+      placeholder: https://example.org/qu
+    validations:
+      required: true
+  - type: input
+    id: fee
+    attributes:
+      label: Fee
+      placeholder: 1 % PPLNS
+    validations:
+      required: true
+  - type: input
+    id: stratum
+    attributes:
+      label: Stratum address
+      placeholder: stratum+tcp://qu.example.org:3333
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: The pool has already found at least one block on Quinvium mainnet with this wallet.
+          required: true
+        - label: I run this pool or speak for its operator.
+          required: true

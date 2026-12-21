@@ -119,6 +119,21 @@ Besides the official pool below, you can mine in a community pool or run your ow
 
 The user name is your address with a device name (`0xYOUR_ADDRESS.rig1`), any password works. Kobold Pool accepts Stratum miners only (ASICs and Ethash GPU miners): its server does not provide the Quinvium pool API (`aether_poolWork`), so the miner built into the Quinvium app cannot mine there and would fall back to solo. The app's miner can mine in the official pool below, which runs the Quinvium pool server.
 
+## Get your pool listed
+
+A pool contract created in the Explorer (**Pools → Create a pool**) is listed by itself. A traditional pool with its own Stratum and payouts (the block reward goes to the operator's wallet, like miners.science) is shown in the Explorer's hashrate split, on the pools page and next to its blocks once it is named in `packages/explorer/public/deployments.json` under `stratumPools` for chain `52401`:
+
+```json
+{ "name": "Example Pool", "address": "0xWALLET_THAT_RECEIVES_THE_BLOCK_REWARDS", "website": "https://example.org/qu", "fee": "1 % PPLNS" }
+```
+
+Two ways to get there:
+
+- Open a pull request that adds your entry to that list. The test `packages/explorer/test/stratum-pools.test.mjs` checks the entry (name of 2 to 32 characters, a wallet address, an https website, the fee as text with %), and the Explorer picks it up within 15 minutes of the merge.
+- Or fill in the form **List my mining pool** under [Issues → New issue](https://github.com/Lakylife/quinvium/issues/new/choose) and a maintainer adds it.
+
+The pool must already have found a block on mainnet with that wallet. Technical notes for operators: plain Ethash (epochs of 30,000 blocks, not Etchash), chainId 52401, a Quinvium node with `eth_getWork` / `eth_submitWork` and the pool's wallet as the coinbase.
+
 ## The official pool
 
 The official Quinvium Pool keeps running: on 8 December 2026 its server moved to a new machine (the same addresses, the same contract), so it does not end on 12 December as announced earlier.
