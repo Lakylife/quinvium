@@ -14,6 +14,7 @@
 //   (Store.pruneGuard), so nothing a new block uses can go away. The freed pages are reused by new blocks, so the file
 //   stops growing; the next start shrinks it (vacuumIfWorth).
 import { statfsSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { RLP } from '@ethereumjs/rlp';
 
 /** keccak256(RLP('')): the root of an empty trie, which has no node in the database. */
@@ -66,6 +67,27 @@ const sizeOf = (db) => {
   return { used: (pages - free) * page, free: free * page };
 };
 const diskFree = (path) => { try { const s = statfsSync(path); return Number(s.bavail) * Number(s.bsize); } catch { return 0; } };
+
+/**
+ * Shrinks the database file with VACUUM, building the new copy on disk next to the database. VACUUM first writes the
+ * whole remaining database into a temporary one; the store runs with temp_store=MEMORY for speed, so that copy lived in
+ * RAM. On 21 December 2026 the pool node on the VPS (3.5 GB left of a 37 GB file, a 3 GB memory limit in systemd) never
+ * finished it. The copy now goes into the database's folder, whose free space the callers check first; the store's
+ * setting comes back afterwards.
+ */
+export function vacuumOnDisk(db, path) {
+  const dir = dirname(path).replaceAll("'", "''");
+  try { db.exec(`PRAGMA temp_store_directory='${dir}'`); } catch { /* a build without the pragma uses the system's temp folder */ }
+  db.exec('PRAGMA temp_store=FILE');
+  try {
+    // In WAL mode VACUUM writes the whole new file into the WAL; without the last checkpoint a multi-GB WAL would stay
+    // next to the database and the next start would spend a minute or more reading it back.
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE)');
+  } finally {
+    db.exec('PRAGMA temp_store=MEMORY');
+    try { db.exec("PRAGMA temp_store_directory=''"); } catch { /* see above */ }
+  }
+}
 
 /**
  * Copies every trie node reachable from the given state roots (accounts, their storage tries and code) into a new table,
@@ -123,9 +145,7 @@ export function pruneState(store, roots, { log = () => {}, path = null } = {}) {
   // The dropped pages are reused by new blocks anyway; shrinking the file needs free disk for a copy of what remains.
   if (path) {
     const free = diskFree(path);
-    // In WAL mode VACUUM writes the whole new file into the WAL; without the last checkpoint a multi-GB WAL would stay
-    // next to the database and the next start would spend a minute or more reading it back.
-    if (free > size() * 1.2) db.exec('PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE)');
+    if (free > size() * 1.2) vacuumOnDisk(db, path);
   }
   return { kept, before, after: size() };
 }
@@ -268,6 +288,6 @@ export function vacuumIfWorth(store, path, { share = VACUUM_SHARE, min = VACUUM_
   if (free < min || free < (used + free) * share) return null;
   if (diskFree(path) < used * 1.2) return null;
   onStart({ used, free });
-  db.exec('PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE)');
+  vacuumOnDisk(db, path);
   return { before: used + free, after: sizeOf(db).used + sizeOf(db).free };
 }

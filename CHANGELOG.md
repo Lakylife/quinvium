@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Node: shrinking the database file (VACUUM at start after pruning) builds its copy on disk next to the database instead of in memory. The store runs with temp_store=MEMORY for speed, so VACUUM held the whole remaining database in RAM; on 21 December 2026 the official pool node (3.5 GB left of a 37 GB file, 3 GB memory limit) never finished it. No consensus change.
+
 ## 2.21.0 (21 December 2026)
 
 - Pools: the official Quinvium Pool moves to a version 3 contract, 0x54816dabdb710c3dcf55d635e392526b47c64bc6 (created 20 December 2026, fee 2 %, bond 100 QU; same server, Stratum address, operator and relayer). The desktop app follows a pool that moved to a new contract: when the server of the saved pool gives out work for the successor written in the app (version 2 → version 3 of Quinvium Pool on mainnet) and the network's factory knows that pool, the app saves it and restarts the miner, instead of mining solo because the work no longer pays into the saved pool. Neither the server nor the list alone can move a miner. docs/POOLS.md, the bot's FAQ and the pool server's setup script name the new contract; the version 2 contract keeps what it owes. No consensus change.
