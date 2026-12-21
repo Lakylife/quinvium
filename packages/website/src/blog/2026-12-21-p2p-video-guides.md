@@ -12,7 +12,7 @@ P2P trading lets two people swap **QU for USDT on BNB Chain** straight from thei
 
 ![A whole P2P trade, step by step](/video/p2p-trade.jpg)
 
-[Watch the video (3:25)](/video/p2p-trade.mp4)
+[Watch on YouTube](https://youtu.be/UCLsooFGS_k) · [Watch here (3:25)](/video/p2p-trade.mp4)
 
 The video follows one trade from start to end. The seller uses the Explorer in a browser and the buyer uses the Quinvium desktop app:
 
@@ -29,7 +29,7 @@ Each side can get the other's coins only with the secret, and every lock has a d
 
 ![Take back locked USDT on BscScan](/video/p2p-refund.jpg)
 
-[Watch the video (2:33)](/video/p2p-refund.mp4)
+[Watch on YouTube](https://youtu.be/-_ugqWGSFe0) · [Watch here (2:33)](/video/p2p-refund.mp4)
 
 Did you lock USDT and the seller never locked the QU? Your USDT is safe. Usually the app or the Explorer shows a **Take back USDT** button after the deadline. If it does not, you can do it yourself on BscScan in about two minutes:
 
