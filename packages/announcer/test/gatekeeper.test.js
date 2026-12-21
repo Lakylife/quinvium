@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ALREADY, AGREE_BUTTON, COMMUNITY_RULES, EXPIRED, INTRO, REPEAT_MS, TelegramError, WELCOME, botApi, fromEnv, gatekeeper } from '../src/gatekeeper.js';
+import { ALREADY, AGREE_BUTTON, COMMUNITY_RULES, EXPIRED, INTRO, REPEAT_MS, TelegramError, WELCOME, botApi, announceMedia, fromEnv, gatekeeper } from '../src/gatekeeper.js';
 import { allowed, count } from '../src/events.js';
 
 const CHAT = '-1005888614238';
@@ -177,10 +177,31 @@ test('/announce with a picture from an admin is copied to the announcements topi
   assert.equal(copy.params.message_id, 70);
   assert.equal(copy.params.message_thread_id, 3);
   assert.equal(copy.params.caption, '💱 Two ways to get QU\n\nMine it or buy it.');
-  assert.deepEqual(mirrored, [{ text: '💱 Two ways to get QU\n\nMine it or buy it.', image: { id: 'big', name: 'image.jpg', type: 'image/jpeg' } }]);
+  assert.deepEqual(mirrored, [{ text: '💱 Two ways to get QU\n\nMine it or buy it.', image: { id: 'big', name: 'image.jpg', type: 'image/jpeg', kind: 'picture', size: null } }]);
   const [ok] = api.of('sendMessage');
   assert.equal(ok.params.chat_id, ADMIN);
   assert.match(ok.params.text, /Posted to .*ANNOUNCEMENTS and to Discord/);
+});
+
+test('/announce with a video is copied to Telegram and mirrored with the video; a note from Discord reaches the admin', async () => {
+  const api = adminApi();
+  const mirrored = [];
+  const g = withTopics(api, { mirror: async (p) => { mirrored.push(p); return 'text only, the video has 12.0 MB and Discord takes at most 10 MB'; } });
+  await g.handle(dmFrom(ADMIN, { video: { file_id: 'vid', file_name: 'refund.mp4', mime_type: 'video/mp4', file_size: 7300000 }, caption: '/announce 🎬 New video guide' }));
+  const [copy] = api.of('copyMessage');
+  assert.equal(copy.params.message_thread_id, 3);
+  assert.equal(copy.params.caption, '🎬 New video guide');
+  assert.deepEqual(mirrored, [{ text: '🎬 New video guide', image: { id: 'vid', name: 'refund.mp4', type: 'video/mp4', kind: 'video', size: 7300000 } }]);
+  assert.match(api.of('sendMessage')[0].params.text, /Discord #announcements \(text only, the video has 12\.0 MB/);
+});
+
+test('announceMedia reads photos, videos, GIFs and image or video files, and nothing else', () => {
+  assert.equal(announceMedia({ photo: [{ file_id: 'a' }, { file_id: 'b', file_size: 9 }] }).id, 'b');
+  assert.equal(announceMedia({ animation: { file_id: 'g' } }).kind, 'video');
+  assert.deepEqual(announceMedia({ document: { file_id: 'd', mime_type: 'video/quicktime', file_name: 'x.mov', file_size: 5 } }), { id: 'd', name: 'x.mov', type: 'video/quicktime', kind: 'video', size: 5 });
+  assert.equal(announceMedia({ document: { file_id: 'p', mime_type: 'image/png' } }).kind, 'picture');
+  assert.equal(announceMedia({ document: { file_id: 'z', mime_type: 'application/zip' } }), null);
+  assert.equal(announceMedia({ text: 'hi' }), null);
 });
 
 test('/announce text only goes out as a message; a Discord failure is reported but the Telegram post stays', async () => {
