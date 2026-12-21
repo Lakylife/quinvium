@@ -29,6 +29,7 @@ const step = async (name, fn) => {
 
 let browser;
 let stopping = false;
+let holdA = false;   // while set, Quinvium makes no blocks: a sent transaction waits
 let beat = null;
 try {
   await A.start();
@@ -51,7 +52,7 @@ try {
   // Blocks keep coming on both chains, one second of chain time each.
   beat = (async () => {
     while (!stopping) {
-      await A.mine(1).catch(() => {});
+      if (!holdA) await A.mine(1).catch(() => {});
       await B.mine(1).catch(() => {});
       await new Promise((r) => { setTimeout(r, 400); });
     }
@@ -163,7 +164,18 @@ try {
     await waitText(K.page, /Čeká se, až prodávající zamkne d?QU/, 60000);
     assert.equal(await usdt.balanceOf(swapB.target) - vaultBefore, USD / 2n, 'the USDT was locked once');
     await waitText(S.page, /Kupující zamkl 0,5 USDT pro vás/, 30000);
+    // The desktop app opens the P2P page again after the wallet confirms. While the transaction waits for a block,
+    // the new page must not offer the same step again (21 December 2026: Lock and Claim were sent twice).
+    holdA = true;
     await button(S.page, /Zamknout d?QU/).click();
+    await S.page.locator('.txn-toast').getByText(/Transakce odeslána/).waitFor({ timeout: 30000 });
+    await S.page.evaluate(() => window.explorerGo('/'));
+    await S.page.evaluate(() => window.explorerGo('/p2p'));
+    await S.page.locator('#p2p-mine').waitFor({ state: 'attached' });
+    await S.page.getByRole('button', { name: 'Moje obchody' }).click();
+    await waitText(S.page, /čeká na blok/, 30000);
+    assert.equal(await button(S.page, /Zamknout d?QU/).count(), 0, 'the step is not offered again while its transaction waits');
+    holdA = false;
     await button(K.page, /Vyzvednout d?QU/).click({ timeout: 60000 });
     await waitText(K.page, /Hotovo, 100 d?QU je ve vaší peněžence/, 60000);
     await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
