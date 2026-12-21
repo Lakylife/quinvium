@@ -2,6 +2,12 @@
 // Řádek: "klíč nebo anglický text": [němčina, španělština, francouzština]. Dokumentace pro vývojáře zůstává anglicky.
 window.AetherExplorerText = {
   keys: {
+    'p2p.deposits': ["Einlagen auf {network}", "Depósitos en {network}", "Dépôts sur {network}"],
+    'p2p.depositsNote': ["{symbol} in Einlagen, aus denen kein offenes Angebot bezahlt wird. Sobald eine Einlage entsperrt ist, ziehen Sie sie zurück in Ihre Wallet.", "{symbol} en depósitos que no usa ninguna oferta abierta. Cuando un depósito se desbloquee, retírelo a su billetera.", "{symbol} dans des dépôts qu’aucune offre ouverte n’utilise. Une fois un dépôt déverrouillé, retirez-le vers votre portefeuille."],
+    'p2p.depositId': ["Einlage #{id}", "Depósito #{id}", "Dépôt #{id}"],
+    'p2p.unlocks': ["Entsperrt am", "Se desbloquea", "Déverrouillé le"],
+    'p2p.withdraw': ["Abheben", "Retirar", "Retirer"],
+    'p2p.withdrawn': ["Die {symbol} sind wieder in Ihrer Wallet auf {network}.", "Los {symbol} están de vuelta en su billetera en {network}.", "Les {symbol} sont de retour dans votre portefeuille sur {network}."],
     'p2p.stepReserved': ["Reserviert", "Reservado", "Réservé"],
     'p2p.stepCounter': ["{symbol} gesperrt", "{symbol} bloqueado", "{symbol} verrouillé"],
     'p2p.stepQu': ["{coin} gesperrt", "{coin} bloqueado", "{coin} verrouillé"],
