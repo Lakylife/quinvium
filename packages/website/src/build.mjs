@@ -278,7 +278,7 @@ writeFileSync(join(out, 'blog', 'feed.xml'), rss(posts, SITE));
 for (const f of ['logo.svg', 'Quinvium-Symbol.ttf']) copyFileSync(join(here, f), join(out, f));
 copyFileSync(join(here, 'logo.svg'), join(out, 'favicon.svg'));
 // Pictures and the frames of the film on the home page (rendered in Blender), and the fonts (SIL Open Font License).
-for (const d of ['img', 'seq', 'fonts']) cpSync(join(here, d), join(out, d), { recursive: true });
+for (const d of ['img', 'seq', 'fonts', 'video']) cpSync(join(here, d), join(out, d), { recursive: true });
 // Checksum lists of each release (downloads/<version>/SHA256SUMS.txt): the app compares them with GitHub before opening a download.
 if (existsSync(join(here, 'downloads'))) cpSync(join(here, 'downloads'), join(out, 'downloads'), { recursive: true });
 cpSync(join(here, 'screens'), join(out, 'screens'), { recursive: true });   // screenshots of the app (packages/desktop/test/download-screens.mjs)
