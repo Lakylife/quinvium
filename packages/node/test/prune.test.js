@@ -2,11 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, statSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { DatabaseSync } from 'node:sqlite';
 import { Address, generateAddress } from '@ethereumjs/util';
 import { WEI } from '../src/params.js';
 import { newChain, wallet, mine, transfer, tmpData } from './helpers/chain.js';
-import { pruneChain, pruneChainOnline, vacuumIfWorth, stateFrom } from '../src/core/prune.js';
+import { pruneChain, pruneChainOnline, vacuumIfWorth, vacuumOnDisk, stateFrom } from '../src/core/prune.js';
 import { ethCall } from '../src/rpc/call.js';
 
 // Every call adds one to storage slot 1: PUSH1 1 SLOAD PUSH1 1 ADD PUSH1 1 SSTORE STOP
@@ -121,4 +123,24 @@ test('pruning while running: blocks keep coming in between the slices, the newes
   const s2 = await again.stateAt(again.head.stateRoot);
   assert.equal((await s2.stateManager.getAccount(new Address(b.address))).balance, BigInt(sent + 1) * WEI);
   again.store.db.close();
+});
+
+test('VACUUM builds its copy on disk next to the database, not in memory, and the store setting comes back', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'quinvium-vacuum-'));
+  const path = join(dir, 'chain.db');
+  const db = new DatabaseSync(path);
+  db.exec('PRAGMA journal_mode=WAL; PRAGMA temp_store=MEMORY; CREATE TABLE t(x)');
+  const ins = db.prepare('INSERT INTO t VALUES(randomblob(1000))');
+  for (let i = 0; i < 4000; i++) ins.run();
+  db.exec('DELETE FROM t WHERE rowid % 2 = 0; PRAGMA wal_checkpoint(TRUNCATE)');
+  const before = statSync(path).size;
+  // The 21 December 2026 pool node: VACUUM with temp_store=MEMORY built the whole copy in RAM and hit a 3 GB limit.
+  const seen = [];
+  const exec = db.exec.bind(db);
+  db.exec = (sql) => { if (/VACUUM/.test(sql)) seen.push(db.prepare('PRAGMA temp_store').get().temp_store); return exec(sql); };
+  vacuumOnDisk(db, path);
+  assert.deepEqual(seen, [1], 'VACUUM ran with temp_store=FILE');
+  assert.equal(db.prepare('PRAGMA temp_store').get().temp_store, 2, 'back to MEMORY for normal work');
+  assert.ok(statSync(path).size < before, `file ${before} -> ${statSync(path).size} bytes`);
+  db.close();
 });
