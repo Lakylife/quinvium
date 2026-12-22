@@ -1,7 +1,8 @@
 // Pool server with a real share: the share goes through the server to the contract and the Explorer sees it among miners and devices.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ethers } from 'ethers';
@@ -258,7 +259,7 @@ test('version 2: a pool from a user-deployed factory with matching code runs, an
   }
 });
 
-test('version 3: the server commits each round once and proves it with sampled shares instead of sending every share', async () => {
+test('version 3: the server commits each round once and proves it with sampled shares, even when it crashes before the commit and before the proof', async () => {
   const owner = ethers.Wallet.createRandom();
   const payer = ethers.Wallet.createRandom();
   const miners = [ethers.Wallet.createRandom().address, ethers.Wallet.createRandom().address];
@@ -323,6 +324,16 @@ test('version 3: the server commits each round once and proves it with sampled s
         shares += 1;
       }
     }
+    // A crash: the server is gone without stop() finishing anything and a new one starts from the files of the data folder.
+    let counted = 0;
+    const crash = async () => {
+      const before = [...node.pool.rounds.values()].map((r) => [r.round, r.shares.size]);
+      counted += node.pool.stats.sent;
+      for (const t of node.pool.timers) clearInterval(t);
+      await node.startPool(ethers.getBytes(address), ethers.getBytes(payer.privateKey), { minShareDifficulty: 1n });
+      assert.deepEqual([...node.pool.rounds.values()].map((r) => [r.round, r.shares.size]).sort(), before.sort(), 'no round and no share is lost');
+    };
+    await crash();
     // Blocks go by; the server commits after the round, proves after the seed block and sends nothing per share.
     const iface = new ethers.Interface(artifacts.AetherPool3.abi);
     const sent = [];
@@ -335,6 +346,8 @@ test('version 3: the server commits each round once and proves it with sampled s
       for (const t of block.prefetchedTransactions.filter((t) => t.from.toLowerCase() === payer.address.toLowerCase())) {
         assert.equal((await provider.getTransactionReceipt(t.hash)).status, 1, iface.parseTransaction(t)?.name);
         sent.push(iface.parseTransaction(t).name);
+        // Between the commit and its proof: without the shares of the commit the pool would lose its bond here.
+        if (sent.at(-1) === 'commitRound') await crash();
       }
     }
     assert.equal(node.pool.rounds.size, 0, 'every round is done');
@@ -346,13 +359,34 @@ test('version 3: the server commits each round once and proves it with sampled s
       for (const r of rounds) work += await pool.workIn(r, miner);
       assert.ok(work > 0n, 'the miner is credited');
     }
-    assert.equal(node.pool.stats.sent, shares);
+    assert.equal(counted + node.pool.stats.sent, shares);
+    assert.deepEqual(readdirSync(node.dataDir).filter((f) => f.includes('-round-')), [], 'files of finished rounds are removed');
     assert.equal(await pool.bondHeld(), WEI);
   } finally {
     node.pool?.stop();
     provider.destroy();
     await node.stop();
   }
+});
+
+test('round files survive a line cut off by a crash', async () => {
+  const { RoundStore } = await import('../src/mining/round-store.js');
+  const dir = tmpData();
+  const store = new RoundStore(join(dir, 'pool-0xab-round-'));
+  store.addShare(7n, '0x01');
+  appendFileSync(join(dir, 'pool-0xab-round-7.log'), '\ns 0x02');
+  store.addShare(7n, '0x03');
+  store.addCommit(7n, ['0xaa', '0xbb']);
+  appendFileSync(join(dir, 'pool-0xab-round-7.log'), '\nc 0xaa 0x');
+  store.addShare(8n, '0x04');
+  appendFileSync(join(dir, 'pool-0xab.json'), '[]');
+  assert.deepEqual(store.load().sort((a, b) => Number(a.round - b.round)), [
+    { round: 7n, shares: ['0x01', '0x02', '0x03'], commits: [['0xaa', '0xbb']] },
+    { round: 8n, shares: ['0x04'], commits: [] },
+  ]);
+  store.delete(7n);
+  store.delete(7n);
+  assert.deepEqual(store.load().map((r) => r.round), [8n]);
 });
 
 test('the node knows the code of the version 2 factory exactly as built', async () => {
