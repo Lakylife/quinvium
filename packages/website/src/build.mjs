@@ -283,4 +283,10 @@ for (const d of ['img', 'seq', 'fonts', 'video']) cpSync(join(here, d), join(out
 if (existsSync(join(here, 'downloads'))) cpSync(join(here, 'downloads'), join(out, 'downloads'), { recursive: true });
 cpSync(join(here, 'screens'), join(out, 'screens'), { recursive: true });   // screenshots of the app (packages/desktop/test/download-screens.mjs)
 for (const f of ['og.png', 'apple-touch-icon.png', 'quinvium-whitepaper.pdf']) { try { copyFileSync(join(here, f), join(out, f)); } catch { console.warn(`missing ${f}, run node src/og.mjs and node src/pdf.mjs`); } }
+// Short addresses people type for the developer documentation, which lives in the Explorer. GitHub Pages cannot send a
+// redirect, so each is a tiny page that moves on at once; search engines are told the Explorer page is the real one.
+for (const [path, target] of [['api', `${EXPLORER}/api`], ['api/rest', `${EXPLORER}/api/rest`], ['docs', `${EXPLORER}/api`]]) {
+  mkdirSync(join(out, path), { recursive: true });
+  writeFileSync(join(out, path, 'index.html'), `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>Quinvium API documentation</title><meta name="robots" content="noindex"><link rel="canonical" href="${target}"><meta http-equiv="refresh" content="0; url=${target}"></head><body><p>The documentation has moved to <a href="${target}">${target}</a>.</p></body></html>\n`);
+}
 console.log(`Done: ${urls.length} pages in ${out}`);

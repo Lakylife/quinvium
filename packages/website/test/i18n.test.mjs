@@ -14,8 +14,8 @@ const english = [];
 for (const name of readdirSync(pub)) {
   const p = join(pub, name);
   if (name.endsWith('.html') && name !== '404.html') english.push(p);
-  // The blog is written in English only and is not translated (blog.mjs).
-  else if (statSync(p).isDirectory() && !LANGS.includes(name) && name !== 'blog' && existsSync(join(p, 'index.html'))) english.push(join(p, 'index.html'));
+  // The blog is written in English only and is not translated (blog.mjs); api/ and docs/ only redirect to the Explorer (build.mjs).
+  else if (statSync(p).isDirectory() && !LANGS.includes(name) && !['blog', 'api', 'docs'].includes(name) && existsSync(join(p, 'index.html'))) english.push(join(p, 'index.html'));
 }
 const all = [...new Set(english.flatMap((f) => units(readFileSync(f, 'utf8'))))];
 const tags = (html) => [...html.matchAll(/<(\w+)([^>]*)>/g)].map((m) => `${m[1]}${(m[2].match(/\s(href|class|data-[\w-]+)="[^"]*"/g) ?? []).sort().join('')}`).sort();
