@@ -1,6 +1,6 @@
 # Quinvium: A Programmable Proof-of-Work Network for GPU Miners
 
-**Whitepaper, version 1.1 · 9 December 2026**
+**Whitepaper, version 1.2 · 22 December 2026**
 
 Mainnet genesis: 14 November 2026, 00:00 CET (13 November 2026, 23:00 UTC)
 Genesis hash: `0x49c889ad9d4f44869cf7f97a6e079a50dbf13974263b1afedec3b774ebeeac39`
@@ -53,9 +53,9 @@ Proof-of-work lets anyone with hardware take part in securing a network without 
 | P2P port | 30524 | 30525 |
 | JSON-RPC port | 8545 | 8546 |
 | Stratum port | 3333 | 3334 |
-| Public RPC | https://rpc.quinvium.com | https://rpc1.quinvium.com |
-| Explorer | https://explorer.quinvium.com | https://testnet.quinvium.com |
-| Seed | seed.quinvium.com:30524 | seed.quinvium.com:30525 |
+| Public RPC | https://rpc.quinvium.com, backup https://rpc-backup.quinvium.com | https://rpc1.quinvium.com |
+| Explorer | https://explorer.quinvium.com (also https://quinscan.org) | https://testnet.quinvium.com |
+| Seeds | seed.quinvium.com:30524, a community seed and seeds.quinvium.com (DNS list of reachable nodes) | seed.quinvium.com:30525 |
 
 A development network (chain ID 52403) exists for local testing.
 
@@ -203,6 +203,13 @@ The `pools` rule set adds a precompiled contract at `0x0000000000000000000000000
 
 Pools created by the pool factory use this check to verify miners' shares on-chain. The pool contract receives the block rewards and pays each miner according to verified work, so miners do not have to trust the pool operator with their earnings. Each verified share costs about 220,000 gas; the reference pool server reduces the number of shares it submits as blocks fill up so that pools do not crowd out payments.
 
+Two later pool versions are ordinary contracts deployed by users, not system contracts. The apps trust a factory only when its code on chain matches the published build.
+
+- **Version 2** (`PoolFactory2`, `0x0c381536835836Fb1AFFEc95BA9121d388E5D90c`) works like version 1, but the pool server gets back the gas of its share submissions and payouts from the mined rewards, so running a pool costs the operator nothing out of pocket.
+- **Version 3** (`PoolFactory3`, `0xEF989B69BF09f25570CF402748F624F9572FCcbE`, since 20 December 2026) no longer sends every share to the chain. The pool server commits each round at once: a Merkle root over all shares, the total work and each miner's work. A few blocks later a block hash picks 20 points in the round's work, weighted by work, and the server proves the shares under them with the same proof-of-work check. A round whose proof does not arrive in time is void and the operator's bond goes to the miners. Inventing a fraction f of the work is caught with probability 1 − (1 − f)^20, which is 88 % for 10 % and 99 % for 20 %. A miner the server leaves out, or anyone if the server disappears, can still submit shares directly. Under version 2, shares were over 99 % of all transactions; version 3 replaces them with one commitment and one proof per round.
+
+Every pool keeps its own rules: an older pool is not changed by a newer factory, and miners choose the pool they mine for.
+
 ## 8. Peer-to-peer network
 
 - **Transport.** TCP with an X25519 key exchange, keys derived with HKDF-SHA256 and frames encrypted with AES-256-GCM.
@@ -218,7 +225,7 @@ Pools created by the pool factory use this check to verify miners' shares on-cha
 - **Solo mining.** Any node can hand out work through JSON-RPC (`eth_getWork`) or Stratum. Public nodes switch the mining methods off.
 - **Stratum.** The node includes a Stratum server compatible with common Ethash miners (EthereumStratum and ETHPROXY). One node has been tested with 10,000 connected devices.
 - **quintium-miner.** The reference GPU miner is written in Rust on top of wgpu and runs on AMD and NVIDIA cards under macOS and Windows. The Quinvium desktop app starts the node and the miner with one switch.
-- **Contract pools.** See section 7.1.
+- **Contract pools.** See section 7.1. Pools that run their own Stratum server with a contract on Quinvium can be listed in the apps and the Explorer; the steps are in `docs/POOLS.md`.
 
 ## 10. Capacity and scaling
 
@@ -234,7 +241,7 @@ Measured on a desktop computer with a quad-core processor:
 | Proof-of-work check | 13 ms per header |
 | Data growth | about 8.5 kB per transaction |
 
-Like Bitcoin and Ethereum, the base layer alone cannot carry millions of daily payments. The paths forward are known and can be combined: raise the gas limit by a hard fork once multi-site tests confirm block propagation, move routine payments to second-layer systems, and serve reads from many public nodes. Before the network is busy, nodes need state pruning and snapshot sync; today every node keeps the full state history. Contract pools are limited to about three verified shares per second across the network; a design that verifies a random sample of shares committed in a Merkle tree would remove this limit and is on the roadmap.
+Like Bitcoin and Ethereum, the base layer alone cannot carry millions of daily payments. The paths forward are known and can be combined: raise the gas limit by a hard fork once multi-site tests confirm block propagation, move routine payments to second-layer systems, and serve reads from many public nodes. Since version 2.21.0 a node started with `--prune` (the default in the desktop app) keeps the state of only the newest 1,024 blocks and prunes while it runs, and every node stores block bodies and receipts compressed, about five to six times smaller for the pool-heavy blocks of December 2026. Archive nodes without `--prune` keep the full state history. Snapshot sync is still to come, so a new node replays the chain from genesis. Version 3 contract pools commit a whole round of shares at once and verify only a random sample on chain (section 7.1), which removes the earlier limit of about three verified shares per second across the network.
 
 ## 11. Software
 
@@ -243,21 +250,24 @@ All software is written for the project:
 - **Node** (JavaScript, Node.js 24): consensus, EVM, P2P, JSON-RPC with WebSocket subscriptions, Stratum, a pool server and a built-in Explorer.
 - **Miner** (Rust): `quintium-miner` for graphics cards.
 - **Desktop app** (macOS, Windows): wallet, full node, mining, Explorer and swap in one application.
-- **Wallets:** Quinvium Wallet, in the desktop app, for Chrome and for iOS and Android.
-- **Explorer:** blocks, transactions, addresses, tokens, network apps and documentation in eight languages, including right-to-left Arabic.
+- **Standalone node:** for Linux, macOS and Windows as a download, through npm (`npx quinvium-node`); a winget package for Windows is waiting for review.
+- **Wallets:** Quinvium Wallet, in the desktop app, in the Chrome Web Store and for iOS and Android.
+- **Quinvium Browser:** a desktop web browser with the wallet built in, optional Tor and a private window.
+- **P2P market:** trades of QU for USDT on BNB Chain without an intermediary. QU waits in a hash time lock in the `P2PExchange` contract (`0x732697d57E420d1e5D19cAA4650b8a6A95504e60`) and USDT in a matching lock on BNB Chain; the secret that releases one releases the other, and each side gets its coins back after the deadline if the trade does not finish. The contracts have no owner and take no fee.
+- **Explorer:** blocks, transactions, addresses, tokens, pools, the P2P market, network apps and documentation in eight languages, including right-to-left Arabic. It verifies contract source code in the browser and publishes matching sources in the ownerless `SourceRegistry` contract (`0x3A284EcA7F3ab24bF5b075c6E653bf5c656A5f73`), where any visitor checks them again.
 - **Command line:** the `quinvium` command for wallets, transfers and every network app.
 
 ## 12. Security
 
-**What has been done.** The node passes the official Ethereum state tests for the supported rule set, a cross-check of its cryptography against reference implementations, attack, fuzzing and fork tests, and fixed fingerprints that detect any accidental consensus change. The reference software went through internal code reviews on 7–8, 10 and 13 November 2026, and the findings were fixed.
+**What has been done.** The node passes the official Ethereum state tests for the supported rule set, a cross-check of its cryptography against reference implementations, attack, fuzzing and fork tests, and fixed fingerprints that detect any accidental consensus change. The reference software went through code reviews on 7–8, 10, 13, 16 and 24 November and 8 and 16 December 2026, and the findings were fixed. Mainnet carries a checkpoint at block 20,000 in the node.
 
 **What has not been done.** There has been no independent security audit yet. Until there is, Quinvium should be treated as experimental software.
 
 **Known risks.**
 
 - *Hashrate attacks.* A young proof-of-work network can be rewritten for a short time with rented hashrate. Recipients of large payments should wait for more confirmations; the 256-block rule limits how far back a rewrite can reach for running nodes.
-- *Infrastructure concentration.* At launch the public RPC endpoint and the seed run on a single server. The chain itself lives on every node and anyone can run a public node or seed; more independent public nodes in different places are a priority.
-- *Software distribution.* Desktop builds are not yet code-signed. Remote updates of the desktop app are switched off on mainnet until the update-signing key is kept off the development machine. Users should verify the published SHA-256 checksums.
+- *Infrastructure concentration.* The main public RPC endpoint, the official seed and the official pool run on a single server; a backup endpoint and a community seed exist, and app users can share their node publicly. The chain itself lives on every node and anyone can run a public node, seed or pool; more independent public nodes in different places are a priority.
+- *Software distribution.* Desktop builds are not yet code-signed. Remote updates of the desktop app are switched off on mainnet until the update-signing key is kept off the development machine; the app tells users about a new release and they install it themselves. Since version 2.19.1 the hash of each release's checksum list is recorded with the Notary contract, so anyone can check a download against the chain as well as against the published SHA-256 checksums.
 - *Randomness.* `PREVRANDAO` can be influenced by miners and must not be used for lotteries or similar.
 - *Bridge.* A bridge to other networks has been written but is not deployed. It will only run on mainnet with independent validators.
 
@@ -271,9 +281,9 @@ Quinvium is not a company. There is no foundation, no owner, no admin key and no
 
 Intentions, not promises:
 
-- **Done:** node, EVM, GPU mining and contract pools, Explorer, desktop app, Chrome wallet, command line, public testnet, mainnet launch on 14 November 2026, Quinvium Wallet for iOS and Android.
-- **Next:** an independent security audit; a second public node with another provider; the update-signing key off the development machine and remote updates switched back on; signed Windows and macOS builds and the wallet in the Chrome Web Store.
-- **Later:** swap and a verified token list on mainnet under multisig governance; a bridge with independent validators; state pruning, snapshot sync and compact blocks; sampled-share verification for contract pools.
+- **Done:** node, EVM, GPU mining and contract pools, Explorer, desktop app, command line, public testnet, mainnet launch on 14 November 2026, Quinvium Wallet in the Chrome Web Store and for iOS and Android, the P2P market for QU and USDT, Quinvium Browser, contract source verification, state pruning while running and compressed history, sampled-share verification for contract pools (pool version 3).
+- **Next:** an independent security audit; a second public node with another provider; the update-signing key off the development machine and remote updates switched back on; signed Windows and macOS builds; the first network upgrade (Upgrade 1), discussed in public on GitHub.
+- **Later:** swap and a verified token list on mainnet under multisig governance; a bridge with independent validators; snapshot sync and compact blocks.
 
 ## 15. Disclaimer
 
@@ -286,4 +296,4 @@ This document describes software, not an investment. Quinvium makes no promise a
 3. Ethash specification, ethereum.org documentation archive.
 4. EIP-155, EIP-1559, EIP-2124, EIP-1153, EIP-5656, EIP-6780, EIP-7823, EIP-7883, eips.ethereum.org.
 5. Zawy, *LWMA difficulty algorithm*, 2018.
-6. Quinvium consensus specification and source code (packages/node, docs/SPECIFIKACE.md).
+6. Quinvium consensus specification and source code (packages/node, docs/SPECIFICATION.md).
