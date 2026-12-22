@@ -2,6 +2,12 @@
 // Řádek: "klíč nebo anglický text": [němčina, španělština, francouzština]. Dokumentace pro vývojáře zůstává anglicky.
 window.AetherExplorerText = {
   keys: {
+    'p2p.mineTitle': ["Meine P2P-Trades", "Mis intercambios P2P", "Mes échanges P2P"],
+    'p2p.mineSub': ["Der P2P-Markt ist nicht mehr auf dieser Website. Hier schließen Sie begonnene Trades ab und holen Coins zurück, die in Ihren Angeboten gesperrt sind.", "El mercado P2P ya no está en este sitio web. Aquí puede terminar los intercambios iniciados y recuperar las monedas bloqueadas en sus ofertas.", "Le marché P2P n’est plus sur ce site. Vous pouvez ici terminer les échanges commencés et récupérer les pièces verrouillées dans vos offres."],
+    'p2p.connectMine': ["Verbinden Sie die Wallet, mit der Sie gehandelt haben, um Ihre Trades, Angebote und gesperrten Coins zu sehen.", "Conecte la billetera con la que operó para ver sus intercambios, ofertas y monedas bloqueadas.", "Connectez le portefeuille utilisé pour vos échanges afin de voir vos échanges, vos offres et vos pièces verrouillées."],
+    'p2p.prevMine': ["Frühere Trades und Angebote, auch aus älteren App-Versionen, sind auf der vorherigen Börse.", "Los intercambios y ofertas anteriores, también los de versiones antiguas de la aplicación, están en el intercambio anterior.", "Les échanges et offres antérieurs, y compris ceux des anciennes versions de l’application, sont sur l’échange précédent."],
+    'p2p.prevHereMine': ["Sie sehen die vorherige Börse. Hier können Sie Ihre Trades abschließen und Ihre Angebote stornieren.", "Está viendo el intercambio anterior. Aquí puede completar sus operaciones y cancelar sus ofertas.", "Vous consultez l’échange précédent. Vous pouvez y terminer vos échanges et annuler vos offres."],
+    'bell.emptyMine': ["Kein Trade wartet auf Sie.", "Ningún intercambio le espera.", "Aucun échange ne vous attend."],
     'p2p.deposits': ["Einlagen auf {network}", "Depósitos en {network}", "Dépôts sur {network}"],
     'p2p.depositsNote': ["{symbol} in Einlagen, aus denen kein offenes Angebot bezahlt wird. Sobald eine Einlage entsperrt ist, ziehen Sie sie zurück in Ihre Wallet.", "{symbol} en depósitos que no usa ninguna oferta abierta. Cuando un depósito se desbloquee, retírelo a su billetera.", "{symbol} dans des dépôts qu’aucune offre ouverte n’utilise. Une fois un dépôt déverrouillé, retirez-le vers votre portefeuille."],
     'p2p.depositId': ["Einlage #{id}", "Depósito #{id}", "Dépôt #{id}"],
