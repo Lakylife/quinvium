@@ -81,7 +81,7 @@ test('before a network is turned on, nobody is asked about it', async () => {
   const o = await cmds.overview();
   assert.deepEqual(o.networks.slice(0, 5).map((n) => n.name), ['Quinvium', 'Quinvium Testnet', 'Quinvium Dev', 'Ethereum', 'Bitcoin']);
   await cmds.findCoins({ query: USDC });
-  assert.ok(net.state.asked.every((h) => h.endsWith('quinvium.com')), net.state.asked.join());
+  assert.deepEqual([...new Set(net.state.asked)], ['rpc.quinvium.com']);
 });
 
 test('Bitcoin: balance, a reviewed payment and Max', async () => {
