@@ -58,11 +58,26 @@
       const s = await ask({ cmd: 'status' });
       if (!s?.unlocked) { host.status({ initialized: !!s?.initialized, unlocked: false }); return; }
       const o = await ask({ cmd: 'overview' });
-      host.status({ initialized: true, unlocked: true, address: o?.address ?? null, balance: o?.balance ?? null, symbol: o?.network?.symbol ?? 'QU' });
+      host.status({ initialized: true, unlocked: true, address: o?.address ?? null, balance: o?.balance ?? null, symbol: o?.network?.symbol ?? 'QU', p2p: p2pTurn });
     } catch { /* the next report tries again */ }
   }
   const reportSoon = () => { clearTimeout(reportTimer); reportTimer = setTimeout(report, 800); };
   setInterval(report, 60_000);
+  // P2P trades where it is the wallet's turn: counted on the P2P button of the pane and on the wallet button of the
+  // toolbar. The extension does this with an alarm of its own; a locked wallet keeps the last count, as there.
+  let p2pTurn = 0;
+  let countTimer = null;
+  async function countTrades() {
+    try {
+      const s = await ask({ cmd: 'status' });
+      if (!s?.unlocked) return;
+      const d = await ask({ cmd: 'p2p' });
+      if (!Array.isArray(d?.waiting)) return;
+      p2pTurn = d.waiting.filter((x) => x.act).length;
+      report();
+    } catch { /* the next round tries again */ }
+  }
+  setInterval(countTrades, 5 * 60_000);
 
   // ---- websites: one port per site, as the browser determined it ----
   const ports = new Map();
@@ -83,6 +98,8 @@
   }
   host.onRequest((r) => {
     started.then(() => portFor(r.origin).deliver({ id: r.id, method: r.method, params: r.params }));
+    // A step of a trade: the count of waiting trades is read again once its transaction can be in a block.
+    if (r.origin === 'quinvium://p2p' && r.method === 'eth_sendTransaction') { clearTimeout(countTimer); countTimer = setTimeout(countTrades, 45_000); }
   });
 
   // ---- approvals: the extension opens a window for each; the browser shows them in this pane one after another ----
@@ -120,8 +137,8 @@
     else open();
   });
 
-  // Explorer pages the wallet links to open as tabs of the browser.
-  window.openAppTab = (name) => host.openTab(`https://explorer.quinvium.com/${name}`);
+  // Explorer pages the wallet links to open as tabs of the browser; P2P is the browser's own page.
+  window.openAppTab = (name) => host.openTab(name === 'p2p' ? 'quinvium://p2p/' : `https://explorer.quinvium.com/${name}`);
   window.importScripts = () => {};
   window.chrome = {
     runtime: {
@@ -173,5 +190,5 @@
     action: { setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {}, setBadgeTextColor: async () => {} },
   };
 
-  started.then(() => { host.ready(); report(); });
+  started.then(() => { host.ready(); report(); setTimeout(countTrades, 15_000); });
 })();

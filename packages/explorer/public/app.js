@@ -607,7 +607,10 @@
   }
   // The Quinvium app controls the language and theme itself and passes them in the page address.
   const params = new URLSearchParams(location.search);
-  const embedded = !!window.aether?.isDesktop || params.has('embedded');
+  // Quinvium Browser shows only one page of the Explorer, P2P, as a page of its own (AETHER_CONFIG.page); every other link
+  // opens at AETHER_CONFIG.elsewhere in a new tab.
+  const ONLY_PAGE = window.AETHER_CONFIG?.page ?? null;
+  const embedded = !!window.aether?.isDesktop || !!ONLY_PAGE || params.has('embedded');
   if (params.get('lang')) store.set('aether.lang', params.get('lang'));
   if (params.get('theme')) store.set('aether.theme', params.get('theme'));
   const saved = store.get('aether.lang');
@@ -1398,7 +1401,7 @@
 
   function walletShow(kind, detail = '') {
     const v = { ...walletNames(), net: stats ? esc(networkLabel()) : '', coin: esc(coin()) };
-    const where = `<p class="wallet-hint">${window.aether?.isDesktop ? t('wallet.whereApp') : fill('wallet.whereExt', v)}</p>`;
+    const where = ONLY_PAGE ? '' : `<p class="wallet-hint">${window.aether?.isDesktop ? t('wallet.whereApp') : fill('wallet.whereExt', v)}</p>`;
     const waiting = `<div class="wallet-wait"><span></span>${t('wallet.waiting')}</div>`;
     const list = (keys) => `<ol class="wallet-steps">${keys.map((k) => `<li>${fill(k, v)}</li>`).join('')}</ol>`;
     const [title, body, retry] = {
@@ -7999,11 +8002,12 @@
   }
   function route() {
     const parts = location.pathname.replace(/^\/+|\/+$/g, '').split('/');
-    return { name: parts[0] || 'home', arg: parts[1] ? decodeURIComponent(parts[1]) : undefined, query: new URLSearchParams(location.search) };
+    return { name: ONLY_PAGE ?? (parts[0] || 'home'), arg: parts[1] ? decodeURIComponent(parts[1]) : undefined, query: new URLSearchParams(location.search) };
   }
   /** Navigating to another page without a reload. The back button returns to the previous one. */
   function navigate(path, { replace = false } = {}) {
     const target = path.startsWith('#/') ? path.slice(1) : path;
+    if (ONLY_PAGE && !new RegExp(`^/${ONLY_PAGE}(?:[?#]|$)`).test(target)) { window.open(`${window.AETHER_CONFIG.elsewhere}${target}`); return; }
     if (target === `${location.pathname}${location.search}`) { render(); return; }
     if (replace) history.replaceState(null, '', target); else history.pushState(null, '', target);
     window.scrollTo(0, 0);
@@ -8030,6 +8034,7 @@
   function pageMeta() {
     const h1 = app.querySelector('h1')?.textContent?.trim();
     const name = stats?.network && stats.network !== 'mainnet' ? `Quinvium Explorer · ${stats.network}` : 'Quinvium Explorer';
+    if (ONLY_PAGE) { document.title = h1 || 'Quinvium'; return; }
     document.title = h1 && h1 !== 'Quinvium Explorer' ? `${h1} · ${name}` : name;
     const canonical = document.querySelector('link[rel=canonical]');
     if (canonical) canonical.href = `${location.origin}${location.pathname}`;
@@ -8269,6 +8274,7 @@
     // The Quinvium app switches Explorer pages directly through this path, without the old # address. Applies right from load.
     window.explorerGo = (path) => navigate(String(path).replace(/^#/, '') || '/');
     document.body.classList.toggle('embedded', embedded);
+    if (ONLY_PAGE) document.body.classList.add('solo', 'only-page');
     // In the app, pages in its own look use its fonts (Sora, IBM Plex; fonts/LICENSE-*.txt). A font file loads only once a page uses it.
     if (embedded) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/fonts/fonts.css' }));
     $('lang-pop').innerHTML = Object.entries(LANGUAGES).map(([code, name]) => `<button role="menuitemradio" data-lang="${code}">${name}</button>`).join('');

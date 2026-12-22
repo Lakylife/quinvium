@@ -12,8 +12,8 @@
   const SEARCH = 'https://duckduckgo.com/?q=';
   const HOME = 'quinvium://home/';
   const TOR_HOME = 'quinvium://tor/';
-  // The browser's own pages. history, bookmarks and settings show their address; home and tor are new-tab pages.
-  const PAGES = ['history', 'bookmarks', 'settings'];
+  // The browser's own pages. history, bookmarks, settings and p2p show their address; home and tor are new-tab pages.
+  const PAGES = ['history', 'bookmarks', 'settings', 'p2p'];
   const INTERNAL = ['home', 'name', 'error', 'tor', ...PAGES];
   // The same rule as AetherNames.valid: 3 to 32 characters a-z, 0-9 and a hyphen, not at the start or end.
   const NAME_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;

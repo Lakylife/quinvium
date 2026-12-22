@@ -1,5 +1,5 @@
 // The browser's own pages: quinvium://home, quinvium://name/jan.qu, quinvium://error, quinvium://history, bookmarks,
-// settings and quinvium://tor. Files come only from the pages, shared and fonts folders; chain data is JSON that the
+// settings, quinvium://p2p and quinvium://tor. Files come only from the pages, shared, fonts and P2P folders; chain data is JSON that the
 // main process reads from a node. History, bookmarks and settings are never served here: those pages ask the browser
 // over IPC, which answers only the page's own main frame. Every answer carries a strict Content-Security-Policy, and
 // the scheme is not CORS-enabled, so websites cannot read these answers.
@@ -23,29 +23,33 @@ const PAGES = {
   home: 'home.html', name: 'name.html', error: 'error.html', tor: 'tor.html', history: 'history.html', bookmarks: 'bookmarks.html', settings: 'settings.html',
 };
 
-const headers = (type) => ({
+// quinvium://p2p is the Explorer's P2P page, copied into the browser (scripts/prepare.mjs). Unlike the other pages it reads
+// Quinvium and BNB Chain nodes itself and trades with the wallet, and its guides are videos on quinvium.com.
+const P2P_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://quinvium.com; media-src https://quinvium.com; font-src 'self'; connect-src 'self' https: wss: http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+const headers = (type, csp = CSP) => ({
   'content-type': type,
-  'content-security-policy': CSP,
+  'content-security-policy': csp,
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'cache-control': 'no-store',
 });
 
 /**
- * @param {{dirs: {pages: string, shared: string, fonts: string}, chain: {home: Function, name: Function}, version: string}} options
+ * @param {{dirs: {pages: string, shared: string, fonts: string, p2p: string}, chain: {home: Function, name: Function}, version: string}} options
  */
 function createInternal({ dirs, chain, version }) {
   const notFound = () => new Response('Not found', { status: 404, headers: headers('text/plain; charset=utf-8') });
   const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: headers(TYPES['.json']) });
 
-  async function file(dir, rel) {
+  async function file(dir, rel, csp = CSP) {
     const root = path.resolve(dir);
     const full = path.resolve(root, rel);
     if (!full.startsWith(root + path.sep)) return notFound();
     const type = TYPES[path.extname(full).toLowerCase()];
     if (!type) return notFound();
     try {
-      return new Response(await fs.readFile(full), { headers: headers(type) });
+      return new Response(await fs.readFile(full), { headers: headers(type, csp) });
     } catch {
       return notFound();
     }
@@ -59,6 +63,11 @@ function createInternal({ dirs, chain, version }) {
       route = decodeURIComponent(url.pathname);
     } catch {
       return notFound();
+    }
+    if (url.host === 'p2p') {
+      // Its settings are the browser's (nodes, language, look), everything else is the Explorer's own file.
+      if (route === '/config.js') return file(path.join(dirs.pages, 'assets'), 'p2p-config.js', P2P_CSP);
+      return file(dirs.p2p, path.extname(route) ? route.slice(1) : 'index.html', P2P_CSP);
     }
     if (route.startsWith('/assets/')) return file(path.join(dirs.pages, 'assets'), route.slice(8));
     if (route.startsWith('/shared/')) return file(dirs.shared, route.slice(8));
@@ -77,4 +86,4 @@ function createInternal({ dirs, chain, version }) {
   return { handle };
 }
 
-module.exports = { createInternal, CSP };
+module.exports = { createInternal, CSP, P2P_CSP };
