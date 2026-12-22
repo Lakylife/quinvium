@@ -1,17 +1,14 @@
 // Wallet core. The phrase is encrypted with the password and after unlocking lives only in the browser's session memory.
 importScripts('ethers.umd.min.js', 'safety.js');
-// The P2P bell's rules (the Explorer's p2p-alerts.js); the desktop app and Quinvium Browser load it with the core.
-if (typeof ServiceWorkerGlobalScope !== 'undefined' && self instanceof ServiceWorkerGlobalScope) {
-  self.module = self.p2pAlertsModule = { exports: {} };
-  importScripts('p2p-alerts.js');
-  delete self.module;
-}
+// Only the Chrome extension runs this file as a service worker; the desktop app and Quinvium Browser load it into a page.
+const IN_EXTENSION = typeof ServiceWorkerGlobalScope !== 'undefined' && self instanceof ServiceWorkerGlobalScope;
+// Bitcoin, Solana and other EVM mainnets are in the Chrome extension only.
+if (IN_EXTENSION) importScripts('chain-crypto.js', 'other-chains.js');
 const { ethers } = self;
 const SAFETY = self.quinviumSafety;
 
 const KDF_ITERATIONS = 600000;
-// Only the Chrome extension runs this file as a service worker; the desktop app and Quinvium Browser load it into a page.
-const IN_EXTENSION = typeof ServiceWorkerGlobalScope !== 'undefined' && self instanceof ServiceWorkerGlobalScope;
+const CHAINS = self.quinviumChains ?? null;
 // The extension stays unlocked for a day of inactivity unless the user picks otherwise; the app keeps its 15 minutes.
 const AUTO_LOCK_MINUTES = IN_EXTENSION ? 1440 : 15;
 const MAX_LOCK_MINUTES = 30 * 1440;
@@ -79,7 +76,7 @@ async function secrets() {
   return { phrase: s.mnemonic ?? '', keys: s.keys ?? [] };
 }
 async function openSession(phrase, keys) {
-  await session.set({ open: true, mnemonic: phrase, keys });
+  await session.set({ open: true, mnemonic: phrase, keys, derived: {} });
   if (await keepsAfterRestart()) await saveResume(phrase, keys);
 }
 
@@ -99,7 +96,7 @@ async function touch() {
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'autolock') lock(); });
 
 async function lock() {
-  await session.remove(['open', 'mnemonic', 'keys', 'lockAt']);
+  await session.remove(['open', 'mnemonic', 'keys', 'lockAt', 'derived']);
   await dropResume();
   broadcast('accountsChanged', []);
   globalThis.onWalletLocked?.();
@@ -227,18 +224,43 @@ async function selectedAddress() {
 const rpcError = (code, message) => Object.assign(new Error(message), { code });
 
 async function networks() {
-  const all = { ...DEFAULT_NETWORKS, ...(await local.get('networks', {})) };
+  const stored = await local.get('networks', {});
+  const all = { ...DEFAULT_NETWORKS, ...stored };
   // The coin's ticker is determined by the network. A stored copy from an earlier app version must not show an old one.
   for (const id of Object.keys(DEFAULT_NETWORKS)) {
     all[id] = { ...all[id], symbol: DEFAULT_NETWORKS[id].symbol, registry: DEFAULT_NETWORKS[id].registry };
     // A stored copy from an older version must not point the app's wallet at a node the app cannot reach.
     if (self.AETHER_LOCAL_RPC?.[id]) all[id].rpc = DEFAULT_NETWORKS[id].rpc;
   }
+  if (CHAINS) {
+    const explorer = await local.get('explorer');
+    if (EXPLORERS.includes(explorer)) all[52401].explorer = explorer;
+    // Everything but the node address comes from the wallet. A network that a site added earlier stays open to sites.
+    const enabled = await local.get('enabledNetworks', []);
+    for (const [id, def] of Object.entries(CHAINS.NETWORKS)) {
+      const own = stored[id];
+      all[id] = own ? { ...def, rpc: own.rpc, sendOnly: own.sendOnly === true, enabled: true } : { ...def, enabled: enabled.includes(id) };
+    }
+  }
   return all;
 }
+/** Both addresses of the Quinvium Explorer. */
+const EXPLORERS = ['https://explorer.quinvium.com', 'https://quinscan.org'];
 async function currentNetwork() {
   const all = await networks();
-  return all[await local.get('chainId', 52401)] ?? DEFAULT_NETWORKS[52401];
+  const net = all[await local.get('chainId', 52401)];
+  return net && !(net.other && !net.enabled) ? net : all[52401];
+}
+/**
+ * The network websites work with. The other mainnets are for receiving and sending in the wallet only, so while one of
+ * them is chosen, sites stay on the last network that is open to them.
+ */
+async function pageNetwork() {
+  const net = await currentNetwork();
+  if (!net.sendOnly) return net;
+  const all = await networks();
+  const last = all[await local.get('pageChainId', 52401)];
+  return last && !last.sendOnly ? last : all[52401];
 }
 
 // Verified public nodes of the community (the app's "Share node publicly"), as the network's own nodes list them
@@ -256,6 +278,7 @@ const usesDefaultNode = (n) => !self.AETHER_LOCAL_RPC && !self.AETHER_TEST_RPC &
 // falls back to the others when it does not answer. The desktop app lets its window reach only these hosts besides its own
 // node (connect-src in packages/desktop/src/renderer/index.html, kept in step by test/local-rpc.test.cjs).
 const PUBLIC_NODES = { 56: ['https://bsc-dataseed1.binance.org', 'https://bsc-dataseed.bnbchain.org', 'https://bsc-dataseed-public.bnbchain.org'] };
+if (CHAINS) for (const [id, list] of Object.entries(CHAINS.NODES)) PUBLIC_NODES[id] ??= list;
 const sameNode = (a, b) => String(a).replace(/\/+$/, '').toLowerCase() === String(b).replace(/\/+$/, '').toLowerCase();
 const publicFallbacks = (n) => {
   const list = PUBLIC_NODES[n.chainId] ?? [];
@@ -264,6 +287,7 @@ const publicFallbacks = (n) => {
 
 async function post(url, method, params, timeout = 8000) {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(timeout) });
+  if (res.status === 429) throw new Error('Too many requests');   // not an answer: another node may have one
   return res.json();
 }
 
@@ -311,7 +335,11 @@ async function rpc(method, params = [], net) {
       if (url !== n.rpc) delete fallbackUntil[n.chainId];
     }
   }
-  const other = fallback ? await communityNode(n) : null;
+  // A community node picked from the list can go away at any time; the network's own node then takes over.
+  if (n.community && DEFAULT_NETWORKS[n.chainId]) {
+    try { return answer(await post(DEFAULT_NETWORKS[n.chainId].rpc, method, params, 15000)); } catch (e) { if (e.answered) throw e; }
+  }
+  const other = fallback || n.community ? await communityNode(n) : null;
   if (other && !tried.includes(other)) {
     try { return answer(await post(other, method, params, 15000)); } catch (e) { if (e.answered) throw e; delete fallbackUntil[n.chainId]; }
   }
@@ -411,6 +439,7 @@ const hexOf = (v) => `0x${BigInt(v).toString(16)}`;
 
 /** The node's recommendation. A foreign network lacks this method; standard methods are used there. */
 async function feeEstimates(net) {
+  if (net?.other) return otherFees(net);
   try {
     return await rpc('aether_feeEstimates', [], net);
   } catch {
@@ -420,6 +449,25 @@ async function feeEstimates(net) {
     const tier = (t, headroom, blocks) => ({ tip: t.toString(), maxFee: ((baseFee * headroom) / 100n + t).toString(), blocks, seconds: blocks * 15 });
     return { baseFee: baseFee.toString(), congested: false, blockTime: 15, tiers: { slow: tier(tip / 2n, 125n, 5), normal: tier(tip, 150n, 2), fast: tier(tip * 2n, 200n, 1) } };
   }
+}
+
+/**
+ * Fees on the other EVM networks. The tip is the node's own suggestion and never less, because some networks have a
+ * minimum; the speeds differ in how much room is left for the base fee to rise.
+ */
+async function otherFees(net) {
+  const [suggested, history] = await Promise.all([rpc('eth_maxPriorityFeePerGas', [], net), rpc('eth_feeHistory', ['0x1', 'latest', []], net)]);
+  const tip = BigInt(suggested);
+  const baseFee = BigInt(history.baseFeePerGas.at(-1));
+  const tier = (t, headroom, blocks) => ({ tip: t.toString(), maxFee: ((baseFee * headroom) / 100n + t).toString(), blocks, seconds: Math.max(2, blocks * net.blockTime) });
+  return { baseFee: baseFee.toString(), congested: false, blockTime: net.blockTime, tiers: { slow: tier(tip, 115n, 5), normal: tier(tip, 150n, 2), fast: tier(tip * 2n, 200n, 1) } };
+}
+/** Base and OP Mainnet charge for writing the transaction to Ethereum as well; their own contract gives the upper bound. */
+const L1_ORACLE = '0x420000000000000000000000000000000000000F';
+async function l1Fee(net, prepared) {
+  if (!net.l1Fee) return 0n;
+  const size = BigInt((prepared.data.length - 2) / 2 + 130);
+  return (BigInt(await rpc('eth_call', [{ to: L1_ORACLE, data: `0xf1c7a58b${size.toString(16).padStart(64, '0')}` }, 'latest'], net)) * 5n) / 4n;
 }
 
 /** The fee chosen in the wallet window. */
@@ -433,8 +481,7 @@ function applyFee(prepared, fee) {
 }
 
 // ---- transakce -------------------------------------------------------------------
-async function prepareTx(from, tx) {
-  const net = await currentNetwork();
+async function prepareTx(from, tx, net) {
   const nonce = Number(await rpc('eth_getTransactionCount', [from, 'pending'], net));
   const call = { from, to: tx.to, value: tx.value ?? '0x0', data: tx.data ?? tx.input ?? '0x' };
   const gas = tx.gas ?? tx.gasLimit ?? `0x${((BigInt(await rpc('eth_estimateGas', [call], net)) * 12n) / 10n).toString(16)}`;
@@ -457,18 +504,25 @@ const MAX_KEPT_RAW = 16 * 1024;
  */
 async function signAndSend(from, prepared, replaces, extra = {}) {
   const ext = await externalWallet();
+  const net = (await networks())[prepared.chainId] ?? await currentNetwork();   // the network it was prepared for, whatever is chosen now
   let hash;
   let raw = null;
   if (ext) {
     const { to, value, data, gasLimit, maxFeePerGas, maxPriorityFeePerGas } = prepared;
     hash = await externalSign(ext, 'eth_sendTransaction', [{ from, ...(to ? { to } : {}), value: hexOf(value), data, gas: hexOf(gasLimit), maxFeePerGas, maxPriorityFeePerGas }]);
     // The nonce is chosen by a foreign wallet. The one of the transaction in the network applies; without it a failed one cannot be recognised.
-    const sent = await rpc('eth_getTransactionByHash', [hash]).catch(() => null);
+    const sent = await rpc('eth_getTransactionByHash', [hash], net).catch(() => null);
     prepared = { ...prepared, nonce: sent ? Number(sent.nonce) : undefined, external: true };
   } else {
     const w = await requireSigner(from);
     raw = await w.signTransaction(prepared);
-    hash = await rpc('eth_sendRawTransaction', [raw]);
+    try {
+      hash = await rpc('eth_sendRawTransaction', [raw], net);
+    } catch (e) {
+      // The first node may have passed it on without answering; the next one then already has it.
+      if (!/already known|known transaction/i.test(e.message)) throw e;
+      hash = ethers.keccak256(raw);
+    }
   }
   const activity = (await local.get('activity', [])).map((a) => (a.hash === replaces ? { ...a, replacedBy: hash } : a));
   activity.unshift({
@@ -723,11 +777,11 @@ async function dappRequest(port, method, params) {
   if (port.sender?.tab?.windowId !== undefined) pageWindow.set(origin, port.sender.tab.windowId);
   const sites = await local.get('sites', {});
   const connected = !!sites[origin];
-  const hexChain = async () => `0x${(await currentNetwork()).chainId.toString(16)}`;
+  const hexChain = async () => `0x${(await pageNetwork()).chainId.toString(16)}`;
 
   switch (method) {
     case 'eth_chainId': return hexChain();
-    case 'net_version': return String((await currentNetwork()).chainId);
+    case 'net_version': return String((await pageNetwork()).chainId);
     case 'eth_accounts': {
       if (!connected) return [];
       const a = await selectedAddress();
@@ -752,8 +806,8 @@ async function dappRequest(port, method, params) {
     case 'wallet_switchEthereumChain': {
       const id = Number(BigInt(params[0].chainId));
       const all = await networks();
-      if (!all[id]) throw rpcError(4902, 'This network has not been added to the wallet');
-      if (id !== (await currentNetwork()).chainId) {
+      if (!all[id] || all[id].sendOnly) throw rpcError(4902, 'This network has not been added to the wallet');
+      if (id !== (await pageNetwork()).chainId) {
         await askUser('switch', origin, { network: all[id] });
         await setChain(id);
       }
@@ -763,8 +817,10 @@ async function dappRequest(port, method, params) {
       const p = params[0];
       const id = Number(BigInt(p.chainId));
       // A known network is only switched to: a page must not slip in another node for an existing network.
-      if ((await networks())[id]) return dappRequest(port, 'wallet_switchEthereumChain', [{ chainId: p.chainId }]);
-      const net = { chainId: id, name: String(p.chainName).slice(0, 40), rpc: p.rpcUrls?.[0], symbol: String(p.nativeCurrency?.symbol ?? 'QU').slice(0, 8), explorer: p.blockExplorerUrls?.[0] ?? '' };
+      const known = (await networks())[id];
+      if (known && !known.sendOnly) return dappRequest(port, 'wallet_switchEthereumChain', [{ chainId: p.chainId }]);
+      // The other mainnets of the wallet open to sites only this way, always with the wallet's own node, not the site's.
+      const net = known ? { ...known, sendOnly: false } : { chainId: id, name: String(p.chainName).slice(0, 40), rpc: p.rpcUrls?.[0], symbol: String(p.nativeCurrency?.symbol ?? 'QU').slice(0, 8), explorer: p.blockExplorerUrls?.[0] ?? '' };
       if (!/^https?:\/\//.test(net.rpc ?? '')) throw rpcError(-32602, 'Invalid RPC address');
       // The extension connects to an address from the page only after consent, otherwise requests could be sent into the local network.
       await askUser('addNetwork', origin, { network: net });
@@ -782,12 +838,12 @@ async function dappRequest(port, method, params) {
       const tx = params[0];
       const from = await selectedAddress();
       if (tx.from && tx.from.toLowerCase() !== from.toLowerCase()) throw rpcError(4100, 'This account is not allowed');
-      if (await externalWallet()) return signAndSend(from, (await prepareTx(from, tx)).prepared);    // the wallet itself shows the confirmation
-      const net = await currentNetwork();
+      if (await externalWallet()) return signAndSend(from, (await prepareTx(from, tx, await pageNetwork())).prepared);    // the wallet itself shows the confirmation
+      const net = await pageNetwork();
       // The window opens straight away; nonce, gas and fees from the node arrive into it while it shows that it is loading.
       let prepared;
       const details = (async () => {
-        const r = await prepareTx(from, tx);
+        const r = await prepareTx(from, tx, net);
         prepared = r.prepared;
         const recipient = prepared.to && (!prepared.data || prepared.data === '0x') ? await recipientCheck(prepared.to, net, from) : null;
         return { from, tx: prepared, network: net, fees: r.fees, suggested: r.suggested, similar: recipient?.similar ?? null };
@@ -814,7 +870,7 @@ async function dappRequest(port, method, params) {
       if (ext) return externalSign(ext, method, params);
       await requireSelected(params[0]);
       const typed = typeof params[1] === 'string' ? JSON.parse(params[1]) : params[1];
-      const chain = BigInt((await currentNetwork()).chainId);
+      const chain = BigInt((await pageNetwork()).chainId);
       if (typed.domain?.chainId !== undefined && BigInt(typed.domain.chainId) !== chain) throw rpcError(-32602, 'The signature is for a different network');
       const { EIP712Domain, ...types } = typed.types ?? {};
       // The signed type follows from the schema, not from what the page calls it. A page naming another type would show
@@ -828,13 +884,19 @@ async function dappRequest(port, method, params) {
       return (await requireSigner(params[0])).signTypedData(typed.domain, types, typed.message);
     }
     default:
-      if (RPC_PASSTHROUGH.test(method) && !RPC_CONTROL.test(method)) return rpc(method, params);
+      if (RPC_PASSTHROUGH.test(method) && !RPC_CONTROL.test(method)) return rpc(method, params, await pageNetwork());
       throw rpcError(4200, `Method ${method} is not supported`);
   }
 }
 
 async function setChain(id) {
+  const target = (await networks())[id];
+  const before = await pageNetwork();
   await local.set('chainId', id);
+  if (CHAINS) {
+    if (target?.sendOnly) { await local.set('pageChainId', before.chainId); return; }   // sites do not notice
+    if (before.chainId === id) return;
+  }
   broadcast('chainChanged', `0x${id.toString(16)}`);
 }
 
@@ -852,76 +914,180 @@ chrome.runtime.onConnect.addListener((port) => {
   });
 });
 
-// ---- P2P market (reading) ------------------------------------------------------------------
-// The wallet's P2P page shows the account's running trades of QU for USDT on BNB Chain; the steps themselves
-// run on the Explorer's /p2p page, where this wallet signs each one. In the Chrome extension a badge on the
-// toolbar icon counts the trades waiting for the user, checked every few minutes (the same rules as the Explorer's bell,
-// p2p-alerts.js). Addresses as in packages/explorer/public/deployments.json (test/p2p.test.cjs keeps them in step).
-const P2P = {
-  chainId: 52401,
-  exchange: '0x732697d57E420d1e5D19cAA4650b8a6A95504e60',
-  pair: { chainId: 56, network: 'BNB Chain', symbol: 'USDT', decimals: 18, token: '0x55d398326f99059fF775485246999027B3197955', swap: '0x732697d57E420d1e5D19cAA4650b8a6A95504e60' },
-};
-const P2P_OFFER = 'tuple(address maker, bool makerSellsQU, bool open, uint64 expiresAt, uint256 remaining, uint256 minAmount, uint256 price, uint64 counterChainId, address counterToken, address makerCounterAddress)';
-const P2P_TRADE = 'tuple(uint256 offerId, address taker, address takerCounterAddress, uint64 reservedAt, uint8 state, uint256 quAmount, uint256 counterAmount, bytes32 hashlock, bytes32 lockId, bytes32 counterLockId)';
-const P2P_LOCK = 'tuple(address sender, address recipient, address token, uint256 amount, bytes32 hashlock, uint64 timelock, uint8 state)';
-const P2P_ABI = {
-  P2PExchange: { abi: [
-    `function getOffer(uint256 id) view returns (${P2P_OFFER})`,
-    `function getTrade(uint256 id) view returns (${P2P_TRADE})`,
-    'function userTrades(address user, uint256 end, uint256 count) view returns (uint256[] ids, uint256 total)',
-    `function getLock(bytes32 id) view returns (${P2P_LOCK})`,
-  ] },
-  AtomicSwap: { abi: [
-    `function getLock(bytes32 id) view returns (${P2P_LOCK})`,
-  ] },
-};
-const P2P_CHECK_MINUTES = 5;
-
-/** A read-only runner for ethers contracts over the wallet's own node calls (with their fallbacks). */
-function p2pRunner(net) {
-  const runner = {
-    call: (tx) => rpc('eth_call', [{ to: tx.to, data: tx.data }, 'latest'], net),
-    getBlock: async () => ({ timestamp: BigInt((await rpc('eth_getBlockByNumber', ['latest', false], net)).timestamp) }),
-  };
-  runner.provider = runner;
-  return runner;
-}
-async function p2pChains() {
-  const quinvium = (await networks())[P2P.chainId] ?? DEFAULT_NETWORKS[P2P.chainId];
-  const bnb = { chainId: P2P.pair.chainId, name: P2P.pair.network, rpc: PUBLIC_NODES[P2P.pair.chainId][0], symbol: 'BNB' };
-  return { quinvium: p2pRunner(quinvium), bnb: p2pRunner(bnb), net: quinvium };
-}
-// p2p-alerts.js sets window.QuinviumP2PAlerts in a page (the desktop app and Quinvium Browser load it with the core);
-// the extension's service worker has no window, so the file hands its API over as a module.
-const p2pAlerts = () => self.QuinviumP2PAlerts ?? self.p2pAlertsModule?.exports ?? null;
-
-/** The trades of `address` that wait for it or for the other side (p2p-alerts.js), amounts as decimal strings. */
-async function p2pWaiting(address, chains) {
-  const alerts = p2pAlerts();
-  if (!alerts || !address) return [];
-  const list = await alerts.check({ ethers, provider: chains.quinvium, remote: chains.bnb, contracts: P2P_ABI, exchange: P2P.exchange, pair: P2P.pair, account: address });
-  return list.map((x) => ({ ...x, qu: x.qu.toString(), other: x.other.toString() }));
-}
-
-/** Shows on the toolbar icon how many trades wait for a step of the user (the Chrome extension only). */
-async function p2pBadge(waiting) {
-  const n = waiting.filter((x) => x.act).length;
-  await local.set('p2pTurn', n);
-  if (!IN_EXTENSION || !chrome.action?.setBadgeText) return;
-  await chrome.action.setBadgeBackgroundColor({ color: '#FFCD02' });
-  chrome.action.setBadgeTextColor?.({ color: '#0B1622' });
-  await chrome.action.setBadgeText({ text: n ? String(n) : '' });
-}
-async function p2pCheck() {
-  const address = await selectedAddress();
-  if (!address) return undefined;     // locked: the last count stays
-  return p2pBadge(await p2pWaiting(address, await p2pChains()));
-}
 if (IN_EXTENSION) {
-  chrome.alarms.create('p2p', { periodInMinutes: P2P_CHECK_MINUTES, delayInMinutes: 0.2 });
-  chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'p2p') p2pCheck().catch(() => {}); });
+  // Versions up to 2.21 counted P2P trades on the toolbar icon. An update must not leave the last number there.
+  chrome.alarms.clear?.('p2p');
+  chrome.action?.setBadgeText?.({ text: '' });
 }
+
+// ---- the other mainnets, coins and public nodes (Chrome extension) -----------------------------
+const NO_FEE_COIN = 'There is not enough of the main coin for the network fee';
+/** Bitcoin or Solana code of a network, null for a network built like Ethereum. */
+const chainOf = (net) => (CHAINS && (net.kind === 'bitcoin' || net.kind === 'solana') ? CHAINS[net.kind] : null);
+/** Networks for the picker: Quinvium first, then the others, then those a site added. */
+async function networkList() {
+  const all = Object.values(await networks());
+  const rank = (n) => (DEFAULT_NETWORKS[n.chainId] ? 0 : n.other ? 1 + CHAINS.ORDER.indexOf(String(n.chainId)) : 100);
+  return all.sort((a, b) => rank(a) - rank(b));
+}
+
+/** Private key of an account on Bitcoin or Solana. Only accounts from the phrase have one. */
+async function otherKey(net, index) {
+  const s = await secrets();
+  if (!s) throw rpcError(4100, 'The wallet is locked');
+  const i = index ?? await local.get('selected', 0);
+  if (!s.phrase || i >= await local.get('accountCount', 1)) throw new Error('An account imported from a private key works only on Quinvium and networks like Ethereum');
+  return chainOf(net).key(s.phrase, i);
+}
+/** Address of an account on Bitcoin or Solana, null for an imported one. Remembered until the wallet locks: deriving it is slow. */
+async function otherAddress(net, index) {
+  const i = index ?? await local.get('selected', 0);
+  const id = `${net.kind}:${i}`;
+  const { derived = {} } = await session.get('derived');
+  if (derived[id]) return derived[id];
+  const key = await otherKey(net, i).catch(() => null);
+  if (!key) return null;
+  const address = chainOf(net).address(key);
+  await session.set({ derived: { ...(await session.get('derived')).derived, [id]: address } });
+  return address;
+}
+const sentFrom = async (net, address) => (await local.get('activity', [])).filter((a) => a.chainId === net.chainId && a.from === address);
+
+async function otherOverview(net, accounts, selected) {
+  const address = await otherAddress(net, selected);
+  let balance = null;
+  let online = true;
+  try { if (address) balance = hexOf(await chainOf(net).balance(net, address)); } catch { online = false; }
+  return { network: net, networks: await networkList(), accounts, account: accounts[selected] ?? null, selected, address, path: address ? chainOf(net).path(selected) : null, balance, online, activity: [], external: null, p2pTurn: 0 };
+}
+
+/** Coins the user added or removed on a network. */
+async function coinLists(net) {
+  return { added: (await local.get('coins', {}))[net.chainId] ?? [], hidden: (await local.get('hiddenCoins', {}))[net.chainId] ?? [] };
+}
+const coinKey = (net, token) => (net.kind === 'solana' ? token : token.toLowerCase());
+/** Known stablecoins and the coins the user added, without the removed ones. */
+async function watchedCoins(net) {
+  const { added, hidden } = await coinLists(net);
+  const known = (CHAINS?.KNOWN[net.chainId] ?? []).map((c) => ({ ...c, verified: true }));
+  const list = [...known, ...added.filter((c) => !known.some((k) => coinKey(net, k.token) === coinKey(net, c.token)))];
+  const keep = new Set(added.map((c) => coinKey(net, c.token)));
+  return list.filter((c) => !hidden.includes(coinKey(net, c.token))).map((c) => ({ ...c, verified: !!c.verified, added: keep.has(coinKey(net, c.token)) }));
+}
+async function otherAssets(net) {
+  const chain = chainOf(net);
+  const address = chain ? await otherAddress(net) : await selectedAddress();
+  if (!address) return [];
+  const coins = await watchedCoins(net);
+  const data = `0x70a08231${address.slice(2).toLowerCase().padStart(64, '0')}`;
+  const rows = chain ? await chain.assets(net, address, coins)
+    : await Promise.all(coins.map(async (c) => ({ ...c, balance: BigInt(await rpc('eth_call', [{ to: c.token, data }, 'latest'], net).then((x) => (x === '0x' ? 0 : x), () => 0)).toString() })));
+  return rows.filter((c) => c.added || c.balance !== '0');
+}
+
+/** A payment's recipient on Bitcoin or Solana: whether it was paid before, or only imitates an address that was. */
+async function otherRecipient(net, from, to) {
+  const known = new Set((await sentFrom(net, from)).map((a) => a.token?.to ?? a.to));
+  for (let i = 0; i < await local.get('accountCount', 1); i += 1) known.add(await otherAddress(net, i));
+  if (known.has(to)) return { known: true, similar: null };
+  const body = (a) => a.replace(/^bc1./, '');
+  const t = body(to);
+  const similar = [...known].filter(Boolean).find((k) => { const b = body(k); return b.slice(0, 3) === t.slice(0, 3) && b.slice(-3) === t.slice(-3); });
+  return { known: false, similar: similar ?? null };
+}
+async function otherPayment(chain, net, { to, value, token, decimals, all }) {
+  const from = await otherAddress(net);
+  if (!from) await otherKey(net);   // says why there is no address
+  if (!chain.valid(to)) throw new Error('Invalid recipient address');
+  if (to === from) throw new Error('This is your own address');
+  const coin = token ? (await watchedCoins(net)).find((c) => c.token === token) : null;
+  if (token && !coin) throw new Error('This coin is not in the wallet');
+  const amount = all && !coin ? null : ethers.parseUnits(value, coin ? coin.decimals : net.decimals ?? decimals);
+  return { from, to, value: amount, token: coin, own: await sentFrom(net, from) };
+}
+async function otherQuote(chain, args) {
+  const net = await currentNetwork();
+  const p = await otherPayment(chain, net, args);
+  const [q, recipient] = await Promise.all([chain.quote(net, p), otherRecipient(net, p.from, p.to)]);
+  return { ...q, ...recipient };
+}
+async function otherSend(chain, net, args) {
+  await touch();
+  const p = await otherPayment(chain, net, args);
+  const tx = await chain.send(net, { ...p, key: await otherKey(net), rate: Number(args.fee?.rate), maxFee: BigInt(args.fee?.max ?? 0) });
+  try {
+    await tx.broadcast();
+  } catch (e) {
+    // A refusal means it was not sent. Without an answer it may have been: it goes to the history, which follows it
+    // and sends the same payment again, so the user does not pay twice.
+    if (e.answered) throw e;
+  }
+  const activity = await local.get('activity', []);
+  activity.unshift({
+    hash: tx.id, chainId: net.chainId, from: p.from, to: p.to, value: (p.token ? 0n : p.value).toString(), at: Date.now(), raw: tx.raw, fee: tx.fee.toString(), ...(tx.until ? { until: tx.until } : {}),
+    ...(p.token ? { token: { address: p.token.token, symbol: p.token.symbol, decimals: p.token.decimals, to: p.to, amount: p.value.toString() } } : {}),
+  });
+  await local.set('activity', activity.slice(0, 50));
+  return tx.id;
+}
+/** Status of a payment sent from here. A final one is remembered. */
+async function otherStatus(net, a) {
+  if (a.final) return a.final;
+  const s = await chainOf(net).status(net, a);
+  if (s.status !== 'pending') await local.set('activity', (await local.get('activity', [])).map((x) => (x.hash === a.hash ? { ...x, final: s, raw: undefined } : x)));
+  return s;
+}
+async function otherFeed(net) {
+  const chain = chainOf(net);
+  const address = await otherAddress(net);
+  if (!address) return { items: [], address };
+  const [chainRows, own] = [await chain.feed(net, address, await watchedCoins(net)).catch(() => []), await sentFrom(net, address)];
+  const row = (r) => ({
+    id: r.hash, hash: r.hash, time: r.time, status: r.status, block: r.block ?? null, kind: r.out ? undefined : 'received', out: r.out, in: !r.out, data: '0x', value: '1', fee: r.fee,
+    from: r.out ? address : r.other, to: r.out ? r.other : address, legs: r.amounts.map((x) => ({ value: x.value, decimals: x.token?.decimals ?? net.decimals, symbol: x.token?.symbol ?? net.symbol, sign: x.sign, ...(x.token ? { token: x.token.token } : {}) })),
+  });
+  const items = chainRows.map(row);
+  const missing = own.filter((a) => !items.some((r) => r.hash === a.hash)).slice(0, 15);
+  items.push(...await Promise.all(missing.map(async (a) => {
+    const s = await otherStatus(net, a).catch(() => a.final ?? { status: 'pending' });
+    return row({ hash: a.hash, time: s.time ? s.time * 1000 : a.at, status: s.status, block: s.block, out: true, other: a.to, fee: s.fee ?? a.fee, amounts: [a.token ? { value: a.token.amount, sign: -1, token: { decimals: a.token.decimals, symbol: a.token.symbol, token: a.token.address } } : { value: a.value, sign: -1 }] });
+  })));
+  return { items: items.sort((x, y) => y.time - x.time), address };
+}
+async function otherDetail(net, hash) {
+  const item = (await local.get('activity', [])).find((a) => a.hash === hash);
+  const s = await otherStatus(net, item ?? { hash }).catch(() => ({ status: 'pending' }));
+  return { status: s.status, blockNumber: s.block ?? null, timestamp: s.time ?? null, fee: s.fee ?? item?.fee ?? null, token: null, explorer: net.explorer };
+}
+
+/** Name, symbol and decimals of a token contract, or null when the address is not one. */
+async function readToken(net, token) {
+  if (net.kind === 'solana') return CHAINS.solana.findToken(net, token);
+  if (net.kind === 'bitcoin' || !ethers.isAddress(token)) return null;
+  const read = (data) => rpc('eth_call', [{ to: token, data }, 'latest'], net);
+  const label = (x) => { try { return ethers.AbiCoder.defaultAbiCoder().decode(['string'], x)[0]; } catch { return x?.length === 66 ? ethers.toUtf8String(ethers.stripZerosRight(x)) : ''; } };
+  const optional = (e) => { if (e.answered) return '0x'; throw e; };
+  const [symbol, decimals, name, supply] = await Promise.all([read('0x95d89b41').catch(optional), read('0x313ce567').catch(optional), read('0x06fdde03').catch(optional), read('0x18160ddd').catch(optional)]);
+  if (decimals === '0x' || supply === '0x' || BigInt(decimals) > 36n) return null;
+  const clean = CHAINS?.cleanText ?? ((s, n) => String(s).slice(0, n));
+  const address = ethers.getAddress(token.toLowerCase());
+  return { token: address, symbol: clean(label(symbol), 12) || short6(address), name: clean(label(name), 40), decimals: Number(decimals) };
+}
+const short6 = (a) => `${a.slice(0, 6)}…`;
+const known = (net, token) => (CHAINS?.KNOWN[net.chainId] ?? []).find((c) => coinKey(net, c.token) === coinKey(net, token));
+const coinResult = async (net, c) => {
+  const watched = net.other ? await watchedCoins(net) : (await coinLists(net)).added;
+  const official = known(net, c.token);
+  return {
+    ...c, chainId: net.chainId, network: net.name, verified: !!official, listed: watched.some((w) => coinKey(net, w.token) === coinKey(net, c.token) && (w.added || !net.other)),
+    // The same symbol as a known stablecoin at another address: most often a fake.
+    imitates: !official && Object.values(CHAINS.KNOWN).flat().some((k) => k.symbol.toUpperCase() === c.symbol.toUpperCase().replace(/[^A-Z0-9]/g, '')),
+  };
+};
+
+/** Where the lists of public Quinvium nodes are: nodes.json of the project's sites (ops/pages/nodes.mjs checks every node in it). */
+const NODE_LISTS = { 52401: ['https://explorer.quinvium.com/nodes.json', 'https://quinvium.com/nodes.json', 'https://quinscan.org/nodes.json'], 52402: ['https://testnet.quinvium.com/nodes.json'] };
+const OWN_NODES = { 52401: ['https://rpc.quinvium.com', 'https://rpc-backup.quinvium.com'], 52402: ['https://rpc1.quinvium.com'] };
 
 // ---- commands from the extension's own windows ------------------------------------------
 const commands = {
@@ -1005,7 +1171,7 @@ const commands = {
   /** Sign-out. Pages learn about it immediately; the chosen network belongs to the device and stays. */
   async wipe() {
     for (const p of ports) p.postMessage({ event: 'accountsChanged', data: [] });
-    const keep = await chrome.storage.local.get(['chainId', 'networks']);
+    const keep = await chrome.storage.local.get(['chainId', 'networks', 'enabledNetworks', 'pageChainId', 'explorer']);
     await chrome.storage.local.clear();
     await chrome.storage.local.set(keep);
     await session.clear();
@@ -1016,6 +1182,7 @@ const commands = {
     const net = await currentNetwork();
     const accounts = await accountList();
     const selected = await local.get('selected', 0);
+    if (chainOf(net)) return otherOverview(net, accounts, selected);
     const address = accounts[selected] ?? null;
     let balance = null;
     let online = true;
@@ -1024,7 +1191,7 @@ const commands = {
     } catch { online = false; }
     const recent = (await local.get('activity', [])).filter((a) => a.chainId === net.chainId).slice(0, 10);
     const activity = online ? await withStatus(recent, net) : recent;
-    return { network: net, networks: Object.values(await networks()), accounts, selected, address, balance, online, activity, external: await externalWallet(), p2pTurn: await local.get('p2pTurn', 0) };
+    return { network: net, networks: await networkList(), accounts, account: address, selected, address, balance, online, activity, external: await externalWallet(), p2pTurn: await local.get('p2pTurn', 0) };
   },
   /** Accounts for selection: name, balance and where the account comes from. */
   async accounts() {
@@ -1035,8 +1202,11 @@ const commands = {
     if (ext) names[ext.address] ??= ext.name;
     const fromPhrase = s?.phrase || ext ? await local.get('accountCount', 1) : 0;
     const list = await accountList();
-    const balances = await Promise.all(list.map((a) => rpc('eth_getBalance', [a, 'latest'], net).catch(() => null)));
-    return list.map((address, i) => ({ address, name: names[address] ?? null, index: i, number: i + 1, imported: i >= fromPhrase, balance: balances[i] }));
+    const chain = chainOf(net);
+    const shown = chain ? await Promise.all(list.map((_a, i) => otherAddress(net, i))) : list;
+    const balanceOf = async (a) => { try { return !a ? null : chain ? hexOf(await chain.balance(net, a)) : await rpc('eth_getBalance', [a, 'latest'], net); } catch { return null; } };
+    const balances = await Promise.all(shown.map(balanceOf));
+    return list.map((address, i) => ({ address, shown: shown[i], name: names[address] ?? null, index: i, number: i + 1, imported: i >= fromPhrase, balance: balances[i] }));
   },
   async renameAccount({ address, name }) {
     const names = await local.get('accountNames', {});
@@ -1067,12 +1237,17 @@ const commands = {
   /** Tokens the address holds. The node provides the list; a foreign network does not know it and only the main coin is shown. */
   async assets() {
     const net = await currentNetwork();
+    if (net.other) return otherAssets(net);
     const address = await selectedAddress();
     if (!address) return [];
     const info = await rpc('aether_addressInfo', [address], net).catch(() => null);
     const coder = ethers.AbiCoder.defaultAbiCoder();
     const read = (to, data) => rpc('eth_call', [{ to, data }, 'latest'], net);
-    const rows = await Promise.all((info?.tokens ?? []).map(async (token) => {
+    const { added, hidden } = await coinLists(net);
+    const listedTokens = (info?.tokens ?? []).filter((t) => !hidden.includes(t.toLowerCase()));
+    const extra = added.map((c) => c.token).filter((t) => !listedTokens.some((x) => x.toLowerCase() === t.toLowerCase()));
+    const kept = new Set(added.map((c) => c.token.toLowerCase()));
+    const rows = await Promise.all([...listedTokens, ...extra].map(async (token) => {
       try {
         const [symbol, decimals, balance] = await Promise.all([read(token, '0x95d89b41'), read(token, '0x313ce567'), read(token, `0x70a08231${coder.encode(['address'], [address]).slice(2)}`)]);
         // Anyone chooses a token name. Only the list of verified addresses decides authenticity.
@@ -1080,16 +1255,22 @@ const commands = {
         return { token, symbol: coder.decode(['string'], symbol)[0].slice(0, 12), decimals: Number(decimals), balance: BigInt(balance).toString(), verified: BigInt(listed) === 1n };
       } catch { return null; }
     }));
-    return rows.filter((r) => r && r.balance !== '0');
+    return rows.filter((r) => r && (r.balance !== '0' || kept.has(r.token.toLowerCase())));
   },
   /** Gas estimate for the summary before sending. */
-  async quote({ to, value, token, decimals }) {
+  async quote({ to, value, token, decimals, all }) {
+    const chain = chainOf(await currentNetwork());
+    if (chain) return otherQuote(chain, { to, value, token, decimals, all });
     checkRecipient(to, token);
     const from = await selectedAddress();
     const tx = token ? tokenTransfer(token, to, value, decimals) : { to: ethers.getAddress(to), value: ethers.toBeHex(ethers.parseEther(value)) };
     const net = await currentNetwork();
-    const [{ prepared, fees }, recipient] = await Promise.all([prepareTx(from, tx), recipientCheck(to, net, from)]);
-    return { gas: BigInt(prepared.gasLimit).toString(), fees, ...recipient };
+    if (net.other && !token && BigInt(await rpc('eth_getBalance', [from, 'latest'], net)) <= BigInt(tx.value)) throw new Error(NO_FEE_COIN);
+    const [{ prepared, fees }, recipient] = await Promise.all([prepareTx(from, tx, net), recipientCheck(to, net, from)]);
+    if (!net.other) return { gas: BigInt(prepared.gasLimit).toString(), fees, ...recipient };
+    const [l1, balance] = await Promise.all([l1Fee(net, prepared), rpc('eth_getBalance', [from, 'latest'], net)]);
+    if (BigInt(balance) < BigInt(prepared.value) + BigInt(prepared.gasLimit) * BigInt(fees.tiers.slow.maxFee) + l1) throw new Error(NO_FEE_COIN);
+    return { gas: BigInt(prepared.gasLimit).toString(), fees, l1Fee: l1.toString(), ...recipient };
   },
   async addAccount() {
     const s = await secrets();
@@ -1107,40 +1288,46 @@ const commands = {
     broadcast('accountsChanged', [a]);
     return true;
   },
-  setNetwork: ({ chainId }) => setChain(chainId),
-  async setRpc({ chainId, rpc: url }) {
+  async setNetwork({ chainId }) {
+    const net = (await networks())[chainId];
+    if (!net || (net.other && !net.enabled)) throw new Error('This network is not turned on');
+    return setChain(net.chainId);
+  },
+  async setRpc({ chainId, rpc: url, community = false }) {
     if (!/^https?:\/\//.test(url)) throw new Error('The address must start with http:// or https://');
     const all = await networks();
-    const net = { ...all[chainId], rpc: url };
-    const remote = BigInt(await rpc('eth_chainId', [], net));
-    if (remote !== BigInt(chainId)) throw new Error('This node belongs to a different network');
+    const net = { ...all[chainId], rpc: url, community: !!community };
+    if (chainOf(net)) await chainOf(net).checkNode(net);
+    else {
+      const [remote, genesis] = await Promise.all([post(url, 'eth_chainId', [], 15000), GENESIS[chainId] ? post(url, 'eth_getBlockByNumber', ['0x0', false], 15000) : null]).catch(() => { throw rpcError(-32603, `Node ${url} is not reachable`); });
+      // Another network can use the same chain ID; the first block tells them apart.
+      if (BigInt(answer(remote) ?? -1) !== BigInt(chainId) || (genesis && String(genesis.result?.hash).toLowerCase() !== GENESIS[chainId])) throw new Error('This node belongs to a different network');
+    }
+    delete fallbackUntil[chainId];
     const stored = await local.get('networks', {});
     stored[chainId] = net;
     await local.set('networks', stored);
     return true;
   },
-  async send({ to, value, fee, token, decimals, symbol }) {
+  async send({ to, value, fee, token, decimals, symbol, chainId }) {
+    const net = await currentNetwork();
+    // The payment was reviewed for one network; a change in another window must not send it on a different one.
+    if (chainId !== undefined && String(chainId) !== String(net.chainId)) throw new Error('The network was changed meanwhile. Review the payment again.');
+    const chain = chainOf(net);
+    if (chain) return otherSend(chain, net, { to, value, fee, token, decimals, symbol });
     checkRecipient(to, token);
     const from = await selectedAddress();
     const tx = token ? tokenTransfer(token, to, value, decimals) : { to: ethers.getAddress(to), value: ethers.toBeHex(ethers.parseEther(value)) };
-    const { prepared } = await prepareTx(from, tx);
+    const { prepared } = await prepareTx(from, tx, net);
     // A token transfer has a zero amount in the transaction. History therefore needs to know how much of what went to whom.
     const extra = token ? { token: { address: ethers.getAddress(token), symbol: String(symbol ?? '').slice(0, 12), decimals: Number(decimals), to: ethers.getAddress(to), amount: ethers.parseUnits(value, decimals).toString() } } : {};
     return signAndSend(from, applyFee(prepared, fee), undefined, extra);
   },
-  activityFeed: () => activityFeed(),
-  /** The wallet's P2P page: the market and the trades of the selected account. Parts that do not load come back as null. */
-  async p2p() {
-    const chains = await p2pChains();
-    const address = await selectedAddress();
-    const waiting = await p2pWaiting(address, chains).catch(() => null);
-    if (waiting) await p2pBadge(waiting).catch(() => {});
-    const explorer = (chains.net.explorer || DEFAULT_NETWORKS[P2P.chainId].explorer).replace(/\/$/, '');
-    return { waiting, address, explorer, pair: { symbol: P2P.pair.symbol, network: P2P.pair.network, decimals: P2P.pair.decimals }, onMainnet: (await currentNetwork()).chainId === P2P.chainId };
-  },
+  activityFeed: async () => { const net = await currentNetwork(); return chainOf(net) ? otherFeed(net) : activityFeed(); },
   /** Details of a transaction from history: status, block, time and the fee actually paid. For a token transfer also its symbol. */
   async txDetail({ hash }) {
     const net = await currentNetwork();
+    if (chainOf(net)) return otherDetail(net, hash);
     const item = (await local.get('activity', [])).find((a) => a.hash === hash) ?? null;
     const [receipt, tx] = await Promise.all([rpc('eth_getTransactionReceipt', [hash], net).catch(() => null), rpc('eth_getTransactionByHash', [hash], net).catch(() => null)]);
     const block = receipt ? await rpc('eth_getBlockByNumber', [receipt.blockNumber, false], net).catch(() => null) : null;
@@ -1164,6 +1351,7 @@ const commands = {
   /** Latest movements of one asset of the account from the node index. A network without the Quinvium index returns null and the list is not shown. */
   async assetHistory({ token }) {
     const net = await currentNetwork();
+    if (net.other) return null;
     const address = (await selectedAddress())?.toLowerCase();
     if (!address) return null;
     const row = (hash, timestamp, from, to, value) => ({ hash, timestamp, out: from.toLowerCase() === address, other: from.toLowerCase() === address ? to : from, value: BigInt(value).toString() });
@@ -1179,8 +1367,8 @@ const commands = {
   async feeOptions() { return feeEstimates(await currentNetwork()); },
   /** A stuck transaction: the same nonce with a higher fee. A cancellation is an empty payment to oneself. */
   async replaceTx({ hash, cancel }) {
-    const net = await currentNetwork();
     const old = (await local.get('activity', [])).find((a) => a.hash === hash);
+    const net = (await networks())[old?.chainId] ?? await currentNetwork();
     // A foreign wallet chooses the nonce itself. A replacement would get the next number from it and a "speed-up" would pay twice.
     if (old?.external || (await externalWallet())) throw new Error('Speed up or cancel this transaction in the wallet that signed it.');
     if (old?.nonce === undefined) throw new Error('This transaction cannot be replaced');
@@ -1196,8 +1384,102 @@ const commands = {
   /** Private key of the selected account. Always requires the password, even when the wallet is unlocked. */
   async revealKey({ password }) {
     await decryptVault(await local.get('vault'), password);
+    const net = await currentNetwork();
+    const chain = chainOf(net);
+    if (chain) return chain.exportKey(await otherKey(net));   // in the form other wallets of that network import
     return (await wallets())[await local.get('selected', 0)].privateKey;
   },
+  /** Turns on another mainnet, after the user has read whose nodes will see the address. */
+  async enableNetwork({ chainId }) {
+    const net = (await networks())[chainId];
+    if (!net?.other) throw new Error('This network is not turned on');
+    await local.set('enabledNetworks', [...new Set([...await local.get('enabledNetworks', []), String(chainId)])]);
+    return setChain(net.chainId);
+  },
+  /** The most that can be sent of the network's coin after the fee, as text in whole coins. */
+  async maxAmount({ to }) {
+    const net = await currentNetwork();
+    const chain = chainOf(net);
+    if (chain) {
+      const from = await otherAddress(net);
+      return ethers.formatUnits(from ? await chain.max(net, { from, to: String(to ?? '').trim(), own: await sentFrom(net, from) }) : 0n, net.decimals);
+    }
+    const from = await selectedAddress();
+    const target = ethers.isAddress(to) ? to : from;
+    const [balance, { prepared, fees }] = await Promise.all([rpc('eth_getBalance', [from, 'latest'], net), prepareTx(from, { to: target, value: '0x0' }, net)]);
+    const left = BigInt(balance) - BigInt(prepared.gasLimit) * BigInt(fees.tiers.fast.maxFee) - await l1Fee(net, prepared);
+    return ethers.formatEther(left > 0n ? left : 0n);
+  },
+  /** Finds a coin by its address on every network that is turned on, or a known one by its name. */
+  async findCoins({ query }) {
+    const q = String(query ?? '').trim();
+    const nets = (await networkList()).filter((n) => (n.other ? n.enabled : n.chainId === 52401) && n.kind !== 'bitcoin');
+    const now = await currentNetwork();
+    if (now.kind !== 'bitcoin' && !nets.some((n) => n.chainId === now.chainId)) nets.push(now);
+    const evm = /^0x[0-9a-fA-F]{40}$/.test(q);
+    const found = [];
+    let failed = 0;
+    if (evm || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)) {
+      const ask = nets.filter((n) => (n.kind === 'solana') !== evm);
+      await Promise.all(ask.map(async (n) => {
+        try { const c = await readToken(n, q); if (c) found.push(await coinResult(n, c)); } catch { failed += 1; }
+      }));
+    } else if (q.length >= 2) {
+      for (const n of nets) for (const c of CHAINS.KNOWN[n.chainId] ?? []) if (`${c.symbol} ${c.name}`.toLowerCase().includes(q.toLowerCase())) found.push(await coinResult(n, c));
+    }
+    const order = (c) => (c.chainId === now.chainId ? -1 : nets.findIndex((n) => n.chainId === c.chainId));
+    return { items: found.sort((a, b) => order(a) - order(b)), failed, networks: nets.map((n) => n.name) };
+  },
+  async addCoin({ chainId, token }) {
+    const net = (await networks())[chainId];
+    // What is stored comes from the chain, not from the window.
+    const coin = net && (known(net, token) ?? await readToken(net, token));
+    if (!coin) throw new Error('No coin found at this address');
+    const coins = await local.get('coins', {});
+    coins[chainId] = [...(coins[chainId] ?? []).filter((c) => coinKey(net, c.token) !== coinKey(net, coin.token)), coin].slice(-60);
+    const hidden = await local.get('hiddenCoins', {});
+    hidden[chainId] = (hidden[chainId] ?? []).filter((t) => t !== coinKey(net, coin.token));
+    await chrome.storage.local.set({ coins, hiddenCoins: hidden });
+    return coin;
+  },
+  /** Takes a coin off the list. The coins themselves stay on the address and it can be added again. */
+  async removeCoin({ chainId, token }) {
+    const net = (await networks())[chainId];
+    const key = coinKey(net, token);
+    const coins = await local.get('coins', {});
+    coins[chainId] = (coins[chainId] ?? []).filter((c) => coinKey(net, c.token) !== key);
+    const hidden = await local.get('hiddenCoins', {});
+    hidden[chainId] = [...new Set([...(hidden[chainId] ?? []), key])].slice(-200);
+    await chrome.storage.local.set({ coins, hiddenCoins: hidden });
+    return true;
+  },
+  /** Every public node of a Quinvium network: the project's own, those listed on GitHub and those shared from the app. */
+  async publicNodes({ chainId }) {
+    const own = OWN_NODES[chainId] ?? [];
+    const urls = (list) => (Array.isArray(list) ? list : []).map((x) => String(x?.url ?? x ?? '').toLowerCase()).filter((u) => COMMUNITY_URL.test(u));
+    const lists = await Promise.all([
+      ...(NODE_LISTS[chainId] ?? []).map((u) => fetch(u, { signal: AbortSignal.timeout(6000) }).then((r) => r.json()).then((d) => urls(d?.[chainId])).catch(() => [])),
+      ...own.map((u) => post(u, 'quinvium_publicNodes', [], 6000).then((d) => urls(d?.result)).catch(() => [])),
+      local.get(`community.${chainId}`, []).then(urls),
+    ]);
+    const net = (await networks())[chainId];
+    return { own, items: [...new Set([...own, ...lists.flat(), ...(net?.community ? [net.rpc] : [])])].slice(0, 80), current: net?.rpc ?? null, automatic: net?.rpc === DEFAULT_NETWORKS[chainId]?.rpc };
+  },
+  /** One node of the list: whether it is on the right network, its block and how fast it answers. */
+  async probeNode({ chainId, url }) {
+    const at = performance.now();
+    try {
+      const [id, genesis, head] = await Promise.all([post(url, 'eth_chainId', []), GENESIS[chainId] ? post(url, 'eth_getBlockByNumber', ['0x0', false]) : null, post(url, 'eth_blockNumber', [])]);
+      const ok = BigInt(id.result) === BigInt(chainId) && (!genesis || String(genesis.result?.hash).toLowerCase() === GENESIS[chainId]);
+      return ok ? { ok, block: Number(head.result), ms: Math.round(performance.now() - at) } : { ok };
+    } catch { return { ok: false }; }
+  },
+  async setExplorer({ url }) {
+    if (!EXPLORERS.includes(url)) throw new Error('Unknown Explorer');
+    await local.set('explorer', url);
+    return true;
+  },
+  explorers: async () => ({ items: EXPLORERS, current: (await networks())[52401].explorer }),
   async sites() { return Object.keys(await local.get('sites', {})); },
   async disconnectSite({ origin }) {
     const s = await local.get('sites', {});

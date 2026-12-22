@@ -35,6 +35,7 @@ const ICONS = {
   coin: svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v10M9 10h6"/>'),
   swap: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
   bridge: svg('<path d="M3 17h18M5 17V9M19 17V9M5 11c3 0 5-3 7-3s4 3 7 3M12 8v9"/>'),
+  news: svg('<path d="M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-4 0M7 9h6M7 13h6"/>'),
   p2p: svg('<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c0-3 2-5 5-5s5 2 5 5M12 20c0-3 2-5 5-5s5 2 5 5"/>'),
 };
 
@@ -67,6 +68,8 @@ function showCoin(root) {
   }
 }
 if (typeof MutationObserver === 'function' && app) new MutationObserver(() => showCoin(app)).observe(app, { childList: true, subtree: true, characterData: true });
+/** The Chrome extension itself; the Quinvium app and Quinvium Browser run the same screens in their own panes. */
+const EXTENSION = !window.desktop && !window.browserWallet;
 const $ = (s) => app.querySelector(s);
 const on = (s, fn) => $(s)?.addEventListener('click', fn);
 function bindForm(sel, fn) {
@@ -326,6 +329,8 @@ function unlockScreen(after, offerOther = true) {
 const DECIMALS_KEY = 'quinvium.decimals';
 const DECIMAL_CHOICES = [2, 4, 6, 0];   // 0 = all decimal places
 let shownDecimals = (() => { try { const n = Number(localStorage.getItem(DECIMALS_KEY) ?? 2); return DECIMAL_CHOICES.includes(n) ? n : 2; } catch { return 2; } })();
+/** On the other mainnets a hundredth of a coin can be worth a lot, so their balances always show the small part too. */
+let fineBalances = false;
 function balanceText(value, decimals = 18) {
   const v = BigInt(value ?? 0);
   const [whole, frac = ''] = ethers.formatUnits(v, decimals).split('.');
@@ -333,15 +338,22 @@ function balanceText(value, decimals = 18) {
     const rest = frac.replace(/0+$/, '');
     return decimal(rest ? `${whole}.${rest}` : whole);
   }
-  const places = Math.min(shownDecimals, Number(decimals));
+  if (fineBalances) {
+    const rest = frac.slice(0, Number(decimals) === 8 ? 8 : 6).replace(/0+$/, '').padEnd(Math.min(shownDecimals, Number(decimals)), '0');
+    if (/[1-9]/.test(whole + rest) || v === 0n) return decimal(rest ? `${whole}.${rest}` : whole);
+  }
+  const places = Math.min(fineBalances ? 6 : shownDecimals, Number(decimals));
   if (!places) return decimal(whole);
   const cut = frac.slice(0, places).padEnd(places, '0');
   // A small non-zero balance does not look like nothing.
   if (v > 0n && /^-?0$/.test(whole) && /^0+$/.test(cut)) return `< ${decimal(`0.${'0'.repeat(places - 1)}1`)}`;
   return decimal(`${whole}.${cut}`);
 }
-const coinAmount = (hex) => balanceText(hex ?? 0, 18);
-const unitsText = (value, decimals) => decimal(ethers.formatUnits(value, decimals).replace(/(\.\d{1,6})\d*$/, '$1').replace(/\.0$/, ''));
+const coinAmount = (hex, net) => balanceText(hex ?? 0, net?.decimals ?? 18);
+/** The main coin of a network: Quinvium has its own mark, the others a drawn letter badge. */
+const coinName = (net) => (net.other ? net.coin : 'Quinvium');
+const coinIcon = (net) => (net.other ? assetIcon({ token: 'main', symbol: net.symbol }) : COIN);
+const unitsText = (value, decimals) => decimal(ethers.formatUnits(value, decimals).replace(decimals > 9 ? /(\.\d{1,6})\d*$/ : /(\.\d{1,9})\d*$/, '$1').replace(/\.0$/, ''));
 
 // Kind of transaction by the called function. Selectors match the network's contracts; a test checks them against their ABI.
 const CALL_KINDS = [
@@ -381,7 +393,8 @@ const sentAmount = (a, symbol) => (a.token ? `−${unitsText(a.token.amount, a.t
 const canOpenExplorer = (o) => !!window.openExplorer || !!o.network.explorer;
 function openInExplorer(o, path) {
   if (window.openExplorer) return window.openExplorer(path);
-  if (o.network.explorer) chrome.tabs.create({ url: `${o.network.explorer.replace(/\/$/, '')}${path}` });
+  // Solana's Explorer shows a token on the same page as any other address.
+  if (o.network.explorer) chrome.tabs.create({ url: `${o.network.explorer.replace(/\/$/, '')}${o.network.kind === 'solana' ? path.replace(/^\/token\//, '/address/') : path}` });
   return undefined;
 }
 const tokenAmount = (a) => balanceText(a.balance, a.decimals);
@@ -390,34 +403,44 @@ let walletView = 'assets';
 async function main() {
   const version = screenVersion;
   const o = await call('overview');
+  fineBalances = !!o.network.other;
+  if (EXTENSION) loadNews().catch(() => {});
   if (window.approvalActive?.()) return;   // the app has shown the approval in the meantime; that takes precedence
   const symbol = o.network.symbol;
   const accounts = await call('accounts').catch(() => []);
   if (version !== screenVersion) return;
   const me = accounts[o.selected];
   render(`<header class="wallet-top">
-      <button class="account-chip" id="accounts" title="${_('Accounts')}">${avatar(o.address)}<span><strong>${esc(accountName(me))}</strong><small id="addr" title="${esc(o.address)}">${esc(short(o.address))}</small></span>${ICONS.chev}</button>
+      <button class="account-chip" id="accounts" title="${_('Accounts')}">${avatar(o.account ?? o.address)}<span><strong>${esc(accountName(me))}</strong><small id="addr" title="${esc(o.address ?? '')}">${esc(short(o.address))}</small></span>${ICONS.chev}</button>
       <div class="icon-row">
         <button class="icon" id="copy" title="${_('Copy address')}" aria-label="${_('Copy address')}">${ICONS.copy}</button>
         ${o.external ? '' : `<button class="icon" id="lock" title="${_('Lock wallet')}" aria-label="${_('Lock wallet')}">${ICONS.lock}</button>`}
         <button class="icon" id="settings" title="${_('Wallet settings')}" aria-label="${_('Wallet settings')}">${ICONS.gear}</button>
       </div>
     </header>
-    <select id="net" aria-label="${_('Network')}">${o.networks.map((n) => `<option value="${n.chainId}" ${n.chainId === o.network.chainId ? 'selected' : ''}>${esc(n.name)}</option>`).join('')}</select>
+    <select id="net" aria-label="${_('Network')}">${networkOptions(o)}</select>
     ${o.online ? '' : window.nodeBusy?.() ? `<p class="warn">${esc(window.nodeBusy())}</p>` : `<p class="err">${_('Node {rpc} is not reachable.', { rpc: esc(o.network.rpc) })}</p>`}
+    ${o.address ? '' : `<p class="warn">${_('An account imported from a private key works only on Quinvium and networks like Ethereum')}</p>`}
     <section class="card hero">
       <span class="dim">${_('Balance')}</span>
-      <div class="balance" id="balance">${o.balance === null ? '—' : `${coinAmount(o.balance)} <small>${esc(symbol)}</small>`}</div>
+      <div class="balance" id="balance">${o.balance === null ? '—' : `${coinAmount(o.balance, o.network)} <small>${esc(symbol)}</small>`}</div>
       <div class="quick">
         <button class="quick-btn primary" id="send">${ICONS.send}<span>${_('Send')}</span></button>
         <button class="quick-btn" id="deposit">${ICONS.deposit}<span>${_('Deposit')}</span></button>
         ${window.desktop ? `<button class="quick-btn" id="go-swap">${ICONS.swap}<span>${_('Swap')}</span></button><button class="quick-btn" id="go-bridge">${ICONS.bridge}<span>${_('Bridge')}</span></button>` : ''}
-        <button class="quick-btn" id="go-p2p">${ICONS.p2p}<span>P2P</span>${!window.desktop && o.p2pTurn ? `<i class="p2p-badge" title="${_(o.p2pTurn === 1 ? 'P2P trade waiting for you' : 'P2P trades waiting for you')}">${o.p2pTurn > 9 ? '9+' : Number(o.p2pTurn)}</i>` : ''}</button>
+        ${EXTENSION ? `<button class="quick-btn" id="go-news">${ICONS.news}<span>${_('Blog')}</span>${newsBadge()}</button>`
+    : `<button class="quick-btn" id="go-p2p">${ICONS.p2p}<span>P2P</span>${!window.desktop && o.p2pTurn ? `<i class="p2p-badge" title="${_(o.p2pTurn === 1 ? 'P2P trade waiting for you' : 'P2P trades waiting for you')}">${o.p2pTurn > 9 ? '9+' : Number(o.p2pTurn)}</i>` : ''}</button>`}
       </div>
     </section>
     <div class="tabs" role="tablist"><button data-view="assets" class="${walletView === 'assets' ? 'active' : ''}">${_('Assets')}</button><button data-view="activity" class="${walletView === 'activity' ? 'active' : ''}">${_('Activity')}</button></div>
     <div id="view"></div><div class="err" id="tx-err"></div>`);
-  $('#net').onchange = async (e) => { await call('setNetwork', { chainId: Number(e.target.value) }); main(); };
+  $('#net').onchange = async (e) => {
+    const n = o.networks.find((x) => String(x.chainId) === e.target.value);
+    if (n.other && !n.enabled) { networkNotice(n); return; }
+    await call('setNetwork', { chainId: n.chainId });
+    main();
+  };
+  if (!o.address) for (const id of ['#send', '#deposit', '#copy']) $(id).disabled = true;
   on('#accounts', () => accountsScreen(o));
   if ($('#lock')) on('#lock', async () => { await call('lock'); start(); });
   on('#copy', async () => { await navigator.clipboard.writeText(o.address); $('#copy').innerHTML = ICONS.check; setTimeout(() => { if ($('#copy')) $('#copy').innerHTML = ICONS.copy; }, 1500); });
@@ -425,7 +448,8 @@ async function main() {
   on('#deposit', () => deposit(o));
   on('#go-swap', () => window.openAppTab?.('swap'));
   on('#go-bridge', () => window.openAppTab?.('bridge'));
-  on('#go-p2p', () => (window.desktop || window.browserWallet ? window.openAppTab?.('p2p') : p2pScreen(o)));
+  on('#go-p2p', () => window.openAppTab?.('p2p'));
+  on('#go-news', () => newsScreen());
   on('#settings', () => settings(o));
   app.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { walletView = b.dataset.view; app.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('active', x === b)); showView(o); }));
   showView(o);
@@ -447,7 +471,9 @@ async function showView(o) {
     return;
   }
   const row = (index, icon, title, sub, value) => `<div class="asset asset-open" role="button" tabindex="0" data-asset="${index}" title="${_('Asset detail')}"><span class="asset-icon">${icon}</span><span class="asset-name"><b>${esc(title)}</b><small>${esc(sub)}</small></span><b class="asset-value">${value}</b></div>`;
-  box.innerHTML = `<div class="card list">${row(0, COIN, 'Quinvium', symbol, o.balance === null ? '—' : coinAmount(o.balance))}</div>`;
+  box.innerHTML = `<div class="card list">${row(0, coinIcon(o.network), coinName(o.network), symbol, o.balance === null ? '—' : coinAmount(o.balance, o.network))}</div>
+    ${EXTENSION && o.network.kind !== 'bitcoin' ? `<button id="add-coin">${ICONS.plus}<span>${_('Add a coin')}</span></button>` : ''}`;
+  on('#add-coin', () => addCoinPage(o));
   const bind = (tokens) => box.querySelectorAll('[data-asset]').forEach((el) => {
     const show = () => assetDetail(o, Number(el.dataset.asset), tokens);
     el.addEventListener('click', show);
@@ -456,7 +482,7 @@ async function showView(o) {
   bind([]);
   const tokens = await call('assets').catch(() => []);
   if (!tokens.length || !$('#view') || walletView !== 'assets') return;
-  $('#view .list').insertAdjacentHTML('beforeend', tokens.map((a, i) => row(i + 1, ICONS.coin, a.symbol, `${a.verified ? _('Verified') : _('Not verified')} · ${short(a.token)}`, tokenAmount(a))).join(''));
+  $('#view .list').insertAdjacentHTML('beforeend', tokens.map((a, i) => row(i + 1, o.network.other ? assetIcon(a) : ICONS.coin, a.symbol, `${a.verified ? _('Verified') : _('Not verified')} · ${short(a.token)}`, tokenAmount(a))).join(''));
   box.querySelectorAll('[data-asset]:not([data-asset="0"])').forEach((el) => {
     const show = () => assetDetail(o, Number(el.dataset.asset), tokens);
     el.addEventListener('click', show);
@@ -552,6 +578,7 @@ function drawActivity(o, box, items) {
     if (r.status === 'dropped') return `<div class="tx-pending"><span class="dim">${_('Did not go through: another transaction with the same number replaced it. Nothing left your account because of it.')}</span></div>`;
     if (r.status !== 'pending' || !a) return r.status === 'replaced' ? `<div class="tx-pending"><span class="dim">${_('Replaced by a newer transaction')}</span></div>` : '';
     // A foreign wallet chooses the nonce itself; a replacement from it would be a second payment. Only it can speed up and cancel.
+    if (!a.hash || o.network.sendOnly && a.maxFeePerGas === undefined) return '';
     if (a.external || o.external) return `<div class="tx-pending"><span class="dim">${_('Speed up or cancel this transaction in the wallet that signed it.')}</span></div>`;
     return `<div class="tx-pending"><span class="dim">${_('Waiting for confirmation')}</span><button class="link" data-speed="${esc(a.hash)}">${_('Speed up')}</button><button class="link" data-cancel="${esc(a.hash)}">${_('Cancel')}</button></div>`;
   };
@@ -570,6 +597,10 @@ function drawActivity(o, box, items) {
   }
   box.innerHTML = items.length ? groups.map(([label, list]) => `<h2 class="section-title act-day">${esc(label)}</h2><div class="card list">${list.map(rowHtml).join('')}</div>`).join('')
     : `<div class="card list"><p>${_('Nothing yet.')}</p></div>`;
+  if (o.network.other && o.network.kind !== 'bitcoin' && o.network.explorer) {
+    box.insertAdjacentHTML('beforeend', `<p class="dim">${o.network.kind === 'solana' ? _('Received tokens are not listed here, only in the balance and in the Explorer.') : _('Payments you received are not listed here, only in the balance and in the Explorer.')}</p><button id="feed-explorer">${_('View in Explorer')} ↗</button>`);
+    on('#feed-explorer', () => openInExplorer(o, `/address/${o.address}`));
+  }
   box.querySelectorAll('[data-open]').forEach((el) => {
     const show = () => activityDetail(o, items.find((r) => r.id === el.dataset.open));
     el.addEventListener('click', show);
@@ -607,7 +638,7 @@ async function activityDetail(o, item) {
   const big = legs.length ? legs.map((l) => `<div class="balance${l.sign > 0 ? ' in' : ''}">${legText(l, symbol).replace(/ (\S+)$/, ' <small>$1</small>')}</div>`).join('') : `<div class="balance">0 <small>${esc(symbol)}</small></div>`;
   const maxFee = a ? BigInt(a.gasLimit ?? 0) * BigInt(a.maxFeePerGas ?? 0) : 0n;
   const paidFee = d?.fee ?? r.fee ?? null;
-  const fee = paidFee ? `${aet(BigInt(paidFee))} ${esc(symbol)}` : maxFee > 0n ? _('at most {value}', { value: `${aet(maxFee)} ${esc(symbol)}` }) : null;
+  const fee = paidFee ? `${o.network.decimals ? unitsText(paidFee, o.network.decimals) : aet(BigInt(paidFee))} ${esc(symbol)}` : maxFee > 0n ? _('at most {value}', { value: `${aet(maxFee)} ${esc(symbol)}` }) : null;
   const note = status === 'failed' ? _('The transaction failed in the block, so nothing was transferred. Only the fee for the gas used was paid.')
     : status === 'dropped' ? _('Did not go through: another transaction with the same number replaced it. Nothing left your account because of it.') : '';
   const pending = status === 'pending' && a && !a.replacedBy && !a.external && !o.external;
@@ -651,18 +682,21 @@ async function assetDetail(o, index, tokens) {
   const symbol = o.network.symbol;
   const asset = index === 0 ? null : tokens[index - 1];
   if (index !== 0 && !asset) return;
-  const title = asset ? asset.symbol : 'Quinvium';
-  const balance = asset ? `${tokenAmount(asset)} <small>${esc(asset.symbol)}</small>` : `${o.balance === null ? '—' : coinAmount(o.balance)} <small>${esc(symbol)}</small>`;
+  const title = asset ? asset.symbol : coinName(o.network);
+  const balance = asset ? `${tokenAmount(asset)} <small>${esc(asset.symbol)}</small>` : `${o.balance === null ? '—' : coinAmount(o.balance, o.network)} <small>${esc(symbol)}</small>`;
   render(`${screenHead(esc(title))}<div class="wallet-detail"><section class="card hero"><span class="dim">${_('Balance')}</span><div class="balance">${balance}</div>
       <div class="quick"><button class="quick-btn primary" id="a-send">${ICONS.send}<span>${_('Send')}</span></button><button class="quick-btn" id="a-deposit">${ICONS.deposit}<span>${_('Deposit')}</span></button>
       ${window.desktop ? `<button class="quick-btn" id="a-swap">${ICONS.swap}<span>${_('Swap')}</span></button>` : ''}</div></section>
     <div class="card">${detailRows([
       [_('Network'), netName(o.network.name)],
       asset ? [_('Token'), esc(asset.verified ? _('Verified') : _('Not verified'))] : [_('Type'), esc(_('Main coin of the network'))],
+      asset?.name && [_('Name'), esc(asset.name)],
       asset && [_('Contract address'), copyLink(asset.token, short(asset.token))],
     ])}</div>
     <h2 class="section-title">${_('Recent movements')}</h2><div class="card list" id="a-history"><p class="dim">${_('Loading…')}</p></div>
-    ${canOpenExplorer(o) ? `<button id="a-explorer">${_('View in Explorer')}</button>` : ''}</div>`);
+    ${canOpenExplorer(o) ? `<button id="a-explorer">${_('View in Explorer')}</button>` : ''}
+    ${EXTENSION && asset ? `<button class="danger" id="a-remove">${_('Remove from the list')}</button><p class="dim">${_('The coins stay on your address. You can add this coin again at any time.')}</p>` : ''}</div>`);
+  on('#a-remove', async () => { await call('removeCoin', { chainId: o.network.chainId, token: asset.token }); main(); });
   on('#back', main);
   bindCopies();
   on('#a-send', () => send(o, { asset: index }).catch((e) => { $('.err')?.replaceChildren(e.message); }));
@@ -683,84 +717,178 @@ async function assetDetail(o, index, tokens) {
   }));
 }
 
-// ---- P2P trades ------------------------------------------------------------------------------------------------------
-// The Chrome extension's P2P page: the running trades of this account. They are finished, and locked coins taken back, on the
-// Explorer's /p2p page in a browser tab, where this wallet is connected and asks for every step; the app and Quinvium
-// Browser, which have the whole market, open their own P2P page instead (window.openAppTab).
-// Each text goes through _() literally, so the translation test finds it; the same texts as the app's bell.
-const P2P_TEXT = {
-  lockQu: (v) => _('The buyer locked {other} {symbol} for you. Lock {qu} {coin} to continue.', v),
-  commit: (v) => _('Someone took your buy offer: {qu} {coin} for {other} {symbol}. Confirm the trade.', v),
-  lockOther: (v) => _('Lock {other} {symbol} on {network} to get {qu} {coin}.', v),
-  claimQu: (v) => _('The seller locked {qu} {coin} for you. Claim it.', v),
-  claimOther: (v) => _('The buyer claimed the {coin}. Claim your {other} {symbol}.', v),
-  refundQu: (v) => _('The buyer did not claim {qu} {coin}. Take it back.', v),
-  buyerComing: (v) => _('Someone is buying {qu} {coin} from you for {other} {symbol}. Waiting for them to lock the {symbol}.', v),
-  waitSeller: (v) => _('Your {symbol} is locked. Waiting for the seller to lock {qu} {coin}.', v),
-  waitClaim: (v) => _('Your {coin} is locked. Waiting for the buyer to claim it.', v),
-  waitCommit: (v) => _('You took a buy offer for {qu} {coin}. Waiting for the buyer to confirm the trade.', v),
-};
-/** An amount in smallest units with at most `max` decimals, in the user's number format. */
-const p2pNum = (value, decimals = 18, max = 4) => {
-  const [w, f = ''] = ethers.formatUnits(BigInt(value), decimals).split('.');
-  const frac = f.slice(0, max).replace(/0+$/, '');
-  return decimal(frac ? `${w}.${frac}` : w);
-};
-const p2pLeft = (sec) => {
-  const s = Math.max(60, Math.round(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  return h ? _('{h} h {m} min left', { h, m }) : _('{m} min left', { m });
-};
-let p2pCache = null;
+// ---- other networks, coins, public nodes and the blog: the Chrome extension only -------------------------------------
+/** The picker: Quinvium networks, the other mainnets, then networks a site added. */
+function networkOptions(o) {
+  const option = (n) => `<option value="${esc(n.chainId)}" ${n.chainId === o.network.chainId ? 'selected' : ''}>${esc(n.name)}</option>`;
+  const others = o.networks.filter((n) => n.other);
+  if (!others.length) return o.networks.map(option).join('');
+  return `<optgroup label="Quinvium">${o.networks.filter((n) => !n.other).map(option).join('')}</optgroup><optgroup label="${_('Other networks')}">${others.map(option).join('')}</optgroup>`;
+}
 
-async function p2pScreen(o) {
-  const open = (path = '/p2p') => {
-    const base = p2pCache?.explorer ?? 'https://explorer.quinvium.com';
-    chrome.tabs.create({ url: `${base}${path}` });
-  };
-  const draw = (d) => {
-    const coin = 'QU';
-    const pair = d?.pair ?? { symbol: 'USDT', network: 'BNB Chain', decimals: 18 };
-    const symbol = pair.symbol;
-    const now = Date.now() / 1000;
-    // The user's running trades: whose turn it is in a pill, what to do in one sentence, the time left.
-    const waiting = d?.waiting ?? [];
-    const list = [...waiting.filter((x) => x.act), ...waiting.filter((x) => !x.act)];
-    const trade = (x, i) => {
-      const v = { qu: p2pNum(x.qu), other: p2pNum(x.other, pair.decimals), coin, symbol, network: pair.network };
-      return `<button class="p2p-trade${x.act ? ' act' : ''}" data-trade="${i}">
-        <span class="p2p-trade-top"><b>${esc(x.iSell ? _('Sell {qu} {coin} for {other} {symbol}', v) : _('Buy {qu} {coin} for {other} {symbol}', v))}</b><span class="p2p-pill">${x.act ? _('Your turn') : _('Waiting')}</span></span>
-        <span class="p2p-trade-text">${esc((P2P_TEXT[x.kind] ?? P2P_TEXT.waitCommit)(v))}</span>
-        <span class="p2p-trade-foot"><small>${x.deadline && x.deadline > now ? esc(p2pLeft(x.deadline - now)) : ''}</small><span class="p2p-go">${x.act ? _('Continue') : _('Details')} ›</span></span>
-      </button>`;
-    };
-    const trades = list.length ? `<h2 class="section-title">${_('Your trades')}</h2><div class="p2p-trades">${list.map(trade).join('')}</div>` : '';
-    const none = d === null ? _('Loading…') : d.waiting ? _('No trade is waiting for you.') : _('Your trades could not be loaded. Try again in a moment.');
-    render(`${screenHead(_('P2P trades'))}<div class="wallet-detail p2p-page">
-      ${trades || `<div class="card"><p class="dim p2p-empty">${none}</p></div>`}
-      <button class="primary" id="p2p-open">${_('My P2P trades in Quinvium Explorer')} ↗</button>
-      <p class="dim p2p-note">${_('There you finish started trades and take back coins locked in your offers. You approve every step in this wallet.')}</p>
-    </div>`);
-    on('#back', main);
-    on('#p2p-open', () => open());
-    app.querySelectorAll('[data-trade]').forEach((b) => b.addEventListener('click', () => {
-      const x = list[Number(b.dataset.trade)];
-      open(x ? `/p2p?trade=${Number(x.id)}` : '/p2p');
+/**
+ * Before the first use of another network: what it can do and who will see the address. Until the user agrees, the
+ * wallet asks that network's nodes nothing.
+ */
+function networkNotice(n) {
+  const host = new URL(n.rpc).host;
+  render(`${screenHead(esc(n.name))}<div class="card"><p>${_('In this wallet you can receive and send {coin} on {network}. Buying, selling and exchanging is not part of it.', { coin: esc(n.symbol), network: netName(n.name) })}</p>
+      <p>${_('Your keys stay on this device. To show your balance and send payments, the wallet asks public nodes run by others ({host}). They see your address on this network and your IP address.', { host: esc(host) })}</p>
+      <p class="dim">${_('You can set your own node in the settings.')} <button class="link" id="privacy">${_('Privacy')}</button></p></div>
+    <p class="warn">${_('Payments cannot be taken back and the value of coins can fall. Nobody can restore the wallet without your phrase.')}</p>
+    <div class="err"></div><button class="primary" id="enable">${_('Turn on {network}', { network: esc(n.name) })}</button>`);
+  on('#back', main);
+  on('#privacy', () => chrome.tabs.create({ url: 'https://quinvium.com/privacy/' }));
+  on('#enable', async () => {
+    try { await call('enableNetwork', { chainId: n.chainId }); main(); } catch (e) { $('.err').textContent = e.message; }
+  });
+}
+
+/** A payment link of Bitcoin or Solana (`bitcoin:bc1…?amount=0.1`), or a plain address. */
+function parseOtherPayment(text, chain) {
+  const m = new RegExp(`^(?:${chain}:)?([A-Za-z0-9]{26,90})(?:\\?(.*))?$`, 'i').exec(String(text ?? '').trim());
+  if (!m) return null;
+  const q = new URLSearchParams(m[2] ?? '');
+  // A Solana link for a token must not turn into a payment in SOL.
+  if (q.get('spl-token')) return { to: m[1] };
+  const amount = q.get('amount');
+  return { to: /^BC1/.test(m[1]) ? m[1].toLowerCase() : m[1], ...(amount && /^\d+(\.\d+)?$/.test(amount) ? { amount } : {}) };
+}
+
+/** Adding a coin: an address (or the name of a known one) is looked up while the user types. */
+function addCoinPage(o) {
+  render(`${screenHead(_('Add a coin'))}<label>${_('Token address or name')}<input id="coin-q" type="search" autocomplete="off" spellcheck="false" placeholder="0x…"></label>
+    <div id="coin-found"><p class="dim">${_('Paste the address of the token. The wallet looks it up on the networks you have turned on.')}</p></div><div class="err"></div>`);
+  on('#back', main);
+  const input = $('#coin-q');
+  const box = $('#coin-found');
+  let timer = null;
+  let asked = 0;
+  const search = async () => {
+    const query = input.value.trim();
+    asked += 1;
+    const turn = asked;
+    $('.err').textContent = '';
+    if (query.length < 2) { box.innerHTML = ''; return; }
+    box.innerHTML = `<p class="dim">${_('Searching…')}</p>`;
+    const r = await call('findCoins', { query }).catch(() => ({ items: [], failed: 1, networks: [] }));
+    if (turn !== asked || !box.isConnected) return;
+    const names = r.networks.map(esc).join(', ');
+    box.innerHTML = r.items.length ? `<div class="card list">${r.items.map((c, i) => `<div class="asset coin-row"><span class="asset-icon">${assetIcon(c)}</span><span class="asset-name"><b>${esc(c.symbol)}</b><small>${esc(c.name || short(c.token))}</small><small>${esc(c.network)} · ${esc(short(c.token))}</small></span><button data-coin="${i}">${c.listed ? _('Remove') : _('Add')}</button></div>
+        ${c.imitates ? `<div class="alert">${_('This is not the official {symbol}. A token with the same name at another address is usually a fraud.', { symbol: esc(c.symbol) })}</div>` : ''}`).join('')}</div>
+        ${r.items.every((c) => c.verified) ? '' : `<p class="dim">${_('Anyone can create a token with any name. Add only a token whose address you have from its own website.')}</p>`}`
+      : `<p class="dim">${r.failed ? _('Some networks did not answer. Try again in a moment.') : _('No coin found.')} ${_('Searched: {networks}', { networks: names })}</p>`;
+    box.querySelectorAll('[data-coin]').forEach((b) => b.addEventListener('click', async () => {
+      const c = r.items[Number(b.dataset.coin)];
+      b.disabled = true;
+      try { await call(c.listed ? 'removeCoin' : 'addCoin', { chainId: c.chainId, token: c.token }); search(); } catch (e) { $('.err').textContent = e.message; b.disabled = false; }
     }));
   };
-  draw(p2pCache);
-  const d = await call('p2p').catch(() => ({ waiting: null }));
-  if (!app.querySelector('.p2p-page')) return;    // the user has left the page meanwhile
-  p2pCache = d;
-  draw(d);
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 350); });
+  input.focus();
+}
+
+/** Every public node of the network, checked one by one, with the automatic choice first. */
+async function publicNodePage(o) {
+  const { chainId, name } = o.network;
+  render(`${screenHead(_('Node for {name}', { name: netName(name) }))}<p class="dim">${_('Loading…')}</p>`);
+  on('#back', () => settings(o));
+  const version = screenVersion;
+  const d = await call('publicNodes', { chainId }).catch(() => ({ own: [], items: [], current: o.network.rpc, automatic: true }));
+  if (version !== screenVersion) return;
+  const community = d.items.filter((u) => !d.own.includes(u));
+  const row = (u) => `<button type="button" class="choice node-row${!d.automatic && u === d.current ? ' on' : ''}" data-node="${esc(u)}"><span><b class="mono">${esc(new URL(u).host)}</b><small data-state>${_('Checking…')}</small></span>${!d.automatic && u === d.current ? ICONS.check : ''}</button>`;
+  render(`${screenHead(_('Node for {name}', { name: netName(name) }))}
+    <div class="card list choice-list"><button type="button" class="choice${d.automatic ? ' on' : ''}" id="node-auto"><span><b>${_('Automatic (recommended)')}</b><small>${_('Another public node takes over when one does not answer.')}</small></span>${d.automatic ? ICONS.check : ''}</button></div>
+    ${d.own.length ? `<h2 class="section-title">${_('Project nodes')}</h2><div class="card list choice-list">${d.own.map(row).join('')}</div>` : ''}
+    <h2 class="section-title">${_('Community nodes')} (${community.length})</h2>
+    ${community.length ? `<div class="card list choice-list">${community.map(row).join('')}</div>` : `<p class="dim">${_('None right now.')}</p>`}
+    <p class="dim">${_('Community nodes are run by volunteers. They see your address and IP address, but they can never move your coins.')}</p>
+    <button id="node-share">${_('Add my node to the list')} ↗</button>
+    <h2 class="section-title">${_('Your own node')}</h2>
+    <div class="card"><form id="r"><label>${_('RPC address')}<input name="rpc" value="${esc(d.automatic || d.items.includes(d.current) ? '' : d.current)}" placeholder="https://" required spellcheck="false"></label><div class="err"></div><button type="submit">${_('Save')}</button></form></div>`);
+  on('#back', () => settings(o));
+  on('#node-share', () => chrome.tabs.create({ url: 'https://github.com/Lakylife/quinvium/blob/main/docs/RUNNING-A-PUBLIC-NODE.md#get-your-node-listed' }));
+  const use = async (rpc, asCommunity) => {
+    $('.err').textContent = '';
+    try {
+      await call('setRpc', { chainId, rpc, community: asCommunity });
+      publicNodePage((await call('overview')));
+    } catch (e) { $('.err').textContent = e.message; $('.err').scrollIntoView({ block: 'center' }); }
+  };
+  on('#node-auto', () => use(d.own[0] ?? o.network.rpc, false));
+  bindForm('#r', async (v) => { await call('setRpc', { chainId, rpc: v.rpc.trim() }); main(); });
+  const rows = [...app.querySelectorAll('[data-node]')];
+  for (const b of rows) b.addEventListener('click', () => use(b.dataset.node, true));
+  const results = await Promise.all(rows.map(async (b) => {
+    const r = await call('probeNode', { chainId, url: b.dataset.node }).catch(() => ({ ok: false }));
+    b.querySelector('[data-state]').textContent = r.ok ? _('Block {n} · {ms} ms', { n: decimal(String(r.block)), ms: r.ms }) : _('Not answering');
+    b.classList.toggle('off', !r.ok);
+    return r;
+  }));
+  // A node far behind the others shows an old balance.
+  const best = Math.max(0, ...results.map((r) => r.block ?? 0));
+  results.forEach((r, i) => { if (r.ok && r.block + 20 < best) rows[i].querySelector('[data-state]').textContent = _('Behind by {n} blocks', { n: best - r.block }); });
+}
+
+async function explorerPage(o) {
+  const { items, current } = await call('explorers');
+  const options = items.map((u) => [u, esc(new URL(u).host)]);
+  render(`${screenHead(_('Quinvium Explorer'))}<p class="dim">${_('Both addresses show the same Explorer. Links from the wallet open the one you choose.')}</p>${choiceList('explorer', options, current)}`);
+  bindChoices('explorer', options, async (url) => { await call('setExplorer', { url }); explorerPage((await call('overview'))); });
+  on('#back', () => settings(o));
+}
+
+// The blog of quinvium.com: titles and descriptions from its RSS feed, shown as plain text. An article opens on the website.
+const NEWS_FEED = 'https://quinvium.com/blog/feed.xml';
+const NEWS_KEY = 'quinvium.blog';
+const NEWS_EVERY_MS = 30 * 60_000;
+const newsStore = () => { try { return JSON.parse(localStorage.getItem(NEWS_KEY)) ?? {}; } catch { return {}; } };
+const saveNews = (d) => { try { localStorage.setItem(NEWS_KEY, JSON.stringify(d)); } catch { /* read again next time */ } };
+const newsCount = () => { const { items = [], seen = 0 } = newsStore(); return items.filter((x) => x.time > seen).length; };
+const newsBadge = () => { const n = newsCount(); return n ? `<i class="p2p-badge" title="${_('New articles')}">${n > 9 ? '9+' : n}</i>` : ''; };
+function parseNews(xml) {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  if (doc.querySelector('parsererror')) throw new Error('feed');
+  return [...doc.querySelectorAll('item')].map((it) => {
+    const read = (tag, max) => (it.querySelector(tag)?.textContent ?? '').trim().slice(0, max);
+    return { title: read('title', 160), text: read('description', 400), link: read('link', 300), time: Date.parse(read('pubDate', 60)) || 0 };
+  }).filter((x) => x.title && x.link.startsWith('https://quinvium.com/blog/')).slice(0, 30);
+}
+/** Reads the feed at most every half an hour, when the wallet is opened. */
+async function loadNews() {
+  const old = newsStore();
+  if (old.items && Date.now() - old.at < NEWS_EVERY_MS) return old.items;
+  const res = await fetch(NEWS_FEED, { signal: AbortSignal.timeout(8000), credentials: 'omit' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const items = parseNews(await res.text());
+  // After installing, only articles published from then on count as new.
+  saveNews({ at: Date.now(), items, seen: old.seen ?? Math.max(0, ...items.map((x) => x.time)) });
+  const button = $('#go-news');
+  if (button) { button.querySelector('.p2p-badge')?.remove(); button.insertAdjacentHTML('beforeend', newsBadge()); }
+  return items;
+}
+async function newsScreen() {
+  const draw = (items, seen) => {
+    render(`${screenHead(_('Blog'))}<div class="news" id="news">${items === null ? `<p class="dim">${_('Loading…')}</p>` : items.length ? items.map((x, i) => `<button class="news-item" data-news="${i}"><small>${esc(new Date(x.time).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }))}${x.time > seen ? ` <em>${_('New')}</em>` : ''}</small><b>${esc(x.title)}</b><span>${esc(x.text)}</span></button>`).join('') : `<p class="dim">${_('The blog could not be loaded. Try again in a moment.')}</p>`}</div>
+      <button id="news-all">quinvium.com/blog ↗</button>`);
+    on('#back', main);
+    on('#news-all', () => chrome.tabs.create({ url: 'https://quinvium.com/blog/' }));
+    app.querySelectorAll('[data-news]').forEach((b) => b.addEventListener('click', () => chrome.tabs.create({ url: items[Number(b.dataset.news)].link })));
+  };
+  const before = newsStore();
+  draw(before.items ?? null, before.seen ?? 0);
+  const items = await loadNews().catch(() => before.items ?? []);
+  if (!$('#news')) return;
+  draw(items, newsStore().seen ?? 0);
+  if (items.length) saveNews({ ...newsStore(), seen: Math.max(...items.map((x) => x.time)) });
 }
 
 function accountsScreen(o) {
   const draw = async () => {
     const list = await call('accounts');
     render(`${screenHead(_('Accounts'))}<div class="card list">${list.map((a) => `<div class="account-row ${a.index === o.selected ? 'selected' : ''}">
-        <button class="account-pick" data-index="${a.index}">${avatar(a.address)}<span><b>${esc(accountName(a))}${a.imported ? ` <em>${_('Imported')}</em>` : ''}</b><small class="mono">${esc(short(a.address))}</small></span><b class="asset-value">${a.balance === null ? '—' : coinAmount(a.balance)}</b>${a.index === o.selected ? ICONS.check : ''}</button>
+        <button class="account-pick" data-index="${a.index}">${avatar(a.address)}<span><b>${esc(accountName(a))}${a.imported ? ` <em>${_('Imported')}</em>` : ''}</b><small class="mono">${esc(short(a.shown === undefined ? a.address : a.shown))}</small></span><b class="asset-value">${a.balance === null ? '—' : coinAmount(a.balance, o.network)}</b>${a.index === o.selected ? ICONS.check : ''}</button>
         <button class="icon" data-rename="${esc(a.address)}" data-name="${esc(a.name ?? '')}" title="${_('Rename')}" aria-label="${_('Rename')}">${ICONS.edit}</button></div>`).join('')}</div>
       <div class="err"></div>
       <div class="stack" ${o.external ? 'hidden' : ''}><button id="more">${ICONS.plus}<span>${_('Add account')}</span></button><button id="add-key">${ICONS.key}<span>${_('Import private key')}</span></button></div>`);
@@ -796,25 +924,31 @@ function importKeyScreen(back) {
 function deposit(o) {
   render(`${screenHead(_('Deposit'))}<div class="card qr-card"><div class="qr">${window.quinviumQr.svg(o.address)}</div>
       <span class="mono" id="deposit-address">${esc(o.address)}</span><button class="primary" id="deposit-copy">${ICONS.copy}<span>${_('Copy address')}</span></button></div>
-    <p class="warn">${_('Send only {coin} on {network} to this address. Coins sent from another network can be lost.', { coin: esc(o.network.symbol), network: esc(o.network.name) })}</p>`);
+    <p class="warn">${o.network.other && o.network.kind !== 'bitcoin'
+    ? _('Send only coins on {network} to this address. Coins sent on another network can be lost.', { network: esc(o.network.name) })
+    : _('Send only {coin} on {network} to this address. Coins sent from another network can be lost.', { coin: esc(o.network.symbol), network: esc(o.network.name) })}</p>
+    ${o.path ? `<p class="dim">${_('The same recovery phrase opens this address in other wallets. Path: {path}', { path: esc(o.path) })}</p>` : ''}`);
   on('#back', main);
   on('#deposit-copy', async () => { await navigator.clipboard.writeText(o.address); $('#deposit-copy span').textContent = _('Copied'); });
 }
 
 /** A token's icon is drawn from its symbol; the main coin has its own. Foreign logos are not taken over. */
 const assetIcon = (a) => (a.token ? `<i class="asset-ic tint-${[...String(a.symbol)].reduce((n, c) => n + c.charCodeAt(0), 0) % 6}">${esc(String(a.symbol).replace(/^t(?=[A-Z])/, '').slice(0, 3))}</i>` : `<i class="asset-ic coin">${COIN}</i>`);
+const pickIcon = (a, net) => (a.token || !net.other ? assetIcon(a) : coinIcon(net));
 const assetAmount = (a) => `${balanceText(a.balance, a.decimals)} ${a.symbol}`;
 
 /** The first step of sending: what, to whom and how much. The fee and summary come in the next step. */
 async function send(o, draft = {}) {
   const tokens = await call('assets').catch(() => []);
-  const assets = [{ symbol: o.network.symbol, name: o.network.name, decimals: 18, balance: BigInt(o.balance ?? 0).toString() }, ...tokens];
+  const chain = ['bitcoin', 'solana'].includes(o.network.kind) ? o.network.kind : null;
+  const assets = [{ symbol: o.network.symbol, name: o.network.name, decimals: o.network.decimals ?? 18, balance: BigInt(o.balance ?? 0).toString() }, ...tokens];
   let chosen = Math.min(Number(draft.asset ?? 0), assets.length - 1);
+  let everything = !!draft.all;   // Max was used: the fee is taken from the amount exactly
   const camera = !!navigator.mediaDevices?.getUserMedia && !!window.desktop;
   render(`${screenHead(_('Send'))}<form id="f" class="send-form">
       <div class="field"><span class="field-label">${_('Asset')}</span><button type="button" class="asset-pick" id="asset-pick" aria-haspopup="listbox"></button></div>
       <div class="asset-sheet" id="asset-sheet" hidden>${assets.length > 5 ? `<input id="asset-search" type="search" autocomplete="off" spellcheck="false" placeholder="${_('Search assets')}">` : ''}<div class="asset-list" role="listbox"></div></div>
-      <div class="field"><span class="field-label">${_('Recipient address')}</span><span class="to-row"><input name="to" required autocomplete="off" spellcheck="false" placeholder="0x…" value="${esc(draft.to ?? '')}">
+      <div class="field"><span class="field-label">${_('Recipient address')}</span><span class="to-row"><input name="to" required autocomplete="off" spellcheck="false" placeholder="${chain === 'bitcoin' ? 'bc1…' : chain ? '' : '0x…'}" value="${esc(draft.to ?? '')}">
         ${camera ? `<button type="button" class="icon" id="scan-camera" title="${_('Scan a QR code with the camera')}" aria-label="${_('Scan a QR code with the camera')}">${svg('<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.200"/>')}</button>` : ''}
         <button type="button" class="icon" id="scan-image" title="${_('Read a QR code from a photo')}" aria-label="${_('Read a QR code from a photo')}">${svg('<rect x="3" y="5" width="18" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.800"/><path d="m21 16-5-5-8 8"/>')}</button>
         <input type="file" id="scan-file" accept="image/*" hidden></span></div>
@@ -825,7 +959,7 @@ async function send(o, draft = {}) {
   const asset = () => assets[chosen];
   const showAsset = () => {
     const a = asset();
-    $('#asset-pick').innerHTML = `${assetIcon(a)}<span class="asset-txt"><b>${esc(a.symbol)}</b><small>${esc(a.name ?? (a.verified ? _('Verified token') : short(a.token)))}</small></span><span class="asset-bal">${esc(assetAmount(a))}</span>${ICONS.chev}`;
+    $('#asset-pick').innerHTML = `${pickIcon(a, o.network)}<span class="asset-txt"><b>${esc(a.symbol)}</b><small>${esc(a.name ?? (a.verified ? _('Verified token') : short(a.token)))}</small></span><span class="asset-bal">${esc(assetAmount(a))}</span>${ICONS.chev}`;
     $('#amount-unit').textContent = a.symbol;
     $('#available').textContent = _('Available: {value}', { value: assetAmount(a) });
   };
@@ -833,7 +967,7 @@ async function send(o, draft = {}) {
     const query = q.trim().toLowerCase();
     $('#asset-sheet .asset-list').innerHTML = assets.map((a, i) => ({ a, i }))
       .filter(({ a }) => !query || a.symbol.toLowerCase().includes(query) || (a.token ?? '').toLowerCase().startsWith(query))
-      .map(({ a, i }) => `<button type="button" role="option" aria-selected="${i === chosen}" class="asset-row${i === chosen ? ' on' : ''}" data-i="${i}">${assetIcon(a)}<span class="asset-txt"><b>${esc(a.symbol)}</b><small>${esc(a.name ?? (a.verified ? _('Verified token') : short(a.token)))}</small></span><span class="asset-bal">${esc(balanceText(a.balance, a.decimals))}</span></button>`).join('')
+      .map(({ a, i }) => `<button type="button" role="option" aria-selected="${i === chosen}" class="asset-row${i === chosen ? ' on' : ''}" data-i="${i}">${pickIcon(a, o.network)}<span class="asset-txt"><b>${esc(a.symbol)}</b><small>${esc(a.name ?? (a.verified ? _('Verified token') : short(a.token)))}</small></span><span class="asset-bal">${esc(balanceText(a.balance, a.decimals))}</span></button>`).join('')
       || `<p class="dim">${_('Nothing found')}</p>`;
   };
   const sheet = $('#asset-sheet');
@@ -849,8 +983,8 @@ async function send(o, draft = {}) {
   showAsset();
   // A scanned code fills in the recipient, and the amount when the payment link carries one.
   const useScan = (text) => {
-    const p = window.quinviumQr.parsePayment(text);
-    if (!p) { $('.err').textContent = _('The QR code does not contain a Quinvium address.'); return; }
+    const p = chain ? parseOtherPayment(text, chain) : window.quinviumQr.parsePayment(text);
+    if (!p) { $('.err').textContent = o.network.other ? _('The QR code does not contain an address of this network.') : _('The QR code does not contain a Quinvium address.'); return; }
     if (p.chainId && BigInt(p.chainId) !== BigInt(o.network.chainId ?? p.chainId)) { $('.err').textContent = _('The QR code is for another network.'); return; }
     $('.err').textContent = '';
     $('[name=to]').value = p.to;
@@ -882,7 +1016,20 @@ async function send(o, draft = {}) {
       stopScan();
     }
   });
-  on('#max', () => {
+  $('[name=value]').addEventListener('input', () => { everything = false; });
+  on('#max', async () => {
+    if (o.network.other && !asset().token) {
+      const button = $('#max');
+      button.disabled = true;
+      try {
+        const max = await call('maxAmount', { to: $('[name=to]').value.trim() });
+        if ($('#max') !== button) return;
+        $('[name=value]').value = max;
+        everything = true;
+        $('.err').textContent = Number(max) > 0 ? '' : _('There is not enough of the main coin for the network fee');
+      } catch (e) { if ($('#max') === button) $('.err').textContent = e.message; } finally { button.disabled = false; }
+      return;
+    }
     // Enough of the main coin must remain for the fee, so a reserve for an ordinary transfer is subtracted.
     const a = asset();
     const reserve = a.token ? 0n : 21000n * 3n * 10n ** 9n * 3n;
@@ -895,20 +1042,21 @@ async function send(o, draft = {}) {
     v.asset = chosen;
     const to = v.to.trim();
     const value = v.value.trim().replace(',', '.');
-    if (!ethers.isAddress(to)) throw new Error(_('Invalid recipient address'));
-    if (BigInt(to) === 0n) throw new Error(_('This is the zero address. Anything sent there is lost for good.'));
-    if (a.token && ethers.getAddress(to) === ethers.getAddress(a.token)) throw new Error(_('This is the address of the token contract itself. Tokens sent there are lost for good. Enter the recipient’s address.'));
+    if (!chain && !ethers.isAddress(to)) throw new Error(_('Invalid recipient address'));
+    if (!chain && BigInt(to) === 0n) throw new Error(_('This is the zero address. Anything sent there is lost for good.'));
+    if (!chain && a.token && ethers.getAddress(to) === ethers.getAddress(a.token)) throw new Error(_('This is the address of the token contract itself. Tokens sent there are lost for good. Enter the recipient’s address.'));
     let units;
     try { units = ethers.parseUnits(value, a.decimals); } catch { throw new Error(_('Enter an amount')); }
     if (units <= 0n) throw new Error(_('Enter an amount'));
     if (units > BigInt(a.balance)) throw new Error(_('The amount is higher than your balance'));
-    await reviewPayment(o, { ...v, to, value }, a);
+    const draftNow = { ...v, to, value, all: everything && !a.token };
+    await (chain ? reviewOther(o, draftNow, a) : reviewPayment(o, draftNow, a));
   });
   on('#back', main);
 }
 
 async function reviewPayment(o, draft, asset) {
-  const { gas, fees, known, similar } = await call('quote', { to: draft.to, value: draft.value, token: asset.token, decimals: asset.decimals });
+  const { gas, fees, known, similar, l1Fee = '0' } = await call('quote', { to: draft.to, value: draft.value, token: asset.token, decimals: asset.decimals });
   const symbol = o.network.symbol;
   // The whole address, never a shortened one: look-alike addresses differ only in the middle.
   render(`${screenHead(_('Review payment'))}<div class="card hero"><span class="dim">${_('You are sending')}</span><div class="balance">${esc(decimal(draft.value))} <small>${esc(asset.symbol)}</small></div></div>
@@ -918,7 +1066,7 @@ async function reviewPayment(o, draft, asset) {
     <div id="fee-box"></div><div class="row"><span class="dim">${_('Maximum fee')}</span><span id="fee-max"></span></div>
     <div class="err"></div><button class="primary" id="confirm"${similar ? ' disabled' : ''}>${_('Confirm and send')}</button>`);
   $('#lookalike-ok')?.addEventListener('change', (e) => { $('#confirm').disabled = !e.target.checked; });
-  const show = (fee) => { $('#fee-max').textContent = `${coinText(BigInt(gas) * BigInt(fee?.maxFeePerGas ?? fees.tiers.normal.maxFee))} ${symbol}`; };
+  const show = (fee) => { $('#fee-max').textContent = `${coinText(BigInt(gas) * BigInt(fee?.maxFeePerGas ?? fees.tiers.normal.maxFee) + BigInt(l1Fee))} ${symbol}`; };
   const picker = feePicker($('#fee-box'), fees, BigInt(gas), symbol, false, show);
   on('#back', () => send(o, draft));
   on('#confirm', async () => {
@@ -926,7 +1074,48 @@ async function reviewPayment(o, draft, asset) {
     button.disabled = true;
     try {
       if (o.external) button.textContent = _('Confirm in your wallet');
-      const hash = await call('send', { to: draft.to, value: draft.value, fee: picker.value(), token: asset.token, decimals: asset.decimals, symbol: asset.symbol });
+      const hash = await call('send', { to: draft.to, value: draft.value, fee: picker.value(), chainId: o.network.chainId, token: asset.token, decimals: asset.decimals, symbol: asset.symbol });
+      sentScreen(o, hash);
+    } catch (e) {
+      $('.err').textContent = e.message;
+      button.disabled = false;
+    }
+  });
+}
+
+/** Review on Bitcoin and Solana: the fee is a fixed amount for the whole payment, not a price of gas. */
+async function reviewOther(o, draft, asset) {
+  const q = await call('quote', { to: draft.to, value: draft.value, token: asset.token, decimals: asset.decimals, all: draft.all });
+  const { symbol, decimals } = o.network;
+  const shown = (v, d = decimals) => decimal(ethers.formatUnits(v, d).replace(/\.0$/, ''));
+  const tiers = FEE_TIERS.filter(([id]) => q.tiers[id]);
+  let tier = q.tiers.normal ? 'normal' : tiers[0][0];
+  const rent = BigInt(q.rent ?? 0);
+  render(`${screenHead(_('Review payment'))}<div class="card hero"><span class="dim">${_('You are sending')}</span><div class="balance" id="r-amount"></div></div>
+    ${kvRows([[_('From'), short(o.address)], [_('Network'), o.network.name, 'net']])}
+    <div class="field"><span class="field-label">${_('To')}</span><div class="card mono">${esc(draft.to)}</div></div>
+    ${q.similar ? lookalikeWarning(q.similar) : q.known ? `<p class="ok">${_('You sent to this address before')}</p>` : `<p class="dim">${_('First payment to this address. Compare the whole address with the recipient.')}</p>`}
+    ${tiers.length > 1 ? `<div class="fee-picker"><b>${_('Fee')}</b><div class="fee-options">${tiers.map(([id, label]) => `<button type="button" class="fee-option" data-tier="${id}"><strong>${_(label)}</strong><span>${shown(q.tiers[id].fee)} ${esc(symbol)}</span><small>${waitText(q.tiers[id].seconds)}</small></button>`).join('')}</div></div>` : ''}
+    ${rent ? `<p class="dim">${_('The recipient does not have an account for this coin yet. Creating it costs {amount}, included in the fee.', { amount: `${shown(rent)} ${esc(symbol)}` })}</p>` : ''}
+    <div class="row"><span class="dim">${_('Fee')}</span><span id="fee-max"></span></div>
+    <p class="dim">${_('A sent payment cannot be taken back.')}</p>
+    <div class="err"></div><button class="primary" id="confirm"${q.similar ? ' disabled' : ''}>${_('Confirm and send')}</button>`);
+  const total = () => BigInt(q.tiers[tier].fee) + rent;
+  const draw = () => {
+    $('#r-amount').innerHTML = `${esc(shown(q.tiers[tier].value, asset.decimals))} <small>${esc(asset.symbol)}</small>`;
+    $('#fee-max').textContent = `${shown(total())} ${symbol}`;
+    app.querySelectorAll('.fee-option').forEach((b) => b.classList.toggle('selected', b.dataset.tier === tier));
+  };
+  draw();
+  app.querySelectorAll('.fee-option').forEach((b) => b.addEventListener('click', () => { tier = b.dataset.tier; draw(); }));
+  $('#lookalike-ok')?.addEventListener('change', (e) => { $('#confirm').disabled = !e.target.checked; });
+  on('#back', () => send(o, draft));
+  on('#confirm', async () => {
+    const button = $('#confirm');
+    button.disabled = true;
+    try {
+      const { rate, value } = q.tiers[tier];
+      const hash = await call('send', { to: draft.to, value: ethers.formatUnits(value, asset.decimals), fee: { rate, max: total().toString() }, chainId: o.network.chainId, token: asset.token });
       sentScreen(o, hash);
     } catch (e) {
       $('.err').textContent = e.message;
@@ -937,6 +1126,7 @@ async function reviewPayment(o, draft, asset) {
 
 /** After sending: the state of the payment instead of its hash. It follows the transaction until it is in a block or the screen is left. */
 const SENT_POLL_MS = 3000;
+const SENT_POLL_SLOW_MS = 20_000;   // Bitcoin blocks take minutes and its public servers limit requests
 function sentScreen(o, hash) {
   render(`<div class="done-screen"><span class="done-mark">${ICONS.check}</span><h1>${_('Payment sent')}</h1><p>${_('It will appear on the receiving address once the network confirms it.')}</p>
     <span class="tx-state pending" id="tx-state" role="status"><i></i><span>${_('Waiting for confirmation')}</span></span><button class="primary" id="finish">${_('Done')}</button>${canOpenExplorer(o) ? `<button id="view-tx">${_('View in Explorer')}</button>` : ''}</div>`);
@@ -947,7 +1137,7 @@ function sentScreen(o, hash) {
     const d = await call('txDetail', { hash }).catch(() => null);
     if (!box.isConnected) return;
     const status = d?.status ?? 'pending';
-    if (status === 'pending') { setTimeout(watch, SENT_POLL_MS); return; }
+    if (status === 'pending') { setTimeout(watch, o.network.kind === 'bitcoin' ? SENT_POLL_SLOW_MS : SENT_POLL_MS); return; }
     box.className = `tx-state ${status}`;
     box.lastElementChild.textContent = status === 'ok' ? (d.blockNumber !== null ? _('Confirmed in block {n}', { n: decimal(String(d.blockNumber)) }) : _('Confirmed'))
       : status === 'failed' ? _('Failed') : _('Did not go through');
@@ -995,7 +1185,7 @@ async function settings(o) {
     return;
   }
   const version = screenVersion;
-  const [sites, lock] = await Promise.all([call('sites').catch(() => []), window.desktop ? null : call('lockSettings').catch(() => null)]);
+  const [sites, lock, explorers] = await Promise.all([call('sites').catch(() => []), window.desktop ? null : call('lockSettings').catch(() => null), EXTENSION ? call('explorers').catch(() => null) : null]);
   if (version !== screenVersion) return;
   const item = (id, title, value) => `<button type="button" class="settings-item" id="${id}"><span class="settings-text"><b>${title}</b>${value ? `<small>${value}</small>` : ''}</span><span class="settings-go" aria-hidden="true">${ICONS.back}</span></button>`;
   const host = (() => { try { return new URL(o.network.rpc).host; } catch { return o.network.rpc; } })();
@@ -1007,6 +1197,7 @@ async function settings(o) {
       ${lock ? item('set-lock', _('Lock after inactivity'), esc(lockText(lock.minutes))) : ''}
     </div>
     <div class="settings-group card list">
+      ${EXTENSION ? item('set-explorer', _('Quinvium Explorer'), esc(new URL(explorers?.current ?? 'https://explorer.quinvium.com').host)) : ''}
       ${item('set-node', _('Node for {name}', { name: netName(o.network.name) }), esc(host))}
       ${item('set-sites', _('Connected sites'), String(sites.length))}
     </div>
@@ -1021,7 +1212,8 @@ async function settings(o) {
   on('#set-coin', () => coinPage(o));
   on('#set-decimals', () => decimalsPage(o));
   on('#set-lock', () => lockPage(o));
-  on('#set-node', () => nodePage(o));
+  on('#set-explorer', () => explorerPage(o));
+  on('#set-node', () => (EXTENSION && [52401, 52402].includes(o.network.chainId) ? publicNodePage(o) : nodePage(o)));
   on('#set-sites', () => sitesPage(o));
   on('#set-phrase', () => phrasePage(o));
   on('#set-key', () => keyPage(o));
@@ -1075,7 +1267,7 @@ async function lockPage(o) {
 }
 
 function nodePage(o) {
-  render(`${screenHead(_('Node for {name}', { name: netName(o.network.name) }))}<div class="card"><form id="r"><label>${_('RPC address')}<input name="rpc" value="${esc(o.network.rpc)}" required spellcheck="false"></label><div class="err"></div><button type="submit">${_('Save')}</button></form></div>`);
+  render(`${screenHead(_('Node for {name}', { name: netName(o.network.name) }))}<div class="card"><form id="r"><label>${_('RPC address')}<input name="rpc" value="${esc(o.network.rpc)}" required spellcheck="false"></label><div class="err"></div><button type="submit">${_('Save')}</button></form>${o.network.kind === 'bitcoin' ? `<p class="dim">${_('Bitcoin needs the address of an Esplora server, for example https://mempool.space/api')}</p>` : ''}</div>`);
   bindForm('#r', async (v) => { await call('setRpc', { chainId: o.network.chainId, rpc: v.rpc.trim() }); main(); });
   on('#back', () => settings(o));
 }
@@ -1095,7 +1287,7 @@ function phrasePage(o) {
 }
 
 function keyPage(o) {
-  render(`${screenHead(_('Private key'))}<div class="card"><p class="warn">${_('The private key controls the selected account. Nobody from Quinvium will ever ask you for it.')}</p>
+  render(`${screenHead(_('Private key'))}<div class="card"><p class="warn">${_('The private key controls the selected account. Nobody from Quinvium will ever ask you for it.')}</p>${o.network.other ? `<p class="dim">${_('Key for {network}', { network: netName(o.network.name) })}</p>` : ''}
       <form id="k"><label>${_('Password')}<input type="password" name="password" required autocomplete="current-password"></label><div class="err"></div><button type="submit">${_('Show private key')}</button></form><div id="k-out"></div></div>`);
   revealForm('#k', 'revealKey', (key) => `<div class="card mono" style="word-break:break-all">${esc(key)}</div><button type="button" data-copy>${_('Copy')}</button>`);
   on('#back', () => settings(o));

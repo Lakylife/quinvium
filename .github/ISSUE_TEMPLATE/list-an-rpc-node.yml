@@ -1,0 +1,49 @@
+name: List my RPC node
+description: Ask for your public Quinvium node to be offered in the wallet (or open a pull request yourself, see docs/RUNNING-A-PUBLIC-NODE.md).
+title: "RPC node: "
+labels: ["rpc node"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A node shared with **Share node publicly** in the app is listed by itself and needs no request.
+        This form is for a node with its own domain. You can also add it yourself: edit `networks/rpc-nodes.json` and open a pull request (docs/RUNNING-A-PUBLIC-NODE.md, "Get your node listed").
+  - type: input
+    id: url
+    attributes:
+      label: RPC address
+      description: https, without a path or port.
+      placeholder: https://rpc.example.org
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network
+      options:
+        - Mainnet (52401)
+        - Testnet (52402)
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: 2 to 40 characters.
+      placeholder: Example
+    validations:
+      required: true
+  - type: input
+    id: website
+    attributes:
+      label: Website (optional)
+      placeholder: https://example.org
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: The node is synced, answers from any website and runs with `--no-mining-rpc`.
+          required: true
+        - label: I run this node or speak for its operator.
+          required: true

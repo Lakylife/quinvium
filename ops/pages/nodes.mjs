@@ -1,6 +1,7 @@
 // Writes nodes.json for a site on GitHub Pages: the community RPC nodes (the app's "Share node publicly") that serve the
 // network's data. The website and the Explorer read it, so even a first visit during an outage of our own servers knows
-// where else to read the chain. Pages keep no state between deploys, so the previous list is read back from the live site
+// where else to read the chain, and the Chrome wallet offers every node in it. Nodes that their operators listed in
+// networks/rpc-nodes.json (a pull request or the "List my RPC node" form) are checked together with them. Pages keep no state between deploys, so the previous list is read back from the live site
 // and every node in it is asked again; the network's own node is only one of the sources.
 // Every listed node must answer with the expected chain ID and genesis block, be near the best head and agree with the
 // majority on a settled block. Visitors check chain ID and genesis again before use.
@@ -13,11 +14,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-const { values: o } = parseArgs({ options: { chain: { type: 'string' }, genesis: { type: 'string' }, rpc: { type: 'string', multiple: true }, previous: { type: 'string', multiple: true }, out: { type: 'string' } } });
+const { values: o } = parseArgs({ options: { chain: { type: 'string' }, genesis: { type: 'string' }, listed: { type: 'string' }, rpc: { type: 'string', multiple: true }, previous: { type: 'string', multiple: true }, out: { type: 'string' } } });
 const chainId = Number(o.chain);
 const genesis = String(o.genesis ?? '').toLowerCase();
 const NODE_URL = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/;
-const MAX = 16;
+const MAX = 64;
 const clean = (list) => (Array.isArray(list) ? list : []).map((n) => String(n?.url ?? n ?? '').toLowerCase()).filter((u) => NODE_URL.test(u));
 const versionOf = (client) => { const m = /(\d{1,4})\.(\d{1,4})\.(\d{1,4})/.exec(String(client ?? '')); return m ? `${+m[1]}.${+m[2]}.${+m[3]}` : null; };
 const compareVersions = (a, b) => { const x = a.split('.').map(Number); const y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
@@ -45,7 +46,10 @@ for (const url of o.previous ?? []) {
 }
 // Sources of the list: the network's own nodes and every node already known; each one knows the nodes verified by the network.
 const sources = [...new Set([...(o.rpc ?? []), ...previous])];
-const found = new Set(previous);
+const listed = (() => {
+  try { return clean(JSON.parse(readFileSync(o.listed ?? new URL('../../networks/rpc-nodes.json', import.meta.url), 'utf8'))[chainId]); } catch (e) { console.warn(`networks/rpc-nodes.json: ${e.message}`); return []; }
+})();
+const found = new Set([...listed, ...previous]);
 for (const url of sources) {
   try { for (const u of clean(await post(url, 'quinvium_publicNodes'))) found.add(u); } catch { /* not answering */ }
 }
@@ -54,7 +58,7 @@ for (const url of sources) {
 // or one that lies about the chain is left out, so clients that pick from this list get only healthy nodes.
 const MAX_LAG = 20n;
 const SETTLED = 6n;
-const heads = (await Promise.all([...found].slice(0, 48).map(async (url) => {
+const heads = (await Promise.all([...found].slice(0, 96).map(async (url) => {
   if (!(await onChain(url))) return null;
   try {
     const [head, client] = await Promise.all([post(url, 'eth_blockNumber'), post(url, 'web3_clientVersion').catch(() => null)]);

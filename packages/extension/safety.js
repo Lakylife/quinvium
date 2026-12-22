@@ -4,6 +4,8 @@
 (() => {
   /** Sites run from the project's own domain. Every subdomain of quinvium.com belongs to it. */
   const OFFICIAL_DOMAIN = 'quinvium.com';
+  /** The Explorer's second address. */
+  const EXPLORER_DOMAIN = 'quinscan.org';
   const NAMES = ['quinvium', 'quintium'];
   const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/;
 
@@ -31,7 +33,7 @@
 
   /**
    * How far a site can be trusted with a wallet request.
-   * official: quinvium.com or its subdomain, and Quinvium Browser's own P2P page; local: this computer; lookalike: a name made to look like Quinvium;
+   * official: quinvium.com or its subdomain, quinscan.org, and Quinvium Browser's own P2P page; local: this computer; lookalike: a name made to look like Quinvium;
    * insecure: plain http on the internet; unknown: any other site.
    */
   function siteTrust(origin) {
@@ -41,7 +43,7 @@
     // Only Quinvium Browser itself can name this origin; websites always come with http or https.
     if (url.protocol === 'quinvium:') return host === 'p2p' ? 'official' : 'unknown';
     if (LOCAL.test(host)) return 'local';
-    if (url.protocol === 'https:' && (host === OFFICIAL_DOMAIN || host.endsWith(`.${OFFICIAL_DOMAIN}`))) return 'official';
+    if (url.protocol === 'https:' && (host === OFFICIAL_DOMAIN || host.endsWith(`.${OFFICIAL_DOMAIN}`) || host === EXPLORER_DOMAIN || host === `www.${EXPLORER_DOMAIN}`)) return 'official';
     // A name in another script is stored as punycode (xn--…); its Latin letters stay readable in the part before the last dash.
     const labels = host.split('.').map((label) => (label.startsWith('xn--') ? label.slice(4, Math.max(4, label.lastIndexOf('-'))) : label));
     const joined = skeleton(labels.join(''));
