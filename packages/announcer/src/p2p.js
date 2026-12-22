@@ -1,4 +1,4 @@
-// The P2P market (P2PExchange on Quinvium, https://explorer.quinvium.com/p2p) for the community group's P2P topic.
+// The P2P market (P2PExchange on Quinvium) for the community group's P2P topic.
 // New offers (sell or buy QU) and completed trades are read from the contract's logs and go only to the topic an admin
 // linked with `/topic p2p`; without that topic nothing is posted. They have their own budget, separate from the
 // announcements: the first event goes out at once, the next ones within P2P_EVERY wait and go out as one message,

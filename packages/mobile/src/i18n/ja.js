@@ -467,7 +467,6 @@ export default {
 
   // P2P trading in the wallet (December 2026)
   "New offer": "新しいオファー",
-  "Open the market in Quinvium Explorer": "Quinvium Explorer で市場を開く",
   "Buy {coin}": "{coin} を買う",
   "Sell {coin}": "{coin} を売る",
   "Sale of {qu} {coin}": "{qu} {coin} の売却",

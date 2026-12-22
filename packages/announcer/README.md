@@ -51,10 +51,11 @@ Rights in the group: **Invite users via link** (approving), **Delete messages** 
 
 ### P2P market feed
 
-Every new offer on the [P2P market](https://explorer.quinvium.com/p2p) (selling or buying QU) and every completed trade goes to its own topic, linked by an admin with `/topic p2p` inside it (best a closed topic such as 💱 P2P MARKET, so it stays a clean feed). Until that topic is linked nothing is posted, not even in General chat. The bot reads the `OfferPosted` and `TradeFilled` logs of P2PExchange (`0x0e6C…1AeE`) every round through `aether_contractLogs`; the first round only remembers the history.
+Every new offer on the P2P market (selling or buying QU) and every completed trade goes to its own topic, linked by an admin with `/topic p2p` inside it (best a closed topic such as 💱 P2P MARKET, so it stays a clean feed). Until that topic is linked nothing is posted, not even in General chat. The bot reads the `OfferPosted` and `TradeFilled` logs of P2PExchange (`0x0e6C…1AeE`) every round through `aether_contractLogs`; the first round only remembers the history.
 
 - Only pairs the Explorer trades (USDT on BNB Chain, `PAIRS` in `src/p2p.js`) are posted, so an offer for a token that merely calls itself USDT is never advertised.
 - Its own budget, apart from the announcements (which keep their 5 an hour and 20 a day): the first event goes out at once, events within the next 15 minutes go out together as one "P2P market update", and at most 30 P2P messages a day; above that they wait for the next day.
+- Offers are posted without a link to a web page: people trade in the desktop app and the mobile wallet. A completed trade links its transaction in the Explorer.
 - Every offer post reminds that trades settle by atomic swap and nobody should send coins to anyone directly.
 - `P2P_EXCHANGE=<address>` reads another exchange, `P2P_EXCHANGE=off` turns the feed off.
 

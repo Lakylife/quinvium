@@ -259,13 +259,6 @@ label.check input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0
 .quick-btn { position: relative; }
 .p2p-badge { position: absolute; top: 2px; inset-inline-end: calc(50% - 30px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #FFCD02; color: #0B1622; font: 700 11px/18px sans-serif; font-style: normal; }
 .p2p-page { display: flex; flex-direction: column; gap: 12px; }
-.p2p-pairline { margin-top: -8px; font-size: 12.5px; }
-.p2p-price { display: flex; flex-direction: column; gap: 4px; padding: 16px; }
-.p2p-label { color: var(--dim); font-size: 12px; }
-.p2p-big { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
-.p2p-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--dim); font-size: 12.5px; }
-.p2p-change.up { color: var(--ok); }
-.p2p-change.down { color: var(--bad); }
 .p2p-trades { display: flex; flex-direction: column; gap: 8px; }
 .p2p-trade, .p2p-trade:hover { display: flex; width: 100%; flex-direction: column; align-items: stretch; gap: 6px; min-height: 0; padding: 12px 14px; border-radius: var(--radius); background: var(--panel); color: var(--text); text-align: start; }
 .p2p-trade.act, .p2p-trade.act:hover { background: var(--accent-soft); }
@@ -276,17 +269,5 @@ label.check input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0
 .p2p-trade-text { font-size: 13px; line-height: 1.45; }
 .p2p-trade-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--dim); font-size: 12px; }
 .p2p-go { color: var(--accent); font-weight: 600; }
-.p2p-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--panel); }
-.p2p-tabs button, .p2p-tabs button:hover { min-height: 38px; padding: 6px; border-radius: calc(var(--radius) - 3px); background: none; color: var(--dim); font-weight: 600; }
-.p2p-tabs button.active, .p2p-tabs button.active:hover { background: var(--card-2); color: var(--text); }
-.p2p-hint { margin-top: -4px; font-size: 12.5px; }
-.p2p-book-card { padding: 2px 14px; }
-.p2p-row, .p2p-row:hover { display: grid; width: 100%; grid-template-columns: 1fr 1fr 1fr; align-items: center; gap: 8px; min-height: 40px; padding: 8px 0; border-radius: 0; background: none; color: var(--text); font-size: 13px; text-align: end; border-bottom: 1px solid var(--line); }
-.p2p-row:last-child { border-bottom: 0; }
-.p2p-row > :first-child { text-align: start; }
-.p2p-head, .p2p-head:hover { min-height: 0; padding: 10px 0 6px; color: var(--dim); font-size: 11px; font-weight: 500; }
-button.p2p-row:hover { opacity: .75; }
-.p2p-ask { color: var(--bad); }
-.p2p-bid { color: var(--ok); }
 .p2p-empty { padding: 14px 0; font-size: 13px; }
 .p2p-note { font-size: 12px; text-align: center; }
