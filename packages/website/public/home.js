@@ -54,6 +54,27 @@ function load() {
     im.src = '/seq/' + k + '_' + String(f).padStart(3, '0') + '.webp';
   }
 }
+/* Where the camera stops, the frame is replaced by one of twice the size (/hd), on screens large enough to show the difference.
+   The neighbours follow, so a slow scroll stays sharp; only the last few are kept, because each takes about 17 MB when decoded */
+const HD = new Map(), hdName = (k, f) => k + '_' + String(f).padStart(3, '0');
+function sharpen(f) {
+  if (navigator.connection?.saveData || S * dpr < 1.4 || !f) return;
+  for (const g of [f, f + 1, f - 1]) for (const [k, a, b] of [['d', 1, 45], ['n', 39, N]]) {
+    if (g < a || g > b || stills.some((e) => e.f === g && e.k === k)) continue;      // those have a sharp picture of their own
+    const id = hdName(k, g), e = HD.get(id) || { im: null, img: new Image() };
+    const isNew = !HD.has(id);
+    HD.delete(id); HD.set(id, e);                        // the newest at the end
+    if (!isNew) continue;
+    e.img.onload = () => { (e.img.decode ? e.img.decode().catch(() => {}) : Promise.resolve()).then(() => { e.im = e.img; dirty = true; wake(); }); };
+    e.img.src = '/hd/' + id + '.webp';
+  }
+  while (HD.size > 8) {
+    const [id, e] = HD.entries().next().value;
+    HD.delete(id);
+    if (gl && pool.has(e.im)) { gl.deleteTexture(pool.get(e.im)); pool.delete(e.im); }
+  }
+}
+const sharp = (k, f) => HD.get(hdName(k, f))?.im || pics[k][f];
 /* the scroll moves the camera, then lets it rest where there is something to read: [scroll, film] */
 const PATH = [[0, 0], [.25, 27 / N], [.385, 27 / N], [.575, 46 / N], [.69, 46 / N], [1, 1]];
 function cam(u) {                                        // film position, and a slow push-in while the camera rests
@@ -130,7 +151,7 @@ function draw(f, v) {
   }
   const a = Math.min(Math.floor(f), N - 1), P = pics, full = flow && (!D || (P.d[a] && P.d[a + 1])) && (!M || (P.n[a] && P.n[a + 1])), u = setup.u;
   gl.viewport(0, 0, reel.width, reel.height); gl.clearColor(sun[0], .804 * sun[1], .008 * sun[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const d = D && (full ? [P.d[a], P.d[a + 1]] : [near('d', f), near('d', f)]), n = M && (full ? [P.n[a], P.n[a + 1]] : [near('n', f), near('n', f)]);
+  const d = D && (full ? [sharp('d', a), sharp('d', a + 1)] : [near('d', f), near('d', f)]), n = M && (full ? [sharp('n', a), sharp('n', a + 1)] : [near('n', f), near('n', f)]);
   if ((D && !d[0]) || (M && !n[0])) return;
   if (D) { tex(0, d[0]); tex(1, d[1]); } if (M) { tex(2, n[0]); tex(3, n[1]); }
   if (full) bend(a);
@@ -144,7 +165,7 @@ if (gl) {
   const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); flow = x.getImageData(0, 0, c.width, c.height).data; dirty = true; wake(); }; im.src = '/img/flow.png';
 }
 let drawn = -1, dirty = true;
-const stills = [[27, 'd'], [46, 'n'], [80, 'n']].map(([f, k]) => { const im = new Image(); im.className = 'still ' + k; im.alt = ''; im.f = f; im.style.opacity = 0; first.after(im); return im; });
+const stills = [[27, 'd'], [46, 'n'], [80, 'n']].map(([f, k]) => { const im = new Image(); im.className = 'still ' + k; im.alt = ''; im.f = f; im.k = k; im.style.opacity = 0; first.after(im); return im; });
 function film(p, z) {
   const f = p * N, v = view(p, z), key = f + z * 9;
   night = clamp((f - 38) / 8);
@@ -162,7 +183,7 @@ const LAY = .6;                                          // tiles are laid out s
 function size() {
   const w = root.clientWidth, h = $('#film .pin').clientHeight;
   if (w !== vw || h !== vh) {
-    vw = w; vh = h; dpr = vw < 1500 ? Math.min(devicePixelRatio || 1, 1.5) : 1;
+    vw = w; vh = h; dpr = vw < 1000 ? Math.min(devicePixelRatio || 1, 1.5) : Math.max(1, Math.min(devicePixelRatio || 1, 2 * FW / vw));
     S = vw < vh ? Math.max(vw / FW, vh * .8 / FH) : Math.max(vw / FW, vh / FH);
     oy = vw < vh ? vh - FH * S : (vh - FH * S) / 2;
     reel.width = Math.round(vw * dpr); reel.height = Math.round(vh * dpr);
@@ -247,6 +268,7 @@ function loop(now) {
     const u = cur, q = clamp((u - 1) / .52), [p, z0] = cam(clamp(u));
     rest = now - scrolled > 150 ? Math.round(p * N) - p * N : 0;       // when the scroll stops, the camera drifts onto the nearest rendered frame
     nudge = calm || Math.abs(rest - nudge) < .004 ? rest : nudge + (rest - nudge) * .1;
+    if (now - scrolled > 150) sharpen(Math.round(cam(clamp(goal))[0] * N));
     film(clamp(p + nudge / N), z0);
     show(c[0], 1 - ss(.008, .05, u), -ss(0, .06, u) * vh * .09);
     show(c[1], inout(u, .205, .255, .375, .415), (1 - ss(.205, .265, u)) * 70 - ss(.37, .42, u) * 70);
