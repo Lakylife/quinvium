@@ -39,7 +39,7 @@ setInterval(paint, 1000);
 /* ---------- film: 90 rendered frames, scrubbed by the scroll. Between two frames every part of the picture is moved
    along its real 3D path (img/flow.png holds the geometry), so the camera glides at any scroll speed */
 const N = 80, DAY = [0, 46], NIGHT = [38, 80], FW = 1440, FH = 760, GX = 107, GY = 62;
-const reel = $('#reel'), first = $('#first'), gl = reel.getContext('webgl', { alpha: false, antialias: false }), ctx = gl ? null : reel.getContext('2d');
+const team = $('#team'), reel = $('#reel'), first = $('#first'), gl = reel.getContext('webgl', { alpha: false, antialias: false }), ctx = gl ? null : reel.getContext('2d');
 const pics = { d: [], n: [] };
 const want = [];
 // Coarse first, then finer, so the whole flight works early; with Save-Data on, every fourth frame is enough.
@@ -173,8 +173,9 @@ function size() {
   }
   const lo = Math.max(vw < vh ? vh * .03 : vh * .10 + Math.max(0, FH * S - vh) / 2, Math.min($('.c0').offsetHeight + 14 - .358 * FH * S - oy, vh * .42));
   if (lo !== low) { low = lo; dirty = true; }
-  const team = $('#team'), tw = team.clientWidth;
-  $$('i', team).forEach((e) => { e.style.backgroundSize = tw + 'px auto'; e.style.backgroundPosition = -e.dataset.x * tw + 'px 0'; e.style.left = e.dataset.x * 100 + '%'; e.style.width = e.dataset.w * 100 + .05 + '%'; });
+  const tw = team.clientWidth;
+  const R = devicePixelRatio || 1, px = (v) => Math.round(v * tw * R) / R;       // cut on whole pixels: no gap and no overlap between the strips
+  $$('i', team).forEach((e) => { const x = px(+e.dataset.x); e.style.backgroundSize = tw + 'px auto'; e.style.backgroundPosition = -x + 'px 0'; e.style.left = x + 'px'; e.style.width = px(+e.dataset.x + +e.dataset.w) - x + 'px'; });
   wake();
 }
 
@@ -183,8 +184,8 @@ const say = $('#say');
 const W = window.QU.words(say);       // the words in <b> light up yellow
 
 /* ---------- crew jumps into line */
-[0, 132, 218, 303, 391, 492, 604, 704, 792, 876, 944, 1100].forEach((x, i, a) => { if (!i) return; const e = document.createElement('i'); e.dataset.x = a[i - 1] / 1100; e.dataset.w = (x - a[i - 1]) / 1100; $('#team').append(e); });
-const crew = $$('#team i'), ORDER = [0, 9, 2, 7, 4, 10, 6, 3, 8, 1, 5];
+[0, 132, 218, 303, 391, 492, 604, 704, 792, 876, 944, 1100].forEach((x, i, a) => { if (!i) return; const e = document.createElement('i'); e.dataset.x = a[i - 1] / 1100; e.dataset.w = (x - a[i - 1]) / 1100; team.append(e); });
+const crew = $$('i', team), ORDER = [0, 9, 2, 7, 4, 10, 6, 3, 8, 1, 5];
 
 /* ---------- phone */
 const phone = $('#phone');
@@ -277,6 +278,7 @@ function loop(now) {
   const sp = Sp.getBoundingClientRect(); if (sp.top < vh && sp.bottom > 0) { const g = ss(0, .92, prog(Sp)) * SPAN; if (hover === null || Math.abs(scrollY - held) > 4) { hover = null; held = scrollY; curve(calm ? 10 : g); } }
   const tl = Tl.getBoundingClientRect(); if (tl.top < vh && tl.bottom > 0 && Math.abs(scrollY - held) > 4) pick(clamp(Math.floor(prog(Tl) * 12.4), 0, 11));
   const ct = Cr.getBoundingClientRect(), cp = clamp((vh - ct.top) / (ct.height * .9 + 60)); crew.forEach((e, i) => { const k = clamp((cp * 1.75 - ORDER[i] * .085) / .6), o = calm ? 1 : k >= 1 ? 1 : 1 - Math.pow(1 - k, 3) * Math.cos(k * 5.2); e.style.transform = 'translateY(' + (1 - o) * 104 + '%)'; });
+  team.classList.toggle('set', calm || cp * 1.75 - .85 >= .6);         // everybody has landed: show the picture in one piece
   const fr = F.getBoundingClientRect(), inFilm = fr.bottom > 60, jobs = $('#jobs').getBoundingClientRect(), dm = $('#demo').getBoundingClientRect();
   const dark = (inFilm && night > .5) || (!inFilm && jobs.bottom > 60) || (dm.top < 54 && dm.bottom > 54);
   nav.classList.toggle('sun', inFilm && cur > .05 && night < .02); nav.classList.toggle('lite', dark && !window.QU.menu); nav.classList.toggle('veil', dark && fr.bottom < vh - 2); nav.classList.toggle('solid', !dark && !inFilm);
