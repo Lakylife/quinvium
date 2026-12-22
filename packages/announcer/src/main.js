@@ -10,7 +10,7 @@ import { discord as makeDiscord, discordWebhooks } from './discord.js';
 import { dirname, join } from 'node:path';
 import { fromEnv as gatekeeperFromEnv, readTopics } from './gatekeeper.js';
 import { DAILY_LIMIT, assistant as makeAssistant } from './assistant.js';
-import { P2P_EXCHANGE, P2P_KINDS, batchP2P, detectP2P, readP2P } from './p2p.js';
+import { P2P_EXCHANGE, P2P_KINDS, batchP2P, detectP2P, readP2P, realTrade } from './p2p.js';
 
 const env = process.env;
 const args = new Set(process.argv.slice(2));
@@ -59,6 +59,14 @@ const MAX_WAIT = { stall: 1800, resume: 1800, summary: 6 * 3600, miner: 8 * 3600
 
 async function rpc(method, params = []) {
   const r = await fetch(RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(15000) });
+  const j = await r.json();
+  if (j.error) throw new Error(`${method}: ${j.error.message}`);
+  return j.result;
+}
+
+/** The other chain of a P2P pair (BNB Chain), for the check of a completed trade. */
+async function remoteRpc(pair, method, params = []) {
+  const r = await fetch(pair.rpc, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(15000) });
   const j = await r.json();
   if (j.error) throw new Error(`${method}: ${j.error.message}`);
   return j.result;
@@ -160,6 +168,13 @@ export async function tick() {
   if (!state) { save(initialState(snap, now)); log(`first run at block ${snap.height}: history is not announced`); return; }
   const found = detect(state, snap, now);
   const market = detectP2P(found.state, snap.p2p);
+  // A completed trade goes out only when its other coin really moved (src/p2p.js realTrade); one that cannot be checked
+  // now (a chain does not answer) goes out as before.
+  const checks = await Promise.all(market.events.map((e) => (e.kind === 'p2p-trade' ? realTrade(rpc, remoteRpc, EXCHANGE, e.data) : true)));
+  market.events = market.events.filter((e, i) => {
+    if (checks[i] === false) log(`P2P trade ${e.data.id} not posted: no matching lock on ${e.data.network}`);
+    return checks[i] !== false;
+  });
   state = market.state;
   state.queue ??= [];
   for (const e of [...found.events, ...market.events]) if (!state.queue.some((q) => q.key === e.key)) state.queue.push({ ...e, at: now, done: [] });

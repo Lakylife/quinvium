@@ -6848,8 +6848,45 @@
     const toTrade = (l) => {
       const e = ex.interface.parseLog(l);
       if (!e || !mine(e.args.counterChainId, e.args.counterToken)) return null;
-      return { id: `${l.hash}:${l.topics[1]}`, time: l.timestamp, number: l.number, hash: l.hash, qu: e.args.quAmount, other: e.args.counterAmount, price: priceOf(e.args.quAmount, e.args.counterAmount), volume: Number(ethers.formatUnits(e.args.counterAmount, pair.decimals)) };
+      return { id: `${l.hash}:${l.topics[1]}`, tradeId: BigInt(l.topics[1]), time: l.timestamp, number: l.number, hash: l.hash, qu: e.args.quAmount, other: e.args.counterAmount, price: priceOf(e.args.quAmount, e.args.counterAmount), volume: Number(ethers.formatUnits(e.args.counterAmount, pair.decimals)) };
     };
+    /**
+     * Completed trades whose other coin really moved. The exchange emits TradeFilled when the QU lock is claimed and cannot see
+     * the other chain, so a maker who takes their own offer from a second address could put any price on the chart for the gas
+     * alone (audit of 22 December 2026, Q-1). A trade counts only when the buyer's lock on the other chain carries the trade's
+     * secret hash, the pair's coin, at least the trade's amount and the seller's address there, and is claimed or still running
+     * (the seller claims it after the buyer has claimed the QU). A trade without such a lock never shows. A definite answer is
+     * kept in this browser; when the other chain does not answer, or the pair has no node there, the trade shows as before.
+     */
+    const P2P_LOCK_CLAIMED = 2n;
+    const fillKey = (id) => `aether.p2pFill.${address.toLowerCase()}.${id}`;
+    async function realFill(x) {
+      const kept = store.get(fillKey(x.tradeId));
+      if (kept === '1' || kept === '0') return kept === '1';
+      if (!remote) return null;
+      try {
+        const tr = await ex.getTrade(x.tradeId);
+        const o = await ex.getOffer(tr.offerId);
+        const sellerCounter = o.makerSellsQU ? o.makerCounterAddress : tr.takerCounterAddress;
+        if (tr.counterLockId === ethers.ZeroHash) { store.set(fillKey(x.tradeId), '0'); return false; }
+        const c = await remoteSwap.getLock(tr.counterLockId);
+        const fits = c.recipient.toLowerCase() === sellerCounter.toLowerCase() && c.token.toLowerCase() === pair.token.toLowerCase()
+          && c.amount >= tr.counterAmount && c.hashlock === tr.hashlock;
+        if (fits && c.state === LOCK_OPEN) return true;   // not kept: the seller has yet to claim it
+        const ok = fits && c.state === P2P_LOCK_CLAIMED;
+        store.set(fillKey(x.tradeId), ok ? '1' : '0');
+        return ok;
+      } catch { return null; }
+    }
+    async function realFills(list) {
+      const out = [];
+      for (let i = 0; i < list.length; i += 8) {
+        const part = list.slice(i, i + 8);
+        const checks = await Promise.all(part.map(realFill));
+        part.forEach((x, k) => { if (checks[k] !== false) out.push(x); });
+      }
+      return out;
+    }
     /** Completed trades, newest first. The first load pages through the history; later only the newest page is merged in. */
     async function loadTrades() {
       const head = await rpc('aether_contractLogs', [address, P2P_FILLED_TOPIC, P2P_PAGE, 0]);
@@ -6866,7 +6903,8 @@
       }
       const added = items.map(toTrade).filter((x) => x && !state.seen.has(x.id));
       for (const x of added) state.seen.add(x.id);
-      state.trades = [...added, ...state.trades].sort((a, b) => b.number - a.number || b.time - a.time);
+      const real = await realFills(added);
+      state.trades = [...real, ...state.trades].sort((a, b) => b.number - a.number || b.time - a.time);
       state.filledTotal = head.total;
       return true;
     }

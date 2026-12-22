@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { OFFER_POSTED, P2P_EVERY, P2P_PER_DAY, TRADE_FILLED, batchP2P, detectP2P, parseLog, readP2P } from '../src/p2p.js';
+import { OFFER_POSTED, P2P_EVERY, P2P_PER_DAY, TRADE_FILLED, batchP2P, detectP2P, parseLog, readP2P, realTrade } from '../src/p2p.js';
 import { PRIORITY, TOPIC, TOPIC_KEYS } from '../src/events.js';
 import { telegramMessage } from '../src/format.js';
 
@@ -141,4 +141,31 @@ test('P2P posts go only to the linked P2P topic, never to General chat', () => {
   assert.equal(telegramFor(q), null, 'no topic linked: not posted at all');
   writeFileSync(GATE, JSON.stringify({ offset: 1, topics: { announcements: 11, p2p: 44 } }));
   assert.equal(telegramFor(q).thread, 44);
+});
+
+test('a completed trade is posted only when the buyer really locked the other coin for the seller (audit Q-1)', async () => {
+  const SELLER_THERE = '0x00000000000000000000000000000000000000c1';
+  const LOCK = `0x${'ab'.repeat(32)}`;
+  const HASH = 0x1234n;
+  const trade = parseLog(tradeLog({ id: 5, offerId: 2 }));
+  // getTrade: offerId, taker, takerCounterAddress, reservedAt, state, quAmount, counterAmount, hashlock, lockId, counterLockId
+  const tradeData = (lock) => `0x${w(2)}${w(0)}${w(0xb0)}${w(0)}${w(3)}${w(500n * QU)}${w(25n * QU)}${w(HASH)}${w(0)}${lock.slice(2)}`;
+  // getOffer: maker, makerSellsQU, open, expiresAt, remaining, minAmount, price, counterChainId, counterToken, makerCounterAddress
+  const offerData = `0x${w(BigInt(MAKER))}${w(1)}${w(1)}${w(0)}${w(0)}${w(0)}${w(0)}${w(56)}${w(BigInt(USDT))}${w(BigInt(SELLER_THERE))}`;
+  // getLock: sender, recipient, token, amount, hashlock, timelock, state
+  const lockData = ({ to = SELLER_THERE, amount = 25n * QU, hash = HASH, state = 2 } = {}) => `0x${w(0xb0)}${w(BigInt(to))}${w(BigInt(USDT))}${w(amount)}${w(hash)}${w(0)}${w(state)}`;
+  const check = (lock, l, remoteDown = false) => realTrade(
+    async (m, [{ data }]) => (data.startsWith('0x2db25e05') ? tradeData(lock) : offerData),
+    async () => { if (remoteDown) throw new Error('down'); return l; },
+    EXCHANGE, trade,
+  );
+  assert.equal(await check(LOCK, lockData()), true, 'claimed by the seller');
+  assert.equal(await check(LOCK, lockData({ state: 1 })), true, 'still running: the seller claims after the buyer');
+  assert.equal(await check(`0x${'0'.repeat(64)}`, lockData()), false, 'no lock reported: a trade with oneself');
+  assert.equal(await check(LOCK, lockData({ state: 0 })), false, 'the reported lock does not exist');
+  assert.equal(await check(LOCK, lockData({ state: 3 })), false, 'refunded');
+  assert.equal(await check(LOCK, lockData({ to: FAKE })), false, 'paid to someone else');
+  assert.equal(await check(LOCK, lockData({ amount: QU })), false, 'less than the trade');
+  assert.equal(await check(LOCK, lockData({ hash: 1n })), false, 'another secret');
+  assert.equal(await check(LOCK, lockData(), true), null, 'the other chain does not answer: unknown, posted as before');
 });

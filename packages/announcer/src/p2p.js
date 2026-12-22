@@ -14,8 +14,16 @@ export const TRADE_FILLED = '0x6799cf1b406eef2d2625255836f27b7d590d61da3b04d637d
  * anyone can make a token called USDT, and the bot must not advertise it.
  */
 export const PAIRS = [
-  { chainId: 56, token: '0x55d398326f99059ff775485246999027b3197955', symbol: 'USDT', decimals: 18, network: 'BNB Chain' },
+  { chainId: 56, token: '0x55d398326f99059ff775485246999027b3197955', symbol: 'USDT', decimals: 18, network: 'BNB Chain',
+    swap: '0x732697d57e420d1e5d19caa4650b8a6a95504e60', rpc: 'https://bsc-dataseed1.binance.org' },
 ];
+/** Selectors of P2PExchange.getTrade(uint256), getOffer(uint256) and AtomicSwap.getLock(bytes32). */
+const GET_TRADE = '0x2db25e05';
+const GET_OFFER = '0x4579268a';
+const GET_LOCK = '0xd6f27b58';
+const LOCK_OPEN = 1n;
+const LOCK_CLAIMED = 2n;
+const ZERO_WORD = `0x${'0'.repeat(64)}`;
 /** Logs read per round; more new ones than this between two rounds are only counted. */
 export const P2P_PAGE = 50;
 /** Events that come within this time of the last P2P message wait and go out together. */
@@ -109,4 +117,32 @@ export function batchP2P(state, now) {
   state.queue = state.queue.filter((q) => !waiting.includes(q));
   const items = waiting.flatMap((q) => (q.kind === 'p2p-digest' ? q.data.items : [{ kind: q.kind, data: q.data }]));
   state.queue.push({ key: `p2p-digest:${now}:${items.length}`, kind: 'p2p-digest', data: { items }, channels: ['telegram'], at: now, done: [], due: true });
+}
+
+/**
+ * Whether the other coin of a completed trade really moved, so the bot does not advertise a made-up price. The exchange emits
+ * TradeFilled when the QU lock is claimed and cannot see the other chain: a maker who takes their own offer from a second
+ * address could otherwise post any price for the gas alone (audit of 22 December 2026, Q-1). The buyer's lock on the other
+ * chain must carry the trade's secret hash, the pair's coin, at least the trade's amount and the seller's address there, and
+ * be claimed or still running (the seller claims it after the buyer). true, false, or null when a chain does not answer.
+ * @param {(method: string, params: unknown[]) => Promise<any>} rpc Quinvium
+ * @param {(pair: object, method: string, params: unknown[]) => Promise<any>} remote the pair's chain
+ */
+export async function realTrade(rpc, remote, exchange, trade, pairs = PAIRS) {
+  const pair = pairs.find((p) => p.symbol === trade.symbol && p.network === trade.network);
+  if (!pair?.swap) return null;
+  try {
+    const arg = (v) => BigInt(v).toString(16).padStart(64, '0');
+    const call = (to, data) => rpc('eth_call', [{ to, data }, 'latest']);
+    const t = await call(exchange, `${GET_TRADE}${arg(trade.id)}`);
+    const o = await call(exchange, `${GET_OFFER}${arg(word(t, 0))}`);
+    const sellerCounter = word(o, 1) !== 0n ? word(o, 9) : word(t, 2);   // makerSellsQU: the maker sells, else the taker
+    const counterLockId = `0x${t.slice(2 + 9 * 64, 2 + 10 * 64)}`;
+    if (counterLockId === ZERO_WORD) return false;
+    const l = await remote(pair, 'eth_call', [{ to: pair.swap, data: `${GET_LOCK}${counterLockId.slice(2)}` }, 'latest']);
+    const fits = word(l, 1) === sellerCounter && addr(word(l, 2)) === pair.token && word(l, 3) >= word(t, 6) && word(l, 4) === word(t, 7);
+    return fits && (word(l, 6) === LOCK_OPEN || word(l, 6) === LOCK_CLAIMED);
+  } catch {
+    return null;
+  }
 }
