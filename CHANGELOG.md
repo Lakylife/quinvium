@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pool server (version 3): a round is committed 12 blocks after it ends instead of 4. A reorganisation after the commit that replaces the parent block of a sampled share makes the round unprovable, and its bond (100 QU for Quinvium Pool) goes to the miners; with two pools at about 35 % of the hashrate a 6-block reorganisation was within reach (audit of 22 December 2026, Q-2). 12 blocks still leave two retries before the commit window of 32 blocks closes. A round that could not be proven is now logged with a request to top up the bond and counted in the pool's stats (`unproven`). No consensus change.
 - Explorer: quinscan.org is a second address of the mainnet Explorer (its own GitHub Pages copy from ops/pages/quinscan.yml, same files and nodes). config.js reads mainnet there, and the network switch treats it as explorer.quinvium.com. explorer.quinvium.com stays the main, canonical address.
 - Explorer: the Source registry (SourceRegistry, no owner, no fees) is now on mainnet at 0x3A284EcA7F3ab24bF5b075c6E653bf5c656A5f73 (block 216,443), so verified contract sources can be published on chain and shown on the contract page. No consensus change.
 - Pools: operators of traditional Stratum pools can get listed by pull request (an entry in `stratumPools` of the Explorer's deployments.json, checked by a new test) or by the new issue form List my mining pool; docs/POOLS.md, Get your pool listed. No consensus change.
