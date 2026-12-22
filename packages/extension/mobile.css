@@ -120,8 +120,4 @@ label.check { font: 500 13.5px/1.4 var(--sans); letter-spacing: 0; text-transfor
 #net { color: var(--accent); }
 /* P2P market page: numbers in the mono face, the price in Sora, the badge on the round P2P action. */
 .p2p-badge { top: -2px; inset-inline-end: calc(50% - 32px); }
-.p2p-big { font-family: var(--display); font-size: 26px; }
-.p2p-row, .p2p-sub { font-family: var(--mono); }
-.p2p-label, .p2p-head { font: 500 10.5px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .p2p-trade, .p2p-trade:hover { border-radius: var(--radius-l); }
-.p2p-tabs { border-radius: 16px; }

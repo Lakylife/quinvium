@@ -29,7 +29,7 @@ for macOS, Windows and Linux; a copy installed from them updates itself with one
   the Explorer, with 64 hex digits the transaction, and `#113074` the block. Anything else is a website or a search.
   Schemes typed by hand other than http and https (`javascript:`, `file:`, `data:`) are searched for, never opened.
 - Quinvium Home (`quinvium://home`) on every new tab: the latest blocks as they come, block time, the network's
-  hashrate estimated from the difficulty, which node the data comes from, and tiles to the Explorer, P2P exchange,
+  hashrate estimated from the difficulty, which node the data comes from, and tiles to the Explorer,
   Swap, pools, mining and `.qu` names.
 - A `.qu` name page (`quinvium://name/jan.qu`): the address the name points to, its balance, expiry, owner, whether it
   is the address's primary name and its avatar NFT, read from the AetherNames contract. "Send QU" opens the wallet with

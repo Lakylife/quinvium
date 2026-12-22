@@ -101,6 +101,7 @@ test('the first event goes out at once, the next ones within 15 minutes go out a
   assert.ok(s.sent['p2p-offer:2'] && s.sent['p2p-trade:1']);
   const text = telegramMessage(s.queue[0]).text;
   assert.match(text, /P2P market update/);
+  assert.doesNotMatch(text, /https?:|undefined/);
   assert.match(text, /🔵 Buy 1,250 QU @ 0\.05 USDT/);
   assert.match(text, /🤝 Traded 500 QU @ 0\.05 USDT/);
   assert.match(text, /never send coins to anyone directly/);
@@ -122,7 +123,9 @@ test('texts: a sell offer, a buy offer and a completed trade, in English with th
   assert.match(sell, /🟢 <b>Sell offer: 1,250 QU<\/b>/);
   assert.match(sell, /selling 1,250 QU at 0\.05 USDT per QU \(62\.5 USDT in total\), paid in USDT on BNB Chain/);
   assert.match(sell, /Offer #4 by 0x1234…78ab, open until 10 Dec 2025/);
-  assert.match(sell, /explorer\.quinvium\.com\/p2p/);
+  assert.doesNotMatch(sell, /https?:|quinvium\.com/, 'an offer carries no web link');
+  assert.match(sell, /Trade in the Quinvium app/);
+  assert.equal(telegramMessage({ kind: 'p2p-offer', data: parseLog(offerLog({ id: 4 })) }).link, undefined, 'and no link preview');
   assert.match(sell, /#Quinvium #P2P/);
   const buy = telegramMessage({ kind: 'p2p-offer', data: parseLog(offerLog({ id: 5, sells: false, qu: 100n * QU, price: 123456n * 10n ** 12n })) }).text;
   assert.match(buy, /🔵 <b>Buy offer: 100 QU<\/b>/);

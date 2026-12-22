@@ -102,6 +102,6 @@ ${stat(470, 'Trade', `#${d.id}`)}
 ${stat(640, 'Time', d.time ? when(d.time) : '—')}
 
 <text x="64" y="594" class="mono">${hash ? `tx ${esc(hash)}` : ''}</text>
-<text x="${CARD_W - 64}" y="594" text-anchor="end" font-size="22" fill="#AEB6C4" style="fill:#AEB6C4">explorer.quinvium.com/p2p</text>
+<text x="${CARD_W - 64}" y="594" text-anchor="end" font-size="22" fill="#AEB6C4" style="fill:#AEB6C4">quinvium.com</text>
 </svg>`;
 }

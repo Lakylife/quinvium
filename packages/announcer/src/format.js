@@ -5,6 +5,8 @@ const EXPLORER = 'https://explorer.quinvium.com';
 const WEBSITE = 'https://quinvium.com';
 const TAGS = '#Quinvium #PoW';
 const P2P_TAGS = '#Quinvium #P2P';
+/** Offers are posted without a link: the P2P market is in the app and the mobile wallet, not on the website. */
+const P2P_WHERE = 'Trade in the Quinvium app for macOS and Windows.';
 /** Lines in a combined P2P message (P2P_LINES in p2p.js); the rest is counted. */
 const P2P_DIGEST_LINES = 10;
 const CAP = 64_000_000;
@@ -158,22 +160,22 @@ export function compose(e) {
       return { emoji: '🗞', title: 'Network update', link: `${EXPLORER}/network`, lines: parts };
     }
     case 'p2p-offer':
-      return { emoji: d.sells ? '🟢' : '🔵', title: `${d.sells ? 'Sell' : 'Buy'} offer: ${p2pQu(d.qu)} QU`, link: `${EXPLORER}/p2p`, tags: P2P_TAGS, lines: [
+      return { emoji: d.sells ? '🟢' : '🔵', title: `${d.sells ? 'Sell' : 'Buy'} offer: ${p2pQu(d.qu)} QU`, tags: P2P_TAGS, lines: [
         d.sells
           ? `Someone is selling ${p2pQu(d.qu)} QU at ${p2pPrice(d)} ${d.symbol} per QU (${p2pTotal(d)} ${d.symbol} in total), paid in ${d.symbol} on ${d.network}.`
           : `Someone wants to buy ${p2pQu(d.qu)} QU at ${p2pPrice(d)} ${d.symbol} per QU (${p2pTotal(d)} ${d.symbol} in total), paying in ${d.symbol} on ${d.network}.`,
-        `Offer #${d.id} by ${short(d.maker)}, open until ${date(d.expiresAt)}.`,
+        `Offer #${d.id} by ${short(d.maker)}, open until ${date(d.expiresAt)}. ${P2P_WHERE}`,
         P2P_SAFE,
       ] };
     case 'p2p-trade':
-      return { emoji: '🤝', title: 'P2P trade completed', link: d.hash ? `${EXPLORER}/tx/${d.hash}` : `${EXPLORER}/p2p`, tags: P2P_TAGS, lines: [
+      return { emoji: '🤝', title: 'P2P trade completed', link: d.hash ? `${EXPLORER}/tx/${d.hash}` : undefined, tags: P2P_TAGS, lines: [
         `${p2pQu(d.qu)} QU changed hands for ${amount(d.other, d.decimals, 2)} ${d.symbol} (${p2pPrice(d)} ${d.symbol} per QU) on ${d.network}.`,
       ] };
     case 'p2p-digest': {
       const shown = d.items.slice(0, P2P_DIGEST_LINES);
       const rest = d.items.length - shown.length;
-      return { emoji: '💱', title: 'P2P market update', link: `${EXPLORER}/p2p`, tags: P2P_TAGS, lines: [
-        ...shown.map(p2pLine), ...(rest > 0 ? [`…and ${n(rest)} more`] : []), '', P2P_SAFE,
+      return { emoji: '💱', title: 'P2P market update', tags: P2P_TAGS, lines: [
+        ...shown.map(p2pLine), ...(rest > 0 ? [`…and ${n(rest)} more`] : []), '', P2P_WHERE, P2P_SAFE,
       ] };
     }
     default:
@@ -185,7 +187,7 @@ export function compose(e) {
 export function telegramMessage(e) {
   const c = compose(e);
   return {
-    text: `${c.emoji} <b>${esc(c.title)}</b>\n\n${c.lines.map(esc).join('\n')}\n\n🔗 <a href="${esc(c.link)}">${esc(bare(c.link))}</a>\n\n${c.tags ?? TAGS}`,
+    text: `${c.emoji} <b>${esc(c.title)}</b>\n\n${c.lines.map(esc).join('\n')}${c.link ? `\n\n🔗 <a href="${esc(c.link)}">${esc(bare(c.link))}</a>` : ''}\n\n${c.tags ?? TAGS}`,
     link: c.link,
   };
 }
@@ -193,7 +195,7 @@ export function telegramMessage(e) {
 /** X: plain text, at most 280 characters (a link counts as 23). Body lines are dropped from the end if needed. */
 export function xMessage(e) {
   const c = compose(e);
-  const build = (lines) => `${c.emoji} ${c.title}\n\n${lines.join('\n')}\n\n${c.link}\n\n${TAGS}`;
+  const build = (lines) => `${c.emoji} ${c.title}\n\n${lines.join('\n')}\n\n${c.link ? `${c.link}\n\n` : ''}${TAGS}`;
   const weight = (t) => t.replace(/https:\/\/\S+/g, 'x'.repeat(23)).length;
   let lines = [...c.lines];
   while (lines.length > 1 && weight(build(lines)) > 280) lines = lines.slice(0, -1);
