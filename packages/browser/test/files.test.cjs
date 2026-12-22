@@ -105,7 +105,7 @@ test('every view of the browser is sandboxed and isolated from Node', () => {
   assert.match(tab, /additionalArguments: \[`--quinvium-window=\$\{w\.kind\}`\]/);
   assert.match(tab, /session: w\.ses/);
   const preload = read(SRC, 'preload-page.cjs');
-  assert.match(preload, /if \(web && KIND === 'normal'\) \{\s*contextBridge\.executeInMainWorld\(\{\s*func: install/);
+  assert.match(preload, /if \(\(web \|\| p2p\) && KIND === 'normal'\) \{\s*contextBridge\.executeInMainWorld\(\{\s*func: install/);
   assert.match(preload, /\|\| 'unknown'/);
 });
 
@@ -131,6 +131,23 @@ test('nothing leaves a window before its route (Tor or a proxy) is in effect, an
   assert.match(main, /app\.on\('session-created', \(ses\) => \{\s*try \{ ses\.setSpellCheckerLanguages\(\[\]\);/);
   // WebRTC in Tor windows and behind a proxy only through the proxy.
   assert.match(main, /setWebRTCIPHandlingPolicy\(proxied \? 'disable_non_proxied_udp' : 'default'\)/);
+});
+
+test('the P2P page: every file it loads is copied, only it trades, and its secrets survive clearing data', async () => {
+  const { P2P_FILES } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'prepare.mjs')).href);
+  const explorer = path.join(ROOT, '..', 'explorer', 'public');
+  const html = read(explorer, 'index.html');
+  const refs = [...html.matchAll(/<(?:script|link)[^>]*\s(?:src|href)="\/([^"?]+)/g)].map((m) => m[1]).filter((f) => !f.startsWith('fonts/'));
+  assert.ok(refs.includes('app.js') && refs.includes('p2p-alerts.js'));
+  for (const f of new Set(refs)) assert.ok(f === 'config.js' || P2P_FILES.includes(f), `${f} is not copied for quinvium://p2p`);
+  for (const f of P2P_FILES) assert.ok(fs.existsSync(path.join(explorer, f)), f);
+  const preload = read(SRC, 'preload-page.cjs');
+  assert.match(preload, /const p2p = location\.protocol === 'quinvium:' && location\.host === 'p2p';/);
+  assert.match(preload, /if \(location\.protocol === 'quinvium:' && !p2p\) \{/);
+  const main = read(SRC, 'main.cjs');
+  assert.match(main, /if \(isP2P\(url\)\) return P2P_ORIGIN;/);
+  assert.match(main, /web\.clearData\(\{[^}]*excludeOrigins: \[P2P_ORIGIN\] \}\)/);
+  assert.ok(!/web\.clearStorageData\(\)/.test(main));
 });
 
 test('built-in pages reach the browser only through handlers that check the calling page', () => {

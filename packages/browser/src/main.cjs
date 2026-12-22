@@ -11,7 +11,7 @@ const { execFile, spawn } = require('node:child_process');
 const {
   app, BrowserWindow, Menu, WebContentsView, clipboard, dialog, ipcMain, nativeImage, nativeTheme, net, protocol, safeStorage, session, shell,
 } = require('electron');
-const { HOME, TOR_HOME, classify, display, pageMayOpen, SEARCH, isOnion } = require('./shared/navigation.js');
+const { EXPLORER, HOME, TOR_HOME, classify, display, pageMayOpen, SEARCH, isOnion } = require('./shared/navigation.js');
 const { sniff } = require('./icons.cjs');
 const i18n = require('./shared/i18n.js');
 const { createRpc, isLocal } = require('./rpc.cjs');
@@ -138,7 +138,7 @@ function sessionFor(kind) {
     prepared.add(partition);
     harden(ses, ['clipboard-sanitized-write', 'fullscreen', 'pointerLock']);
     const internal = createInternal({
-      dirs: { pages: path.join(__dirname, 'pages'), shared: path.join(__dirname, 'shared'), fonts: path.join(VENDOR, 'fonts') },
+      dirs: { pages: path.join(__dirname, 'pages'), shared: path.join(__dirname, 'shared'), fonts: path.join(VENDOR, 'fonts'), p2p: path.join(VENDOR, 'p2p') },
       chain: chainFor(ses),
       version: app.getVersion(),
     });
@@ -317,12 +317,15 @@ function snapshot(w) {
   };
 }
 
+const P2P_ORIGIN = 'quinvium://p2p';
+const isP2P = (url) => { try { const u = new URL(url); return u.protocol === 'quinvium:' && u.host === 'p2p'; } catch { return false; } };
 const activeTab = (w) => (w ? tabs.get(w.activeId) ?? null : null);
 const tabOf = (contents) => [...tabs.values()].find((tab) => tab.view.webContents === contents) ?? null;
-/** The site of a page for the wallet: only websites. The browser's own pages never talk to the wallet. */
+/** The site of a page for the wallet: websites and the browser's P2P page. Its other pages never talk to the wallet. */
 const originOf = (url) => {
   try {
     const u = new URL(url);
+    if (isP2P(url)) return P2P_ORIGIN;
     if (u.protocol === 'http:' || u.protocol === 'https:') return u.origin;
   } catch { /* not a site */ }
   return null;
@@ -444,12 +447,24 @@ function go(w, input) {
   const goal = classify(input);
   if (!goal || !w) return;
   if (isOnion(goal.url) && !torCapable(w)) { openInTor(goal.url); return; }
+  if (isP2P(goal.url) && w.kind !== 'normal') { openP2P(w); return; }
   const tab = activeTab(w) ?? newTab(w, homeOf(w.kind));
   // A typed word that only looks like a domain (node.js) is searched for when no such site exists.
   const text = input.trim();
   tab.typed = goal.kind === 'web' && !/^https?:\/\//i.test(text) ? { url: goal.url, text } : null;
   load(tab, goal.url);
   tab.view.webContents.focus();
+}
+
+/** The P2P page: its open tab, or a new one. Always in a normal window, because only those have the wallet. */
+function openP2P(w) {
+  const at = w?.kind === 'normal' ? w : lastOf('normal');
+  if (!at) { createWindow('normal', { url: 'quinvium://p2p/' }); return; }
+  const here = at.order.find((id) => isP2P(tabs.get(id).view.webContents.getURL()));
+  if (here) select(at, here);
+  else newTab(at, 'quinvium://p2p/');
+  if (at.win.isMinimized()) at.win.restore();
+  at.win.focus();
 }
 
 let lastMail = 0;
@@ -556,7 +571,11 @@ function wireTab(tab) {
     } catch { e.preventDefault(); }
   });
   wc.setWindowOpenHandler(({ url, disposition }) => {
-    if (/^https?:\/\//i.test(url)) open(tab.w, url, { newTabToo: true, background: disposition === 'background-tab', after: tab.id });
+    // A link of the P2P page opened in a new tab: the rest of the Explorer is on the web.
+    if (isP2P(url) && isP2P(wc.getURL())) {
+      const u = new URL(url);
+      if (u.pathname !== '/p2p') open(tab.w, `${EXPLORER}${u.pathname}${u.search}`, { newTabToo: true, after: tab.id });
+    } else if (/^https?:\/\//i.test(url)) open(tab.w, url, { newTabToo: true, background: disposition === 'background-tab', after: tab.id });
     return { action: 'deny' };
   });
   wc.on('context-menu', (_e, params) => contextMenu(tab, params));
@@ -706,6 +725,8 @@ ipcMain.handle('wallet:request', async (e, request) => {
   const method = request?.method;
   if (typeof method !== 'string' || !method || method.length > 128) return { error: { code: -32600, message: 'Invalid request' } };
   const params = request.params ?? [];
+  // The P2P page keeps the secret of a trade in its storage: on the disk before the coins it unlocks are sent.
+  if (origin === P2P_ORIGIN && method === 'eth_sendTransaction') from.tab.w.ses.flushStorageData();
   await walletReady;
   if (!walletView) return { error: { code: 4900, message: 'The wallet is not available' } };
   return new Promise((resolve) => {
@@ -745,7 +766,8 @@ ipcMain.on('wallet:show', (e, origin) => {
 });
 ipcMain.on('wallet:done', (e) => { if (fromWallet(e) && walletForApproval && walletHost) setWallet(walletHost, false); });
 ipcMain.on('wallet:open-tab', (e, url) => {
-  if (fromWallet(e) && /^https:\/\//i.test(String(url))) open(walletHost ?? lastOf('normal') ?? createWindow('normal'), String(url), { newTabToo: true });
+  if (fromWallet(e) && isP2P(url)) openP2P(walletHost);
+  else if (fromWallet(e) && /^https:\/\//i.test(String(url))) open(walletHost ?? lastOf('normal') ?? createWindow('normal'), String(url), { newTabToo: true });
 });
 ipcMain.on('wallet:status', (e, s) => {
   if (!fromWallet(e) || !s || typeof s !== 'object') return;
@@ -755,6 +777,7 @@ ipcMain.on('wallet:status', (e, s) => {
     address: /^0x[0-9a-fA-F]{40}$/.test(s.address ?? '') ? s.address : null,
     balance: /^0x[0-9a-fA-F]{1,64}$/.test(s.balance ?? '') ? s.balance : null,
     symbol: typeof s.symbol === 'string' ? s.symbol.slice(0, 8) : 'QU',
+    p2p: Number.isInteger(s.p2p) && s.p2p > 0 ? Math.min(s.p2p, 99) : 0,
   };
   for (const w of windows.values()) if (w.kind === 'normal') sendState(w);
 });
@@ -789,7 +812,11 @@ onPage('page:clear', ['history', 'settings'], async (_tab, what = {}) => {
   if (what.history) profile.history.clear(since);
   const web = session.fromPartition(WEB);
   // Cookies, site storage and the cache cannot be deleted by time in Chromium: these go completely.
-  if (what.cookies) await web.clearStorageData();
+  // The P2P page stays: its storage holds the secrets of running trades, and without them locked coins could be lost.
+  if (what.cookies) {
+    await web.clearData({ dataTypes: ['cookies', 'localStorage', 'indexedDB', 'fileSystems', 'serviceWorkers', 'webSQL', 'backgroundFetch'], excludeOrigins: [P2P_ORIGIN] });
+    await web.clearStorageData({ storages: ['cachestorage', 'shadercache'] });
+  }
   if (what.cache) await web.clearCache();
   return { ok: true };
 });
@@ -1263,7 +1290,7 @@ function appMenu() {
         label: t('menu.toggleWallet'),
         accelerator: 'Shift+CmdOrCtrl+E',
         click: (_i, bw) => { const w = target(bw); if (w.kind === 'normal') setWallet(w, !(walletOpen && walletHost === w)); },
-      }],
+      }, { label: t('menu.trade'), click: (_i, bw) => openP2P(target(bw)) }],
     },
     {
       label: t('menu.window'),
@@ -1296,7 +1323,7 @@ function moreMenu(w, x, y) {
     { label: t('menu.showHistory'), click: () => open(w, 'quinvium://history/', { newTabToo: true }) },
     { label: t('menu.bookmarkManager'), click: () => open(w, 'quinvium://bookmarks/', { newTabToo: true }) },
     { label: t('menu.clearData'), click: () => open(w, 'quinvium://history/#clear', { newTabToo: true }) },
-    ...(normal ? [{ label: t('menu.toggleWallet'), accelerator: 'Shift+CmdOrCtrl+E', click: () => setWallet(w, !(walletOpen && walletHost === w)) }] : []),
+    ...(normal ? [{ label: t('menu.toggleWallet'), accelerator: 'Shift+CmdOrCtrl+E', click: () => setWallet(w, !(walletOpen && walletHost === w)) }, { label: t('menu.trade'), click: () => openP2P(w) }] : []),
     { type: 'separator' },
     { label: t('menu.zoomIn'), click: zoom(0.5) },
     { label: t('menu.zoomOut'), click: zoom(-0.5) },

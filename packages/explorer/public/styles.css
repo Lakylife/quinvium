@@ -1098,6 +1098,9 @@ details.fold[open] > summary .chev { transform: rotate(180deg); }
 body.embedded .embedded-hide { display: none !important; }
 body.solo { --header-height: 0px; }
 body.solo .app-header, body.solo .app-footer { display: none !important; }
+/* In Quinvium Browser the page fills a whole tab: no search bar, and the page in the middle. */
+body.only-page .topbar { display: none; }
+body.embedded.hive.only-page .page-inner { margin: 0 auto; }
 
 /* =============== Narrow screen =============== */
 /* The compact-nav class is set by app.js: in the app the Explorer is narrower and the app's sidebar shows the brand. */

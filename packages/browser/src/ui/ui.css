@@ -115,6 +115,8 @@ input, input::placeholder { unicode-bidi: plaintext; }
 .wallet-chip .label { font-weight: 600; font-size: 12.5px; }
 .wallet-chip .amount { font: 500 12.5px 'IBM Plex Mono', ui-monospace, Menlo, monospace; color: var(--honey); }
 .wallet-chip .amount:empty { display: none; }
+.wallet-chip .turn { min-width: 18px; padding: 0 5px; border-radius: 9px; background: #d92d20; color: #fff; font-weight: 700; font-size: 11px; line-height: 18px; text-align: center; }
+.wallet-chip .turn[hidden] { display: none; }
 .wallet-chip:hover { filter: brightness(1.15); }
 .wallet-chip.open { background: var(--honey); color: #101215; }
 .wallet-chip.open .dot { background: #101215; }

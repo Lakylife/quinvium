@@ -51,6 +51,13 @@ test('zero-value token transfers the wallet did not send are poison, real ones a
   assert.equal(isPoisonRow({ legs: [] }), false);
 });
 
+test('the P2P page of Quinvium Browser is its own page; no other quinvium: address is trusted, nor a site named like it', () => {
+  assert.equal(siteTrust('quinvium://p2p'), 'official');
+  assert.equal(siteTrust('quinvium://home'), 'unknown');
+  assert.equal(siteTrust('quinvium://quinvium.com'), 'unknown');
+  assert.equal(siteTrust('https://p2p'), 'unknown');
+});
+
 test('the mobile wallet uses the same rules', async () => {
   const mobile = await import(pathToFileURL(path.join(__dirname, '..', '..', 'mobile', 'src', 'core', 'safety.js')).href);
   for (const o of ['https://quinvium.com', 'https://qu1nvium.com', 'https://example.com', 'http://localhost']) assert.equal(mobile.siteTrust(o), siteTrust(o), o);

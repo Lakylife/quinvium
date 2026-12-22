@@ -20,7 +20,8 @@ for macOS, Windows and Linux; a copy installed from them updates itself with one
   Explorer and quinvium.com.
 - History of normal windows (`quinvium://history`, Cmd+Y or Ctrl+H), grouped by day, with search and deleting single
   visits. Clear browsing data (Shift+Cmd+Backspace or Ctrl+Shift+Delete): history of the last hour, day, week, four
-  weeks or all of it, and all cookies, site data and cache. The wallet, bookmarks and settings stay.
+  weeks or all of it, and all cookies, site data and cache. The wallet, bookmarks and settings stay, and so do the secrets
+  of P2P trades, which unlock the coins of a running trade.
 - The connection ("VPN", `quinvium://settings`): directly, through Tor for all browsing (free), or through a SOCKS5,
   HTTP or HTTPS proxy of the user's VPN provider, with a name and password for HTTP and HTTPS proxies. It applies to
   normal and private windows and to the wallet; Tor windows always go through Tor. A chip in the toolbar shows it.
@@ -37,6 +38,11 @@ for macOS, Windows and Linux; a copy installed from them updates itself with one
 - The Quinvium wallet in a pane on the right: the same wallet as the Chrome extension and the Quinvium app (create,
   restore, send, receive, tokens, activity, more accounts, settings). Its encrypted vault is a file of the browser,
   separate from the app's and the extension's wallet.
+- P2P trading (`quinvium://p2p`, from the home page, the menu or the wallet's P2P button): the whole P2P market of QU for
+  USDT on BNB Chain, with the order book, new offers and the user's own trades. It is the Explorer's P2P page, copied into
+  the browser at build time, so it needs no website; it reads Quinvium and BNB Chain nodes itself, and every step is approved
+  in the wallet pane. A number on the wallet button counts the trades that wait for the user. Links to blocks, addresses
+  and transactions open explorer.quinvium.com in a new tab. Private and Tor windows have no wallet, so P2P opens in a normal one.
 - Websites get the wallet as `window.ethereum` and `window.quinvium` (EIP-1193) and announced by EIP-6963 as
   "Quinvium Wallet", so dApps that work with MetaMask or the extension work here too. Every connection, signature and
   transaction is approved in the wallet pane.
@@ -56,6 +62,8 @@ for macOS, Windows and Linux; a copy installed from them updates itself with one
   front. Closing the pane rejects what is waiting.
 - The recovery phrase is encrypted with the password (PBKDF2-SHA256, AES-GCM) in `wallet.json` in the browser's data
   folder, readable only by the user. Unlocked, it stays in the wallet pane's memory only.
+- Of the browser's own pages only `quinvium://p2p` talks to the wallet, as a site of its own that asks for every step; it has
+  no access to history, bookmarks or settings. The secret of a trade is written to the disk before its coins are sent.
 - Websites cannot open the browser's own pages, local files or other schemes, and cannot open new windows (a pop-up
   becomes a tab). Permissions such as camera, microphone, location, notifications and devices are refused.
 - The browser's own pages have a strict Content-Security-Policy (only their own scripts, no inline code) and get chain
@@ -154,7 +162,8 @@ npm start
 `src/vendor` (not in git). With the Quinvium app running on the same computer, the home page and name pages read
 from its node.
 
-Tests (no Electron needed): `npm test`.
+Tests (no Electron needed): `npm test`. A whole P2P trade in the real browser against two local chains: `node test/p2p-trade.mjs`
+(needs the repository's and this package's `npm ci`, `npm run vendor` first, and on Linux without a screen `xvfb-run`).
 
 ## How it is built
 

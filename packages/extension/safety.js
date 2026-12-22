@@ -31,13 +31,15 @@
 
   /**
    * How far a site can be trusted with a wallet request.
-   * official: quinvium.com or its subdomain; local: this computer; lookalike: a name made to look like Quinvium;
+   * official: quinvium.com or its subdomain, and Quinvium Browser's own P2P page; local: this computer; lookalike: a name made to look like Quinvium;
    * insecure: plain http on the internet; unknown: any other site.
    */
   function siteTrust(origin) {
     let url;
     try { url = new URL(origin); } catch { return 'unknown'; }
     const host = url.hostname.toLowerCase().replace(/\.$/, '');
+    // Only Quinvium Browser itself can name this origin; websites always come with http or https.
+    if (url.protocol === 'quinvium:') return host === 'p2p' ? 'official' : 'unknown';
     if (LOCAL.test(host)) return 'local';
     if (url.protocol === 'https:' && (host === OFFICIAL_DOMAIN || host.endsWith(`.${OFFICIAL_DOMAIN}`))) return 'official';
     // A name in another script is stored as punycode (xn--…); its Latin letters stay readable in the part before the last dash.

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createInternal, CSP } = require('../src/internal.cjs');
+const { createInternal, CSP, P2P_CSP } = require('../src/internal.cjs');
 
 const SRC = path.join(__dirname, '..', 'src');
 const fonts = fs.mkdtempSync(path.join(os.tmpdir(), 'qb-fonts-'));
@@ -15,7 +15,7 @@ test.after(() => fs.rmSync(fonts, { recursive: true, force: true }));
 function setup(chain = {}) {
   const asked = [];
   const internal = createInternal({
-    dirs: { pages: path.join(SRC, 'pages'), shared: path.join(SRC, 'shared'), fonts },
+    dirs: { pages: path.join(SRC, 'pages'), shared: path.join(SRC, 'shared'), fonts, p2p: path.join(SRC, '..', '..', 'explorer', 'public') },
     chain: {
       home: async () => { asked.push('home'); return chain.home ? chain.home() : { head: 5, blocks: [] }; },
       name: async (n) => { asked.push(`name:${n}`); return chain.name ? chain.name(n) : { name: n, valid: true }; },
@@ -83,6 +83,29 @@ test('nothing outside the page folders can be read', async () => {
   // Only known file types are served, even inside the folders.
   fs.writeFileSync(path.join(fonts, 'secret.txt'), 'x');
   assert.equal((await get('quinvium://home/fonts/secret.txt')).status, 404);
+});
+
+test('P2P: the Explorer\'s page with the browser\'s own settings and a policy of its own', async () => {
+  const { get, asked } = setup();
+  for (const url of ['quinvium://p2p/', 'quinvium://p2p/p2p?trade=3', 'quinvium://p2p/data.json/x']) {
+    const page = await get(url);
+    assert.equal(page.headers.get('content-security-policy'), P2P_CSP, url);
+    assert.match(await page.text(), /<script src="\/app\.js/, url);
+  }
+  const config = await (await get('quinvium://p2p/config.js?v=1')).text();
+  assert.match(config, /p2pMarket: true/);
+  assert.match(config, /page: 'p2p'/);
+  assert.equal((await get('quinvium://p2p/app.js?v=1')).headers.get('content-type'), 'text/javascript; charset=utf-8');
+  assert.equal((await get('quinvium://p2p/..%2F..%2Fbrowser%2Fpackage.json')).status, 404);
+  assert.equal((await get('quinvium://p2p/missing.js')).status, 404);
+  assert.deepEqual(asked, []);
+  // Scripts only from the browser, no frames; only this page connects to nodes, the others stay closed.
+  assert.match(P2P_CSP, /script-src 'self';/);
+  assert.match(P2P_CSP, /frame-ancestors 'none'/);
+  assert.ok(!/script-src[^;]*unsafe/.test(P2P_CSP));
+  // The same network as the public Explorer.
+  const genesis = /genesis: '(0x[0-9a-f]{64})'/.exec(config)[1];
+  assert.ok(fs.readFileSync(path.join(SRC, '..', '..', 'explorer', 'public', 'config.js'), 'utf8').includes(`chainId: 52401, genesis: '${genesis}'`));
 });
 
 test('data: the home page\'s blocks and a name, as JSON', async () => {
