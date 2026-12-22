@@ -66,7 +66,12 @@ export const NETWORKS = Object.freeze({
     ],
     forks: [{ ...POOLS, block: 1n }],
     // Block 20 000 (17 Nov 2026), the same hash on rpc.quinvium.com and on an independent node.
-    checkpoints: [{ number: 20_000n, hash: '0x1f0c96fe9836be541f558180afa45c15ba132d35416e6eb5b6954faaf33617eb' }],
+    // Block 210 000 (20 Dec 2026), added after the audit of 22 December 2026 (S-2): until then history up to 197,000 blocks deep
+    // could still be rewritten with twice the work.
+    checkpoints: [
+      { number: 20_000n, hash: '0x1f0c96fe9836be541f558180afa45c15ba132d35416e6eb5b6954faaf33617eb' },
+      { number: 210_000n, hash: '0xe5275437a3bfd5bcd07633bd2f5127957db6656c5e11b56cda00a754296bf46f' },
+    ],
   },
   testnet: {
     name: 'testnet', chainId: 52402n, currency: 'tQU', folder: 'testnet-5',   // network restart: a new genesis needs an empty database; the old one stays next to it
