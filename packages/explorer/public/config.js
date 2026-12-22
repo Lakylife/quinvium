@@ -22,4 +22,7 @@ window.AETHER_CONFIG = {
     'www.quinscan.org': MAINNET,
     'testnet.quinvium.com': { chainId: 52402, genesis: '0x4845f69c270efcf1f74a789a9ad85d31a5128a1907a7fdf5d1dd131eebaed121' },
   })[location.hostname] ?? null,
+  // The P2P market (order book, chart, new offers) runs in the app, the mobile wallet and on people's own nodes. The public
+  // Explorer's /p2p shows only the visitor's own trades and offers, to finish them and to take locked coins back.
+  p2pMarket: !/(^|\.)(quinvium\.com|quinscan\.org)$/.test(location.hostname),
 };
