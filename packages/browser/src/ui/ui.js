@@ -150,6 +150,9 @@
     }
     $('wallet-label').textContent = label;
     $('wallet-amount').textContent = amount;
+    $('wallet-turn').hidden = !w.p2p;
+    $('wallet-turn').textContent = w.p2p || '';
+    $('wallet-turn').title = w.p2p ? t('wallet.tradeTurn', { n: w.p2p }) : '';
   }
 
   /** "connecting 45 %", "connected" or "not connected", for Tor in a chip. */

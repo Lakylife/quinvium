@@ -425,7 +425,7 @@ async function main() {
   on('#deposit', () => deposit(o));
   on('#go-swap', () => window.openAppTab?.('swap'));
   on('#go-bridge', () => window.openAppTab?.('bridge'));
-  on('#go-p2p', () => (window.desktop ? window.openAppTab?.('p2p') : p2pScreen(o)));
+  on('#go-p2p', () => (window.desktop || window.browserWallet ? window.openAppTab?.('p2p') : p2pScreen(o)));
   on('#settings', () => settings(o));
   app.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { walletView = b.dataset.view; app.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('active', x === b)); showView(o); }));
   showView(o);
@@ -685,8 +685,8 @@ async function assetDetail(o, index, tokens) {
 
 // ---- P2P trades ------------------------------------------------------------------------------------------------------
 // The Chrome extension's P2P page: the running trades of this account. They are finished, and locked coins taken back, on the
-// Explorer's /p2p page in a browser tab, where this wallet is connected and asks for every step; the app, which has the
-// whole market, opens its own P2P tab instead (window.openAppTab).
+// Explorer's /p2p page in a browser tab, where this wallet is connected and asks for every step; the app and Quinvium
+// Browser, which have the whole market, open their own P2P page instead (window.openAppTab).
 // Each text goes through _() literally, so the translation test finds it; the same texts as the app's bell.
 const P2P_TEXT = {
   lockQu: (v) => _('The buyer locked {other} {symbol} for you. Lock {qu} {coin} to continue.', v),

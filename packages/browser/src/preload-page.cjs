@@ -3,7 +3,8 @@
 // the keys and every approval stay in the browser's wallet pane, and the browser determines which site a request
 // comes from, not the page. Frames inside a page get no wallet, and neither do private and Tor windows: there a
 // website would learn that a wallet is installed, or link the visit to an address.
-// The browser's own pages (quinvium://) get window.quinviumPage instead: history, bookmarks and settings.
+// The browser's own pages (quinvium://) get window.quinviumPage instead: history, bookmarks and settings. Only the P2P
+// page trades, so it gets the wallet like a website and nothing else.
 const { contextBridge, ipcRenderer } = require('electron');
 
 // The kind of window, set by the browser for every tab (additionalArguments); without it, no wallet.
@@ -119,8 +120,9 @@ function noWebRtc() {
 }
 
 const web = location.protocol === 'https:' || location.protocol === 'http:';
-// Only websites in normal windows get a wallet; the browser's own pages show chain data without one.
-if (web && KIND === 'normal') {
+const p2p = location.protocol === 'quinvium:' && location.host === 'p2p';
+// Only websites and the P2P page in normal windows get a wallet; the browser's other pages show chain data without one.
+if ((web || p2p) && KIND === 'normal') {
   contextBridge.executeInMainWorld({
     func: install,
     args: [bridge, { uuid: uuid(), name: 'Quinvium Wallet', icon: ICON, rdns: 'org.aether.wallet' }],
@@ -128,10 +130,10 @@ if (web && KIND === 'normal') {
 }
 if (web && KIND === 'tor') contextBridge.executeInMainWorld({ func: noWebRtc });
 
-if (location.protocol === 'quinvium:') {
+// The language chosen in Settings; websites never get it.
+if (location.protocol === 'quinvium:') contextBridge.exposeInMainWorld('quLang', String(ipcRenderer.sendSync('lang:get') ?? 'en'));
+if (location.protocol === 'quinvium:' && !p2p) {
   const call = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
-  // The language chosen in Settings; websites never get it.
-  contextBridge.exposeInMainWorld('quLang', String(ipcRenderer.sendSync('lang:get') ?? 'en'));
   contextBridge.exposeInMainWorld('quinviumPage', {
     info: () => call('page:info'),
     history: {

@@ -90,6 +90,7 @@
   window.quinviumPage?.info().then((info) => {
     if (info?.kind !== 'private') return;
     $('private').hidden = false;
+    $('tile-p2p').hidden = true;   // trading needs the wallet, which private windows do not have
     document.title = t('window.private');
   });
 

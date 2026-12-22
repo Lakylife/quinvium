@@ -1,7 +1,7 @@
 {
   "name": "quinvium-browser",
   "productName": "Quinvium Browser",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Quinvium Browser: a web browser with the Quinvium wallet and .qu names built in (prototype)",
   "author": "Quinvium",
   "license": "MIT",
