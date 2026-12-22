@@ -52,7 +52,10 @@ const COMMIT_WINDOW = 32n;           // the same limits as in the contract
 const SEED_DELAY = 2n;
 const PROVE_WINDOW = 64n;
 const MAX_ROUND_MINERS = 128;        // miners one proof credits; the rest are sent as direct shares
-const COMMIT_DEPTH = 4n;             // blocks after the round before committing: a short reorg must not take a committed share away
+// Blocks after the round before committing. A reorganisation after the commit that replaces the parent of a sampled share
+// makes the round unprovable and its bond goes to the miners: at 4 blocks a 6-block reorg was enough (audit 22 December 2026,
+// Q-2). 12 blocks still leave two retries (RETRY_BLOCKS) before the commit window of 32 blocks closes.
+const COMMIT_DEPTH = 12n;
 const RETRY_BLOCKS = 8n;             // a commit or proof that has not arrived by then is sent again
 const MAX_ROUND_SHARES = 200_000;    // shares kept for one round; the server's memory, never the chain, holds them
 const COMMIT_GAS = 250_000n;
@@ -139,7 +142,7 @@ export class PoolServer {
     this.rounds = new Map();     // version 3: round -> { shares: Map(hash -> share), state, tree, sentAt, committedAt }
     this.seen = new Set();
     this.miners = new Set();
-    this.stats = { shares: 0, rejected: 0, stale: 0, blocks: 0, sent: 0, paid: 0, failed: 0 };
+    this.stats = { shares: 0, rejected: 0, stale: 0, blocks: 0, sent: 0, paid: 0, failed: 0, unproven: 0 };
     this.lastError = null;
     this.timers = [];
     this.flushing = false;
@@ -507,7 +510,12 @@ export class PoolServer {
           continue;
         }
         if (next <= b.committedAt + SEED_DELAY) continue;
-        if (next > b.committedAt + PROVE_WINDOW) { this._direct(r, [...r.shares.values()]); continue; }
+        if (next > b.committedAt + PROVE_WINDOW) {
+          this.stats.unproven += 1;
+          this.log(L(`Pool: kolo ${r.round} se nepodařilo prokázat (nejspíš reorganizace); záloha propadne těžařům, podíly jdou přímo. Doplňte zálohu.`, `Pool: round ${r.round} could not be proven (most likely a reorganisation); its bond goes to the miners and the shares go directly. Top up the bond.`));
+          this._direct(r, [...r.shares.values()]);
+          continue;
+        }
         if (r.state === 'proving' && head < r.sentAt + RETRY_BLOCKS) continue;
         const seed = this.chain.store.canonicalHash(b.committedAt + SEED_DELAY);
         const data = encodeProve(r.round, r.tree, samplePoints(seed, r.round, r.tree.total));
