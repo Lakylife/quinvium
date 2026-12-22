@@ -14,6 +14,7 @@
 - Explorer: the Source registry (SourceRegistry, no owner, no fees) is now on mainnet at 0x3A284EcA7F3ab24bF5b075c6E653bf5c656A5f73 (block 216,443), so verified contract sources can be published on chain and shown on the contract page. No consensus change.
 - Pools: operators of traditional Stratum pools can get listed by pull request (an entry in `stratumPools` of the Explorer's deployments.json, checked by a new test) or by the new issue form List my mining pool; docs/POOLS.md, Get your pool listed. No consensus change.
 - Node: shrinking the database file (VACUUM at start after pruning) builds its copy on disk next to the database instead of in memory. The store runs with temp_store=MEMORY for speed, so VACUUM held the whole remaining database in RAM; on 21 December 2026 the official pool node (3.5 GB left of a 37 GB file, 3 GB memory limit) never finished it. No consensus change.
+- P2P without links to the web: the bot posts offers to buy and sell with no link (they say to trade in the Quinvium app), its picture of a completed trade and its Discord `/links` no longer name the web page, and the FAQ sends people to the app. The mobile wallet keeps the whole market and loses its link to it in the Explorer. In the Chrome wallet the P2P page shows only the account's running trades and leads to My P2P trades in the Explorer, where they are finished and locked coins taken back; the price and the offers are gone. Quinvium Browser's home page has no P2P tile. The wallets change with their next versions. No consensus change.
 
 ## 2.21.0 (21 December 2026)
 

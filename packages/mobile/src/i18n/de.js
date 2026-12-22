@@ -492,7 +492,6 @@ export default {
 
   // P2P trading in the wallet (December 2026)
   "New offer": "Neues Angebot",
-  "Open the market in Quinvium Explorer": "Markt im Quinvium Explorer öffnen",
   "Buy {coin}": "{coin} kaufen",
   "Sell {coin}": "{coin} verkaufen",
   "Sale of {qu} {coin}": "Verkauf von {qu} {coin}",

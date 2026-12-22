@@ -32,7 +32,6 @@ export const LINKS = [
   'Download (only here or GitHub releases): <https://quinvium.com/download/>',
   'Explorer: <https://explorer.quinvium.com>',
   'Pools: <https://explorer.quinvium.com/pools>',
-  'P2P exchange: <https://explorer.quinvium.com/p2p>',
   'Whitepaper: <https://quinvium.com/whitepaper/>',
   'Source code: <https://github.com/Lakylife/quinvium>',
   'X: <https://x.com/Quinvium>',

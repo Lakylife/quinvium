@@ -4,7 +4,7 @@
 // buyer's secret stays in the phone's secure storage (core/p2p-secret.js).
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
 import { costOf, bookSides, coverOffers, marketSummary, readBook, readFilled, readFunds, tradeStep } from '../core/p2p.js';
 import { formatAmount, formatPrice } from '../core/amounts.js';
 import { formatDate, formatDateTime, formatPercent, groupNumber } from '../core/format.js';
@@ -191,11 +191,6 @@ export default function P2P() {
         {tab === 'mine' ? (
           <Mine mine={mine} pair={pair} coin={coin} price={price} onDone={load} />
         ) : null}
-
-        <Pressable onPress={() => Linking.openURL(`${w.network.explorer}/p2p`)} accessibilityRole="link" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 22, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
-          <T size={13} dim>{t('Open the market in Quinvium Explorer')}</T>
-          <Icon name="external" size={14} color={c.dim} />
-        </Pressable>
       </View>
       {taking ? <TakeSheet offer={taking} onClose={() => setTaking(null)} onDone={() => { setTaking(null); afterStep(); }} /> : null}
       <OfferSheet visible={posting} lastPrice={summary?.last ?? null} onClose={() => setPosting(false)} onDone={() => { setPosting(false); afterStep(); }} />
