@@ -78,6 +78,21 @@ Testnet: `-p 30525:30525 -p 127.0.0.1:8546:8546 -e RPC_PORT=8546 -v quinvium-tes
 - **Node identity:** `aether_nodeInfo` returns the node's public key (`curl -s -X POST -H 'content-type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"aether_nodeInfo","params":[]}' http://127.0.0.1:8545`).
 - **Chain check:** run `quinvium audit` regularly, after every crash and before every release, see [CHAIN-INTEGRITY.md](CHAIN-INTEGRITY.md).
 
+## Get your node listed
+
+The Chrome wallet shows every public node of the network under Settings → Node for Quinvium and lets people choose one; the Explorer and the website use the same list when their own server does not answer. A node gets there in two ways:
+
+- **From the app:** turn on **Share node publicly** (see [below](#sharing-a-node-from-home-community-nodes)). The node announces itself, nothing to ask for.
+- **From GitHub:** for a node with its own domain. Add it to [`networks/rpc-nodes.json`](../networks/rpc-nodes.json) in a pull request, or fill in the [List my RPC node](https://github.com/Lakylife/quinvium/issues/new?template=list-an-rpc-node.yml) form.
+
+```json
+{ "url": "https://rpc.example.org", "name": "Example", "website": "https://example.org" }
+```
+
+The address is `https://` with no path or port, `name` has 2 to 40 characters and `website` is optional. The node must accept requests from any website (CORS, the node does this by itself) and run without the mining methods (`--no-mining-rpc`).
+
+Being in the file is not enough to be used. At every deploy, at least once an hour, `ops/pages/nodes.mjs` asks each node for its chain ID, genesis block and head, and `nodes.json` gets only those that are on the right chain and at most 20 blocks behind. A node that stops answering disappears from the wallets by itself and comes back when it works again.
+
 ## Becoming a seed
 
 A seed is the first contact for new nodes; after that, nodes exchange addresses among themselves.

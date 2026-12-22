@@ -1,0 +1,16 @@
+{
+  "name": "@aether/extension-chain-crypto",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Builds ../chain-crypto.js: Bitcoin transactions and Ed25519 for Quinvium Wallet, from audited libraries",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "@noble/curves": "2.5.2",
+    "@scure/base": "2.5.1",
+    "@scure/btc-signer": "2.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

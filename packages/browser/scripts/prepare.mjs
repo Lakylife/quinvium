@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const packages = join(here, '..', '..');
 const vendor = join(here, '..', 'src', 'vendor');
 
-export const WALLET_FILES = ['background.js', 'safety.js', 'popup.js', 'popup.css', 'i18n.js', 'qrcode.js', 'jsqr.js', 'jsqr.js.LICENSE.txt', 'qr-tools.js', 'p2p-alerts.js', 'quinvium-symbol.ttf', 'ethers.umd.min.js'];
+export const WALLET_FILES = ['background.js', 'p2p-wallet.js', 'safety.js', 'popup.js', 'popup.css', 'i18n.js', 'qrcode.js', 'jsqr.js', 'jsqr.js.LICENSE.txt', 'qr-tools.js', 'p2p-alerts.js', 'quinvium-symbol.ttf', 'ethers.umd.min.js'];
 
 // What the Explorer's index.html and its P2P page load. config.js is the browser's own (src/pages/assets/p2p-config.js).
 export const P2P_FILES = ['index.html', 'app.js', 'styles.css', 'contracts.json', 'deployments.json', 'docs.js', 'ethers.umd.min.js', 'i18n.js', 'i18n-more.js', 'p2p-alerts.js', 'profiles.js', 'qrcode.js', 'coin.svg', 'logo.svg', 'quinvium-symbol.ttf'];

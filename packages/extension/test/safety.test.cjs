@@ -7,7 +7,7 @@ const { pathToFileURL } = require('node:url');
 const { siteTrust, similarAddress, isPoisonRow } = require('../safety.js');
 
 test('the project domain and its subdomains are official, only over https', () => {
-  for (const o of ['https://quinvium.com', 'https://www.quinvium.com', 'https://explorer.quinvium.com', 'https://testnet.quinvium.com']) assert.equal(siteTrust(o), 'official', o);
+  for (const o of ['https://quinvium.com', 'https://www.quinvium.com', 'https://explorer.quinvium.com', 'https://testnet.quinvium.com', 'https://quinscan.org', 'https://www.quinscan.org']) assert.equal(siteTrust(o), 'official', o);
   assert.equal(siteTrust('http://quinvium.com'), 'insecure');
 });
 
