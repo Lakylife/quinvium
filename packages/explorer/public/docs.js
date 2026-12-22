@@ -37,7 +37,7 @@ console.log(status, message, Array.isArray(result) ? result.length : result);` }
     chainName: 'Quinvium ${n.network}',
     rpcUrls: ['${n.rpc}'],
     nativeCurrency: { name: 'Quinvium', symbol: '${n.coin}', decimals: 18 },
-    blockExplorerUrls: ['${n.rpc}'],
+    blockExplorerUrls: ['${n.explorer}'],
   }],
 });` },
 
@@ -277,11 +277,12 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
       ['quinvium_pools', '[{limit, offset, query, seconds}]', L('Žebříček poolů z továrny podle podílu na blocích za období (výchozí 24 h), po stránkách a s hledáním podle jména nebo adresy. U každého poplatek, bloky, podíl, odhad výkonu, počet těžařů v okně a adresa serveru', 'Ranking of factory pools by share of blocks over a period (24 h by default), in pages and searchable by name or address. Each has its fee, blocks, share, hashrate estimate, miners in the window and server address')],
       ['quinvium_txError', '[hash]', L('Proč transakce v bloku selhala: uzel přehraje blok až po ni a vrátí chybu EVM (`error`), data revertu (`data`, z nich se pozná chyba kontraktu), spotřebovaný gas a limit. U úspěšné transakce `null`', 'Why a transaction failed in its block: the node replays the block up to it and returns the EVM error (`error`), the revert data (`data`, which tells the contract error), the gas used and the limit. `null` for a successful transaction')],
       ['quinvium_minedByDay', '[address, {days, tz}]', L('Vytěžené bloky adresy po dnech za posledních `days` dní: počet bloků a příjem, tedy odměna a poplatky. `tz` je posun časového pásma v sekundách', 'Blocks mined by an address per day over the last `days` days: block count and income, that is reward and fees. `tz` is the time zone offset in seconds')],
-      ['quinvium_poolVersion', '[address]', L('Zda je adresa pool z důvěryhodné továrny: 0 ne, 1 vestavěná továrna, 2 továrna verze 2 (gas serveru platí z odměn)', 'Whether the address is a pool from a trusted factory: 0 no, 1 the built-in factory, 2 a version 2 factory (it pays its server gas from rewards)')],
+      ['quinvium_poolVersion', '[address]', L('Zda je adresa pool z důvěryhodné továrny: 0 ne, 1 vestavěná továrna, 2 továrna verze 2 (gas serveru platí z odměn), 3 továrna verze 3 (kolo najednou, ověřený vzorek podílů, záloha provozovatele)', 'Whether the address is a pool from a trusted factory: 0 no, 1 the built-in factory, 2 a version 2 factory (it pays its server gas from rewards), 3 a version 3 factory (a whole round at once, a verified sample of shares, an operator bond)')],
       ['quinvium_poolsOf', '[address]', L('Pooly, které adresa založila a provozuje, podle události továrny poolů', 'Pools that the address created and operates, from the pool factory event')],
       ['quinvium_tokenInfo', '[token]', L('Počet převodů a držitelů tokenu a největší držitelé', 'Transfer and holder counts of a token and its largest holders')],
       ['quinvium_addressTransfers', '[address, limit, offset]', L('Převody tokenů adresy v obou směrech, i z cizích transakcí. U NFT vrací `tokenId` místo `value`', 'Token transfers of an address in both directions, including those from other people’s transactions. For NFTs it returns `tokenId` instead of `value`')],
       ['quinvium_tokenTransfers', '[token, limit, offset]', L('Převody tokenu s částkami, vrací `{total, items}`', 'Token transfers with amounts, returns `{total, items}`')],
+      ['quinvium_minerHashrates', '[{seconds}]', L('Kdo právě těží a jak rychle, výchozí poslední hodina (10 až 60 minut). Těžař v poolu podle přijatých podílů, sólo těžař podle důkazů výkonu z uzlu, jinak podle vytěžených bloků. Pooly samotné vynechá, zastupují je jejich těžaři', 'Who is mining right now and how fast, the last hour by default (10 to 60 minutes). A pool miner from accepted shares, a solo miner from hashrate proofs its node sends, otherwise from blocks mined. Pool contracts are left out, their miners stand for them')],
       ['quinvium_minerShares', '[{from, to}]', L('Podíl těžařů a poolů na blocích a práci za období', 'Share of blocks and work per miner and pool over a period')],
       ['quinvium_contractLogs', '[address, topic, limit, offset]', L('Události jednoho druhu z kontraktu, nejnovější první', 'Events of one kind from a contract, newest first')],
       ['quinvium_poolSeries', '[pool, {from, to, points, bucket}]', L('Historie poolu po úsecích: vytěžené bloky a příjem, podíl na síti, odhad výkonu, přijaté podíly, aktivní těžaři a výplaty těžařům (počet a částka)', 'Pool history in buckets: blocks mined and income, share of the network, estimated hashrate, accepted shares, active miners and payouts to miners (count and amount)')],
@@ -359,6 +360,16 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
     ['--help', L('Nápověda', 'Help')],
   ];
 
+  // Mainnet contracts deployed by users (keys of packages/explorer/public/deployments.json "52401"); test/docs.mjs compares them.
+  const MAINNET_DEPLOYED = [
+    ['PoolFactory3', 'poolFactory3', '0xEF989B69BF09f25570CF402748F624F9572FCcbE', L('Továrna poolů verze 3', 'Pool factory version 3')],
+    ['PoolFactory2', 'poolFactory2', '0x0c381536835836Fb1AFFEc95BA9121d388E5D90c', L('Továrna poolů verze 2', 'Pool factory version 2')],
+    ['P2PExchange', 'p2pExchange', '0x732697d57E420d1e5D19cAA4650b8a6A95504e60', L('P2P burza QU/USDT (protějšek na BNB Chain na stejné adrese)', 'P2P market QU/USDT (its counterpart on BNB Chain at the same address)')],
+    ['SourceRegistry', 'sources', '0x3A284EcA7F3ab24bF5b075c6E653bf5c656A5f73', L('Zveřejněné zdroje kontraktů', 'Published contract sources')],
+    ['Profiles', 'profiles', '0x70538F7040B2ce1eDC2FB91144e9fD67452EeA19', L('Profilové obrázky adres', 'Profile pictures of addresses')],
+    ['QuinviumAvatars', 'avatars', '0x0ADcCf762A0a57c0Dd16a661bf624A478e7677C3', L('Avatary jako NFT', 'Avatars as NFTs')],
+  ].map(([name, key, address, purpose]) => Object.assign([`\`${name}\``, `\`${address}\``, purpose], { key, address }));
+
   const CONTRACT_INFO = {
     Notary: L('Důkaz existence dokumentu. Každá adresa má vlastní záznam, proto cizí zápis nejde zablokovat.', 'Proof that a document existed. Each address has its own record, so nobody can block yours.'),
     AetherNames: L('Jména místo adres. Registrace má dva kroky, aby ji nešlo předběhnout. Poplatek se pálí.', 'Names instead of addresses. Registration has two steps to prevent front-running. The fee is burned.'),
@@ -375,13 +386,31 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
     WAET: L('Zabalený QU jako ERC-20.', 'Wrapped QU as ERC-20.'),
     Multicall: L('Hromadné čtení z kontraktů a zůstatků.', 'Batched contract and balance reads.'),
     PoolFactory: L('Založí těžební pool. Pooly z továrny mají ověřený kód, aplikace nabízí jen je.', 'Creates a mining pool. Factory pools have verified code, the apps only offer those.'),
+    AetherPool2: L('Pool verze 2: jako AetherPool, ale server si gas za podíly a výplaty bere zpět z odměn.', 'Pool version 2: like AetherPool, but the server takes back the gas of shares and payouts from the rewards.'),
+    AetherPool3: L('Pool verze 3: kolo podílů jedním kořenem Merkle stromu, síť ověří náhodný vzorek, provozovatel ručí zálohou.', 'Pool version 3: a round of shares as one Merkle root, the network verifies a random sample, the operator backs it with a bond.'),
+    PoolFactory2: L('Továrna poolů verze 2. Nasazená jako běžný kontrakt, aplikace jí věří jen se shodným kódem.', 'Pool factory version 2. Deployed like any contract, the apps trust it only when its code matches.'),
+    PoolFactory3: L('Továrna poolů verze 3. Nasazená jako běžný kontrakt, aplikace jí věří jen se shodným kódem.', 'Pool factory version 3. Deployed like any contract, the apps trust it only when its code matches.'),
+    PoolNames: L('Zobrazované jméno a web poolu, které mění jeho provozovatel nejvýše jednou za 30 dní.', 'A pool’s display name and website, changed by its operator at most once every 30 days.'),
+    P2PExchange: L('P2P burza QU: nabídky a časový zámek QU. Obchod končí, až se zámek otevře tajemstvím. Bez majitele a bez poplatku.', 'The QU P2P market: offers and the QU time lock. A trade is done when the lock opens with the secret. No owner, no fee.'),
+    P2PVault: L('Druhá strana P2P burzy na jiném řetězci (BNB Chain): atomické zámky a zálohy nabídek na nákup QU.', 'The other side of the P2P market on another chain (BNB Chain): atomic locks and deposits behind offers to buy QU.'),
+    AtomicSwap: L('Zámek s tajemstvím a lhůtou pro výměnu mezi řetězci. Stejný kód na Quinviu i jinde.', 'A hash time lock for swaps between chains. The same code on Quinvium and elsewhere.'),
+    SourceRegistry: L('Zveřejněné zdrojové kódy kontraktů. Nic nekontroluje: Explorer zdroj zkompiluje v prohlížeči a porovná s kódem v řetězci.', 'Published contract sources. It checks nothing: the Explorer compiles the source in the browser and compares it with the code on chain.'),
+    Profiles: L('Profilový obrázek adresy: NFT, které adresa vlastní.', 'An address’s profile picture: an NFT the address owns.'),
+    QuinviumAvatars: L('Avatary jako NFT s obrázkem celým v řetězci, mint jen za poplatek sítě.', 'Avatars as NFTs with the picture fully on chain, minted for the network fee only.'),
+    TokenRegistry: L('Seznam ověřených tokenů pro peněženky a Explorer. Na mainnetu zatím nenasazený (čeká na multisig).', 'A list of verified tokens for wallets and the Explorer. Not deployed on mainnet yet (waits for a multisig).'),
+    SwapFactory: L('Továrna likviditních poolů. Na mainnetu zatím nenasazená.', 'Factory for liquidity pools. Not deployed on mainnet yet.'),
+    SwapPair: L('Likviditní pool dvou tokenů s konstantním součinem a poplatkem 0,3 %.', 'A two-token liquidity pool with a constant product and a 0.3 % fee.'),
+    SwapRouter: L('Směrovač výměn a likvidity s ochranou proti skluzu.', 'Router for swaps and liquidity with slippage protection.'),
+    BridgeGateway: L('Brána mostu mezi řetězci. Napsaná, ale nenasazená; poběží jen s nezávislými validátory.', 'Bridge gateway between chains. Written but not deployed; it will only run with independent validators.'),
+    WrappedAsset: L('Token přenesený mostem, krytý 1:1 originálem v bráně.', 'A bridged token, backed 1:1 by the original in the gateway.'),
+    StableToken: L('Stablecoin vydavatele s limity mintování, pozastavením a blokací adres. Za krytí ručí vydavatel, ne síť.', 'An issuer’s stablecoin with mint limits, pausing and address blocking. The issuer, not the network, answers for the backing.'),
     AetherPool: L('Pool, který neumí okrást těžaře: práci ověřuje síť, odměny drží kontrakt a dělí je PPLNS. Provozovatel dostane jen svůj poplatek.', 'A pool that cannot rob its miners: the network verifies the work, the contract holds the rewards and splits them with PPLNS. The operator only gets the fee.'),
   };
 
   const SECTIONS = [
     { id: 'start', title: L('Začínáme', 'Quick start'), blocks: [
       { p: L('Quinvium je kompatibilní s nástroji pro Ethereum. Co funguje s Ethereem přes JSON-RPC, obvykle funguje i tady, stačí změnit adresu uzlu a chain ID.', 'Quinvium works with Ethereum tooling. What talks to Ethereum over JSON-RPC usually works here too, just change the node URL and chain ID.') },
-      { note: L('Veřejný RPC server zatím neexistuje. Pro vývoj spusťte vlastní uzel, stojí to minutu.', 'There is no public RPC server yet. Run your own node for development, it takes a minute.') },
+      { note: L('Veřejné uzly mainnetu jsou `https://rpc.quinvium.com` (i WebSocket) a záložní `https://rpc-backup.quinvium.com`. Mají limit požadavků a vypnuté těžební metody. Pro vývoj a testy spusťte vlastní uzel sítě dev, stojí to minutu.', 'Public mainnet nodes are `https://rpc.quinvium.com` (WebSocket too) and the backup `https://rpc-backup.quinvium.com`. They have a rate limit and the mining methods switched off. For development and tests run your own dev network node, it takes a minute.') },
       { h: L('1. Klíč pro vývoj', '1. A development key') },
       { p: L('Vytvořte si klíč jen pro vývoj. Potřebujete balíček `ethers`. Klíč dejte do proměnné `QUINVIUM_KEY`.', 'Create a key for development only. You need the `ethers` package. Put the key into the `QUINVIUM_KEY` variable.') },
       { code: 'newKey' },
@@ -403,7 +432,7 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
         ['`account`', '`balance`', '`address`, `tag`', L('Zůstatek ve wei', 'Balance in wei')],
         ['`account`', '`balancemulti`', L('`address` až 20 oddělených čárkou', '`address` up to 20, comma separated'), L('Zůstatky adres', 'Balances')],
         ['`account`', '`txlist`', '`address`, `startblock`, `endblock`, `page`, `offset`, `sort`', L('Transakce adresy', 'Transactions of an address')],
-        ['`account`', '`tokentx`', '`address` nebo/or `contractaddress`, `page`, `offset`, `sort`', L('Převody tokenů s názvem, symbolem a desetinnými místy', 'Token transfers with name, symbol and decimals')],
+        ['`account`', '`tokentx`', L('`address` nebo `contractaddress`, `page`, `offset`, `sort`', '`address` or `contractaddress`, `page`, `offset`, `sort`'), L('Převody tokenů s názvem, symbolem a desetinnými místy', 'Token transfers with name, symbol and decimals')],
         ['`account`', '`tokenbalance`', '`contractaddress`, `address`, `tag`', L('Zůstatek tokenu', 'Token balance')],
         ['`account`', '`getminedblocks`', '`address`, `page`, `offset`', L('Bloky vytěžené adresou a odměna za každý', 'Blocks mined by the address and the reward for each')],
         ['`transaction`', '`getstatus`, `gettxreceiptstatus`', '`txhash`', L('Stav a důvod selhání', 'Status and revert reason')],
@@ -416,7 +445,7 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
         ['`gastracker`', '`gasoracle`', '—', L('Poplatky pomalu, běžně, rychle v gwei', 'Slow, normal and fast fees in gwei')],
         ['`proxy`', '`eth_blockNumber`, `eth_getBlockByNumber`, `eth_getTransactionByHash`, `eth_getTransactionReceipt`, `eth_call`, `eth_getCode`, `eth_getStorageAt`, `eth_getTransactionCount`, `eth_gasPrice`, `eth_estimateGas`', L('Parametry `tag`, `txhash`, `to`, `data` …', 'Parameters `tag`, `txhash`, `to`, `data` …'), L('Odpověď JSON-RPC', 'A JSON-RPC answer')],
       ] } },
-      { note: L('Rozdíly: API nepřijímá transakce (`eth_sendRawTransaction` patří do JSON-RPC), nemá ceny ani ověřené zdrojové kódy kontraktů a interní transakce. Všechno ostatní z řetězce dává JSON-RPC níže.', 'Differences: the API does not accept transactions (`eth_sendRawTransaction` belongs to JSON-RPC), and has no prices, verified contract sources or internal transactions. Everything else on the chain is in the JSON-RPC below.') },
+      { note: L('Rozdíly: API nepřijímá transakce (`eth_sendRawTransaction` patří do JSON-RPC), nemá ceny ani interní transakce a nevrací zdrojové kódy kontraktů (ty jsou v kontraktu SourceRegistry, viz Systémové kontrakty, a ověřují se na stránce [Ověřit kontrakt](/verify)). Všechno ostatní z řetězce dává JSON-RPC níže.', 'Differences: the API does not accept transactions (`eth_sendRawTransaction` belongs to JSON-RPC), has no prices or internal transactions and does not return contract sources (those live in the SourceRegistry contract, see System contracts, and are checked on the [Verify contract](/verify) page). Everything else on the chain is in the JSON-RPC below.') },
     ] },
 
     { id: 'network', title: L('Síť', 'Network'), blocks: [
@@ -480,6 +509,10 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
     { id: 'contracts', title: L('Systémové kontrakty', 'System contracts'), blocks: [
       { p: L('Kontrakty jsou v genesis bloku na pevných adresách ve všech sítích a nikdo je nemůže změnit. Celé ABI je v souboru [contracts.json](/contracts.json). Přehled níže se generuje přímo z něj.', 'These contracts are in the genesis block at fixed addresses on every network and nobody can change them. The full ABI is in [contracts.json](/contracts.json). The reference below is generated from it.') },
       { html: 'contracts' },
+      { h: L('Nasazené na mainnetu', 'Deployed on mainnet') },
+      { p: L('Tyto kontrakty nasadili uživatelé jako běžné kontrakty, nejsou v genesis. Nikdo je nevlastní a aplikace jim věří jen tehdy, když kód v řetězci odpovídá sestavení. Seznam je v [deployments.json](/deployments.json).', 'Users deployed these as ordinary contracts, they are not in the genesis. Nobody owns them and the apps trust them only when the code on chain matches the build. The list is in [deployments.json](/deployments.json).') },
+      { table: { head: [L('Kontrakt', 'Contract'), L('Adresa', 'Address'), L('Účel', 'Purpose')], rows: MAINNET_DEPLOYED } },
+      { p: L('Ověření zdroje: na stránce [Ověřit kontrakt](/verify) Explorer zkompiluje zdroj v prohlížeči a porovná ho s kódem v řetězci. Shodný zdroj lze zveřejnit transakcí do SourceRegistry, odkud ho pak ověří každý návštěvník.', 'Source verification: on the [Verify contract](/verify) page the Explorer compiles the source in the browser and compares it with the code on chain. A matching source can be published with a transaction to SourceRegistry, where every visitor checks it again.') },
       { h: L('Notář', 'Notary') },
       { code: 'notary' },
       { h: L('Certifikáty', 'Credentials') },
@@ -513,18 +546,25 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
     { id: 'mining', title: L('Těžba pro vývojáře', 'Mining integration'), blocks: [
       { p: L('Uzel sám netěží, jen rozdává práci. Adresa výplaty je součástí žádosti, účet na uzlu není potřeba.', 'The node does not mine, it hands out work. The payout address is part of the request, no account is needed.') },
       { code: 'getwork' },
+      { note: L('Těžební metody odpovídají jen na vlastním uzlu nebo v místní síti. Veřejné uzly jako `rpc.quinvium.com` je mají vypnuté (`--no-mining-rpc`).', 'The mining methods answer only on your own node or local network. Public nodes such as `rpc.quinvium.com` switch them off (`--no-mining-rpc`).') },
       { p: L('Odpověď je `[sealHash, seedHash, target, number]`. Řešení odešlete přes `quinvium_submitWork`. Pole `stale` znamená platný blok, který prohrál se souběžným blokem a nepřinese odměnu.', 'The reply is `[sealHash, seedHash, target, number]`. Submit a solution through `quinvium_submitWork`. The `stale` field means a valid block that lost to a concurrent block and earns nothing.') },
       { h: L('Pool', 'Pool') },
       { p: L('Pool je kontrakt `AetherPool`, který založí `PoolFactory`. Bloky poolu mají jako příjemce odměny kontrakt. Podíl je hlavička bloku, jejíž `extraData` nese adresu těžaře (20 bajtů) a obtížnost podílu (12 bajtů), obojí je kryté prací. Vestavěná funkce na adrese `0x…0100` práci ověří přímo v síti, proto ji provozovatel nemůže změnit. Uzel spuštěný s `--pool` rozdává práci přes `quinvium_poolWork` i Stratum a podíly posílá do kontraktu. Podíly i výplatu (`submitShares`, `claim`) může odeslat kdokoli.', 'A pool is an `AetherPool` contract created by `PoolFactory`. Pool blocks pay the contract. A share is a block header whose `extraData` carries the miner address (20 bytes) and the share difficulty (12 bytes), both covered by the work. A built-in function at `0x…0100` verifies the work on chain, so the operator cannot change it. A node started with `--pool` serves work through `quinvium_poolWork` and Stratum and sends shares to the contract. Anyone can submit shares and trigger payouts (`submitShares`, `claim`).') },
+      { ul: [
+        L('Verze 1 (`PoolFactory` na `0xae…0c`): každý podíl je jedna transakce, gas platí server.', 'Version 1 (`PoolFactory` at `0xae…0c`): every share is one transaction and the server pays the gas.'),
+        L('Verze 2 (`PoolFactory2`): server si gas za podíly a výplaty bere zpět z vytěžených odměn.', 'Version 2 (`PoolFactory2`): the server takes back the gas of shares and payouts from the mined rewards.'),
+        L('Verze 3 (`PoolFactory3`, od verze 2.21.0): server zapíše celé kolo jedním kořenem Merkle stromu a síť ověří náhodný vzorek 20 podílů. Provozovatel skládá zálohu; když důkaz nepřijde včas, kolo propadne a záloha jde těžařům. Těžař, kterého server vynechá, může podíly poslat přímo. Podílových transakcí je asi o 90 % méně.', 'Version 3 (`PoolFactory3`, since 2.21.0): the server commits a whole round as one Merkle root and the network verifies a random sample of 20 shares. The operator posts a bond; if the proof does not arrive in time, the round is void and the bond goes to the miners. A miner the server leaves out can submit shares directly. There are about 90 % fewer share transactions.'),
+      ] },
+      { p: L('Aplikace a Explorer nabízejí jen pooly z továren, jejichž kód odpovídá sestavení. Adresy továren jsou v části Systémové kontrakty, návod pro provozovatele je v repozitáři v `docs/POOLS.md`.', 'The apps and the Explorer offer only pools from factories whose code matches the build. The factory addresses are under System contracts, a guide for operators is `docs/POOLS.md` in the repository.') },
       { h: 'Stratum' },
-      { p: L('Server umí režim ETHPROXY (`eth_submitLogin`, `eth_getWork`, `eth_submitWork`) a EthereumStratum/1.0.0 (`mining.subscribe`, `mining.authorize`, `mining.notify`, `mining.submit`). Přihlašovací jméno je adresa, volitelně s názvem stroje: `0xADRESA.rig1`. Výplata jde celá nálezci, pool zatím součástí není.', 'The server speaks ETHPROXY (`eth_submitLogin`, `eth_getWork`, `eth_submitWork`) and EthereumStratum/1.0.0 (`mining.subscribe`, `mining.authorize`, `mining.notify`, `mining.submit`). The login is an address, optionally with a worker name: `0xADDRESS.rig1`. The finder gets the whole reward, a pool is not included yet.') },
+      { p: L('Server umí režim ETHPROXY (`eth_submitLogin`, `eth_getWork`, `eth_submitWork`) a EthereumStratum/1.0.0 (`mining.subscribe`, `mining.authorize`, `mining.notify`, `mining.submit`). Přihlašovací jméno je adresa, volitelně s názvem stroje: `0xADRESA.rig1`. Bez `--pool` jde odměna celá nálezci bloku (sólo), s `--pool` server přijímá podíly pro kontrakt poolu.', 'The server speaks ETHPROXY (`eth_submitLogin`, `eth_getWork`, `eth_submitWork`) and EthereumStratum/1.0.0 (`mining.subscribe`, `mining.authorize`, `mining.notify`, `mining.submit`). The login is an address, optionally with a worker name: `0xADDRESS.rig1`. Without `--pool` the whole reward goes to the block finder (solo); with `--pool` the server takes shares for the pool contract.') },
     ] },
 
     { id: 'node', title: L('Provoz uzlu', 'Running a node'), blocks: [
       { code: 'runNode' },
       { html: 'cli' },
       { p: L('RPC nikdy nevystavujte přímo do internetu. Dejte před něj reverzní proxy s HTTPS, která nastavuje `X-Forwarded-For`, a zapněte `--rate-limit` a `--trust-proxy`. Pro veřejný uzel otevřete jen port P2P.', 'Never expose RPC directly to the internet. Put a reverse proxy with HTTPS in front that sets `X-Forwarded-For`, and enable `--rate-limit` and `--trust-proxy`. For a public node open only the P2P port.') },
-      { p: L('Uzel je archivní, pamatuje si stav všech bloků.', 'The node is an archive node, it keeps the state of all blocks.') },
+      { p: L('Bez `--prune` je uzel archivní a pamatuje si stav všech bloků. S `--prune` (výchozí v aplikaci Quinvium) drží stav jen nejnovějších 1 024 bloků a od verze 2.21.0 prořezává i za běhu; těla bloků a účtenky ukládá komprimované. Celou historii bloků a transakcí mají oba režimy.', 'Without `--prune` the node is an archive node and keeps the state of all blocks. With `--prune` (the default in the Quinvium app) it keeps the state of only the newest 1,024 blocks and, since 2.21.0, prunes while running too; block bodies and receipts are stored compressed. Both modes keep the full history of blocks and transactions.') },
     ] },
 
     { id: 'limits', title: L('Limity a chyby', 'Limits and errors'), blocks: [
@@ -574,6 +614,8 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
     ] },
   ];
 
+  const EXPLORERS = { 52401: 'https://explorer.quinvium.com', 52402: 'https://testnet.quinvium.com' };
+
   /** Values that are filled into the examples. */
   function networkValues({ rpcBase, stats, contracts }) {
     const chainId = stats?.chainId ?? 52402;
@@ -581,6 +623,7 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
     return {
       rpc: rpcBase.replace(/\/$/, ''), ws: rpcBase.replace(/\/$/, '').replace(/^http/, 'ws'), chainId, chainHex: `0x${chainId.toString(16)}`,
       coin: stats?.currency ?? 'QU', network: stats?.network ?? 'testnet', address,
+      explorer: EXPLORERS[chainId] ?? (typeof location !== 'undefined' && /^https?:/.test(location.origin) ? location.origin : rpcBase.replace(/\/$/, '')),
     };
   }
 
@@ -702,5 +745,5 @@ console.log('block', receipt.blockNumber, 'fee', ethers.formatEther(receipt.fee)
     addEventListener('scroll', spy, { passive: true });
   }
 
-  window.AetherDocs = { render, EXAMPLES, RPC_GROUPS, CLI_OPTIONS, SECTIONS, networkValues };
+  window.AetherDocs = { render, EXAMPLES, RPC_GROUPS, CLI_OPTIONS, SECTIONS, MAINNET_DEPLOYED, networkValues };
 })();

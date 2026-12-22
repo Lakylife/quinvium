@@ -23,7 +23,7 @@ const contracts = JSON.parse(readFileSync(join(publicDir, 'contracts.json'), 'ut
 const sandbox = { window: {} };
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(join(publicDir, 'docs.js'), 'utf8'), sandbox);
-const { EXAMPLES, RPC_GROUPS, CLI_OPTIONS, SECTIONS, networkValues } = sandbox.window.AetherDocs;
+const { EXAMPLES, RPC_GROUPS, CLI_OPTIONS, SECTIONS, MAINNET_DEPLOYED, networkValues } = sandbox.window.AetherDocs;
 
 const results = [];
 const step = async (name, fn) => {
@@ -67,6 +67,12 @@ await step('every example is used in the text and every reference to an example 
   const used = SECTIONS.flatMap((s) => s.blocks.filter((b) => b.code).map((b) => b.code));
   assert.equal(Object.keys(EXAMPLES).filter((k) => !used.includes(k)).join(' '), '', 'nepoužité příklady');
   assert.equal(used.filter((k) => !EXAMPLES[k]).join(' '), '', 'neexistující příklady');
+});
+
+await step('mainnet contracts in the documentation match deployments.json', () => {
+  const deployed = JSON.parse(readFileSync(join(publicDir, 'deployments.json'), 'utf8'))['52401'];
+  for (const row of MAINNET_DEPLOYED) assert.equal(row.address.toLowerCase(), String(deployed[row.key]).toLowerCase(), row.key);
+  return `${MAINNET_DEPLOYED.length} kontraktů`;
 });
 
 // ---- real node ------------------------------------------------------------------
