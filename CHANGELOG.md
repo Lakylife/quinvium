@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Network: a second mainnet checkpoint, block 210,000 (`0xe5275437…296bf46f`, 20 December 2026), next to block 20,000. Until now history up to about 197,000 blocks deep could still be rewritten by a branch with twice the work (audit of 22 December 2026, S-2; earlier A-9). A checkpoint does not change which blocks are valid on the chain everyone follows; it only stops a node from leaving it below that height. `networks/mainnet.json`, docs/SPECIFICATION.md and docs/SECURITY-MODEL.md list it. The bot's FAQ now says that a locked P2P offer proves the maker's coins but can still end early by a trade with the maker's own second address (Q-3). No consensus change.
 - Explorer: quinscan.org is a second address of the mainnet Explorer (its own GitHub Pages copy from ops/pages/quinscan.yml, same files and nodes). config.js reads mainnet there, and the network switch treats it as explorer.quinvium.com. explorer.quinvium.com stays the main, canonical address.
 - Explorer: the Source registry (SourceRegistry, no owner, no fees) is now on mainnet at 0x3A284EcA7F3ab24bF5b075c6E653bf5c656A5f73 (block 216,443), so verified contract sources can be published on chain and shown on the contract page. No consensus change.
 - Pools: operators of traditional Stratum pools can get listed by pull request (an entry in `stratumPools` of the Explorer's deployments.json, checked by a new test) or by the new issue form List my mining pool; docs/POOLS.md, Get your pool listed. No consensus change.
