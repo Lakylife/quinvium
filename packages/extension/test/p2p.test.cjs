@@ -1,4 +1,4 @@
-// The wallet's P2P page (Chrome extension and Quinvium Browser): it reads the trades waiting for the account, and
+// P2P in the wallet of Quinvium Browser: it reads the trades waiting for the account, and
 // the addresses it uses are those of the Explorer's deployments.json.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { join } = require('node:path');
 
 const read = (...p) => readFileSync(join(__dirname, '..', ...p), 'utf8');
-const source = read('background.js');
+const source = `${read('background.js')}\n${read('p2p-wallet.js')}`;
 const bundle = vm.createContext({ globalThis: {}, self: {}, window: {} });
 vm.runInContext(read('ethers.umd.min.js'), bundle);
 const ethers = bundle.ethers ?? bundle.self.ethers ?? bundle.globalThis.ethers ?? bundle.window.ethers;
@@ -100,8 +100,14 @@ test('the wallet uses the exchange and pair of the Explorer', () => {
   assert.match(source, new RegExp(`chainId: ${PAIR.chainId}, network: '${PAIR.network}', symbol: '${PAIR.symbol}', decimals: ${PAIR.decimals}`));
 });
 
-test('the bell rules are the same file as the Explorer\'s and go into the extension zip', () => {
+test('the bell rules are the same file as the Explorer\'s', () => {
   assert.equal(read('p2p-alerts.js'), read('..', 'explorer', 'public', 'p2p-alerts.js'));
+});
+
+test('the Chrome extension has no P2P trading', () => {
+  assert.doesNotMatch(read('background.js'), /commands\.p2p|P2PExchange|swap: '0x/);
   const release = readFileSync(join(__dirname, '..', '..', '..', 'scripts', 'release.sh'), 'utf8');
-  assert.match(/Quinvium-Wallet-Chrome-\$VERSION\.zip"([^\n]*)/.exec(release)[1], /\bp2p-alerts\.js\b/);
+  const files = /Quinvium-Wallet-Chrome-\$VERSION\.zip"([^\n]*)/.exec(release)[1];
+  assert.doesNotMatch(files, /p2p/);
+  for (const f of ['chain-crypto.js', 'other-chains.js']) assert.ok(files.includes(` ${f} `), `${f} goes into the zip`);
 });

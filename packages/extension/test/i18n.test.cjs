@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8')
 const popup = read('extension/popup.js');
 const desktop = read('desktop/src/renderer/desktop.js');
 const html = read('desktop/src/renderer/index.html');
-const background = read('extension/background.js');
+const background = ['background.js', 'p2p-wallet.js', 'other-chains.js'].map((f) => read(`extension/${f}`)).join('\n');
 const main = read('desktop/src/main.cjs');
 
 function usedKeys() {

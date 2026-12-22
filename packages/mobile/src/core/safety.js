@@ -2,6 +2,8 @@
 // The same rules as the browser extension and the desktop app (packages/extension/safety.js); a test there compares both.
 /** Sites run from the project's own domain. Every subdomain of quinvium.com belongs to it. */
 export const OFFICIAL_DOMAIN = 'quinvium.com';
+/** The Explorer's second address. */
+const EXPLORER_DOMAIN = 'quinscan.org';
 const NAMES = ['quinvium', 'quintium'];
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/;
 
@@ -37,7 +39,7 @@ export function siteTrust(origin) {
   try { url = new URL(origin); } catch { return 'unknown'; }
   const host = url.hostname.toLowerCase().replace(/\.$/, '');
   if (LOCAL.test(host)) return 'local';
-  if (url.protocol === 'https:' && (host === OFFICIAL_DOMAIN || host.endsWith(`.${OFFICIAL_DOMAIN}`))) return 'official';
+  if (url.protocol === 'https:' && (host === OFFICIAL_DOMAIN || host.endsWith(`.${OFFICIAL_DOMAIN}`) || host === EXPLORER_DOMAIN || host === `www.${EXPLORER_DOMAIN}`)) return 'official';
   // A name in another script is stored as punycode (xn--…); its Latin letters stay readable in the part before the last dash.
   const labels = host.split('.').map((label) => (label.startsWith('xn--') ? label.slice(4, Math.max(4, label.lastIndexOf('-'))) : label));
   const joined = skeleton(labels.join(''));
