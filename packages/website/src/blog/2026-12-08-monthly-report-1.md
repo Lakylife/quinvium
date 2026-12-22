@@ -76,7 +76,7 @@ More shared nodes make all of this stronger. In the desktop app it is one switch
 
 ## P2P market
 
-Since the exchange opened on 2 December, 25 offers have been posted and **1 swap has been completed** (2,663 QU for 2.66 USDT on 3 December). It is early days. The exchange is two contracts and a web page, nobody stands in between, and prices are set only by the people who post offers: [explorer.quinvium.com/p2p](https://explorer.quinvium.com/p2p).
+Since the exchange opened on 2 December, 25 offers have been posted and **1 swap has been completed** (2,663 QU for 2.66 USDT on 3 December). It is early days. The exchange is two contracts and a web page, nobody stands in between, and prices are set only by the people who post offers.
 
 ## What's next
 
