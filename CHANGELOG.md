@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Reliability work in review (2.21.1 and mobile 1.2.1)
+
+- Resume interrupted P2P purchases and check earlier deposits before asking for another payment. Show fees, seller activity and refund timing. The mobile wallet can withdraw an eligible deposit. Expiry and settlement still follow the deployed contracts.
+- Show concentration by reward address and offer manual pool sorting in the desktop app. The website adds a [transparency page](packages/website/src/pages/transparency.html) and roadmap in eight languages. Ethash and the consensus rules are unchanged.
+- Limit extension storage to trusted contexts and shorten the default extension lock interval to 15 minutes. Test fresh and imported account recovery offline.
+- Check the release inventory, reproduce the portable node archive, support local platform verification and optional multi-party approval. Signing and remote activation are separate operational steps.
+- Expand private reporting guidance, outline a [migration plan](docs/MIGRATION-PLAN.md), and add mining and P2P guidance to the support assistant.
+- Try [Quinvium Compute](packages/compute/README.md) with a fixed local Blender scene, simulated quotes and verifiable output. There is no live marketplace or payment.
+
+### Other changes
+
 - Website: the privacy page says how the browser extension uses data and that it follows the Chrome Web Store User Data Policy, including the Limited Use requirements.
 - Chrome wallet: other mainnets, receiving and sending only: Ethereum, Bitcoin, Solana, BNB Chain, Base, Arbitrum One, OP Mainnet, Polygon and Avalanche (wish of 22 December 2026). The addresses come from the same recovery phrase (BIP84 for Bitcoin, SLIP-10 `m/44'/501'/n'/0'` for Solana), so other wallets open them too; every payment is signed in the wallet and shows its fee before it leaves. There is no exchange, no buying, no staking and no fee for the project. Each network is off until the user turns it on and reads whose public nodes will see the address; websites never see these networks. `other-chains.js` holds the networks, `chain-crypto.js` is built from `chain-crypto-src` (@noble/curves, @scure/btc-signer). The desktop app and Quinvium Browser do not load them.
 - Chrome wallet: Add a coin. The user pastes a token's address (or types the name of a known stablecoin), the wallet reads its name, symbol and decimals from the networks that are turned on, and the coin can be added and removed. A token that calls itself like a known stablecoin at another address gets a warning.
