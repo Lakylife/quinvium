@@ -7813,31 +7813,68 @@
         amount -= amount % 10n ** 12n;
         return amount > 0n ? amount : 0n;
       };
-      /**
-       * A purchase is paid by a deposit in P2PVault locked until the offer expires. A deposit made for an offer that then
-       * failed to post is used again (it is locked anyway), so a second click does not lock the coin twice.
-       */
-      const depositKey = () => key('deposit', 'pending');
-      async function depositFor(cost, until, p) {
-        const me = await connectedAddress();
+      /** Reconcile the previous transaction before checking the wallet balance. An interrupted buy may already
+       *  hold the entire payment in its deposit. Keep the receipt hash even if the page closes during tx.wait(). */
+      async function purchaseFor(me, cost, p) {
+        const k = key('purchase', `${me}.${pair.chainId}.${pair.token}.${swapAddress}`);
+        const legacy = key('deposit', 'pending');
         const vault = new ethers.Contract(swapAddress, vaultAbi, remote);
-        let saved = null;
-        try { saved = JSON.parse(store.get(depositKey()) ?? 'null'); } catch { /* nothing saved */ }
-        if (saved) {
-          const d = await vault.getDeposit(saved.id);
-          if (d && same(d.owner, me) && d.amount >= cost && Number(d.unlockAt) > (await chainNow(provider())) + 3600) return { id: BigInt(saved.id), unlockAt: BigInt(d.unlockAt) };
+        const saved = JSON.parse(store.get(k) ?? '{}');
+        const save = (next) => {
+          const value = JSON.stringify(next);
+          store.set(k, value);
+          if (store.get(k) !== value) throw new Error(t('p2p.notConfirmed'));
+        };
+        const track = (step, id) => (msg, cls) => {
+          if (msg?.tx && !msg.r) save({ step, hash: msg.tx.hash, id: id && String(id), amount: String(cost) });
+          p(msg, cls);
+        };
+        const deposited = (r) => {
+          const e = r.logs.filter((log) => same(log.address, swapAddress)).map((log) => {
+            try { return vault.interface.parseLog(log); } catch { return null; }
+          }).find((event) => event?.name === 'Deposited' && same(event.args.owner, me) && same(event.args.token, pair.token));
+          if (!e) throw new Error(fill('p2p.checkPrevious', v));
+          save({ id: String(e.args.id) });
+          return { id: e.args.id, unlockAt: e.args.unlockAt };
+        };
+        let approved = false;
+        if (saved.hash) {
+          const node = saved.step === 'post' ? provider() : remote;
+          const receipt = await node.getTransactionReceipt(saved.hash);
+          if (receipt?.status == null) throw new Error(t('p2p.sending'));
+          if (receipt.status === 1) {
+            if (saved.step === 'post') {
+              store.del(k);
+              return { posted: true };
+            }
+            if (saved.step === 'deposit') saved.id = String(deposited(receipt).id);
+            approved = saved.step === 'approve' && saved.amount === String(cost);
+          } else if (saved.id) save({ id: saved.id });
+          else store.del(k);
         }
-        await feeCheck(P2P_GAS_LOCK);
-        return onOther(p, async (s, from) => {
+        const previous = saved.id ?? JSON.parse(store.get(legacy) ?? 'null')?.id;
+        let deposit = null;
+        if (previous) {
+          const d = await vault.getDeposit(previous);
+          const own = same(d.owner, me) && same(d.token, pair.token);
+          if (saved.id && !own) throw new Error(fill('p2p.checkPrevious', v));
+          if (own && d.amount >= cost && Number(d.unlockAt) > (await chainNow(provider())) + 3600) {
+            deposit = { id: BigInt(previous), unlockAt: d.unlockAt };
+            save({ id: String(previous) });
+            if (!saved.id) store.del(legacy);
+          }
+        }
+        const create = (until) => onOther(p, async (s, from) => {
+          if (!same(from, me)) throw new Error(t('p2p.notConfirmed'));
           const token = new ethers.Contract(pair.token, TOKEN_ABI, s);
-          if (await token.allowance(from, swapAddress) < cost) await mined(p, await token.approve(swapAddress, cost));
+          if (await token.allowance(from, swapAddress) < cost) {
+            if (approved) throw new Error(fill('p2p.checkPrevious', v));
+            await mined(track('approve'), await token.approve(swapAddress, cost));
+          }
           const vaultThere = at('P2PVault', swapAddress, s);
-          const r = await mined(p, await vaultThere.deposit(pair.token, cost, until));
-          const e = r.logs.map((l) => { try { return vaultThere.interface.parseLog(l); } catch { return null; } }).find((x) => x?.name === 'Deposited');
-          if (!e) throw new Error(t('tool.failed'));
-          store.set(depositKey(), JSON.stringify({ id: String(e.args.id) }));
-          return { id: e.args.id, unlockAt: until };
+          return deposited(await mined(track('deposit'), await vaultThere.deposit(pair.token, cost, until)));
         });
+        return { deposit, create, progress: (id) => track('post', id), clear: () => store.del(k) };
       }
       let balanceSeq = 0;
       const showBalance = async () => {
@@ -7886,27 +7923,37 @@
           const amount = parseAmount(form.amount.value, 18);
           const price = parseAmount(form.price.value, pair.decimals);
           const min = parseAmount(form.min.value, 18);
+          const sells = side();
           if (amount <= 0n || price <= 0n) throw new Error(t('p2p.badNumber'));
           // An offer may promise only what the wallet holds, network fees included: QU here, or the other coin on its chain.
           if (!(await connectedAddress())) await connect();
           await refreshMine().catch(() => {});
-          const max = await most(price);
-          if (max === null) throw new Error(t('p2p.noBalance'));
-          if (amount > max) throw new Error(fill('p2p.overBalance', { ...v, max: units(max, 18, 4) }));
-          if (!side()) await feeCheck(P2P_GAS_LOCK);
+          const owner = await connectedAddress();
+          const buy = held && !sells ? await purchaseFor(owner, (amount * price) / WEI_PER_COIN, p) : null;
+          if (buy?.posted) { p(t('p2p.posted'), 'good'); return; }
+          if (!buy?.deposit) {
+            const max = await most(price);
+            if (max === null) throw new Error(t('p2p.noBalance'));
+            if (amount > max) throw new Error(fill('p2p.overBalance', { ...v, max: units(max, 18, 4) }));
+            if (!sells) await feeCheck(P2P_GAS_LOCK);
+          }
           // A purchase locks the other coin first and posts the offer on Quinvium after that: a wallet with no QU for that
           // fee (and the later steps of its trades) would leave the coin in a deposit with no offer (issue #234).
-          if (!side()) {
+          if (!sells) {
             const need = 2n * ethers.parseEther(FEE_RESERVE);
             if (await provider().getBalance(await connectedAddress()) < need) throw new Error(fill('p2p.needQu', { ...v, fee: units(need, 18, 6) }));
           }
           const until = BigInt(await chainNow(provider()) + Number(form.days.value) * DAY_S);
-          if (!held) await onQuinvium(p, (c, me) => c.postOffer(side(), amount, min, price, pair.chainId, pair.token, me, until));
-          else if (side()) await onQuinvium(p, (c, me) => c.postSellOffer(amount, min, price, pair.chainId, pair.token, me, until, { value: amount }));
+          if (side() !== sells || !same(owner, await connectedAddress())) throw new Error(t('p2p.notConfirmed'));
+          if (!held) await onQuinvium(p, (c, me) => c.postOffer(sells, amount, min, price, pair.chainId, pair.token, me, until));
+          else if (sells) await onQuinvium(p, (c, me) => c.postSellOffer(amount, min, price, pair.chainId, pair.token, me, until, { value: amount }));
           else {
-            const { id, unlockAt } = await depositFor((amount * price) / WEI_PER_COIN, until, p);
-            await onQuinvium(p, (c, me) => c.postBuyOffer(amount, min, price, pair.chainId, pair.token, me, unlockAt < until ? unlockAt : until, id));
-            store.del(depositKey());
+            const { id, unlockAt } = buy.deposit ?? await buy.create(until);
+            await onQuinvium(buy.progress(id), (c, me) => {
+              if (!same(owner, me)) throw new Error(t('p2p.notConfirmed'));
+              return c.postBuyOffer(amount, min, price, pair.chainId, pair.token, me, unlockAt < until ? unlockAt : until, id);
+            });
+            buy.clear();
           }
           p(t('p2p.posted'), 'good');
         });

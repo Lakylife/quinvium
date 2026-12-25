@@ -182,6 +182,32 @@ try {
     await waitText(S.page, /Hotovo, 0,5 USDT je ve vaší peněžence/, 60000);
   });
 
+  await step('an interrupted buy offer uses its existing deposit even with no USDT left in the wallet', async () => {
+    const f = K.page.locator('#p2p-form');
+    const buy = async () => {
+      await f.locator('[data-side=buy]').click();
+      await f.locator('[name=amount]').fill('9950');
+      await f.locator('[name=price]').fill('0,01');
+      await K.page.click('#p2p-post');
+    };
+    const before = await swapB.depositCount();
+    assert.equal(await usdt.balanceOf(buyer.address), 995n * USD / 10n);
+    buyer.decline = ex.interface.getFunction('postBuyOffer').selector;
+    await buy();
+    await K.page.waitForFunction(() => Object.keys(localStorage).some((k) =>
+      k.startsWith('quinvium.p2p.purchase.') && JSON.parse(localStorage.getItem(k))?.id) && !document.querySelector('#p2p-post').disabled,
+    null, { timeout: 60000 });
+    assert.equal(await usdt.balanceOf(buyer.address), 0n);
+    assert.equal(await swapB.depositCount(), before + 1n);
+    delete buyer.decline;
+    await K.page.reload();
+    await buy();
+    await K.page.locator('.txn-toast').getByText('Nabídka je v knize nabídek.').waitFor({ timeout: 60000 });
+    const [[offerId]] = await ex.userOffers(buyer.address, ethers.MaxUint256, 1n);
+    assert.equal(await ex.counterDepositOf(offerId), before + 1n);
+    assert.equal(await swapB.depositCount(), before + 1n);
+  });
+
   await step('the pages report no error', async () => assert.deepEqual(errors, []));
 } finally {
   stopping = true;
