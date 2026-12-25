@@ -9,8 +9,8 @@ const SAFETY = self.quinviumSafety;
 
 const KDF_ITERATIONS = 600000;
 const CHAINS = self.quinviumChains ?? null;
-// The extension stays unlocked for a day of inactivity unless the user picks otherwise; the app keeps its 15 minutes.
-const AUTO_LOCK_MINUTES = IN_EXTENSION ? 1440 : 15;
+// Use the same short idle timeout on all three platforms. Explicit choices, including 0, take precedence.
+const AUTO_LOCK_MINUTES = 15;
 const MAX_LOCK_MINUTES = 30 * 1440;
 const HD_PATH = "m/44'/60'/0'/0/";
 const DEFAULT_NETWORKS = {
@@ -30,6 +30,8 @@ const local = {
   get: async (k, d) => (await chrome.storage.local.get(k))[k] ?? d,
   set: (k, v) => chrome.storage.local.set({ [k]: v }),
 };
+// The page bridge forwards requests via messaging. It never needs the wallet's storage.
+if (IN_EXTENSION) chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' });
 const session = chrome.storage.session;
 session.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' });
 
