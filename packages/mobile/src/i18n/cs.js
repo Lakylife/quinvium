@@ -382,8 +382,6 @@ export default {
   'Done, {other} {symbol} is in your wallet on {network}.': 'Hotovo, {other} {symbol} máte v peněžence na síti {network}.',
   'The buyer has claimed the {coin}.': 'Kupující si vyzvedl {coin}.',
   'Done, {qu} {coin} is in your wallet.': 'Hotovo, {qu} {coin} máte v peněžence.',
-  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
-    'Čeká se, až prodávající zamkne {coin} (do {time}). Jinak se vám {symbol} vrátí.',
   'The time to claim the {coin} is over; it goes back to the seller.': 'Lhůta pro vyzvednutí {coin} vypršela, dostane je zpět prodávající.',
   'lock not found': 'zámek nenalezen',
   'another recipient': 'jiný příjemce',
@@ -576,4 +574,13 @@ export default {
   "Notifications": "Upozornění",
   "Nothing waits for you on the P2P market.": "Na P2P trhu na vás nic nečeká.",
   "Open P2P": "Otevřít P2P",
+  "Waiting for the seller to lock {coin} by {time}.": "Čeká se, až prodávající zamkne {coin} (do {time}).",
+  "Waiting for {network} to verify the previous step. No new lock will be sent.": "Čeká se na ověření předchozího kroku v síti {network}. Další zámek se neodešle.",
+  "If unclaimed, refund to the offer deposit from {time}. Withdraw after the deposit unlocks.": "Pokud obchod neproběhne, od {time} můžete prostředky vrátit do zálohy nabídky. Vyberete je po odemčení zálohy.",
+  "If unclaimed, refund to your wallet from {time}.": "Pokud obchod neproběhne, od {time} můžete prostředky vrátit do peněženky.",
+  "Estimated fee reserve · {qu} {coin} + {bnb} BNB": "Odhad rezervy na poplatky · {qu} {coin} + {bnb} BNB",
+  "Recent sales after a reported payment lock · QU locked {locked} · expired without QU {expired}": "Poslední prodeje po nahlášení zámku platby · zamčeno QU {locked}× · vypršelo bez QU {expired}×",
+  "Deposit #{id} · withdrawal from {time}": "Záloha č. {id} · výběr od {time}",
+  "Unable to check deposits on {network}. Pull down to retry.": "Zálohy na síti {network} se nepodařilo načíst. Zkuste to znovu tažením dolů.",
+  "Your previous offer was confirmed. Check My trades before creating another.": "Předchozí nabídka byla potvrzena. Než vytvoříte další, zkontrolujte Moje obchody.",
 };

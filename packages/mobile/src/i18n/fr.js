@@ -400,8 +400,6 @@ export default {
   'Done, {other} {symbol} is in your wallet on {network}.': 'C’est fait, {other} {symbol} sont dans votre portefeuille sur {network}.',
   'The buyer has claimed the {coin}.': 'L’acheteur a réclamé les {coin}.',
   'Done, {qu} {coin} is in your wallet.': 'C’est fait, {qu} {coin} sont dans votre portefeuille.',
-  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
-    'En attente du blocage des {coin} par le vendeur (jusqu’au {time}). Sinon, vos {symbol} vous reviennent.',
   'The time to claim the {coin} is over; it goes back to the seller.': 'Le délai pour réclamer les {coin} est écoulé\u202f; ils retournent au vendeur.',
   'lock not found': 'blocage introuvable',
   'another recipient': 'autre destinataire',
@@ -594,4 +592,13 @@ export default {
   "Notifications": "Notifications",
   "Nothing waits for you on the P2P market.": "Rien ne vous attend sur le marché P2P.",
   "Open P2P": "Ouvrir P2P",
+  "Waiting for the seller to lock {coin} by {time}.": "En attente du blocage des {coin} par le vendeur avant {time}.",
+  "Waiting for {network} to verify the previous step. No new lock will be sent.": "En attente de la vérification de l’étape précédente par {network}. Aucun nouveau blocage ne sera envoyé.",
+  "If unclaimed, refund to the offer deposit from {time}. Withdraw after the deposit unlocks.": "Si les fonds ne sont pas réclamés, vous pouvez les restituer au dépôt de l’offre à partir de {time}. Retirez-les après déblocage du dépôt.",
+  "If unclaimed, refund to your wallet from {time}.": "Si les fonds ne sont pas réclamés, récupérez-les dans votre portefeuille à partir de {time}.",
+  "Estimated fee reserve · {qu} {coin} + {bnb} BNB": "Réserve estimée pour les frais · {qu} {coin} + {bnb} BNB",
+  "Recent sales after a reported payment lock · QU locked {locked} · expired without QU {expired}": "Ventes récentes après signalement du blocage du paiement · QU bloqués {locked} · expirées sans QU {expired}",
+  "Deposit #{id} · withdrawal from {time}": "Dépôt nº {id} · retrait à partir de {time}",
+  "Unable to check deposits on {network}. Pull down to retry.": "Impossible de vérifier les dépôts sur {network}. Tirez vers le bas pour réessayer.",
+  "Your previous offer was confirmed. Check My trades before creating another.": "Votre offre précédente a été confirmée. Vérifiez vos échanges avant d’en créer une autre.",
 };

@@ -376,8 +376,6 @@ export default {
   'Done, {other} {symbol} is in your wallet on {network}.': '完了しました。{other} {symbol} は {network} 上のウォレットにあります。',
   'The buyer has claimed the {coin}.': '買い手が {coin} を受け取りました。',
   'Done, {qu} {coin} is in your wallet.': '完了しました。{qu} {coin} はウォレットにあります。',
-  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
-    '売り手が {coin} をロックするのを待っています（{time} まで）。ロックされなければ、{symbol} はあなたに戻ります。',
   'The time to claim the {coin} is over; it goes back to the seller.': '{coin} の受け取り期限が過ぎました。売り手に戻ります。',
   'lock not found': 'ロックが見つかりません',
   'another recipient': '受取人が異なります',
@@ -570,4 +568,13 @@ export default {
   "Notifications": "通知",
   "Nothing waits for you on the P2P market.": "P2P 市場であなたを待っているものはありません。",
   "Open P2P": "P2P を開く",
+  "Waiting for the seller to lock {coin} by {time}.": "売り手が {coin} をロックするのを待っています（{time} まで）。",
+  "Waiting for {network} to verify the previous step. No new lock will be sent.": "{network} で前の手順を確認中です。新たなロックは送信しません。",
+  "If unclaimed, refund to the offer deposit from {time}. Withdraw after the deposit unlocks.": "未受領の場合、{time} からオファーの預託金に戻せます。預託金のロック解除後に引き出してください。",
+  "If unclaimed, refund to your wallet from {time}.": "未受領の場合、{time} からウォレットに戻せます。",
+  "Estimated fee reserve · {qu} {coin} + {bnb} BNB": "手数料の予備額（目安）· {qu} {coin} + {bnb} BNB",
+  "Recent sales after a reported payment lock · QU locked {locked} · expired without QU {expired}": "支払いロック報告後の最近の販売 · QU ロック {locked} 件 · QU 未ロックで期限切れ {expired} 件",
+  "Deposit #{id} · withdrawal from {time}": "預託金 #{id} · {time} から引き出し可能",
+  "Unable to check deposits on {network}. Pull down to retry.": "{network} の預託金を確認できません。下に引いて再試行してください。",
+  "Your previous offer was confirmed. Check My trades before creating another.": "前回のオファーが承認されました。次のオファーを作成する前に取引履歴を確認してください。",
 };

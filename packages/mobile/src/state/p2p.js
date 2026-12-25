@@ -34,6 +34,7 @@ export function P2PProvider({ children }) {
   const viewRef = useRef(view);
   viewRef.current = view;
   const reading = useRef(false);
+  const running = useRef(false);
 
   // Public notes of this account on this network: USDT lock ids not reported yet, a deposit waiting for its offer, the
   // number of the next secret.
@@ -67,7 +68,9 @@ export function P2PProvider({ children }) {
     reading.current = true;
     const at = view;
     try {
-      const m = await readMine(w.call, market, me, { remote, counterOf: (h) => memo.get(`counter.${h}`) });
+      const m = await readMine(w.call, market, me, {
+        remote, counterOf: (h) => memo.get(`counter.${h}`), pendingOf: (h) => memo.get(`pending.${h}`),
+      });
       // Purchases where this phone needs the secret: does it have it? And reports this wallet signed for the seller.
       const buys = m.trades.filter((x) => !x.iSell && x.hashlock !== ZeroHash && (x.state === STATE.reserved || x.state === STATE.locked));
       const k = {};
@@ -128,8 +131,8 @@ export function P2PProvider({ children }) {
    * its trade or offer. Resolves to true when it went through. `describe(error)` turns a refusal into words.
    */
   const run = useCallback(async (name, arg, { reason, done, describe, extra } = {}) => {
-    if (!market || !me || busy) return false;
-    if (!(await w.authenticate(reason ?? t('Confirm the P2P step')))) return false;
+    if (!market || !me || busy || running.current) return false;
+    running.current = true;
     const id = `${name}:${arg?.id ?? ''}`;
     setBusy(id);
     const words = (what, x = {}) => ({
@@ -138,6 +141,7 @@ export function P2PProvider({ children }) {
       signed: t('Signed and handed to the network. The seller sends it and takes the fee from the {coin} you receive.', { coin: w.network.symbol }),
     }[what]);
     try {
+      if (!(await w.authenticate(reason ?? t('Confirm the P2P step'))) || viewRef.current !== view) return false;
       const key = w.accountKey();
       const tr = trader({
         market, chainId, me, privateKey: key, random: secureRandom, call: w.call, trusted, remote, memo,
@@ -162,10 +166,11 @@ export function P2PProvider({ children }) {
       show({ tone: 'fail', text: describe ? describe(e) : String(e?.message ?? e), hash: e?.hash });
       return false;
     } finally {
+      running.current = false;
       setBusy(null);
       load();
     }
-  }, [market, me, busy, w, t, chainId, trusted, remote, memo, secretOf, show, load]);
+  }, [market, me, busy, w, t, chainId, trusted, remote, memo, secretOf, show, load, view]);
 
   const value = useMemo(() => ({ market, remote, mine, bell, ctxOf, load, run, busy, notice, dismiss: () => show(null) }),
     [market, remote, mine, bell, ctxOf, load, run, busy, notice, show]);

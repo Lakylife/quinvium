@@ -387,8 +387,6 @@ export default {
   'Done, {other} {symbol} is in your wallet on {network}.': 'تم، أصبحت {other} {symbol} في محفظتك على {network}.',
   'The buyer has claimed the {coin}.': 'استلم المشتري {coin}.',
   'Done, {qu} {coin} is in your wallet.': 'تم، أصبحت {qu} {coin} في محفظتك.',
-  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
-    'بانتظار أن يقفل البائع {coin} (حتى {time}). وإن لم يفعل، تعود إليك {symbol}.',
   'The time to claim the {coin} is over; it goes back to the seller.': 'انتهت مهلة استلام {coin}، وستعود إلى البائع.',
   'lock not found': 'لم يُعثر على القفل',
   'another recipient': 'مستلم آخر',
@@ -581,4 +579,13 @@ export default {
   "Notifications": "الإشعارات",
   "Nothing waits for you on the P2P market.": "لا شيء بانتظارك في سوق P2P.",
   "Open P2P": "افتح P2P",
+  "Waiting for the seller to lock {coin} by {time}.": "بانتظار أن يقفل البائع {coin} بحلول {time}.",
+  "Waiting for {network} to verify the previous step. No new lock will be sent.": "بانتظار تأكيد الخطوة السابقة على {network}. لن يُرسل طلب قفل جديد.",
+  "If unclaimed, refund to the offer deposit from {time}. Withdraw after the deposit unlocks.": "إذا لم تُستلم الأموال، يمكن ردّها إلى وديعة العرض بدءًا من {time}. اسحبها بعد فتح الوديعة.",
+  "If unclaimed, refund to your wallet from {time}.": "إذا لم تُستلم الأموال، يمكن ردّها إلى محفظتك بدءًا من {time}.",
+  "Estimated fee reserve · {qu} {coin} + {bnb} BNB": "احتياطي الرسوم المقدّر · {qu} {coin} + {bnb} BNB",
+  "Recent sales after a reported payment lock · QU locked {locked} · expired without QU {expired}": "المبيعات الأخيرة بعد الإبلاغ عن قفل الدفع · قُفلت QU في {locked} · انتهت دون QU في {expired}",
+  "Deposit #{id} · withdrawal from {time}": "الوديعة رقم {id} · السحب من {time}",
+  "Unable to check deposits on {network}. Pull down to retry.": "تعذّر التحقق من الودائع على {network}. اسحب للأسفل للمحاولة مجددًا.",
+  "Your previous offer was confirmed. Check My trades before creating another.": "تم تأكيد عرضك السابق. راجع صفقاتك قبل إنشاء عرض آخر.",
 };

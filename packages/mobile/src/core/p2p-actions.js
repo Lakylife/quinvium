@@ -6,7 +6,7 @@
 // network's own node, or the user's own node): a community node could show another trade, another address or a lock
 // that does not exist, and the coins would go to someone else.
 import { Interface, Wallet, ZeroAddress, ZeroHash, hexlify, sha256 } from 'ethers';
-import { EXCHANGE, LOCK, STATE, counterProblem } from './p2p.js';
+import { EXCHANGE, LOCK, STATE, counterIds, counterProblem, pendingStatus, readCounter } from './p2p.js';
 import { sendCall, waitReceipt } from './p2p-tx.js';
 
 export const HOUR = 3600;
@@ -126,16 +126,16 @@ export function trader(ctx) {
     }
   }
 
-  async function onQuinvium(data, value = 0n) {
+  async function onQuinvium(data, value = 0n, beforeSend) {
     progress('confirm', { chain: 'qu' });
-    const hash = await sendCall(call, { chainId, privateKey, from: me, to: exchange, data, value });
+    const hash = await sendCall(call, { chainId, privateKey, from: me, to: exchange, data, value, beforeSend });
     progress('sent', { chain: 'qu', hash });
     return waitReceipt(call, hash, waitOpts);
   }
 
-  async function onOther(to, data) {
+  async function onOther(to, data, beforeSend) {
     progress('confirm', { chain: 'other' });
-    const hash = await sendCall(remote, { chainId: pair.chainId, privateKey, from: me, to, data, legacy: true }).catch((e) => {
+    const hash = await sendCall(remote, { chainId: pair.chainId, privateKey, from: me, to, data, legacy: true, beforeSend }).catch((e) => {
       if (e?.reason === 'lowGas') throw new StepError('lowGasOther', { need: e.need, have: e.have });
       throw e;
     });
@@ -161,10 +161,22 @@ export function trader(ctx) {
     return { id, tr, o, seller, buyer, sellerCounter: o.makerSellsQU ? o.makerCounterAddress : tr.takerCounterAddress, lock, now, node };
   }
 
+  // Scope the journal to this purchase, not the current screen. Never persist signed transactions or secrets here.
+  const journal = (hashlock, kind, id) => (hash) => memo.set(`pending.${hashlock}`, { kind, id, hash });
+  async function remember(hashlock, id) {
+    const key = `counter.${hashlock}`;
+    const ids = counterIds(await memo.get(key), id);
+    await memo.set(key, ids.length === 1 ? ids[0] : ids);
+  }
+
   /** The buyer's report of their USDT lock: sent, or signed for the seller to send when the wallet has no QU for the fee. */
   async function report(id, counterLockId, hashlock) {
     const [have, fee] = await Promise.all([call('eth_getBalance', [me, 'latest']).then(BigInt), buyerFees(call, ['ReportCounterLock'])]);
-    if (have >= fee) return onQuinvium(WRITE.encodeFunctionData('reportCounterLock', [id, counterLockId])).catch(quFailed);
+    if (have >= fee) {
+      const r = await onQuinvium(WRITE.encodeFunctionData('reportCounterLock', [id, counterLockId]), 0n, journal(hashlock, 'report', counterLockId)).catch(quFailed);
+      await memo.remove(`pending.${hashlock}`);
+      return r;
+    }
     const node = await trusted();
     const deadline = BigInt((await blockTime(node)) + SIGN_TTL);
     const value = { tradeId: BigInt(id), counterLockId, fee, deadline };
@@ -175,24 +187,78 @@ export function trader(ctx) {
     return null;
   }
 
-  /** A deposit made for a purchase that then failed to post is used again: it is locked anyway. */
+  /** Read both networks again even when a stale screen still offers Lock. A recovery can only report an existing lock. */
+  async function resume(x, reportOnly) {
+    const real = await sure(x.id);
+    const { tr } = real;
+    const hash = tr.hashlock;
+    if (Number(tr.state) !== STATE.reserved || !same(real.buyer, me) || hash === ZeroHash
+      || (x.hashlock && hash !== x.hashlock) || tr.counterLockId !== ZeroHash || real.now >= Number(tr.reservedAt) + RESERVE) {
+      throw new StepError('notConfirmed');
+    }
+    if (Number(await memo.get(`report.${hash}`)) > real.now) throw new StepError('slow');
+    const pending = await memo.get(`pending.${hash}`);
+    const status = await pendingStatus(pending?.kind === 'report' ? real.node : remote, pending);
+    if (status === 'waiting' || (status === 'confirmed' && pending.kind === 'report')) throw new StepError('slow');
+    const ids = counterIds(await memo.get(`counter.${hash}`), x.localCounter, status === 'confirmed' && pending.id);
+    const found = await readCounter(remote, pair, ids);
+    if (found) {
+      const c = found.counter;
+      if (c?.state !== LOCK.open || c.hashlock !== hash || !same(c.token, pair.token) || c.amount !== tr.counterAmount
+        || !same(c.sender, real.o.makerSellsQU ? me : pair.swap) || !same(c.recipient, real.sellerCounter)
+        || c.timelock <= await blockTime(remote)) throw new StepError('lockUnread');
+      await remember(hash, found.id);
+      return { result: await report(x.id, found.id, hash) };
+    }
+    if (reportOnly || real.now >= Number(tr.reservedAt) + RESERVE - 900) throw new StepError('notConfirmed');
+    return { real, approved: status === 'confirmed' && pending.kind === 'approve' };
+  }
+
+  async function rememberDeposit(receipt) {
+    const e = (receipt.logs ?? []).filter((l) => !l.address || same(l.address, pair.swap))
+      .map((l) => { try { return REMOTE.parseLog(l); } catch { return null; } })
+      .find((event) => event?.name === 'Deposited' && same(event.args.owner, me) && same(event.args.token, pair.token));
+    if (!e) throw new StepError('lockUnread');
+    await memo.set('deposit', { id: String(e.args.id) });
+    await memo.remove('pending.buy');
+    return { id: e.args.id, unlockAt: e.args.unlockAt };
+  }
+
+  /** After an interrupted purchase reconcile the last signed step before another deposit or offer can be made. */
   async function depositFor(cost, until) {
+    const pending = await memo.get('pending.buy');
+    let approved = false;
+    if (pending) {
+      const readReceipt = pending.kind === 'post' ? await trusted() : remote;
+      const r = await readReceipt('eth_getTransactionReceipt', [pending.hash]);
+      if (r?.status == null) throw new StepError('slow');
+      if (BigInt(r.status) === 1n) {
+        if (pending.kind === 'post') {
+          await memo.remove('deposit');
+          await memo.remove('pending.buy');
+          throw new StepError('previousOffer');
+        }
+        if (pending.kind === 'deposit') await rememberDeposit(r);
+        approved = pending.kind === 'approve' && pending.id === String(cost);
+      } else await memo.remove('pending.buy');
+    }
     const saved = await memo.get('deposit');
     if (saved?.id) {
-      const [d] = await read(remote, pair.swap, REMOTE, 'getDeposit', [saved.id]).catch(() => [null]);
-      if (d && same(d.owner, me) && d.amount >= cost && Number(d.unlockAt) > Date.now() / 1000 + HOUR) return { id: BigInt(saved.id), unlockAt: BigInt(d.unlockAt) };
+      const [d] = await read(remote, pair.swap, REMOTE, 'getDeposit', [saved.id]);
+      if (!same(d.owner, me) || !same(d.token, pair.token)) throw new StepError('lockUnread');
+      if (d.amount >= cost && Number(d.unlockAt) > (await blockTime(remote)) + HOUR) return { id: BigInt(saved.id), unlockAt: BigInt(d.unlockAt) };
     }
     const [[have], [allowed]] = await Promise.all([
       read(remote, pair.token, REMOTE, 'balanceOf', [me]),
       read(remote, pair.token, REMOTE, 'allowance', [me, pair.swap]),
     ]);
     if (have < cost) throw new StepError('lowOther', { have });
-    if (allowed < cost) await onOther(pair.token, REMOTE.encodeFunctionData('approve', [pair.swap, cost]));
-    const r = await onOther(pair.swap, REMOTE.encodeFunctionData('deposit', [pair.token, cost, until]));
-    const e = (r.logs ?? []).map((l) => { try { return REMOTE.parseLog(l); } catch { return null; } }).find((x) => x?.name === 'Deposited');
-    if (!e) throw new StepError('failed');
-    await memo.set('deposit', { id: String(e.args.id) });
-    return { id: e.args.id, unlockAt: until };
+    if (allowed < cost) {
+      if (approved) throw new StepError('lockUnread');
+      await onOther(pair.token, REMOTE.encodeFunctionData('approve', [pair.swap, cost]), journal('buy', 'approve', String(cost)));
+    }
+    const r = await onOther(pair.swap, REMOTE.encodeFunctionData('deposit', [pair.token, cost, until]), journal('buy', 'deposit'));
+    return rememberDeposit(r);
   }
 
   return {
@@ -212,8 +278,10 @@ export function trader(ctx) {
       if (have < FEE_RESERVE) throw new StepError('needQu', { fee: FEE_RESERVE });
       const cost = (amount * price) / WEI;
       const { id, unlockAt } = await depositFor(cost, until);
-      const r = await onQuinvium(WRITE.encodeFunctionData('postBuyOffer', [amount, min, price, pair.chainId, pair.token, me, unlockAt < until ? unlockAt : until, id])).catch(quFailed);
+      const data = WRITE.encodeFunctionData('postBuyOffer', [amount, min, price, pair.chainId, pair.token, me, unlockAt < until ? unlockAt : until, id]);
+      const r = await onQuinvium(data, 0n, journal('buy', 'post', String(id))).catch(quFailed);
       await memo.remove('deposit');
+      await memo.remove('pending.buy');
       return r;
     },
 
@@ -235,7 +303,7 @@ export function trader(ctx) {
     commit: async (x) => onQuinvium(WRITE.encodeFunctionData('commit', [x.id, await secrets.fresh()])).catch(quFailed),
     release: (x) => onQuinvium(WRITE.encodeFunctionData('release', [x.id])).catch(quFailed),
     refundQu: (x) => onQuinvium(WRITE.encodeFunctionData('refund', [x.lockId])).catch(quFailed),
-    report: (x) => report(x.id, x.counterLockId !== ZeroHash ? x.counterLockId : x.localCounter, x.hashlock),
+    report: async (x) => (await resume(x, true)).result,
 
     /** Sends a buyer's signed step (take, report or claim) as the seller's own transaction, after checking it still passes. */
     async relay(data) {
@@ -245,8 +313,8 @@ export function trader(ctx) {
 
     /** The buyer locks the USDT for the seller on BNB Chain (from the offer's deposit, or from the wallet), then reports it. */
     async lockOther(x) {
-      const real = await sure(x.id);
-      if (Number(real.tr.state) !== STATE.reserved || !same(real.buyer, me)) throw new StepError('notConfirmed');
+      const { real, result, approved } = await resume(x, false);
+      if (!real) return result;
       const hash = real.tr.hashlock;
       const amount = real.tr.counterAmount;
       if (!(await secrets.of(hash))) throw new StepError('noSecret');
@@ -259,9 +327,7 @@ export function trader(ctx) {
         const [d] = await read(remote, pair.swap, REMOTE, 'getDeposit', [dep]);
         if (!same(d.owner, me) || d.amount < amount) throw new StepError('noDeposit');
         [id] = await read(remote, pair.swap, REMOTE, 'lockId', [pair.swap, real.sellerCounter, pair.token, amount, hash, until, s]);
-        // Saved first: if the app closes after the lock, it finds the lock and only reports it (or takes it back later).
-        await memo.set(`counter.${hash}`, id);
-        await onOther(pair.swap, REMOTE.encodeFunctionData('lockFromDeposit', [dep, real.sellerCounter, amount, hash, until, s]));
+        await onOther(pair.swap, REMOTE.encodeFunctionData('lockFromDeposit', [dep, real.sellerCounter, amount, hash, until, s]), journal(hash, 'lock', id));
       } else {
         const [[have], [allowed]] = await Promise.all([
           read(remote, pair.token, REMOTE, 'balanceOf', [me]),
@@ -269,10 +335,14 @@ export function trader(ctx) {
         ]);
         if (have < amount) throw new StepError('lowOther', { have });
         [id] = await read(remote, pair.swap, REMOTE, 'lockId', [me, real.sellerCounter, pair.token, amount, hash, until, s]);
-        await memo.set(`counter.${hash}`, id);
-        if (allowed < amount) await onOther(pair.token, REMOTE.encodeFunctionData('approve', [pair.swap, amount]));
-        await onOther(pair.swap, REMOTE.encodeFunctionData('lock', [real.sellerCounter, pair.token, amount, hash, until, s]));
+        if (allowed < amount) {
+          if (approved) throw new StepError('lockUnread');
+          await onOther(pair.token, REMOTE.encodeFunctionData('approve', [pair.swap, amount]), journal(hash, 'approve'));
+        }
+        await onOther(pair.swap, REMOTE.encodeFunctionData('lock', [real.sellerCounter, pair.token, amount, hash, until, s]), journal(hash, 'lock', id));
       }
+      await remember(hash, id);
+      await memo.remove(`pending.${hash}`);
       return report(x.id, id, hash);
     },
 
@@ -312,7 +382,18 @@ export function trader(ctx) {
       return onOther(pair.swap, REMOTE.encodeFunctionData('claim', [x.counterLockId, revealed]));
     },
 
-    refundOther: (x) => onOther(pair.swap, REMOTE.encodeFunctionData('refund', [x.counterLockId !== ZeroHash ? x.counterLockId : x.localCounter])),
+    async refundOther(x) {
+      const id = x.counterLockId !== ZeroHash ? x.counterLockId : x.localCounter;
+      const [[l], now] = await Promise.all([read(remote, pair.swap, REMOTE, 'getLock', [id]), blockTime(remote)]);
+      if (Number(l.state) !== LOCK.open || l.hashlock !== x.hashlock || now < Number(l.timelock)) throw new StepError('notConfirmed');
+      return onOther(pair.swap, REMOTE.encodeFunctionData('refund', [id]));
+    },
+
+    async withdrawDeposit({ id }) {
+      const [[d], now] = await Promise.all([read(remote, pair.swap, REMOTE, 'getDeposit', [id]), blockTime(remote)]);
+      if (!same(d.owner, me) || !same(d.token, pair.token) || !d.amount || Number(d.unlockAt) > now) throw new StepError('notConfirmed');
+      return onOther(pair.swap, REMOTE.encodeFunctionData('withdraw', [id]));
+    },
 
     /** After an offer expires its maker takes back what nobody took: QU from the exchange, a purchase's deposit from P2PVault. */
     async takeBack(o) {

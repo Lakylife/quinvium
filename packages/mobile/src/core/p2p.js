@@ -59,6 +59,8 @@ export const EXCHANGE = new Interface([
   'function userTrades(address user, uint256 end, uint256 count) view returns (uint256[] ids, uint256 total)',
   'function userOffers(address user, uint256 end, uint256 count) view returns (uint256[] ids, uint256 total)',
   'function counterDepositOf(uint256 id) view returns (uint256)',
+  'function getDeposit(uint256 id) view returns (tuple(address owner, address token, uint256 amount, uint64 unlockAt))',
+  'function userDeposits(address owner, uint256 end, uint256 count) view returns (uint256[] ids, uint256 total)',
   `function getLock(bytes32 id) view returns (${LOCK_T})`,
   'event TradeFilled(uint256 indexed id, uint256 indexed offerId, uint64 counterChainId, address counterToken, uint256 quAmount, uint256 counterAmount)',
 ]);
@@ -132,7 +134,6 @@ export async function readBook(call, market, now = Date.now() / 1000) {
 export const LOCK_FEE = 10n ** 16n;
 
 const BALANCE_OF = new Interface(['function balanceOf(address) view returns (uint256)']);
-const VAULT = new Interface(['function getDeposit(uint256 id) view returns (tuple(address owner, address token, uint256 amount, uint64 unlockAt))']);
 
 /**
  * Offers as far as the makers can pay for them now. The contract does not hold the coins of an offer, so an offer can
@@ -177,8 +178,7 @@ function fundKey(o) {
  *  locked at least until the offer expires counts. */
 async function depositFor(remote, pair, o) {
   if (!o.deposit) return 0n;
-  const out = await remote('eth_call', [{ to: pair.swap, data: VAULT.encodeFunctionData('getDeposit', [o.deposit]) }, 'latest']);
-  const [d] = VAULT.decodeFunctionResult('getDeposit', out);
+  const [d] = await view(remote, pair.swap, 'getDeposit', [o.deposit]);
   return same(d.owner, o.makerCounter) && same(d.token, pair.token) && Number(d.unlockAt) >= o.expiresAt ? d.amount : 0n;
 }
 
@@ -274,13 +274,57 @@ export function otherChain(pair, fetchFn = (...a) => fetch(...a)) {
   };
 }
 
-/**
- * The newest trades and open offers of an address on the pair. `remote` reads the buyer's USDT lock on BNB Chain for
- * trades that have one; without it (or when BNB Chain does not answer) `counter` stays null. `counterOf(hash)` gives the
- * id of a USDT lock this wallet made and has not reported on Quinvium yet (`localCounter`); `counterId` is the lock the
- * trade has, reported or local.
- */
-export async function readMine(call, market, me, { remote, counterOf } = {}) {
+/** Older versions saved a single id. Never let a later, unsuccessful attempt hide a real lock. */
+export const counterIds = (...values) => [...new Set(values.flat().filter(Boolean))];
+
+/** Only this maker's sales on the pair, sampled when a buyer opens the sheet. A report is not proof of settlement. */
+export async function sellerHistory(call, market, maker, now) {
+  const [ids] = await view(call, market.exchange, 'userTrades', [maker, MaxUint256, 8]);
+  const offers = new Map();
+  const results = await Promise.all(ids.map(async (id) => {
+    const [tr] = await view(call, market.exchange, 'getTrade', [id]);
+    if (same(tr.taker, maker) || tr.counterLockId === ZeroHash) return null;
+    if (!offers.has(tr.offerId)) offers.set(tr.offerId, view(call, market.exchange, 'getOffer', [tr.offerId]));
+    const [o] = await offers.get(tr.offerId);
+    if (!o.makerSellsQU || !same(o.maker, maker) || !ofPair(plainOffer(tr.offerId, o), market.pair)) return null;
+    if (tr.lockId !== ZeroHash) return 'locked';
+    return now >= Number(tr.reservedAt) + 2 * RESERVE ? 'expired' : null;
+  }));
+  return { locked: results.filter((r) => r === 'locked').length, expired: results.filter((r) => r === 'expired').length };
+}
+
+export async function readCounter(remote, pair, ids) {
+  const found = await Promise.all(ids.map(async (id) => {
+    const counter = remote ? await view(remote, pair.swap, 'getLock', [id]).then(([l]) => plainLock(l), () => null) : null;
+    return { id, counter };
+  }));
+  return found.find((x) => x.counter?.state === LOCK.open) ?? found.find((x) => x.counter?.state) ?? found.at(-1);
+}
+
+/** A missing receipt is ambiguous even after a timeout. Only a mined failure rules out this particular attempt. */
+export async function pendingStatus(call, pending) {
+  if (!pending) return null;
+  const receipt = await call('eth_getTransactionReceipt', [pending.hash]).catch(() => null);
+  if (receipt?.status == null) return 'waiting';
+  return BigInt(receipt.status) === 1n ? 'confirmed' : 'failed';
+}
+
+/** Includes unposted purchases, closed offers and refunds credited to an old deposit. */
+async function looseDeposits(call, remote, market, me, open) {
+  const { exchange, pair } = market;
+  const [ids] = await view(remote, pair.swap, 'userDeposits', [me, MaxUint256, MY_OFFERS]);
+  const used = new Set(await Promise.all(open.filter((o) => !o.sells)
+    .map(async (o) => (await view(call, exchange, 'counterDepositOf', [o.id]))[0])));
+  const list = await Promise.all(ids.filter((id) => !used.has(id)).map(async (id) => {
+    const [d] = await view(remote, pair.swap, 'getDeposit', [id]);
+    if (!same(d.owner, me) || !same(d.token, pair.token) || !d.amount) return null;
+    return { id: String(id), amount: d.amount, unlockAt: Number(d.unlockAt) };
+  }));
+  return list.filter(Boolean);
+}
+
+/** The newest trades and open offers. Never confuse an unavailable lock with an unstarted purchase. */
+export async function readMine(call, market, me, { remote, counterOf, pendingOf } = {}) {
   const { exchange, pair } = market;
   const [[tradeIds], [offerIds]] = await Promise.all([
     view(call, exchange, 'userTrades', [me, MaxUint256, MY_TRADES]),
@@ -297,16 +341,24 @@ export async function readMine(call, market, me, { remote, counterOf } = {}) {
     const o = await offer(tr.offerId);
     if (!ofPair(o, pair)) return null;
     const seller = o.sells ? o.maker : tr.taker;
-    const localCounter = tr.counterLockId === ZeroHash && tr.hashlock !== ZeroHash && counterOf ? (await counterOf(tr.hashlock)) ?? null : null;
-    const counterId = tr.counterLockId !== ZeroHash ? tr.counterLockId : localCounter;
-    const [lock, counter] = await Promise.all([
+    const unreported = tr.counterLockId === ZeroHash && tr.hashlock !== ZeroHash && !same(seller, me);
+    const pending = unreported ? await pendingOf?.(tr.hashlock) : null;
+    const status = pending ? await pendingStatus(pending.kind === 'report' ? call : remote, pending) : null;
+    const ids = unreported ? counterIds(await counterOf?.(tr.hashlock), status !== 'failed' && pending?.id)
+      : counterIds(tr.counterLockId !== ZeroHash && tr.counterLockId);
+    const [lock, found] = await Promise.all([
       tr.lockId !== ZeroHash ? view(call, exchange, 'getLock', [tr.lockId]).then(([l]) => plainLock(l)) : null,
-      remote && counterId ? view(remote, pair.swap, 'getLock', [counterId]).then(([l]) => plainLock(l), () => null) : null,
+      readCounter(remote, pair, ids),
     ]);
+    const counter = found?.counter ?? null;
+    const counterId = found?.id ?? null;
+    const localCounter = unreported ? counterId : null;
+    const sending = status === 'waiting' || (pending?.kind === 'report' && status === 'confirmed');
     return {
       id: Number(id), offerId: Number(tr.offerId), iSell: same(seller, me), sells: o.sells, qu: tr.quAmount, other: tr.counterAmount,
       state: Number(tr.state), reservedAt: Number(tr.reservedAt), hashlock: tr.hashlock, lockId: tr.lockId,
       counterLockId: tr.counterLockId, localCounter, counterId, sellerCounter: o.sells ? o.makerCounter : tr.takerCounterAddress, lock, counter,
+      sending: sending ? pending.hash : null,
     };
   }));
   const mine = await Promise.all(offerIds.map((id) => offer(id)));
@@ -322,7 +374,8 @@ export async function readMine(call, market, me, { remote, counterOf } = {}) {
   const offerIds2 = new Set(open.filter((o) => o.sells).map((o) => o.id));
   const takes = signed.filter((c) => c.name === 'takeFor' && offerIds2.has(Number(c.args.offerId)))
     .map((c) => ({ offerId: Number(c.args.offerId), qu: c.args.quAmount, fee: c.fee, deadline: c.deadline, data: c.data, hashlock: c.args.hashlock }));
-  return { trades: list, offers: open, takes };
+  const deposits = market.held && remote ? await looseDeposits(call, remote, market, me, open).catch(() => null) : [];
+  return { trades: list, offers: open, takes, deposits };
 }
 
 /** What is wrong with the buyer's USDT lock, or null when it matches the trade (the Explorer's check before locking QU). */
@@ -351,7 +404,8 @@ export function tradeStep(x, pair, now = Date.now() / 1000, ctx = {}) {
   const one = (key, tone, extra = {}) => ({ parts: [{ key, ...extra }], tone });
   // The buyer's own USDT once the trade can no longer finish.
   const back = () => {
-    if (x.iSell || !c) return null;
+    if (x.iSell) return null;
+    if (!c?.state) return x.counterId || x.localCounter ? { key: 'lockUnread' } : null;
     if (c.state === LOCK.refunded) return { key: 'otherBack' };
     if (c.state !== LOCK.open) return null;
     if (now >= c.timelock) return { key: 'otherTakeBack', act: true };
@@ -359,7 +413,8 @@ export function tradeStep(x, pair, now = Date.now() / 1000, ctx = {}) {
   };
   const ended = (key, tone) => {
     const b = back();
-    return { parts: b ? [{ key }, b] : [{ key }], tone: b?.act ? 'act' : tone };
+    const waiting = tone === 'off' && (b?.key === 'otherLocked' || b?.key === 'lockUnread');
+    return { parts: b ? [{ key }, b] : [{ key }], tone: b?.act ? 'act' : waiting ? 'wait' : tone };
   };
 
   if (x.state === STATE.released) return ended('released', 'off');
@@ -390,6 +445,7 @@ export function tradeStep(x, pair, now = Date.now() / 1000, ctx = {}) {
   if (x.state === STATE.filled) return one('doneBuy', 'done');
   if (x.state === STATE.reserved) {
     if (x.hashlock === ZeroHash) return late ? one('expired', 'bad') : one('confirm', 'act', { time: reserveEnd });
+    if (x.sending && !late) return one('sending', 'wait', { time: reserveEnd });
     if (late) {
       const b = back();
       return { parts: b ? [{ key: 'expired' }, b] : [{ key: 'expired' }], tone: b?.act ? 'act' : 'bad' };
@@ -397,6 +453,7 @@ export function tradeStep(x, pair, now = Date.now() / 1000, ctx = {}) {
     if (x.counterLockId === ZeroHash) {
       // This wallet locked the USDT but the report did not get to Quinvium yet (the app closed, or no QU for the fee).
       if (c?.state === LOCK.open) return (ctx.reportSent ?? 0) > now ? one('waitReport', 'wait', { time: reserveEnd }) : one('report', 'act', { time: reserveEnd });
+      if (x.localCounter || x.counterId) return one('lockUnread', 'wait', { time: reserveEnd });
       if (ctx.secret === false) return one('noSecret', 'bad');
       // Too close to the end of the reservation: the seller would have no time to lock, and the USDT would wait 12 hours.
       if (now >= reserveEnd - LOCK_CUTOFF) return one('tooLate', 'bad', { time: reserveEnd });

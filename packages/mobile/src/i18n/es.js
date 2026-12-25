@@ -399,8 +399,6 @@ export default {
   'Done, {other} {symbol} is in your wallet on {network}.': 'Listo, {other} {symbol} están en su cartera en {network}.',
   'The buyer has claimed the {coin}.': 'El comprador ha reclamado los {coin}.',
   'Done, {qu} {coin} is in your wallet.': 'Listo, {qu} {coin} están en su cartera.',
-  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
-    'Esperando a que el vendedor bloquee los {coin} (hasta el {time}). Si no lo hace, recupera sus {symbol}.',
   'The time to claim the {coin} is over; it goes back to the seller.': 'El plazo para reclamar los {coin} ha terminado; vuelven al vendedor.',
   'lock not found': 'bloqueo no encontrado',
   'another recipient': 'otro destinatario',
@@ -593,4 +591,13 @@ export default {
   "Notifications": "Notificaciones",
   "Nothing waits for you on the P2P market.": "Nada te espera en el mercado P2P.",
   "Open P2P": "Abrir P2P",
+  "Waiting for the seller to lock {coin} by {time}.": "Esperando a que el vendedor bloquee {coin} antes de {time}.",
+  "Waiting for {network} to verify the previous step. No new lock will be sent.": "Esperando a que {network} verifique el paso anterior. No se enviará otro bloqueo.",
+  "If unclaimed, refund to the offer deposit from {time}. Withdraw after the deposit unlocks.": "Si no se reclama, puede devolverlo al depósito de la oferta desde {time}. Retírelo cuando se desbloquee el depósito.",
+  "If unclaimed, refund to your wallet from {time}.": "Si no se reclama, puede recuperarlo en su cartera desde {time}.",
+  "Estimated fee reserve · {qu} {coin} + {bnb} BNB": "Reserva estimada para comisiones · {qu} {coin} + {bnb} BNB",
+  "Recent sales after a reported payment lock · QU locked {locked} · expired without QU {expired}": "Ventas recientes tras notificar el bloqueo del pago · con QU bloqueado {locked} · vencidas sin QU {expired}",
+  "Deposit #{id} · withdrawal from {time}": "Depósito n.º {id} · retiro desde {time}",
+  "Unable to check deposits on {network}. Pull down to retry.": "No se pudieron consultar los depósitos en {network}. Deslice hacia abajo para reintentar.",
+  "Your previous offer was confirmed. Check My trades before creating another.": "Se confirmó su oferta anterior. Revise sus operaciones antes de crear otra.",
 };
