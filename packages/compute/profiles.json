@@ -1,0 +1,5 @@
+{
+  "draft": { "width": 512, "height": 288, "samples": 10 },
+  "studio": { "width": 1280, "height": 720, "samples": 48 },
+  "full": { "width": 1920, "height": 1080, "samples": 96 }
+}
