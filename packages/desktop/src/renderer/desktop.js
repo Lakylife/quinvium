@@ -61,7 +61,7 @@
     const mark = name in NAV_PARENT ? NAV_PARENT[name] : name;
     document.querySelectorAll('.page-tabs button[data-tab]').forEach((x) => x.classList.toggle('active', x.dataset.tab === mark));
     for (const s of TABS) el(`tab-${s}`).hidden = s !== section;
-    if (name === 'mining') { fillAddress(); drawCharts(); showPoolEarnings(); drawPools(); showRunPool(); }
+    if (name === 'mining') { fillAddress(); drawCharts(); showPoolEarnings(); drawPools(); updateDistribution(); showRunPool(); }
     if (pools) el('m-pools').scrollIntoView({ block: 'start' });
     if (section === 'explorer') showExplorerPage(path ?? EXPLORER_PAGES[name], name !== 'explorer');
     if (name === 'about') showAbout();
@@ -530,46 +530,81 @@
   let poolDraw = 0;
   const poolRow = (p) => ({ address: ethers.getAddress(p.address), name: p.name, url: p.url, fee: p.feeBps / 100, share: p.share, blocks: p.blocks, miners: p.miners });
   const IDLE_S = 48 * 3600;
-  /**
-   * Pools by the node: the strongest by blocks in 24 hours, or a search result. Only pools a miner can join are offered:
-   * the operator published a server address and the pool mined a block in the last 48 hours or has miners in its window.
-   * The same rule hides them in the Explorer list. A pool searched for by its exact address is shown either way.
-   */
-  async function loadPools(query) {
-    const [r, recent] = await Promise.all([
+  const choice = window.PoolChoice;
+  const percent = (value) => value.toLocaleString(i18n.locale(), { style: 'percent', maximumFractionDigits: value > 0 && value < 0.001 ? 3 : 1 });
+  let distributionTicket = 0;
+  let distributionTime = 0;
+
+  // Refresh from the local node only, independently of pool search and server checks.
+  async function updateDistribution() {
+    const stats = lastStats;
+    const box = el('p-distribution');
+    if (!last?.node.running || !stats || stats.syncing || stats.behind > 3 || stats.tipAge > 300) {
+      distributionTicket++;
+      distributionTime = 0;
+      box.hidden = true;
+      return;
+    }
+    const now = Math.floor(Date.now() / 1000);
+    if (current !== 'mining' || document.hidden || now - distributionTime < 60) return;
+    distributionTime = now;
+    const ticket = ++distributionTicket;
+    const periods = await choice.distribution(rpc, now);
+    if (ticket !== distributionTicket) return;
+    box.hidden = !periods.some(Boolean);
+    for (const [id, field] of [['p-largest', 'largest'], ['p-three', 'three']]) {
+      el(id).querySelectorAll('td').forEach((cell, i) => {
+        cell.textContent = periods[i] ? percent(periods[i][field]) : '—';
+      });
+    }
+    const note = el('p-concentration');
+    const leader = choice.advisory(periods);
+    note.hidden = !leader;
+    if (leader) {
+      const { address, largest, index } = leader;
+      note.classList.toggle('majority', largest > 0.5);
+      note.textContent = tr('{address} accounted for {share} of network work in {period}. Consider a smaller pool or solo mining.', {
+        address: address.slice(0, 6) + '…' + address.slice(-4), share: percent(largest), period: index ? tr('24 h') : tr('1 h'),
+      });
+    }
+  }
+
+  async function loadPools(query, sort) {
+    const [day, recent] = await Promise.all([
       rpc('aether_pools', [{ limit: 100, query }]),
       rpc('aether_pools', [{ limit: 100, query, seconds: IDLE_S }]),
     ].map((x) => x.catch(() => null)));
-    if (!r) return { total: 0, matched: 0, items: [] };
-    const live = new Set((recent ?? r).items.filter((p) => safePoolUrl(p.url) && (p.blocks > 0 || p.miners > 0)).map((p) => p.address.toLowerCase()));
-    const exact = /^0x[0-9a-f]{40}$/i.test(query);
-    const active = r.items.filter((p) => exact || live.has(p.address.toLowerCase()));
-    // The app's miner needs the pool server to hand out work (aether_poolWork); a server with only Stratum, or a dead one, is not offered.
-    const checked = exact ? null : await d.checkPools(active.slice(0, 30).map((p) => ({ address: p.address, url: p.url }))).catch(() => null);
-    const works = checked ? new Set(checked.filter((c) => c.ok).map((c) => c.address.toLowerCase())) : null;
-    const items = works ? active.filter((p) => works.has(p.address.toLowerCase())) : active;
-    return { total: works ? works.size : live.size, matched: items.length, items: items.slice(0, TOP_POOLS).map(poolRow) };
+    if (!day) return { items: [], unavailable: true };
+    try {
+      const pools = await choice.candidates({ day, recent, query, sort, safeUrl: safePoolUrl, check: (items) => d.checkPools(items) });
+      return { items: pools.slice(0, TOP_POOLS).map(poolRow), more: pools.length > TOP_POOLS || day.matched > day.items.length };
+    } catch { return { items: [], unavailable: true }; }
   }
 
-  /** Where to mine: solo, the ten strongest pools and the selected pool even if it is not among them. Search finds others. */
+  /** Sorting and filtering never change where the miner sends work. The current pool stays visible. */
   async function drawPools() {
     const ticket = ++poolDraw;
     const box = el('p-list');
-    const chosen = last?.miner.pool?.address ?? '';
+    const saved = last?.miner.pool;
+    const chosen = saved?.address ?? '';
     const query = poolQuery.trim();
-    const found = await loadPools(query);
+    const found = await loadPools(query, el('p-sort').value);
     if (ticket !== poolDraw) return;     // a newer search arrived in the meantime
     const pools = found.items;
     if (chosen && !query && !pools.some((p) => p.address.toLowerCase() === chosen.toLowerCase())) {
-      const mine = (await rpc('aether_pools', [{ query: chosen.toLowerCase(), limit: 1 }]).catch(() => null))?.items?.map(poolRow)?.[0];
-      pools.unshift(mine ?? { address: chosen, name: last.miner.pool.name || chosen.slice(0, 10), url: last.miner.pool.url, fee: 0, share: 0, blocks: 0, miners: 0 });
+      const response = await rpc('aether_pools', [{ query: chosen.toLowerCase(), limit: 1 }]).catch(() => null);
+      const mine = response?.items?.find((p) => p.address.toLowerCase() === chosen.toLowerCase());
+      if (ticket !== poolDraw) return;
+      pools.unshift(mine ? poolRow(mine) : { address: chosen, name: saved.name || chosen.slice(0, 10), url: saved.url });
     }
     const span = (cls, text) => { const x = document.createElement('span'); x.className = cls; x.textContent = text; return x; };
     const card = ({ id, title, note, meta, right, on, off }) => {
       const b = document.createElement('button');
       b.className = `choice${on ? ' selected' : ''}`;
       b.dataset.pool = id;
-      b.disabled = !!off;
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(!!on));
+      b.disabled = !!off || !!on;
       const main = document.createElement('span');
       main.className = 'main';
       const name = document.createElement('b');
@@ -583,22 +618,24 @@
       return b;
     };
     const locale = i18n.locale();
-    const share = (p) => (p.blocks ? tr('{share} % of blocks in 24 h', { share: (p.share * 100).toLocaleString(locale, { maximumFractionDigits: 1 }) }) : tr('No blocks in 24 h'));
+    const share = (p) => p.blocks ? tr('{share} of work in 24 h', { share: percent(p.share) }) : tr('No blocks in 24 h');
     const items = pools.map((p) => card({
       id: p.address, title: p.name, on: p.address.toLowerCase() === chosen.toLowerCase(),
-      note: `${tr('{n} miners', { n: number(p.miners ?? 0) })} · ${p.address.slice(0, 6)}…${p.address.slice(-4)}`,
-      right: [tr('Fee {fee} %', { fee: p.fee.toLocaleString(locale) }), share(p)],
+      note: [p.miners != null && tr('{n} miners', { n: number(p.miners) }), `${p.address.slice(0, 6)}…${p.address.slice(-4)}`].filter(Boolean).join(' · '),
+      right: p.fee == null ? null : [tr('Fee {fee} %', { fee: p.fee.toLocaleString(locale) }), share(p)],
       off: !p.url ? tr('The operator has not published a server address.')
         : !safePoolUrl(p.url) ? tr('The server address of this pool contains unusual characters. Check the operator before you mine.') : null,
     }));
     box.replaceChildren(...(query ? [] : [card({ id: '', title: tr('Solo'), note: tr('You keep every block you find'), right: [tr('Fee {fee} %', { fee: 0 }), tr('You alone')], on: !chosen && !!last?.miner.solo })]), ...items);
-    if (query && !items.length) box.append(span('dim choice-empty', tr('No pool matches the search.')));
-    el('p-count').textContent = !query && found.total > TOP_POOLS ? tr('The {n} strongest pools by blocks in the last 24 hours. All {total} pools are in the Explorer.', { n: number(TOP_POOLS), total: number(found.total) }) : '';
+    if (found.unavailable) box.append(span('dim choice-empty', tr('Pool checks unavailable. Try again later.')));
+    else if (query && !items.length) box.append(span('dim choice-empty', tr('No pool matches the search.')));
+    el('p-count').textContent = found.more ? tr('Search by name or address to find more pools.') : '';
     box.querySelectorAll('[data-pool]').forEach((b) => {
       b.onclick = async () => {
         el('p-error').textContent = '';
         const pool = pools.find((p) => p.address === b.dataset.pool);
-        if (!(await askPassword(tr('Change mining pool')))) return;
+        if (ticket !== poolDraw || (b.dataset.pool && !pool)) return;
+        if (!(await askPassword(tr('Change mining pool'))) || ticket !== poolDraw) return;
         try {
           await d.setPool(pool ? { address: pool.address, url: pool.url, name: pool.name } : null);
           await refresh();
@@ -609,7 +646,12 @@
     el('p-open').hidden = !chosen;
   }
   let poolTimer = null;
+  el('p-sort').onchange = () => {
+    clearTimeout(poolTimer);
+    drawPools();
+  };
   el('p-search').addEventListener('input', () => {
+    poolDraw++;
     poolQuery = el('p-search').value;
     clearTimeout(poolTimer);
     poolTimer = setTimeout(drawPools, 250);
@@ -784,6 +826,11 @@
 
   async function refresh() {
     const s = await d.state();
+    if (last?.node.network !== s.node.network || !s.node.running) {
+      lastStats = null;
+      updateDistribution();
+      poolDraw++;
+    }
     last = s;
     seedSet = !!s.node.seed;
     if (!seedShown) { el('n-seed').value = s.node.seed; el('n-access').value = s.node.access ?? (s.node.share ? 'lan' : 'off'); el('n-public-host').value = s.node.publicHost ?? ''; el('n-upnp').checked = s.node.upnp !== false; el('m-power').value = s.miner.power; seedShown = true; }
@@ -864,7 +911,10 @@
       showTemperature(e.gpu);
       if (e.mined) showMined(e.mined);
       const s = e.stats;
+      const firstStats = !lastStats;
       lastStats = s;
+      if (firstStats && current === 'mining') drawPools();
+      updateDistribution();
       if (!booted) { showBoot(s.peers ? 2 : 1); setTimeout(() => showBoot(3), 1200); }
       el('n-height').textContent = number(s.height);
       el('n-peers').textContent = s.peers;
@@ -1222,6 +1272,7 @@
     i18n.setLang(el('s-lang').value);
     i18n.apply(document);
     d.setContext({ lang: i18n.lang() });
+    distributionTime = 0;
     lockOptions();
     await refresh();
     showUpdate();

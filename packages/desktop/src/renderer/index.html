@@ -154,6 +154,25 @@
         <div class="two">
           <div class="sheet" id="m-pools">
             <div class="sheet-head"><h2 data-t>Where you mine</h2><span class="dim small" id="m-mode-name"></span></div>
+            <div class="pool-distribution" id="p-distribution" hidden>
+              <table>
+                <caption data-t>Share of network work by reward address</caption>
+                <thead><tr><th></th><th scope="col" data-t>1 h</th><th scope="col" data-t>24 h</th><th scope="col" data-t>7 days</th></tr></thead>
+                <tbody>
+                  <tr id="p-largest"><th scope="row" data-t>Largest address</th><td>—</td><td>—</td><td>—</td></tr>
+                  <tr id="p-three"><th scope="row" data-t>Top 3 combined</th><td>—</td><td>—</td><td>—</td></tr>
+                </tbody>
+              </table>
+              <p class="dim small" data-t>Includes solo miners and external pools. One operator can use several addresses.</p>
+              <p class="small" id="p-concentration" role="status" hidden></p>
+            </div>
+            <label class="pool-sort"><span data-t>Sort pools</span>
+              <select id="p-sort">
+                <option value="large" data-t>Largest share first</option>
+                <option value="small" data-t>Smallest share first</option>
+                <option value="fee" data-t>Lowest fee first</option>
+              </select>
+            </label>
             <input class="pool-search" id="p-search" type="search" data-t-ph="Search pools by name or address" placeholder="Search pools by name or address" spellcheck="false" autocomplete="off">
             <div class="choice-list" id="p-list" role="radiogroup"></div>
             <p class="dim pool-count" id="p-count"></p>
@@ -358,6 +377,7 @@
 <script src="chrome-shim.js"></script>
 <script src="wallet/background.js"></script>
 <script src="wallet/popup.js"></script>
+<script src="pool-choice.js"></script>
 <script src="desktop.js"></script>
 </body>
 </html>

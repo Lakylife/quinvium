@@ -556,3 +556,18 @@ body.w-dialog #tab-wallet #app .done-screen { padding: 8px 0; }
 .bell-dot { width: 8px; height: 8px; flex: none; margin-top: 5px; border-radius: 50%; background: var(--card-3); }
 .bell-item.act .bell-dot { background: var(--honey); box-shadow: 0 0 0 3px var(--accent-soft); }
 .bell-empty { margin: 0; padding: 24px 16px; color: var(--dim); font-size: 12.5px; text-align: center; }
+
+/* Network work uses every recipient, independently of the compatible pools offered below. */
+#m-pools .pool-distribution { margin: 0 0 14px; padding: 12px 14px; border-radius: var(--radius); background: var(--bg); }
+#m-pools .pool-distribution table { width: 100%; border-collapse: collapse; }
+#m-pools .pool-distribution caption { text-align: start; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+#m-pools .pool-distribution th, #m-pools .pool-distribution td { padding: 3px 0; border: 0; text-align: end; font-size: 12px; }
+#m-pools .pool-distribution th { font-weight: 500; color: var(--dim); }
+#m-pools .pool-distribution th:first-child { text-align: start; }
+#m-pools .pool-distribution td { font-family: var(--mono); white-space: nowrap; padding-inline-start: 5px; }
+#m-pools .pool-distribution p { margin: 6px 0 0; line-height: 1.4; }
+#m-pools #p-concentration { color: var(--warn); font-weight: 600; }
+#m-pools #p-concentration.majority { color: var(--bad); }
+#m-pools .pool-sort { display: flex; flex-flow: row wrap; gap: 6px 12px; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+#m-pools .pool-sort select { width: auto; max-width: 100%; font-size: 13px; padding: 6px 10px; border-radius: var(--radius); background: var(--bg); color: var(--text); }
+#m-pools .choice .main b { overflow-wrap: anywhere; }
