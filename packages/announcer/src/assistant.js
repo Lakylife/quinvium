@@ -131,6 +131,13 @@ const DAY_MS = 86_400_000;
 /** Live numbers for the request, from the announcer's last snapshot (null before the first one). */
 export function networkFacts(snap, now = Date.now()) {
   if (!snap) return 'Live network numbers are not available right now.';
+  if (snap.headTime && now / 1000 - snap.headTime > 600) return 'Snapshot older than 10 minutes. Live data unavailable. Do not quote current figures.';
+  const m = snap.majority;
+  const share = m && Number.isFinite(m.share) && m.share >= 0 && m.share <= 1
+    && Number.isSafeInteger(m.of) && m.of >= 20 && Number.isSafeInteger(m.blocks) && m.blocks >= 0 && m.blocks <= m.of
+    ? 'largest reward address, 1 h: ' + (100 * m.share).toFixed(1) + '% of work, ' + m.blocks + '/' + m.of +
+      ' blocks. A pool can include many miners. Hardware, ownership and attacks cannot be inferred. https://explorer.quinvium.com/pools'
+    : null;
   const era = Math.floor(snap.height / snap.halvingInterval);
   const next = (era + 1) * snap.halvingInterval;
   const days = Math.round(((next - snap.height) * snap.blockTime) / 86400);
@@ -142,6 +149,7 @@ export function networkFacts(snap, now = Date.now()) {
     `supply ${supply.toLocaleString('en-US')} QU of 64,000,000`,
     snap.day ? `last 24 h: ${snap.day.blocks} blocks, ${snap.day.miners} active miners, ${snap.day.txs} transactions` : null,
     `block reward ${Number(BigInt(snap.reward) / 10n ** 14n) / 1e4} QU, next halving at block ${next.toLocaleString('en-US')} (about ${days} days)`,
+    share,
     snap.release ? `latest release ${snap.release.tag}` : null,
   ].filter(Boolean).join('; ');
 }
@@ -317,6 +325,12 @@ export function assistant({ client, facts = () => null, stateFile = null, log = 
     const body = isRecent ? `<recent_messages>\n${q.question}\n</recent_messages>`
       : `${q.earlier ? `<earlier_messages>\n${q.earlier}\n</earlier_messages>\n\n` : ''}${q.repliedTo ? `<replied_to>\n${q.repliedTo}\n</replied_to>\n\n` : ''}<question>\n${q.question}\n</question>`;
     const content = `${mode}${networkFacts(facts(), now())}\n\n${body}`;
+    // Refuse obvious key material before calling a model, including quotes and help-thread history.
+    // Avoid treating a 0x-prefixed public transaction ID on its own as labelled private material.
+    if (/(?:private[ _-]?key|mnemonic|seed(?: phrase)?|recovery phrase|privátní klíč|fráze pro obnovu)\s*[:=]\s*\S+/iu.test(body)
+      || /(?:^|\s)[a-f0-9]{64}(?=\s|$)/i.test(body)) {
+      return isAuto || isRecent ? null : 'Keep recovery phrases and private keys offline. Remove sensitive text before asking again.';
+    }
     const ask = (messages) => client.messages.create({
       model: MODEL, max_tokens: MAX_TOKENS, output_config: { effort: 'low', format: REPLY_FORMAT },
       system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],

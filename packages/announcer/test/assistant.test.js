@@ -486,3 +486,23 @@ test('admins get the help topic\'s hourly guard, as anonymous admins share one s
   assert.equal(await a.answer(ANON.id, { question: 'q', repliedTo: null, where: 'group', admin: true }), null);
   assert.ok(HELP_PER_USER_HOUR > PER_USER_HOUR);
 });
+
+test('mining diagnostics are aggregate, time-limited and distinguish work from block count', () => {
+  const x = { ...snap, headTime: 1000, majority: { address: 'hidden', share: 0.515, blocks: 98, of: 200 } };
+  const msg = networkFacts(x, 1010000);
+  assert.match(msg, /51\.5% of work, 98\/200 blocks/);
+  assert.doesNotMatch(msg, /hidden/);
+  assert.doesNotMatch(networkFacts(x, 1700000), /51\.5|12,345/);
+  assert.doesNotMatch(networkFacts({ ...x, majority: { ...x.majority, share: Infinity } }, 1010000), /largest reward/);
+});
+
+test('obvious secrets in an earlier message, reply or question stay out of the model request', async () => {
+  const client = fakeClient();
+  const a = assistant({ client, log: quiet });
+  for (const field of ['question', 'repliedTo', 'earlier']) {
+    await a.answer(7, { question: 'help', [field]: 'recovery phrase: example', where: 'help' });
+  }
+  assert.equal(client.calls.length, 0);
+  await a.answer(7, { question: 'How does the recovery phrase work?', where: 'help' });
+  assert.equal(client.calls.length, 1);
+});
