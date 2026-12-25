@@ -1,0 +1,57 @@
+# No secrets, publishing, artifact uploads or installs. Each runner starts with a fresh checkout.
+name: release-checks
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Check release tools
+        run: |
+          bash -n scripts/release.sh
+          node --test scripts/release-files.test.mjs scripts/npm-node.test.mjs scripts/winget-manifest.test.mjs
+      - name: Build and check the contents of the portable node archive
+        id: pack
+        run: |
+          node scripts/release-node.mjs "$RUNNER_TEMP/portable"
+          archive=("$RUNNER_TEMP"/portable/*.tar.gz)
+          tar -tzf "${archive[0]}" > "$RUNNER_TEMP/contents"
+          for entry in src/cli.js src/node.js src/explorer/index.html npm-shrinkwrap.json site-manifest.json README.txt; do
+            grep -Fx "package/$entry" "$RUNNER_TEMP/contents"
+          done
+          echo "digest=$(sha256sum "${archive[0]}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+  rebuild:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Compare with the first runner
+        env:
+          EXPECTED: ${{ needs.package.outputs.digest }}
+        run: |
+          node scripts/release-node.mjs "$RUNNER_TEMP/rebuild"
+          actual="$(sha256sum "$RUNNER_TEMP"/rebuild/*.tar.gz | cut -d' ' -f1)"
+          test -n "$EXPECTED" && test "$EXPECTED" = "$actual"
