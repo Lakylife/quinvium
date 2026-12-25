@@ -25,7 +25,7 @@ jobs:
       - name: Check release tools
         run: |
           bash -n scripts/release.sh
-          node --test scripts/release-files.test.mjs scripts/npm-node.test.mjs scripts/winget-manifest.test.mjs
+          node --test scripts/desktop-rc.test.mjs scripts/release-files.test.mjs scripts/npm-node.test.mjs scripts/winget-manifest.test.mjs
       - name: Build and check the contents of the portable node archive
         id: pack
         run: |
