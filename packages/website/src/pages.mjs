@@ -41,6 +41,7 @@ export const PAGES = [
   { slug: 'whitepaper', label: 'Whitepaper', title: 'Quinvium whitepaper', desc: 'A programmable proof-of-work network for GPU miners: consensus, execution, monetary policy, built-in contracts, networking, security and roadmap.', bar: '#f3f3f4' },
   { slug: 'tokenomics', label: 'Tokenomics', title: 'QU tokenomics', desc: 'A 4 QU block reward, halving every 8 million blocks, capped at 64 million QU, no premine.', bar: '#f3f3f4' },
   { slug: 'security', label: 'Security', title: 'Security', desc: 'Quinvium security status, code reviews and vulnerability reports.', bar: '#000000' },
+  { slug: 'transparency', label: 'Network transparency', title: 'Network transparency', desc: 'QU issuance, mining concentration and permissions.', bar: '#ffcd02', live: 'stats' },
   { slug: 'roadmap', label: 'Roadmap', title: 'Quinvium roadmap', desc: 'What is done and what is planned.', bar: '#ffcd02' },
   { slug: 'blog', label: 'Blog', title: 'Quinvium blog', desc: 'News, releases and monthly reports from the Quinvium network.', bar: '#f3f3f4', en: true },
   { slug: 'faq', label: 'FAQ', title: 'Frequently asked questions', desc: 'Answers to common questions about Quinvium.', bar: '#ffcd02' },
