@@ -196,6 +196,7 @@ try {
     await mine(K.page).getByText('Tajný klíč je jen v tomto prohlížeči').waitFor();
     await button(K.page, 'Zamknout USDT').click();
     await waitText(K.page, /Čeká se, až prodávající zamkne d?QU/, 60000);
+    await mine(K.page).locator('[data-refund-route]').filter({ hasText: /vrátit do peněženky/ }).first().waitFor();
     if (shots) await mine(K.page).locator('.pt').first().screenshot({ path: join(shots, 'p2p-card-buyer.png') });
     assert.equal(K.chain(), A.id, 'the wallet is back on Quinvium');
     assert.equal(await usdt.balanceOf(swapB.target), 2n * USD);
@@ -373,6 +374,7 @@ try {
     await button(K.page, 'Potvrdit obchod').click({ timeout: 30000 });
     await button(K.page, 'Zamknout USDT').click({ timeout: 30000 });
     await waitText(S.page, /Kupující zamkl 2 USDT pro vás/, 60000);
+    await mine(K.page).locator('[data-refund-route]').filter({ hasText: /vrátit do zálohy nabídky/ }).first().waitFor();
     assert.equal((await swapB.getDeposit(dep)).amount, 2n * USD, 'the lock came out of the deposit');
     assert.equal(await usdt.balanceOf(buyer.address), usdtBefore - 4n * USD, 'nothing more left the wallet');
     await button(S.page, /Zamknout d?QU/).click();
