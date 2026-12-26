@@ -13,7 +13,18 @@ updates:
       codeql:   # init and analyze must run the same version, or CodeQL fails ("Loaded a configuration file for version ...")
         patterns: ['github/codeql-action*']
   - package-ecosystem: npm
-    directories: ['/', '/packages/node', '/packages/contracts', '/packages/desktop', '/packages/cli', '/packages/bridge', '/packages/extension', '/packages/browser']
+    directories:
+      - /
+      - /packages/announcer
+      - /packages/bridge
+      - /packages/browser
+      - /packages/cli
+      - /packages/contracts
+      - /packages/desktop
+      - /packages/extension
+      - /packages/extension/chain-crypto-src
+      - /packages/mobile
+      - /packages/node
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
