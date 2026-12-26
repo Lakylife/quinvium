@@ -1,0 +1,130 @@
+# Pull requests test packaging without uploading. A manual main build can retain unsigned artifacts for one day.
+# Never start a wallet, miner or network node here, and never use these hashes as a release record.
+name: Unsigned release candidates
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/unsigned-rc.yml'
+      - 'scripts/release.sh'
+      - 'scripts/desktop-rc.mjs'
+      - 'packages/desktop/scripts/prepare.mjs'
+permissions:
+  contents: read
+concurrency: unsigned-rc-${{ github.ref }}
+
+jobs:
+  package:
+    if: >-
+      github.repository == 'Lakylife/quinvium' && github.event.repository.visibility == 'public' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - name: Keep source and website hashes consistent on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.2'
+          architecture: x64
+          package-manager-cache: false
+      - name: Check release versions and install locked dependencies
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --input-type=module <<'JS'
+          import { nodeVersion } from './scripts/npm-node.mjs';
+          import { validateVersions } from './scripts/desktop-rc.mjs';
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const version = nodeVersion();
+          const json = file => JSON.parse(readFileSync(file, 'utf8'));
+          const desktop = json('packages/desktop/package.json');
+          if (desktop.build.win.signAndEditExecutable !== false) throw Error('Expected unsigned Windows packaging');
+          validateVersions(version, desktop, json('packages/cli/package.json'), json('packages/extension/manifest.json'), json('package-lock.json'));
+          appendFileSync(process.env.GITHUB_ENV, 'RC_VERSION=' + version + '\n');
+          JS
+          npm ci --ignore-scripts --no-audit --no-fund
+          rustc --version
+      - name: Test release and offline signing tools
+        if: runner.os == 'macOS'
+        run: node --test scripts/desktop-rc.test.mjs scripts/offline-update.test.mjs scripts/release-sign.test.mjs
+      - name: Build Windows x64, standalone node packages and Chrome
+        if: runner.os == 'Windows'
+        run: |
+          command -v 7z
+          bash scripts/release.sh
+          git diff --exit-code -- packages/contracts/dist packages/node/src/genesis packages/explorer/public/contracts.json
+          for archive in release/*.zip; do 7z t -bso0 "$archive"; done
+          7z x -bso0 "release/Quinvium-Node-$RC_VERSION-Windows-x64.zip" -ocheck-node
+          7z x -bso0 "release/Quinvium-$RC_VERSION-Windows-x64.zip" -ocheck-app
+          test -s check-app/Aether.exe
+          test -s check-app/resources/bin/quintium-miner.exe
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const exe = readFileSync('check-node/quinvium-node/quinvium-node.exe');
+          for (const name of ['pow-worker.cjs', 'vm-worker.cjs']) {
+            const worker = readFileSync('packages/desktop/build/' + name);
+            if (!worker.length || !exe.includes(worker) || !worker.equals(readFileSync('check-app/resources/bin/' + name)))
+              throw Error('Missing or mismatched worker ' + name);
+          }
+          JS
+      - name: Build Intel Mac app and reproduce portable node archive
+        if: runner.os == 'macOS'
+        run: |
+          node node_modules/electron/install.js
+          cargo fetch --locked --manifest-path packages/miner/Cargo.toml
+          node scripts/desktop-rc.mjs --out "$RUNNER_TEMP/unsigned-mac"
+          node scripts/release-node.mjs release
+          archive="release/Quinvium-$RC_VERSION-macOS-x64.zip"
+          ditto -c -k --keepParent "$RUNNER_TEMP/unsigned-mac/Quinvium.app" "$archive"
+          ditto -x -k "$archive" "$RUNNER_TEMP/roundtrip"
+          node --input-type=module <<'JS'
+          import { verifyBundle } from './scripts/desktop-rc.mjs';
+          verifyBundle(process.env.RUNNER_TEMP + '/roundtrip/Quinvium.app', process.env.RC_VERSION);
+          JS
+          tar -tzf "release/Quinvium-Node-$RC_VERSION.tar.gz" > "$RUNNER_TEMP/portable-list"
+          grep -Fx package/src/cli.js "$RUNNER_TEMP/portable-list"
+      - name: Collect only expected packages with inspection hashes
+        run: |
+          node --input-type=module <<'JS'
+          import { createHash } from 'node:crypto';
+          import { copyFileSync, createReadStream, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
+          import { inventory } from './scripts/release-files.mjs';
+          mkdirSync('candidate');
+          copyFileSync('LICENSE', 'candidate/LICENSE');
+          let manifest = 'UNSIGNED inspection build ' + process.env.GITHUB_SHA + '\n';
+          for (const name of inventory(process.env.RC_VERSION)) {
+            const mac = name.endsWith('macOS-x64.zip') || name.endsWith('.tar.gz');
+            if (mac !== (process.platform === 'darwin')) continue;
+            const source = 'release/' + name;
+            const stat = lstatSync(source);
+            if (!stat.isFile() || !stat.size) throw Error('Expected a nonempty file ' + name);
+            copyFileSync(source, 'candidate/' + name);
+            const hash = createHash('sha256');
+            for await (const chunk of createReadStream('candidate/' + name)) hash.update(chunk);
+            manifest += hash.digest('hex') + '  ' + name + '\n';
+          }
+          writeFileSync('candidate/UNSIGNED.txt', manifest);
+          JS
+      - name: Retain unsigned inspection packages only on manual main runs
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-${{ env.RC_VERSION }}-${{ matrix.os }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
