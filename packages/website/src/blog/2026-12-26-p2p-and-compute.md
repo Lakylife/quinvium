@@ -9,7 +9,7 @@ The buyer’s wallet showed no USDT left. The funds were already in a deposit fo
 
 That was one of [27 P2P checks](https://github.com/Lakylife/quinvium/actions/runs/51903381903/job/160471824026) that passed on two local chains in [pull request #282](https://github.com/Lakylife/quinvium/pull/282).
 
-**Release update, 26 December.** [Desktop 2.21.1](https://github.com/Lakylife/quinvium/releases/tag/v2.21.1) has been published for Windows and Intel Macs. **Notary confirmation is pending. Wait for verification before installing.** [Wallet 1.2.1](https://github.com/Lakylife/quinvium/releases/tag/mobile-v1.2.1) is available as source code for iPhone and Android. It is not in the app stores.
+**Release update, 26 December.** [Desktop 2.21.1](https://github.com/Lakylife/quinvium/releases/tag/v2.21.1) has been published for Windows and Intel Macs. [Wallet 1.2.1](https://github.com/Lakylife/quinvium/releases/tag/mobile-v1.2.1) is available as source code for iPhone and Android. It is not in the app stores.
 
 ## What you can see today
 
@@ -31,6 +31,6 @@ In a local [Quinvium Compute](https://github.com/Lakylife/quinvium/tree/main/pac
 
 ## Verifying the release
 
-The app checks [the checksum list](/downloads/2.21.1/SHA256SUMS.txt) against GitHub and an on-chain Notary record. Windows and macOS builds remain unsigned, and automatic remote installs remain off for the mainnet desktop app.
+The app checks [the checksum list](/downloads/2.21.1/SHA256SUMS.txt) against GitHub and the [Notary record in block 241,707](https://explorer.quinvium.com/tx/0x2e9c1cc9154ee7371e31062d18510f28094c4bba62f8a633cb99b094c94ee291). Windows and macOS builds remain unsigned, and automatic remote installs remain off for the mainnet desktop app.
 
 Quinvium has yet to undergo an independent security audit. You can [report a vulnerability privately](https://github.com/Lakylife/quinvium/security/advisories/new). No reward is promised. [Post-quantum migration](https://github.com/Lakylife/quinvium/blob/main/docs/MIGRATION-PLAN.md) is still a plan. We’re reviewing the site’s privacy notices and how it connects to public nodes.

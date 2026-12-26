@@ -706,5 +706,5 @@
   "Local pilot": "Prueba piloto local",
   "Research": "Investigación",
   "<a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/blob/main/docs/MIGRATION-PLAN.md\">Post-quantum migration</a>": "<a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/blob/main/docs/MIGRATION-PLAN.md\">Migración a la criptografía poscuántica</a>",
-  "<b>2.21.1 is awaiting Notary confirmation.</b> Wait for verification before installing. The downloads below are for 2.21.0. <a class=\"lnk\" href=\"/downloads/2.21.1/SHA256SUMS.txt\">SHA-256 · 2.21.1</a>": "<b>La versión 2.21.1 espera la confirmación de Notary.</b> Espera la verificación antes de instalarla. Las descargas de abajo son de la versión 2.21.0. <a class=\"lnk\" href=\"/downloads/2.21.1/SHA256SUMS.txt\">SHA-256 · 2.21.1</a>"
+  "<b>2.21.1</b> The checksums were recorded on Quinvium. Windows and macOS builds are unsigned. <a class=\"lnk\" href=\"https://explorer.quinvium.com/tx/0x2e9c1cc9154ee7371e31062d18510f28094c4bba62f8a633cb99b094c94ee291\">Notary · 241707</a>": "<b>2.21.1</b> Las sumas de verificación están registradas en Quinvium. Las aplicaciones para Windows y macOS no están firmadas. <a class=\"lnk\" href=\"https://explorer.quinvium.com/tx/0x2e9c1cc9154ee7371e31062d18510f28094c4bba62f8a633cb99b094c94ee291\">Notary · 241707</a>"
 }

@@ -706,5 +706,5 @@
   "Local pilot": "Místní pilotní provoz",
   "Research": "Výzkum",
   "<a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/blob/main/docs/MIGRATION-PLAN.md\">Post-quantum migration</a>": "<a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/blob/main/docs/MIGRATION-PLAN.md\">Přechod na postkvantovou kryptografii</a>",
-  "<b>2.21.1 is awaiting Notary confirmation.</b> Wait for verification before installing. The downloads below are for 2.21.0. <a class=\"lnk\" href=\"/downloads/2.21.1/SHA256SUMS.txt\">SHA-256 · 2.21.1</a>": "<b>Verze 2.21.1 čeká na potvrzení v Notary.</b> S instalací počkejte na ověření. Níže je ke stažení verze 2.21.0. <a class=\"lnk\" href=\"/downloads/2.21.1/SHA256SUMS.txt\">SHA-256 · 2.21.1</a>"
+  "<b>2.21.1</b> The checksums were recorded on Quinvium. Windows and macOS builds are unsigned. <a class=\"lnk\" href=\"https://explorer.quinvium.com/tx/0x2e9c1cc9154ee7371e31062d18510f28094c4bba62f8a633cb99b094c94ee291\">Notary · 241707</a>": "<b>2.21.1</b> Kontrolní součty jsou zapsané v síti Quinvium. Aplikace pro Windows a macOS nemají podpis vydavatele. <a class=\"lnk\" href=\"https://explorer.quinvium.com/tx/0x2e9c1cc9154ee7371e31062d18510f28094c4bba62f8a633cb99b094c94ee291\">Notary · 241707</a>"
 }
