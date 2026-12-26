@@ -1,0 +1,252 @@
+# One-time staging on a dedicated branch. No tags, public releases, main branch writes or on-chain operations.
+name: Stage Quinvium 2.21.1 and Wallet 1.2.1
+on:
+  push:
+    branches: [publish-2211]
+    paths: [.github/workflows/stage-2211.yml]
+permissions:
+  contents: read
+env:
+  SOURCE: '02c46b2c870f57bdd72e2dfd72a4fb3943fffffd'
+concurrency: stage-quinvium-2211
+jobs:
+  native:
+    if: github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - name: Keep source and website hashes consistent on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.2'
+          architecture: x64
+          package-manager-cache: false
+      - name: Check release versions and install locked dependencies
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          node --input-type=module <<'JS'
+          import { nodeVersion } from './scripts/npm-node.mjs';
+          import { validateVersions } from './scripts/desktop-rc.mjs';
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const version = nodeVersion();
+          if (version !== '2.21.1') throw Error('Wrong source');
+          const json = file => JSON.parse(readFileSync(file, 'utf8'));
+          const desktop = json('packages/desktop/package.json');
+          if (desktop.build.win.signAndEditExecutable !== false) throw Error('Expected unsigned Windows packaging');
+          validateVersions(version, desktop, json('packages/cli/package.json'), json('packages/extension/manifest.json'), json('package-lock.json'));
+          appendFileSync(process.env.GITHUB_ENV, 'RC_VERSION=' + version + '\n');
+          JS
+          npm ci --ignore-scripts --no-audit --no-fund
+          rustc --version
+      - name: Test release and offline signing tools
+        if: runner.os == 'macOS'
+        run: node --test scripts/desktop-rc.test.mjs scripts/offline-update.test.mjs scripts/release-sign.test.mjs
+      - name: Build Windows x64, standalone node packages and Chrome
+        if: runner.os == 'Windows'
+        run: |
+          command -v 7z
+          bash scripts/release.sh
+          git diff --exit-code -- packages/contracts/dist packages/node/src/genesis packages/explorer/public/contracts.json
+          for archive in release/*.zip; do 7z t -bso0 "$archive"; done
+          7z x -bso0 "release/Quinvium-Node-$RC_VERSION-Windows-x64.zip" -ocheck-node
+          7z x -bso0 "release/Quinvium-$RC_VERSION-Windows-x64.zip" -ocheck-app
+          test -s check-app/Aether.exe
+          test -s check-app/resources/bin/quintium-miner.exe
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const exe = readFileSync('check-node/quinvium-node/quinvium-node.exe');
+          for (const name of ['pow-worker.cjs', 'vm-worker.cjs']) {
+            const worker = readFileSync('packages/desktop/build/' + name);
+            if (!worker.length || !exe.includes(worker) || !worker.equals(readFileSync('check-app/resources/bin/' + name)))
+              throw Error('Missing or mismatched worker ' + name);
+          }
+          JS
+      - name: Build Intel Mac app and reproduce portable node archive
+        if: runner.os == 'macOS'
+        run: |
+          node node_modules/electron/install.js
+          cargo fetch --locked --manifest-path packages/miner/Cargo.toml
+          (cd packages/miner && cargo build --frozen --release)
+          (cd packages/desktop && node scripts/prepare.mjs mac && node ../../node_modules/electron-builder/cli.js --mac dir --x64 --publish never -c.electronDist="$GITHUB_WORKSPACE/node_modules/electron/dist")
+          node scripts/release-node.mjs release
+          archive="release/Quinvium-$RC_VERSION-macOS-x64.zip"
+          ditto -c -k --keepParent "packages/desktop/release/mac/Quinvium.app" "$archive"
+          ditto -x -k "$archive" "$RUNNER_TEMP/roundtrip"
+          node --input-type=module <<'JS'
+          import { verifyBundle } from './scripts/desktop-rc.mjs';
+          verifyBundle(process.env.RUNNER_TEMP + '/roundtrip/Quinvium.app', process.env.RC_VERSION);
+          JS
+          tar -tzf "release/Quinvium-Node-$RC_VERSION.tar.gz" > "$RUNNER_TEMP/portable-list"
+          grep -Fx package/src/cli.js "$RUNNER_TEMP/portable-list"
+      - name: Check native outputs
+        run: |
+          cd release
+          for file in *; do test -f "$file" && test -s "$file" || exit 1; done
+          node -e "const fs=require('node:fs');for(const f of fs.readdirSync('.')) console.log(f, fs.statSync(f).size,require('node:crypto').createHash('sha256').update(fs.readFileSync(f)).digest('hex'))"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-${{ matrix.os }}
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+  mobile:
+    if: github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Check the mobile archive, run tests and export for both phones
+        env:
+          EXPO_NO_TELEMETRY: '1'
+          EXPO_OFFLINE: '1'
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          mkdir mobile
+          git archive --format=zip --output=mobile/Quinvium-Wallet-1.2.1-source.zip HEAD LICENSE packages/mobile
+          (cd mobile && sha256sum *.zip | tee SHA256SUMS.txt)
+          unzip -q mobile/*.zip -d check
+          cd check/packages/mobile
+          node <<'JS'
+          const a = require('./app.json').expo, p = require('./package-lock.json');
+          if ([a.version, require('./package.json').version, p.version, p.packages[''].version].some(v=>v!=='1.2.1')
+            || a.ios.bundleIdentifier !== 'com.quinvium.wallet' || a.android.package !== a.ios.bundleIdentifier) throw Error('Unexpected mobile package');
+          JS
+          npm ci
+          npm test
+          npm run bundle
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mobile-source
+          path: mobile/
+          if-no-files-found: error
+          retention-days: 2
+  verify:
+    needs: [native, mobile]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: release
+      - name: Reproduce the portable node and verify the full inventory
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          mkdir independent
+          node scripts/release-node.mjs independent
+          cmp independent/Quinvium-Node-2.21.1.tar.gz release/Quinvium-Node-2.21.1.tar.gz
+          echo 'ae817ff432652904ee51c1ecd61300cdc2cbc5b5a407925a6cdc62dbc3dd709c  release/Quinvium-Node-2.21.1.tar.gz' | sha256sum -c
+          for zip in release/*.zip; do unzip -tq "$zip"; done
+          node scripts/release-files.mjs create release
+          node scripts/release-files.mjs verify release
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          stat -c '%s %n' *
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-verified
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+  drafts:
+    needs: verify
+    if: github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife' && github.ref == 'refs/heads/publish-2211'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: desktop-verified
+          path: desktop
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: mobile-source
+          path: mobile
+      - name: Verify files and attach only to new drafts for manual review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(find desktop -type f | wc -l)" = 8
+          test "$(find mobile -type f | wc -l)" = 2
+          for dir in desktop mobile; do (cd "$dir" && sha256sum -c SHA256SUMS.txt); done
+          cat > mobile.md <<'END'
+          **Source release for iPhone and Android.** This archive contains the Quinvium Wallet 1.2.1 project, lockfile, tests and license. It does not contain an installable APK, AAB or IPA. There is no App Store or Google Play rollout in this release.
+
+          The wallet checks for pending approvals, existing USDT deposits and purchase offers when resuming interrupted P2P trades. Eligible deposits can be withdrawn from the wallet. Contract rules and deadlines still apply.
+
+          Keys stay on the device. Public nodes can see IP addresses and the wallet addresses queried. When unlocked on mainnet, the wallet checks deposits through public BNB Chain nodes even outside the trading screen.
+
+          Verify the ZIP against SHA256SUMS.txt, extract it, then use Node.js 24 in the extracted project.
+
+          ```sh
+          cd packages/mobile
+          npm ci
+          npm test
+          npm run bundle
+          ```
+
+          See the [mobile guide](https://github.com/Lakylife/quinvium/blob/02c46b2c870f57bdd72e2dfd72a4fb3943fffffd/packages/mobile/README.md) for running your own build. Use a new test account for development and keep recovery phrases private.
+          END
+          cat > desktop.md <<'END'
+          **Windows x64 and macOS Intel builds are unsigned.** Check the download against SHA256SUMS.txt. The app also requires the matching [website copy](https://quinvium.com/downloads/2.21.1/SHA256SUMS.txt) and a valid on-chain Notary record before it opens a download. If confirmation is pending, wait. Automatic mainnet installation remains disabled.
+
+          - Desktop miners can review reward concentration by address and choose a different compatible pool. Switching is voluntary. Ethash, issuance and consensus rules are unchanged.
+          - The bundled Explorer can resume interrupted purchase steps, check existing USDT deposits and show fees and refund deadlines.
+          - The node reduces memory usage during database compaction. Both worker files are included in standalone Windows builds.
+          - The browser extension restricts access to wallet storage and locks after 15 minutes by default. This ZIP does not update the Chrome Web Store.
+          - The mobile wallet is distributed separately as [version 1.2.1 source code](https://github.com/Lakylife/quinvium/tree/02c46b2c870f57bdd72e2dfd72a4fb3943fffffd/packages/mobile).
+
+          Windows users can choose the installer or portable ZIP. The Intel macOS app requires macOS 13 or later. The portable node archive requires Node.js 24. Back up your recovery phrase privately before upgrading. Keep existing wallet data while a trade is open. No independent audit or operating system signing is claimed.
+          END
+          for entry in "mobile mobile-v1.2.1" "desktop v2.21.1"; do
+            read -r dir tag <<< "$entry"
+            if [[ "$dir" == mobile ]]; then title="Quinvium Wallet 1.2.1 (mobile source)"; else title="Quinvium 2.21.1"; fi
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -e --arg tag "$tag" 'all(.[]; .tag_name != $tag)'
+            id=$(jq -n --arg name "$title" --arg target "$SOURCE" --arg tag "$tag" --rawfile notes "$dir.md" \
+              '{tag_name:$tag,target_commitish:$target,draft:true,name:$name,body:$notes}' | \
+              gh api -X POST "repos/$GITHUB_REPOSITORY/releases" --input - --jq 'select(.draft == true) | .id')
+            [[ "$id" =~ ^[0-9]+$ ]]
+            for asset in "$dir"/*; do
+              file=$(basename "$asset")
+              [[ "$file" =~ ^[A-Za-z0-9.-]+$ ]]
+              sum=$(sha256sum "$asset" | cut -d' ' -f1)
+              curl --fail-with-body --silent --show-error -X POST -H "Authorization: Bearer $GH_TOKEN" \
+                -H 'Content-Type: application/octet-stream' --data-binary "@$asset" \
+                "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$file" | \
+                jq -e --arg name "$file" --arg digest "sha256:$sum" 'select(.name==$name and .state=="uploaded" and .digest==$digest) | [.id,.name,.size,.digest]'
+            done
+          done
