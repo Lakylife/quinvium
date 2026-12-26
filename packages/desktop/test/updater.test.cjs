@@ -6,12 +6,28 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { checkForUpdate, downloadPackage, isNewer, parseMinerLine, verifyManifest } = require('../src/updater.cjs');
+const { checkForUpdate, downloadPackage, isNewer, parseMinerLine, testnetGuard, verifyManifest } = require('../src/updater.cjs');
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
 const pub = publicKey.export({ type: 'spki', format: 'pem' });
 const sign = (text, key = privateKey) => crypto.sign(null, Buffer.from(text), key).toString('base64');
 const manifest = (over = {}) => JSON.stringify({ version: '2.0.1', file: 'aether-2.0.1.zip', sha256: 'ab'.repeat(32), size: 100, platform: 'win32', ...over });
+
+test('a remote install requires the same testnet node throughout both requests', () => {
+  for (const network of [null, 'mainnet', 'unknown']) assert.throws(testnetGuard({ network, proc: {} }), /testnet/);
+  assert.throws(testnetGuard({ network: 'testnet', proc: null }), /testnet/);
+  const node = { network: 'testnet', proc: {} };
+  const check = testnetGuard(node);
+  check();
+  node.proc.stopping = true;
+  assert.throws(check, /testnet/);
+  node.proc = {};
+  assert.throws(check, /testnet/);
+  const next = testnetGuard(node);
+  next();
+  node.network = 'mainnet';
+  assert.throws(next, /testnet/);
+});
 
 test('versions are compared numerically', () => {
   assert.equal(isNewer('2.0.10', '2.0.9'), true);
