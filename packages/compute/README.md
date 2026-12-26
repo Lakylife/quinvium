@@ -31,6 +31,49 @@ node "$tool" status "$job"
 
 The terminal record is `receipt.json`. A second acceptance fails. The pilot never pays or refunds anything.
 
+## Local buyer and worker
+
+Use this alternative to keep the request and delivery in separate directories. One trusted operator runs both roles on the same machine. The worker uses the same fixed scene and the same simulation rules as the single-directory pilot.
+
+Start with a fresh private directory on a local filesystem that supports hard links. Every handoff takes the buyer directory first and the worker directory second.
+
+```sh
+tool=packages/compute/compute.mjs
+transfer=packages/compute/exchange.mjs
+base="$(mktemp -d)"
+buyer="$base/buyer"
+worker="$base/worker"
+mkdir -m 700 "$worker"
+
+node "$tool" request "$buyer" draft
+node "$transfer" request "$buyer" "$worker"
+node "$tool" quote "$worker" 4
+node "$transfer" quote "$buyer" "$worker"
+node "$tool" status "$buyer"
+```
+
+Review the job ID, profile and quoted amount. To approve this simulated quote, repeat the amount and type `SIMULATE`. Rendering is a separate, explicit worker action.
+
+```sh
+node "$tool" approve "$buyer" 4 SIMULATE
+node "$transfer" approval "$buyer" "$worker"
+node "$tool" render "$worker"
+node "$transfer" result "$buyer" "$worker"
+node "$tool" verify "$buyer"
+```
+
+Review `$buyer/image.png` and use the exact hash from the buyer's verification for acceptance. For a dispute, use the commands below with `job="$buyer"`.
+
+```sh
+DIGEST='replace-with-the-reviewed-64-character-digest'
+node "$tool" accept "$buyer" "$DIGEST"
+node "$tool" status "$buyer"
+```
+
+The transfer checks the existing records byte for byte, validates the incoming history, compares the job to the local scene and verifies the PNG before publishing the result. It rejects unexpected files, links, existing destinations and out-of-order steps. Keep both directories free of unrelated files. The receipt and any dispute stay in the buyer directory. An interrupted handoff can leave a lock or partial delivery. Preserve the directories and start a fresh job after confirming that both roles have stopped.
+
+These directories model two roles under a single trusted user. They provide no authentication, sandboxing, network transport or payment. Anyone who controls the directories could replace their contents. Never point either command at files or directories controlled by another person.
+
 ## Dispute a delivery
 
 Before acceptance, run one of the following instead of `accept`. A dispute blocks normal acceptance. Choose `quality`, `missing` or `integrity` as the reason.
@@ -57,4 +100,4 @@ node --test packages/compute/compute.test.mjs
 QU_COMPUTE_RENDER=1 node --test packages/compute/compute.test.mjs
 ```
 
-The first command uses local PNG fixtures and skips the Blender integration test. The second runs a real draft render in a disposable folder and verifies the result before simulated acceptance. The read-only [compute workflow](../../.github/workflows/compute.yml) runs fixture tests and a Blender 4.x CPU rendering test on relevant pull requests and manual runs. The rendering job uses the Ubuntu 24.04 package. There is no artifact publication.
+The first command uses local PNG fixtures and skips both Blender integration tests. The second runs real draft renders in disposable folders and verifies delivery in both workflows. The read-only [compute workflow](../../.github/workflows/compute.yml) runs fixture tests and a Blender 4.x CPU rendering test on relevant pull requests and manual runs. The rendering job uses the Ubuntu 24.04 package. There is no artifact publication.
