@@ -12,8 +12,9 @@ for (const f of ['config.js', 'walletconnect.js', 'p2p-alerts.js']) copyFileSync
 await import('./bundle-node.mjs');
 const build = join(here, '..', 'build');
 const target = process.argv[2] ?? 'mac';
+const windowsTarget = process.argv[3] === 'x86_64-pc-windows-msvc' ? process.argv[3] : 'x86_64-pc-windows-gnu';
 const miner = target === 'win'
-  ? join(root, 'miner', 'target', 'x86_64-pc-windows-gnu', 'release', 'quintium-miner.exe')
+  ? join(root, 'miner', 'target', windowsTarget, 'release', 'quintium-miner.exe')
   : join(root, 'miner', 'target', 'release', 'quintium-miner');
 if (target === 'mac') copyFileSync(miner, join(build, 'quintium-miner'));   // running without a build
 // The folder the built app takes into resources/bin.

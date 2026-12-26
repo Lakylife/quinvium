@@ -1003,10 +1003,13 @@ const versionsDir = () => path.join(app.getPath('userData'), 'versions');
 async function updateNow() {
   const { updateUrl } = loadSettings();
   if (!updateUrl || !app.isPackaged || updating) return;
-  // Mainnet without remote updates while the signing key sits on one computer (docs/MAINNET-LAUNCH.md).
-  if (node.network === 'mainnet') { update.error = 'Updates over the network are off on mainnet, install new versions manually.'; return; }
+  // The user can stop or switch nodes during either request (docs/MAINNET-LAUNCH.md).
+  const requireTestnet = updater.testnetGuard(node);
+  requireTestnet();
   update.error = null;
   const manifest = await updater.checkForUpdate(updateUrl, app.getVersion(), isWin ? 'manifest' : 'manifest-mac', isWin ? 'win32' : 'darwin');
+  requireTestnet();
+  if (updating) return;
   update.checked = Date.now();
   update.available = manifest?.version ?? null;
   if (!manifest || versions.isBad(versionsDir(), manifest.version)) return;
@@ -1015,8 +1018,12 @@ async function updateNow() {
   push(node.log, `Stahuji aktualizaci ${manifest.version}`);
   try {
     const zip = await updater.downloadPackage(updateUrl, manifest, app.getPath('temp'));
-    versions.installVersion(zip, versionsDir(), manifest.version);
-    fs.rmSync(zip, { force: true });
+    try {
+      requireTestnet();
+      versions.installVersion(zip, versionsDir(), manifest.version);
+    } finally {
+      fs.rmSync(zip, { force: true });
+    }
     if (miner.proc) saveSettings({ resume: { address: miner.address, device: miner.device } });
     app.relaunch();
     quitCompletely();

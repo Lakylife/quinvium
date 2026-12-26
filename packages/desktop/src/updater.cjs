@@ -17,6 +17,16 @@ const MAX_PACKAGE = 1024 * 1024 * 1024;
 const REQUEST_MS = 15_000;
 const PLATFORMS = ['win32', 'darwin'];
 
+/** A test update is valid only for the lifetime of the testnet node that requested it. */
+function testnetGuard(node) {
+  const proc = node.proc;
+  return () => {
+    if (node.network !== 'testnet' || !proc || node.proc !== proc || proc.stopping) {
+      throw new Error('Remote installation requires a running testnet node. Install mainnet releases manually.');
+    }
+  };
+}
+
 /**
  * Verifies the signature and shape of an update description. The file is named by a plain name only, not a path or address.
  * The platform is part of the signature: otherwise a server could feed a Mac a valid package for Windows.
@@ -107,4 +117,4 @@ async function sendReport(reportUrl, name, data) {
   await fetch(url, { method: 'POST', body: `${JSON.stringify(data)}\n`, signal: AbortSignal.timeout(5000) }).catch(() => {});
 }
 
-module.exports = { checkForUpdate, downloadPackage, isNewer, parseMinerLine, sendReport, verifyManifest };
+module.exports = { checkForUpdate, downloadPackage, isNewer, parseMinerLine, sendReport, testnetGuard, verifyManifest };

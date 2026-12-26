@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync, crc32 } from 'node:zlib';
 import { run } from './compute.mjs';
+import { exchange } from './exchange.mjs';
 
 const be = n => { const data = Buffer.alloc(4); data.writeUInt32BE(n); return data; };
 function chunk(name, data) {
@@ -140,4 +141,101 @@ test('Blender Cycles draft reaches verified receipt', { skip: process.env.QU_COM
   assert.equal(result.width, 512);
   assert.equal(result.height, 288);
   assert.equal(cmd('accept', result.sha256).paidQU, '0');
+});
+
+function pair(t) {
+  const { dir: buyer, cmd } = request(t);
+  const worker = join(buyer, '..', 'worker');
+  mkdirSync(worker, { mode: 0o700 });
+  const send = action => exchange([action, buyer, worker]);
+  function approve() {
+    send('request');
+    run(['quote', worker, '4']);
+    send('quote');
+    cmd('approve', '4', 'SIMULATE');
+    send('approval');
+  }
+  return { buyer, worker, send, approve, cmd };
+}
+
+test('buyer and worker exchange records in order and the buyer independently accepts delivery', t => {
+  const { buyer, worker, send, cmd } = pair(t);
+  assert.throws(() => send('approval'), /stage/);
+  assert.equal(send('request').id, cmd('status').id);
+  assert.throws(() => send('request'), /stage/);
+  run(['quote', worker, '4']);
+  assert.equal(send('quote').wholeQU, '4');
+  assert.throws(() => run(['render', worker], sample), /approval/);
+  assert.throws(() => cmd('approve', '5', 'SIMULATE'), /Repeat/);
+  cmd('approve', '4', 'SIMULATE');
+  send('approval');
+  run(['render', worker], sample);
+  const delivered = send('result');
+  assert.equal(delivered.stage, 'result');
+  assert.throws(() => send('result'), /stage/);
+  assert.equal(cmd('accept', cmd('verify').sha256).paidQU, '0');
+  assert.equal(run(['status', worker]).stage, 'result');
+  assert.deepEqual(readFileSync(join(buyer, 'image.png')), png());
+});
+
+test('refuse wrong jobs, altered approvals, unknown input, stale scene and damaged image before publication', t => {
+  const a = pair(t), b = pair(t);
+  a.approve();
+  b.approve();
+  run(['render', a.worker], sample);
+  assert.throws(() => exchange(['result', b.buyer, a.worker]), /History/);
+  const approval = join(a.worker, 'approval.json'), original = readFileSync(approval);
+  writeFileSync(approval, original.toString().replace('SIMULATE', 'OTHER'));
+  assert.throws(() => a.send('result'), /History/);
+  writeFileSync(approval, original);
+  writeFileSync(join(a.worker, 'image.png'), png(7));
+  assert.throws(() => a.send('result'), /differs/);
+  assert.deepEqual(readdirSync(a.buyer).sort(), ['approval.json', 'job.json', 'quote.json']);
+  const c = pair(t), job = join(c.buyer, 'job.json');
+  const data = JSON.parse(readFileSync(job));
+  writeFileSync(job, JSON.stringify({ ...data, sceneFile: 'unknown.blend' }, null, 2) + '\n');
+  assert.throws(() => c.send('request'), /record format/);
+  writeFileSync(job, JSON.stringify({ ...data, source: '0'.repeat(64) }, null, 2) + '\n');
+  assert.throws(() => c.send('request'), /Scene differs/);
+  assert.deepEqual(readdirSync(c.worker), []);
+});
+
+test('refuse aliases, unresolved work, extra files and oversized records', t => {
+  const { buyer, worker, send } = pair(t);
+  assert.throws(() => exchange(['request', buyer, buyer]), /separate/);
+  assert.throws(() => exchange(['request', buyer, worker, 'more']), /Usage/);
+  mkdirSync(join(worker, '.busy'));
+  assert.throws(() => send('request'), /EEXIST/);
+  assert.deepEqual(readdirSync(worker), ['.busy']);
+  rmSync(join(worker, '.busy'), { recursive: true });
+  const extra = join(buyer, 'extra');
+  writeFileSync(extra, 'extra');
+  assert.throws(() => send('request'), /unexpected files/);
+  rmSync(extra);
+  const job = join(buyer, 'job.json');
+  writeFileSync(job, Buffer.alloc(4097));
+  assert.throws(() => send('request'), /bounded/);
+  linkSync(job, join(worker, '..', 'alias'));
+  writeFileSync(job, '{}');
+  assert.throws(() => send('request'), /bounded/);
+  assert.deepEqual(readdirSync(worker), []);
+});
+
+test('only regular files can enter a local handoff', { skip: process.platform === 'win32' }, t => {
+  const { buyer, worker, send } = pair(t);
+  const job = join(buyer, 'job.json');
+  rmSync(job);
+  symlinkSync(join(worker, 'other'), job);
+  assert.throws(() => send('request'), /regular/);
+});
+
+test('real Blender delivery from a distinct worker verifies in the buyer directory', { skip: process.env.QU_COMPUTE_RENDER !== '1' }, t => {
+  const { worker, send, approve, cmd } = pair(t);
+  approve();
+  const result = run(['render', worker]);
+  send('result');
+  const image = cmd('verify');
+  assert.equal(image.sha256, result.sha256);
+  assert.deepEqual([image.width, image.height], [512, 288]);
+  assert.equal(cmd('accept', image.sha256).paidQU, '0');
 });

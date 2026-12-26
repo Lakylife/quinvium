@@ -11,7 +11,8 @@ const read = file => readFileSync(file, 'utf8');
 const json = file => JSON.parse(read(file));
 const sources = ['package.json', 'package-lock.json', 'scripts/site-manifest.mjs',
   'packages/desktop', 'packages/cli', 'packages/node', 'packages/contracts', 'packages/extension',
-  'packages/miner', 'packages/explorer/public', 'packages/website/public'];
+  // The embedded CLI imports bridge address helpers when bundling the desktop node.
+  'packages/bridge/src/bitcoin.js', 'packages/miner', 'packages/explorer/public', 'packages/website/public'];
 
 export function validateVersions(version, desktop, cli, extension, lock) {
   if (!/^\d+\.\d+\.\d+$/.test(version) ||
@@ -107,6 +108,7 @@ function build(folder, { version, modules, commit }) {
     const env = buildEnvironment(stage, process.env.PATH, homedir());
     mkdirSync(env.HOME);
     mkdirSync(env.TMPDIR);
+    accessSync(join(stage, 'packages/bridge/src/bitcoin.js'), constants.R_OK);
     for (const { cwd, tool, args } of buildPlan(stage, modules)) {
       execFileSync(tool, args, { cwd, env, stdio: 'inherit' });
     }

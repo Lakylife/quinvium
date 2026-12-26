@@ -17,7 +17,7 @@ const release = (tag, extra = {}) => ({
 const fake = (routes) => async (url) => {
   const body = routes[url];
   if (body === undefined) return new Response('no', { status: 404 });
-  return new Response(typeof body === 'string' ? body : JSON.stringify(body));
+  return new Response(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 };
 const GH = 'https://api.github.com/repos/Lakylife/quinvium/releases/latest';
 
@@ -111,15 +111,28 @@ test('a release is confirmed by a valid record of the release key, and only by t
   await assert.rejects(releases.chainRecord(sums, async () => '0x', [KEY]), /unexpected answer/);
 });
 
+test('both complete lists must agree and each file must appear only once', async () => {
+  const r = await releases.latest('2.19.0', 'darwin', fake({ [GH]: release('v2.20.0') }));
+  const line = `${sum}  ${r.name}\n`;
+  const check = (a, b) => releases.expectedSum(r, fake({
+    [r.sums]: a, [`https://quinvium.com/downloads/${r.version}/SHA256SUMS.txt`]: b,
+  }));
+  await assert.rejects(check(line, line + `${sum}  other.zip\n`), /differ/);
+  await assert.rejects(check(`\uFEFF${line}`, line), /differ/);
+  await assert.rejects(check(line + line, line + line), /Duplicate/);
+  const invalid = Buffer.concat([Buffer.from(line), Buffer.from([255])]);
+  await assert.rejects(check(invalid, invalid), TypeError);
+});
+
 test('new releases need the chain record before the download is opened, older ones do not', async () => {
-  assert.equal(releases.needsChainRecord(releases.ONCHAIN_AFTER, [KEY]), false);
-  assert.equal(releases.needsChainRecord('2.20.0', [KEY]), true);
-  assert.equal(releases.needsChainRecord('2.20.0', []), false, 'no release address set yet');
+  assert.equal(releases.needsChainRecord(releases.ONCHAIN_AFTER), false);
+  assert.equal(releases.needsChainRecord('2.20.0'), true);
   const version = '2.20.0';
   const r = { version, name: `Quinvium-${version}-macOS-x64.zip`, size: file.length, url: 'https://gh/zip', sums: 'https://gh/sums' };
   const sums = `${sum}  ${r.name}\n`;
   const routes = fake({ 'https://gh/sums': sums, [`https://quinvium.com/downloads/${version}/SHA256SUMS.txt`]: sums, 'https://gh/zip': file.toString() });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'release-'));
+  await assert.rejects(releases.download(r, dir, routes, () => {}, node({}), []), /No trusted release address/);
   await assert.rejects(releases.download(r, dir, routes, () => {}, node({}), [KEY]), /not confirmed/);
   assert.ok(!fs.existsSync(path.join(dir, r.name)), 'nothing was downloaded');
   await assert.rejects(releases.download(r, dir, routes, () => {}, null, [KEY]), /could not be checked/);
