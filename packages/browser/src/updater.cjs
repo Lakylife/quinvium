@@ -56,7 +56,9 @@ function parseSums(text) {
   const out = {};
   for (const line of String(text).split(/\r?\n/)) {
     const m = /^([0-9a-fA-F]{64})\s+\*?(\S+)$/.exec(line.trim());
-    if (m) out[m[2]] = m[1].toLowerCase();
+    if (!m) continue;
+    if (Object.hasOwn(out, m[2])) throw failure('sums-differ', 'Duplicate file in the release checksum list');
+    out[m[2]] = m[1].toLowerCase();
   }
   return out;
 }
@@ -66,6 +68,8 @@ async function getText(fetchImpl, url, accept = 'text/plain') {
     headers: { Accept: accept, 'User-Agent': 'quinvium-browser' }, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'follow', cache: 'no-store',
   });
   if (!r.ok) throw failure('http', `HTTP ${r.status} ${url}`);
+  // The Notary fingerprint covers every byte, including a possible UTF-8 BOM.
+  if (accept === 'text/plain') return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await r.arrayBuffer());
   return r.text();
 }
 
@@ -142,7 +146,7 @@ async function expectedSum(release, { fetch: fetchImpl, call, notaries = RELEASE
   const a = parseSums(githubText)[release.name];
   const b = parseSums(siteText)[release.name];
   if (!a || !b) throw failure('sums-missing', 'The checksum of this file is not published on both GitHub and quinvium.com');
-  if (a !== b) throw failure('sums-differ', 'The checksums on GitHub and quinvium.com differ');
+  if (githubText !== siteText) throw failure('sums-differ', 'The checksum lists on GitHub and quinvium.com differ');
   const chain = await chainRecord(githubText, call, notaries);
   return { sha256: a, chain };
 }
