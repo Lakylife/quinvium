@@ -6,7 +6,14 @@
 <atom:link href="https://quinvium.com/blog/feed.xml" rel="self" type="application/rss+xml"/>
 <description>News, releases and monthly reports from the Quinvium network.</description>
 <language>en</language>
-<lastBuildDate>Mon, 21 Dec 2026 12:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 26 Dec 2026 12:00:00 GMT</lastBuildDate>
+<item>
+<title>A paused P2P trade and a coin rendered in Blender</title>
+<link>https://quinvium.com/blog/p2p-and-compute/</link>
+<guid isPermaLink="true">https://quinvium.com/blog/p2p-and-compute/</guid>
+<pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+<description>How a buyer reused a deposit after reloading the page, where to check mining concentration and what the local Compute trial showed.</description>
+</item>
 <item>
 <title>Take back locked USDT on BscScan</title>
 <link>https://quinvium.com/blog/p2p-video-guides/</link>
