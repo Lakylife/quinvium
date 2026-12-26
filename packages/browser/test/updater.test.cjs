@@ -25,6 +25,7 @@ function fakeFetch(map, seen = []) {
       ok: true,
       status: 200,
       text: async () => data.toString('utf8'),
+      arrayBuffer: async () => Uint8Array.from(data).buffer,
       body: (async function* chunks() { for (let i = 0; i < data.length; i += 7) yield data.subarray(i, i + 7); })(),
     };
   };
@@ -116,6 +117,18 @@ function world({ data = Buffer.from('new browser!'), siteSum, githubSum, chain =
   const call = async () => ({ result: chain, node: 'https://rpc.quinvium.com', local: false });
   return { r, fetch, call, data, githubText };
 }
+
+test('both complete lists must agree and each file must appear only once', async () => {
+  const { r, githubText: line } = world();
+  const check = (a, b) => u.expectedSum(r, { fetch: fakeFetch({
+    [r.sums]: a, [`${u.SITE}/${r.version}/SHA256SUMS.txt`]: b,
+  }) });
+  await assert.rejects(check(line, line + `${sha('other')}  other.zip\n`), { code: 'sums-differ' });
+  await assert.rejects(check(`\uFEFF${line}`, line), { code: 'sums-differ' });
+  await assert.rejects(check(line + line, line + line), { code: 'sums-differ' });
+  const invalid = Buffer.concat([Buffer.from(line), Buffer.from([255])]);
+  await assert.rejects(check(invalid, invalid), TypeError);
+});
 
 test('a download is used only when GitHub, quinvium.com and the chain agree on its checksum', async () => {
   const dir = tmp();
