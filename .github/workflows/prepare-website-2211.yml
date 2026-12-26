@@ -1,0 +1,236 @@
+# One-time preparation of a review branch. This does not publish to Pages or change the protected branch.
+name: Prepare the 2.21.1 download page
+on:
+  push:
+    branches: [publish-2211]
+    paths: [.github/workflows/prepare-website-2211.yml]
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE: '02c46b2c870f57bdd72e2dfd72a4fb3943fffffd'
+  BUILD_ID: '51913918993'
+jobs:
+  prepare:
+    if: github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Require reviewed native builds and mobile archive checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_ID" | jq -e '.head_sha == "f58cace49f2880f8cdbbe87f84ae9a634a21808a" and .event == "push" and .head_branch == "publish-2211" and .run_attempt == 1'
+          for i in {1..34}; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_ID/jobs" > "$RUNNER_TEMP/status.json"
+            if jq -e 'any(.jobs[]; .name=="verify" and .conclusion=="success")' "$RUNNER_TEMP/status.json" >/dev/null; then exit 0; fi
+            if jq -e 'any(.jobs[]; .conclusion=="failure" or .conclusion=="cancelled")' "$RUNNER_TEMP/status.json" >/dev/null; then exit 1; fi
+            sleep 20
+          done
+          exit 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_ID }}
+          name: desktop-verified
+          path: release
+      - name: Verify the exact bytes and update the website
+        run: |
+          node scripts/release-files.mjs verify release
+          node --input-type=module <<'JS'
+          import { readFileSync, statSync, writeFileSync } from 'node:fs';
+          const rows=readFileSync('release/SHA256SUMS.txt','utf8').trimEnd().split('\n').map(l=>{
+            const [hash,name]=l.split('  ');
+            return [name,hash,statSync('release/'+name).size];
+          });
+          writeFileSync('release-input.json',JSON.stringify(rows),{flag:'wx'});
+          JS
+          node --input-type=module <<'JS'
+          #!/usr/bin/env node
+          import {readFileSync as read, writeFileSync as write} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+
+          const dir='packages/website/src/', page=dir+'pages/privacy.html', html=read(page,'utf8');
+          assert.equal(createHash('sha256').update(html).digest('hex'),'5d100fdcb71f73d777a4f3e3cbe384ca6d3facf07cf386b069a4a9c26e8fc557');
+          const copy={
+          en:`No registration is needed. Quinvium uses no audience analytics or ad tracking on this site or in the Explorer.
+          Browser storage.|This site saves your theme and a list of nodes. The Explorer also stores data to resume trades. Search suggestions send partial queries to a node.
+          Hosting.|We publish via GitHub Pages and use Cloudflare. Providers can see your IP address and request details when serving pages. GitHub Pages logs IP addresses for security.
+          Desktop.|The app contacts your node, selected pools and services, and checks GitHub and quinvium.com for updates.
+          Mobile.|Keys stay on the phone. Nodes see your IP and the addresses you query. On mainnet the unlocked wallet automatically checks your address for USDT deposits via public BNB Chain nodes, even outside the P2P screen.
+          AI support.|@quinviumbot and Discord /ask can send questions and context to Anthropic, including Telegram messages from the last three hours. The bot stores user IDs and times to limit requests.
+          GitHub Issues are public. Keep personal data and confidential requests out of them.`,
+          cs:`Registrace není potřeba. Quinvium na webu ani v Exploreru neměří návštěvnost a nesleduje vás pro reklamní účely.
+          Úložiště prohlížeče.|Web ukládá zvolený vzhled a seznam uzlů. Explorer ukládá i údaje pro obnovení obchodu. Kvůli našeptávání posílá uzlu rozepsaný dotaz.
+          Hosting.|Web zveřejňujeme přes GitHub Pages a používáme Cloudflare. Při načítání stránek mohou poskytovatelé vidět vaši IP adresu a údaje o požadavku. GitHub Pages z bezpečnostních důvodů zaznamenává IP adresy.
+          Na počítači.|Aplikace se připojuje k vašemu uzlu, vybraným poolům a službám. Aktualizace hledá na GitHubu a quinvium.com.
+          Na mobilu.|Klíče zůstávají v telefonu. Uzly vidí vaši IP adresu a adresy, na které se ptáte. Na hlavní síti odemčená peněženka automaticky ověřuje vklady USDT pro vaši adresu přes veřejné uzly BNB Chain, i když nemáte otevřenou sekci P2P.
+          Podpora s AI.|@quinviumbot a příkaz /ask na Discordu mohou poslat společnosti Anthropic dotaz i kontext včetně zpráv z Telegramu za poslední tři hodiny. Kvůli omezení počtu dotazů bot ukládá ID uživatelů a časy dotazů.
+          GitHub Issues jsou veřejné. Nevkládejte tam osobní údaje ani důvěrné žádosti.`,
+          de:`Eine Anmeldung ist nicht nötig. Quinvium nutzt auf dieser Website und im Explorer weder Reichweitenmessung noch Werbetracking.
+          Browserspeicher.|Die Website speichert das Farbschema und eine Liste von Knoten. Der Explorer speichert auch Daten zur Fortsetzung von Geschäften und sendet für Suchvorschläge Eingaben an einen Knoten.
+          Hosting.|Wir veröffentlichen über GitHub Pages und nutzen Cloudflare. Anbieter können beim Seitenaufruf Ihre IP-Adresse und Anfragedaten sehen. GitHub Pages protokolliert IP-Adressen zu Sicherheitszwecken.
+          Desktop.|Die App verbindet sich mit Ihrem Knoten, gewählten Pools und Diensten und sucht auf GitHub und quinvium.com nach Updates.
+          Mobil.|Schlüssel bleiben auf dem Telefon. Knoten sehen Ihre IP und abgefragte Adressen. Im Mainnet prüft die entsperrte Wallet über öffentliche Knoten der BNB Chain automatisch USDT-Einlagen Ihrer Adresse, auch außerhalb der P2P-Ansicht.
+          KI-Hilfe.|@quinviumbot und /ask in Discord können Fragen und Kontext an Anthropic senden, auch Telegram-Nachrichten der letzten drei Stunden. Für Anfragelimits speichert der Bot Nutzer-IDs und Zeitstempel.
+          GitHub Issues sind öffentlich. Teilen Sie dort keine persönlichen Daten oder vertraulichen Anliegen.`,
+          es:`No hace falta registrarse. Quinvium no mide la audiencia ni realiza seguimiento publicitario en este sitio ni en el explorador.
+          Almacenamiento local.|El sitio guarda el tema y una lista de nodos en el navegador. El explorador también guarda datos para reanudar operaciones y envía a un nodo lo que escribes para sugerir búsquedas.
+          Alojamiento.|Publicamos mediante GitHub Pages y usamos Cloudflare. Al servir páginas, los proveedores pueden ver tu IP y los datos de la solicitud. GitHub Pages registra direcciones IP por motivos de seguridad.
+          Escritorio.|La aplicación se conecta a tu nodo, a los pools y servicios elegidos y busca actualizaciones en GitHub y quinvium.com.
+          Móvil.|Las claves se quedan en el teléfono. Los nodos ven tu IP y las direcciones consultadas. En la red principal, la cartera desbloqueada consulta automáticamente los depósitos de USDT de tu dirección en nodos públicos de BNB Chain, incluso fuera de la pantalla P2P.
+          Ayuda con IA.|@quinviumbot y /ask en Discord pueden enviar preguntas y contexto a Anthropic, incluidos mensajes de Telegram de las últimas tres horas. El bot guarda identificadores de usuario y horas para limitar las consultas.
+          GitHub Issues es público. No publiques datos personales ni consultas confidenciales.`,
+          fr:`Aucune inscription requise. Quinvium ne mesure pas l’audience et ne fait pas de suivi publicitaire sur ce site ni dans l’explorateur.
+          Stockage local.|Le site conserve le thème et une liste de nœuds dans le navigateur. L’explorateur garde aussi des données pour reprendre un échange et envoie les recherches en cours de saisie à un nœud pour obtenir des suggestions.
+          Hébergement.|Nous publions via GitHub Pages et utilisons Cloudflare. Les prestataires peuvent voir votre IP et les détails de la requête lors du chargement des pages. GitHub Pages enregistre les adresses IP à des fins de sécurité.
+          Ordinateur.|L’application contacte votre nœud, les pools et services choisis et recherche les mises à jour sur GitHub et quinvium.com.
+          Mobile.|Les clés restent sur le téléphone. Les nœuds voient votre IP et les adresses consultées. Sur le réseau principal, le portefeuille déverrouillé vérifie automatiquement les dépôts USDT de votre adresse via des nœuds publics de BNB Chain, même hors de l’écran P2P.
+          Aide par IA.|@quinviumbot et /ask sur Discord peuvent transmettre à Anthropic les questions et leur contexte, dont des messages Telegram des trois dernières heures. Le bot enregistre les identifiants et les horaires pour limiter les requêtes.
+          Les tickets GitHub sont publics. N’y publiez ni données personnelles ni demandes confidentielles.`,
+          ja:`登録は不要です。Quinvium はこのサイトやエクスプローラーでアクセス解析や広告目的の追跡を行いません。
+          ブラウザーの保存領域。|サイトはテーマとノード一覧を保存します。エクスプローラーは取引再開用の情報も保存し、検索候補を表示するために入力途中の文字列をノードに送信します。
+          ホスティング。|GitHub Pages で公開し、Cloudflare を利用しています。ページの配信時に事業者は IP アドレスやリクエストの詳細を確認できます。 GitHub Pages はセキュリティのために IP アドレスを記録します。
+          パソコン。|アプリは自分のノードや選択したプール、サービスに接続し、GitHub と quinvium.com で更新を確認します。
+          モバイル。|鍵は端末内に残ります。ノードには IP と照会先のアドレスが見えます。メインネットでロックを解除したウォレットは、P2P 画面以外でも BNB Chain の公開ノードに自分のアドレスの USDT 預入状況を自動で照会します。
+          AI サポート。|@quinviumbot と Discord の /ask は、質問と文脈を Anthropic に送る場合があります。過去3時間の Telegram メッセージを含むことがあります。ボットは回数制限のためユーザー ID と時刻を記録します。
+          GitHub Issues は公開されます。個人情報や機密の相談内容を書き込まないでください。`,
+          zh:`无需注册。Quinvium 不在本站或区块浏览器中统计访问量或进行广告追踪。
+          浏览器存储。|本站在浏览器中保存主题和节点列表。区块浏览器还会保存恢复交易所需的数据，并将输入中的搜索内容发送给节点以获取建议。
+          托管。|我们通过 GitHub Pages 发布网站，并使用 Cloudflare。提供页面时，服务商可能看到你的 IP 地址和请求详情。 GitHub Pages 出于安全目的记录 IP 地址。
+          桌面端。|应用连接你的节点、所选矿池及服务，并通过 GitHub 和 quinvium.com 检查更新。
+          移动端。|密钥保存在手机上。节点能看到你的 IP 和查询的地址。在主网上，钱包解锁后即使未打开 P2P 页面，也会通过 BNB Chain 公共节点自动查询你地址下的 USDT 存款。
+          AI 支持。|@quinviumbot 和 Discord 上的 /ask 可能将问题和上下文发送给 Anthropic，其中可能包含最近三小时内的 Telegram 消息。机器人会记录用户 ID 和时间以限制请求频率。
+          GitHub Issues 公开可见。请勿在此提交个人资料或保密请求。`,
+          ar:`لا حاجة إلى التسجيل. لا تستخدم Quinvium أدوات قياس الجمهور أو التتبع الإعلاني في الموقع أو المستكشف.
+          تخزين المتصفح.|يحفظ الموقع المظهر وقائمة العقد. يحفظ المستكشف أيضًا بيانات لاستئناف الصفقات ويرسل ما تكتبه إلى عقدة لاقتراح نتائج البحث.
+          الاستضافة.|ننشر عبر GitHub Pages ونستخدم Cloudflare. قد يرى مقدمو الخدمات عنوان IP وتفاصيل الطلب عند عرض الصفحات. تسجّل GitHub Pages عناوين IP لأغراض أمنية.
+          الحاسوب.|يتصل التطبيق بعقدتك وبمجمعات التعدين والخدمات التي تختارها، ويتحقق من التحديثات عبر GitHub وquinvium.com.
+          الهاتف.|تبقى المفاتيح على الهاتف. ترى العقد عنوان IP والعناوين المستعلم عنها. على الشبكة الرئيسية تتحقق المحفظة المفتوحة تلقائيًا من ودائع USDT لعنوانك عبر عقد BNB Chain العامة حتى خارج شاشة P2P.
+          دعم الذكاء الاصطناعي.|قد يرسل @quinviumbot وأمر /ask في Discord الأسئلة وسياقها إلى Anthropic بما في ذلك رسائل Telegram من آخر ثلاث ساعات. يحفظ البوت معرّفات المستخدمين والأوقات للحد من عدد الطلبات.
+          بلاغات GitHub Issues علنية. لا تنشر فيها بيانات شخصية أو طلبات سرية.`
+          };
+          const before=[...html.matchAll(/<p class="lead dim">(.+?)<\/p>|<li>(.+?)<\/li>/g)].map(m=>m[1]||m[2]);
+          assert.equal(before.length,12);
+          const orig=[0,1,2,5,9,11].map(i=>before[i]);
+          const lines=lang=>copy[lang].split('\n').map(s=>s.replace(/^([^|]+)\|/,'<b>$1</b> '));
+          const en=lines('en');
+          const groups=[[0],[1],[2],[3,4],[5],[6]];
+          const output={};
+          for(const lang of Object.keys(copy).slice(1)){
+            const file=dir+'i18n/'+lang+'.json', data=JSON.parse(read(file,'utf8')), dict={}, row=lines(lang);
+            assert.equal(row.length,7);
+            for(const [k,v] of Object.entries(data)){
+              const i=orig.indexOf(k);
+              if(i===-1)dict[k]=v;
+              else for(const n of groups[i])dict[en[n]]=row[n];
+            }
+            assert.equal(Object.keys(dict).length,Object.keys(data).length+1);
+            en.forEach((s,i)=>assert.equal(dict[s],row[i]));
+            output[file]=JSON.stringify(dict,null,2)+'\n';
+          }
+          output[page]=orig.reduce((s,key,i)=>s.replace(key,groups[i].map(n=>en[n]).join('</li><li>')),html);
+          for(const [file,data] of Object.entries(output))write(file,data);
+
+          const change=(f,fn)=>{const a=read(f,'utf8'), b=fn(a); assert.notEqual(a,b,f);write(f,b)};
+          const mobile=s=>s.replaceAll(/github\.com\/Lakylife\/quinvium\/tree\/main\/packages\/mobile">([^<]+)<\/a>/g,'github.com/Lakylife/quinvium/releases/tag/mobile-v1.2.1">$1 · 1.2.1</a>');
+          for(const f of ['pages/wallets.html','pages/download.html']) change(dir+f,mobile);
+          change(dir+'build.mjs',s=>s.replace('. No cookies, no tracking.','.'));
+          change(dir+'pages/legal.html',s=>s.replace('This site uses no cookies or tracking. ',''));
+          for(const lang of Object.keys(copy).slice(1)){
+            change(dir+'i18n/'+lang+'.json',s=>{
+              const d={};
+              for(let [k,v] of Object.entries(JSON.parse(s))){
+                if(k.endsWith('. No cookies, no tracking.')){
+                  k=k.replace('. No cookies, no tracking.','.');
+                  v=v.slice(0,v.lastIndexOf('</a>')+4)+(['ja','zh'].includes(lang)?'。':'.');
+                }
+                if(k.startsWith('This site uses no cookies or tracking. ')){
+                  k=k.replace('This site uses no cookies or tracking. ','');
+                  v=v.replace(/^[^.。]+[.。]\s*/u,'');
+                }
+                d[mobile(k)]=mobile(v);
+              }
+              return JSON.stringify(d,null,2)+'\n';
+            });
+          }
+          change('CHANGELOG.md',s=>s.replace('### Reliability work in review (2.21.1 and mobile 1.2.1)','## 2.21.1 (26 December 2026)\n\n### Desktop 2.21.1 and mobile 1.2.1 (source)\n\n- [Windows and Intel macOS downloads](https://github.com/Lakylife/quinvium/releases/tag/v2.21.1) are unsigned. The desktop app requires matching checksums and a valid Notary record before opening a download. Automatic mainnet installation is off.\n- [Mobile 1.2.1](https://github.com/Lakylife/quinvium/releases/tag/mobile-v1.2.1) is a source release for iPhone and Android. The project includes the lockfile and tests. No store builds are included.'));
+          change(dir+'blog/2026-12-26-p2p-and-compute.md',s=>s
+            .replace('The code has merged. **Desktop 2.21.1 and mobile 1.2.1 are still unreleased.**','**Release update, 26 December.** [Desktop 2.21.1](https://github.com/Lakylife/quinvium/releases/tag/v2.21.1) is available for Windows and Intel Macs. [Wallet 1.2.1](https://github.com/Lakylife/quinvium/releases/tag/mobile-v1.2.1) is available as source code for iPhone and Android. It is not in the app stores.')
+            .replace(' **Release update, 26 December.**','\n\n**Release update, 26 December.**')
+            .replace('The upcoming desktop version','Desktop 2.21.1')
+            .replace('## Before release','## Verifying the release')
+            .replace('The [release preparation branch](https://github.com/Lakylife/quinvium/tree/release-readiness-2211) adds signing tools.', 'The app checks [the checksum list](/downloads/2.21.1/SHA256SUMS.txt) against GitHub and an on-chain Notary record. If confirmation is pending, wait before installing.'));
+          const values=JSON.parse(read('release-input.json','utf8')), download=dir+'downloads.json', dl=JSON.parse(read(download,'utf8'));
+          assert.equal(dl.version,'2.21.0');
+          assert.equal(values.length,7);
+          assert.equal(new Set(values.map(x=>x[0])).size,7);
+          dl.version='2.21.1';
+          for(const item of dl.items){
+            item.file=item.file.replace('2.21.0','2.21.1');
+            const [file,digest,bytes]=values.find(([name])=>item.file===name);
+            assert.match(digest,/^[0-9a-f]{64}$/);
+            assert.ok(Number.isInteger(bytes)&&bytes>0);
+            item.sha256=digest;
+            item.size=(bytes/1048576).toFixed(1)+' MB';
+          }
+          write(download,JSON.stringify(dl,null,1)+'\n');
+          const path=dir+'downloads/2.21.1';
+          const {mkdirSync}=await import('node:fs');
+          mkdirSync(path,{recursive:true});
+          write(path+'/SHA256SUMS.txt',values.map(([name,hash])=>hash+'  '+name+'\n').join(''),{flag:'wx'});
+          JS
+          node packages/website/src/build.mjs
+          node scripts/release-files.mjs verify release --copy packages/website/src/downloads/2.21.1/SHA256SUMS.txt --copy packages/website/public/downloads/2.21.1/SHA256SUMS.txt
+          node --test packages/website/test/*.test.mjs
+          for lang in '' cs/ de/ fr/ es/ ja/ ar/ zh/; do
+            base="packages/website/public/$lang"
+            grep -q 'v2.21.1/Quinvium-2.21.1-Windows-x64.exe' "${base}download/index.html"
+            grep -q 'v2.21.1/Quinvium-2.21.1-macOS-x64.zip' "${base}download/index.html"
+            grep -q 'mobile-v1.2.1' "${base}wallets/index.html"
+            grep -q 'BNB Chain' "${base}privacy/index.html"
+          done
+          git add -- CHANGELOG.md packages/website/src packages/website/public
+          git restore --staged -- packages/website/public/{.well-known/security.txt,security.txt,sitemap.xml}
+          git diff --cached --check
+          git diff --cached --stat | tail -22
+          git diff --cached --binary --full-index > web.patch
+          sha256sum web.patch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: website-diff
+          path: web.patch
+          retention-days: 1
+  review-branch:
+    needs: prepare
+    if: github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife' && github.ref == 'refs/heads/publish-2211'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: website-diff
+      - name: Create a separate branch for the release notes and download metadata
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          git apply --index --whitespace=error web.patch
+          git diff --cached --check
+          git diff --cached --name-status | awk '$1 !~ /^(M|A)$/ || $2 !~ /^(CHANGELOG[.]md|packages\/website\/(src|public)\/.*[.](html|md|json|mjs|txt))$/ {print; bad=1} END{exit bad}'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update downloads for 2.21.1, link the mobile 1.2.1 source and explain service data"
+          git push origin HEAD:refs/heads/website-2211
