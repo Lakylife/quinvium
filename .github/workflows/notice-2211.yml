@@ -1,0 +1,144 @@
+# Prepare a signed review branch with the checksum list and a pending Notary notice.
+# No change to main, tags, release assets, client checks or the previous download targets.
+name: Prepare the verification notice
+on:
+  push:
+    branches: [publish-2211]
+    paths: [.github/workflows/notice-2211.yml]
+env:
+  SOURCE: '02c46b2c870f57bdd72e2dfd72a4fb3943fffffd'
+  REVIEW: '0e4ce2ad7b1a7ce8f251674180a3b27cf159d28c'
+  LIST: 'd6866e19e92660c270f6e178c86d44c6ceb1c4314b1e9c4a81632e94061dff71'
+  WEB: '62d77f43e1ccf8a1667d6b8a9781105e706fb91b0cda85b87584a50295057c65'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    if: github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.REVIEW }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Retain the previous download buttons and show the pending verification
+        run: |
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = '877e4bb74c55ab94c3e426072e6372337f3ca1a8'
+          git restore --source="$SOURCE" --staged --worktree packages/website/src/downloads.json
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const src = 'packages/website/src/';
+          const link = '<a class="lnk" href="/downloads/2.21.1/SHA256SUMS.txt">SHA-256 · 2.21.1</a>';
+          const notices = {
+            en: '<b>2.21.1 is awaiting Notary confirmation.</b> Wait for verification before installing. The downloads below are for 2.21.0.',
+            cs: '<b>Verze 2.21.1 čeká na potvrzení v Notary.</b> S instalací počkejte na ověření. Níže je ke stažení verze 2.21.0.',
+            es: '<b>La versión 2.21.1 espera la confirmación de Notary.</b> Espera la verificación antes de instalarla. Las descargas de abajo son de la versión 2.21.0.',
+            de: '<b>Die Bestätigung für 2.21.1 durch Notary steht aus.</b> Warten Sie vor der Installation auf die Prüfung. Unten finden Sie Version 2.21.0.',
+            fr: '<b>La version 2.21.1 attend la confirmation de Notary.</b> Attendez la vérification avant de l’installer. Les fichiers ci-dessous correspondent à la version 2.21.0.',
+            ar: '<b>الإصدار 2.21.1 بانتظار تأكيد Notary.</b> انتظر اكتمال التحقق قبل التثبيت. الملفات أدناه للإصدار 2.21.0.',
+            ja: '<b>2.21.1 は Notary の確認待ちです。</b>確認が済むまでインストールしないでください。以下のダウンロードは 2.21.0 用です。',
+            zh: '<b>2.21.1 正在等待 Notary 确认。</b>请等验证完成后再安装。下方提供的是 2.21.0 版本。'
+          };
+          const notice = lang => notices[lang] + ' ' + link;
+          const edit=(file,fn)=>{const a=readFileSync(src+file,'utf8'),b=fn(a);assert.notEqual(a,b);writeFileSync(src+file,b)};
+          edit('pages/download.html',s=>s.replace('<p class="lead">Wallet, full node, GPU mining and Explorer. Free, no sign-up.</p>', '<p class="lead">'+notice('en')+'</p>'));
+          for(const lang of Object.keys(notices).filter(k=>k!=='en')){
+            edit('i18n/'+lang+'.json',s=>{
+              const d=JSON.parse(s);
+              d[notice('en')]=notice(lang);
+              return JSON.stringify(d,null,2)+'\n';
+            });
+          }
+          edit('blog/2026-12-26-p2p-and-compute.md',s=>s
+            .replace('is available for Windows and Intel Macs.', 'has been published for Windows and Intel Macs. **Notary confirmation is pending. Wait for verification before installing.**')
+            .replace('If confirmation is pending, wait before installing. ', ''));
+          assert.equal(JSON.parse(readFileSync(src+'downloads.json','utf8')).version,'2.21.0');
+          JS
+          node packages/website/src/build.mjs
+          node --test packages/website/test/*.test.mjs
+          file=packages/website/public/downloads/2.21.1/SHA256SUMS.txt
+          curl --fail --location --silent --show-error --retry 3 "https://github.com/Lakylife/quinvium/releases/download/v2.21.1/SHA256SUMS.txt" > "$RUNNER_TEMP/sums"
+          cmp "$RUNNER_TEMP/sums" "$file"
+          echo "$LIST  $file" | sha256sum -c
+          cmp packages/website/src/downloads/2.21.1/SHA256SUMS.txt "$file"
+          for lang in '' cs/ de/ fr/ es/ ja/ ar/ zh/; do
+            page="packages/website/public/${lang}download/index.html"
+            grep -q 'Notary' "$page"
+            grep -q '/downloads/2.21.1/SHA256SUMS.txt' "$page"
+            grep -q '/download/v2.21.0/Quinvium-2.21.0-' "$page"
+            if grep -q '/download/v2.21.1/' "$page"; then exit 1; fi
+          done
+          git add -- packages/website/src packages/website/public
+          git restore --staged --source="$SOURCE" -- packages/website/public/{.well-known/security.txt,security.txt,sitemap.xml}
+          git diff --cached --check "$SOURCE"
+          git diff --cached --name-status "$SOURCE" | awk '$1 !~ /^(M|A)$/ || $2 !~ /^(CHANGELOG[.]md|packages\/website\/(src|public)\/.*[.](html|md|json|mjs|txt))$/ {print; bad=1} END{exit bad}'
+          git diff --cached --name-only "$SOURCE" -- packages/website | xargs -d '\n' -n 1 sh -c 'echo "$(git hash-object "$0") $0"' > "$RUNNER_TEMP/files"
+          sha256sum "$RUNNER_TEMP/files"
+          echo "$WEB  $RUNNER_TEMP/files" | sha256sum -c
+          test "$(git rev-parse :CHANGELOG.md)" = '29a9cc0dd97de7776cd8597012c7c3e5c1ac6e08'
+          git diff --cached --binary --full-index "$SOURCE" > notice.patch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: notice
+          path: notice.patch
+          retention-days: 1
+  signed-review:
+    needs: prepare
+    if: github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife' && github.ref == 'refs/heads/publish-2211'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: notice
+      - name: Check allowed files and byte identities
+        run: |
+          git apply --index --whitespace=error notice.patch
+          git diff --cached --name-status | awk '$1 !~ /^(M|A)$/ || $2 !~ /^(CHANGELOG[.]md|packages\/website\/(src|public)\/.*[.](html|md|json|mjs|txt))$/ {print; bad=1} END{exit bad}'
+          git diff --cached --name-only -- packages/website | xargs -d '\n' -n 1 sh -c 'echo "$(git hash-object "$0") $0"' > "$RUNNER_TEMP/files"
+          echo "$WEB  $RUNNER_TEMP/files" | sha256sum -c
+          test "$(git rev-parse :CHANGELOG.md)" = '29a9cc0dd97de7776cd8597012c7c3e5c1ac6e08'
+      - name: Author verified commits on a fresh branch for review only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import base64, json, os, pathlib, subprocess
+          repo = 'Lakylife/quinvium'
+          branch = 'notice-2211'
+          head = os.environ['SOURCE']
+          git = lambda *a: subprocess.check_output(['git', *a], text=True).strip()
+          def api(url, data):
+              r = subprocess.run(['gh','api',url,'--input','-'],input=json.dumps(data),text=True,capture_output=True)
+              if r.returncode:
+                  print(r.stderr[:400],r.stdout[:400])
+                  raise SystemExit(1)
+              return json.loads(r.stdout)
+          q = 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input:$input) { commit { oid tree { oid } signature { isValid state } } } }'
+          files=git('diff','--cached','--name-only').splitlines()
+          assert len(files)==162
+          files.sort(key=lambda f:(f.startswith('packages/website/public/'),f))
+          api('repos/'+repo+'/git/refs',{'ref':'refs/heads/'+branch,'sha':head})
+          for i in range(0,len(files),40):
+              additions = [{'path':f, 'contents':base64.b64encode(pathlib.Path(f).read_bytes()).decode()} for f in files[i:i+40]]
+              inp={'branch':{'repositoryNameWithOwner':repo,'branchName':branch},
+                  'expectedHeadOid':head,'message':{'headline':'Show pending Notary status and clarify service data (%d of 5)'%(i//40+1)},
+                  'fileChanges':{'additions':additions}}
+              commit = api('graphql',{'query':q,'variables':{'input':inp}})['data']['createCommitOnBranch']['commit']
+              head = commit['oid']
+              print(head,commit['signature'])
+              assert commit['signature']['isValid']
+          assert commit['tree']['oid']==git('write-tree')
+          PY
