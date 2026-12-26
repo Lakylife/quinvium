@@ -150,6 +150,10 @@
     },
     storage: {
       local: {
+        // This storage is already private to the wallet pane. Never grant a site access.
+        async setAccessLevel({ accessLevel }) {
+          if (accessLevel !== 'TRUSTED_CONTEXTS') throw new TypeError('Wallet storage is private');
+        },
         get: async (k) => { await loaded; return pick(localData, k); },
         set: async (o) => { await loaded; Object.assign(localData, o); reportSoon(); await persist(); },
         remove: async (k) => { await loaded; for (const x of [k].flat()) delete localData[x]; reportSoon(); await persist(); },
