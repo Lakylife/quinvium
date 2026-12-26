@@ -35,7 +35,9 @@ function parseSums(text) {
   const out = {};
   for (const line of String(text).split(/\r?\n/)) {
     const m = /^([0-9a-fA-F]{64})\s+\*?(\S+)$/.exec(line.trim());
-    if (m) out[m[2]] = m[1].toLowerCase();
+    if (!m) continue;
+    if (Object.hasOwn(out, m[2])) throw new Error('Duplicate file in the release checksum list.');
+    out[m[2]] = m[1].toLowerCase();
   }
   return out;
 }
@@ -43,6 +45,8 @@ function parseSums(text) {
 async function getText(fetchImpl, url, accept = 'text/plain') {
   const r = await fetchImpl(url, { headers: { Accept: accept, 'User-Agent': 'quinvium-app' }, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'follow' });
   if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
+  // The Notary fingerprint covers every byte, including a possible UTF-8 BOM.
+  if (accept === 'text/plain') return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await r.arrayBuffer());
   return r.text();
 }
 
@@ -93,7 +97,7 @@ async function chainRecord(sumsText, call, notaries = RELEASE_NOTARIES) {
 }
 
 /** Whether a release must have the chain record. */
-const needsChainRecord = (version, notaries = RELEASE_NOTARIES) => notaries.length > 0 && isNewer(version, ONCHAIN_AFTER);
+const needsChainRecord = (version) => isNewer(version, ONCHAIN_AFTER);
 
 /**
  * The expected checksum, only when GitHub and quinvium.com agree and, for new releases, the chain record of the
@@ -109,8 +113,9 @@ async function expectedSum(release, fetchImpl = fetch, call = null, notaries = R
   const a = github[release.name];
   const b = site[release.name];
   if (!a || !b) throw new Error('The checksum of this file is not published in both places.');
-  if (a !== b) throw new Error('The checksums on GitHub and quinvium.com differ. The download was not opened.');
-  if (needsChainRecord(release.version, notaries)) {
+  if (githubText !== siteText) throw new Error('The checksum lists on GitHub and quinvium.com differ. The download was not opened.');
+  if (needsChainRecord(release.version)) {
+    if (!notaries.length) throw new Error('No trusted release address is configured.');
     if (!call) throw new Error('The release could not be checked on the Quinvium chain.');
     await chainRecord(githubText, call, notaries);
   }
