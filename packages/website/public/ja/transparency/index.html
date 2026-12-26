@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests">
+<title>ネットワークの透明性 · Quinvium</title>
+<meta name="description" content="QUの発行状況、マイニングの集中度、各種権限。">
+<meta name="theme-color" content="#ffcd02">
+<link rel="canonical" href="https://quinvium.com/ja/transparency/">
+<link rel="alternate" hreflang="en" href="https://quinvium.com/transparency/">
+<link rel="alternate" hreflang="cs" href="https://quinvium.com/cs/transparency/">
+<link rel="alternate" hreflang="de" href="https://quinvium.com/de/transparency/">
+<link rel="alternate" hreflang="es" href="https://quinvium.com/es/transparency/">
+<link rel="alternate" hreflang="fr" href="https://quinvium.com/fr/transparency/">
+<link rel="alternate" hreflang="ja" href="https://quinvium.com/ja/transparency/">
+<link rel="alternate" hreflang="zh" href="https://quinvium.com/zh/transparency/">
+<link rel="alternate" hreflang="ar" href="https://quinvium.com/ar/transparency/">
+<link rel="alternate" hreflang="x-default" href="https://quinvium.com/transparency/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Quinvium">
+<meta property="og:title" content="ネットワークの透明性">
+<meta property="og:description" content="QUの発行状況、マイニングの集中度、各種権限。">
+<meta property="og:url" content="https://quinvium.com/ja/transparency/">
+<meta property="og:image" content="https://quinvium.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Quinvium：グラフィックカードでマイニングするブロックチェーン">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@Quinvium">
+<meta name="twitter:title" content="ネットワークの透明性">
+<meta name="twitter:description" content="QUの発行状況、マイニングの集中度、各種権限。">
+<meta name="twitter:image" content="https://quinvium.com/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://quinvium.com/#website","name":"Quinvium","url":"https://quinvium.com/","description":"A programmable proof-of-work blockchain mined on graphics cards.","inLanguage":"ja","sameAs":["https://github.com/Lakylife/quinvium","https://x.com/Quinvium","https://t.me/Quinvium","https://bitcointalk.org/index.php?topic=5600215.0"]},{"@type":"WebPage","@id":"https://quinvium.com/transparency/#page","url":"https://quinvium.com/transparency/","name":"Network transparency","description":"QU issuance, mining concentration and permissions.","isPartOf":{"@id":"https://quinvium.com/#website"},"inLanguage":"ja"}]}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Quinvium ブログ" href="/blog/feed.xml">
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=2772bc9c5f">
+<script src="/theme.js?v=e1d04a1cdb"></script>
+<script src="/site.js?v=cc7baccfb6" defer></script><link rel="stylesheet" href="/transparency.css?v=a47efed131"><script type="module" src="/transparency.js?v=211437c486"></script>
+</head>
+<body data-page="transparency" data-level="stats">
+<a class="skip" href="#p-transparency">本文へ移動</a>
+<header class="nav" id="nav">
+  <div class="in">
+    <a class="logo" href="/ja/"><img src="/logo.svg" alt="" width="28" height="28">Quinvium</a>
+    <nav class="grp l" aria-label="メインナビゲーション"><button class="top" type="button" data-m="learn" aria-expanded="false">知る</button><button class="top" type="button" data-m="use" aria-expanded="false">使う</button><a class="top" href="/ja/mining/" data-m="">マイニング</a><button class="top" type="button" data-m="build" aria-expanded="false">開発</button><a class="top" href="https://explorer.quinvium.com" data-m="">エクスプローラー</a></nav>
+    <div class="grp">
+      <button class="top l" type="button" data-m="lang" aria-expanded="false" aria-label="言語"><span translate="no">JA</span></button>
+      <button class="top tg" type="button" id="theme" aria-label="ダークまたはライトテーマ"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg></button>
+      <a class="btn dl l" href="/ja/download/"><span>ダウンロード</span></a>
+      <button class="top s mb" type="button" data-m="all" aria-expanded="false" aria-label="メニュー"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16M4 15.5h16"/></svg></button>
+    </div>
+  </div>
+  <div class="fly" data-f="learn"><div class="wrap"><a href="/ja/about/"><b>概要</b><span>Quinvium とは何か、どう始まったか</span></a><a href="/ja/whitepaper/"><b>ホワイトペーパー</b><span>設計、コンセンサス、金融政策</span></a><a href="/ja/tokenomics/"><b>トークノミクス</b><span>供給量、報酬、手数料</span></a><a href="/ja/security/"><b>セキュリティ</b><span>現状、レビュー、リスク</span></a><a href="/ja/roadmap/"><b>ロードマップ</b><span>完了したことと次にやること</span></a><a href="/ja/faq/"><b>よくある質問</b><span>よくある疑問への短い答え</span></a><a href="/blog/"><b>ブログ</b><span>ニュース、リリース、月次レポート</span></a></div></div><div class="fly" data-f="use"><div class="wrap"><a href="/ja/wallets/"><b>Quinvium Wallet</b><span>スマートフォン、コンピューター、ブラウザー</span></a><a href="/ja/browser/"><b>Quinvium Browser</b><span>ウォレットを内蔵した Web ブラウザー</span></a><a href="/ja/ecosystem/"><b>エコシステム</b><span>組み込みアプリ、スワップ、ツール</span></a><a href="/ja/download/"><b>ダウンロード</b><span>macOS、Windows、Chrome 向けアプリ</span></a></div></div><div class="fly" data-f="build"><div class="wrap"><a href="/ja/developers/"><b>開発者</b><span>ガイド、RPC、コントラクトアドレス</span></a><a href="/ja/developers/#parameters"><b>ネットワークパラメーター</b><span>チェーン ID、RPC、シード</span></a><a href="https://testnet.quinvium.com"><b>テストネット</b><span>tQU を使うテストネットワーク</span></a></div></div>
+  <div class="fly" data-f="lang"><div class="wrap" translate="no"><a href="/transparency/" hreflang="en" lang="en" data-l><b>English</b></a><a href="/cs/transparency/" hreflang="cs" lang="cs" data-l><b>Čeština</b></a><a href="/de/transparency/" hreflang="de" lang="de" data-l><b>Deutsch</b></a><a href="/es/transparency/" hreflang="es" lang="es" data-l><b>Español</b></a><a href="/fr/transparency/" hreflang="fr" lang="fr" data-l><b>Français</b></a><a href="/ja/transparency/" hreflang="ja" lang="ja" data-l aria-current="true"><b>日本語</b></a><a href="/zh/transparency/" hreflang="zh" lang="zh" data-l><b>中文</b></a><a href="/ar/transparency/" hreflang="ar" lang="ar" data-l><b>العربية</b></a></div></div>
+  <div class="fly" data-f="all"><div class="wrap mob"><div><p class="mg">知る</p><a href="/ja/about/">概要</a><a href="/ja/whitepaper/">ホワイトペーパー</a><a href="/ja/tokenomics/">トークノミクス</a><a href="/ja/security/">セキュリティ</a><a href="/ja/roadmap/">ロードマップ</a><a href="/ja/faq/">よくある質問</a><a href="/blog/">ブログ</a></div><div><p class="mg">使う</p><a href="/ja/wallets/">Quinvium Wallet</a><a href="/ja/browser/">Quinvium Browser</a><a href="/ja/ecosystem/">エコシステム</a><a href="/ja/download/">ダウンロード</a></div><div><p class="mg">マイニング</p><a href="/ja/mining/">マイニング</a></div><div><p class="mg">開発</p><a href="/ja/developers/">開発者</a><a href="/ja/developers/#parameters">ネットワークパラメーター</a><a href="https://testnet.quinvium.com">テストネット</a></div><div><p class="mg">エクスプローラー</p><a href="https://explorer.quinvium.com">explorer.quinvium.com</a></div><div class="langs" translate="no"><a href="/transparency/" hreflang="en" lang="en" data-l><b>English</b></a><a href="/cs/transparency/" hreflang="cs" lang="cs" data-l><b>Čeština</b></a><a href="/de/transparency/" hreflang="de" lang="de" data-l><b>Deutsch</b></a><a href="/es/transparency/" hreflang="es" lang="es" data-l><b>Español</b></a><a href="/fr/transparency/" hreflang="fr" lang="fr" data-l><b>Français</b></a><a href="/ja/transparency/" hreflang="ja" lang="ja" data-l aria-current="true"><b>日本語</b></a><a href="/zh/transparency/" hreflang="zh" lang="zh" data-l><b>中文</b></a><a href="/ar/transparency/" hreflang="ar" lang="ar" data-l><b>العربية</b></a></div></div></div>
+</header>
+<main id="p-transparency">
+<section class="sec cy" data-nav="ink"><div class="wrap">
+<p class="body" translate="no">QUINVIUM / MAINNET · 52401</p>
+<h1 class="network-headline">ネットワークの透明性</h1>
+<div class="three num">
+<div><h3 data-live="height">—</h3><p class="body">ブロック高</p></div>
+<div><h3 data-live="supply">—</h3><p class="body">発行計画に基づくQUの発行済み数量</p></div>
+<div><h3 data-live="pct">—</h3><p class="body">発行上限6,400万QUに占める割合</p></div>
+</div><div class="row gap1"><a class="btn k" href="/ja/tokenomics/">トークノミクス</a><a class="lnk" href="https://github.com/Lakylife/quinvium/blob/main/docs/CHAIN-INTEGRITY.md">発行量を検証</a></div>
+</div></section>
+<section class="sec ck" data-dark><div class="wrap">
+<h2>マイニングの集中度</h2>
+<p class="lead">各報酬受取アドレスに対応する作業量の割合を示しています。1つのプールに多数のマイナーが参加することがあります。使用機器の種類はこのデータからは分かりません。</p>
+<div class="tw gap1"><table class="tb num network-table">
+<thead><tr><th>期間</th><th>ブロック</th><th>最大のアドレスの割合</th><th>上位3アドレスの合計</th><th translate="no">Quinvium Pool v2 + v3</th></tr></thead>
+<tbody>
+<tr data-period="3600"><th translate="no">1 h</th><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr data-period="86400"><th translate="no">24 h</th><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr data-period="604800"><th>7日間</th><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr data-period="2592000"><th>30日間</th><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<p class="body dim network-caption">最後の列は、同じ運営者が管理する2つのコントラクトの合計です。ダッシュはデータを取得できないことを示します。</p>
+<div class="row"><a class="lnk" href="https://explorer.quinvium.com/pools">プール</a><a class="lnk" href="https://explorer.quinvium.com/network">ネットワークの状態</a><time class="num" id="sample-time"></time></div>
+</div></section>
+<section class="sec cw"><div class="wrap"><h2>誰にどのような権限がありますか？</h2>
+<div class="rows gap1">
+<div><b translate="no">QU</b><div><p class="body">管理者がネイティブ通貨のQUを凍結することはできません。ノードの運営者が適用するルールを選びます。</p><a class="lnk" href="https://github.com/Lakylife/quinvium/blob/main/docs/GOVERNANCE.md">ガバナンス</a></div></div>
+<div><b translate="no">P2P · USDT</b><div><p class="body">USDTはBNB Chain上で動作します。トークンのルールと返金期限はQUとは別に定められています。</p><a class="lnk" href="https://github.com/Lakylife/quinvium/blob/main/packages/explorer/public/deployments.json">コントラクトアドレス</a></div></div>
+<div><b>ブリッジ</b><div><p class="body">メインネットでは稼働していません。提案中の設計では、管理者とガーディアンの役割を設けています。</p><a class="lnk" href="https://github.com/Lakylife/quinvium/blob/main/docs/BRIDGE.md">ブリッジ</a></div></div>
+<div><b>リリース</b><div><p class="body">リリース鍵はチェックサムを証明するためのものです。この鍵で残高を変更することはできません。</p><a class="lnk" href="https://github.com/Lakylife/quinvium/blob/main/docs/RELEASING.md">リリースを検証</a></div></div>
+<div><b>セキュリティ</b><div><p class="body">独立した第三者による監査はまだ行われていません。</p><a class="lnk" href="/ja/security/">セキュリティ</a></div></div>
+</div></div></section>
+<section class="cw nextsec"><div class="wrap"><a class="next" href="/ja/roadmap/"><span>これから</span><b>ロードマップ</b></a></div></section>
+</main>
+<footer><div class="wrap">
+  <div class="g"><div><b>知る</b><a href="/ja/about/">概要</a><a href="/ja/whitepaper/">ホワイトペーパー</a><a href="/ja/tokenomics/">トークノミクス</a><a href="/ja/roadmap/">ロードマップ</a><a href="/ja/faq/">よくある質問</a><a href="/blog/">ブログ</a></div><div><b>使う</b><a href="/ja/wallets/">Quinvium Wallet</a><a href="/ja/browser/">Quinvium Browser</a><a href="/ja/download/">ダウンロード</a><a href="/ja/ecosystem/">エコシステム</a><a href="https://explorer.quinvium.com">エクスプローラー</a></div><div><b>マイニングと開発</b><a href="/ja/mining/">マイニング</a><a href="/ja/developers/">開発者</a><a href="https://explorer.quinvium.com/api">ドキュメントと API</a><a href="https://testnet.quinvium.com">テストネット</a></div><div><b>コミュニティ</b><a href="https://x.com/Quinvium" rel="me">X (Twitter)</a><a href="https://t.me/Quinvium" rel="me">Telegram</a><a href="https://bitcointalk.org/index.php?topic=5600215.0">Bitcointalk</a><a href="https://github.com/Lakylife/quinvium">GitHub</a></div><div><b>ヘルプ</b><a href="https://github.com/Lakylife/quinvium/releases">リリース</a><a href="https://github.com/Lakylife/quinvium/issues">問題を報告</a><a href="/ja/security/">セキュリティ</a><a href="/ja/contact/">お問い合わせ</a></div></div>
+  <div class="e num"><p>オープンで分散型のソフトウェア。企業も所有者もありません。チェーン ID 52401、ブロック #<span data-live="height">–</span>。</p><p><a href="https://github.com/Lakylife/quinvium/blob/main/LICENSE">MIT ライセンス</a>、<a href="/ja/legal/">免責事項</a>、<a href="/ja/privacy/">プライバシー</a>。Cookie もトラッキングもなし。</p></div>
+</div></footer>
+<div hidden id="strings"><p data-k="now">たった今</p><p data-k="s">{n} 秒前</p><p data-k="min">{n} 分前</p><p data-k="h">{n} 時間前</p><p data-k="mined">マイニング中</p><p data-k="tx">{n} 件、{t}</p><p data-k="latest">最新ブロック、{t}</p><p data-k="guesses">毎秒 {n} 回の推測。</p><p data-k="mining">マイニング中…</p><p data-k="again">次のブロックを掘る</p><p data-k="found">{n} 回目で見つかりました。</p><p data-k="guess">{n} 回目</p><p data-k="day1">初日</p><p data-k="solo">ソロなら、約 {t}に 1 回ブロックを見つけられます。</p><p data-k="down">現在応答しているノードはありません。</p></div>
+</body>
+</html>

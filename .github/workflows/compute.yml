@@ -1,0 +1,49 @@
+# The local pilot has no RPC, wallet, signing or payment step. A draft render runs on relevant PRs and manual checks.
+name: compute
+on:
+  pull_request:
+    paths:
+      - packages/compute/**
+      - packages/website/src/logo.svg
+      - .github/workflows/compute.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: python3 -m py_compile packages/compute/coin.py
+      - run: node --test packages/compute/compute.test.mjs
+
+  blender-smoke:
+    needs: simulation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Ubuntu 24.04's Blender 4.0 package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | tee "$RUNNER_TEMP/blender-version.txt"
+          grep -E '^Blender 4\.' "$RUNNER_TEMP/blender-version.txt"
+      - name: Render the built-in coin and verify its local receipt
+        env:
+          QU_COMPUTE_RENDER: '1'
+        run: node --test packages/compute/compute.test.mjs

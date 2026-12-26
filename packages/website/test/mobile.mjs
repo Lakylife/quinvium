@@ -22,7 +22,7 @@ const pages = ['/', ...readdirSync(pub).filter((d) => existsSync(join(pub, d, 'i
 // Blog posts (wide tables and pictures).
 for (const d of readdirSync(join(pub, 'blog'))) if (existsSync(join(pub, 'blog', d, 'index.html'))) pages.push(`/blog/${d}/`);
 // Translated pages: longer German words, CJK and right-to-left Arabic on the pages with the widest content.
-for (const l of ['de', 'ja', 'ar', 'fr']) for (const p of ['download', 'developers', 'tokenomics']) pages.push(`/${l}/${p}/`);
+for (const l of ['de', 'ja', 'ar', 'fr']) for (const p of ['download', 'developers', 'tokenomics', 'transparency']) pages.push(`/${l}/${p}/`);
 const problems = await checkPages(`http://127.0.0.1:${server.address().port}`, pages, { settle: 300, label: 'web' });
 server.close();
 for (const p of problems) console.log(`[FAIL] ${p}`);

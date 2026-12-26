@@ -40,6 +40,10 @@ const source = readFileSync(join(here, '..', '..', '..', 'docs', 'WHITEPAPER.md'
 const md = markdown(source);
 const version = /version ([\d.]+)/i.exec(source)?.[1] ?? '1.0';
 const date = /version [\d.]+ · ([^*\n]+)/i.exec(source)?.[1]?.trim() ?? '';
+const transparency = read('transparency.mjs');
+writeFileSync(join(out, 'transparency.js'), transparency);
+const transparencyCss = read('transparency.css');
+writeFileSync(join(out, 'transparency.css'), transparencyCss);
 const dl = JSON.parse(read('downloads.json'));
 // Quinvium Browser has releases of its own (browser-v<version> on GitHub) and its own checksum lists (downloads/browser/).
 const br = JSON.parse(read('browser.json'));
@@ -189,7 +193,7 @@ for (const p of [...PAGES, ...POSTS, NOT_FOUND]) {
 <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css?v=VER_css">
 <script src="/theme.js?v=VER_theme"></script>
-<script src="/site.js?v=VER_site" defer></script>${id === 'home' ? '\n<script src="/home.js?v=VER_home" defer></script>' : ''}
+<script src="/site.js?v=VER_site" defer></script>${id === 'transparency' ? '<link rel="stylesheet" href="/transparency.css?v=' + hash(transparencyCss).slice(0, 10) + '"><script type="module" src="/transparency.js?v=' + hash(transparency).slice(0, 10) + '"></script>' : ''}${id === 'home' ? '\n<script src="/home.js?v=VER_home" defer></script>' : ''}
 </head>
 <body data-page="${id}" data-level="${p.live ?? 'height'}">
 <a class="skip" href="#p-${id}">Skip to content</a>

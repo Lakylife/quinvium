@@ -1,6 +1,6 @@
 {
   "name": "@quinvium/mobile",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Quinvium Wallet for iOS and Android: a wallet only, no mining",
   "main": "expo-router/entry",

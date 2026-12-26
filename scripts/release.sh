@@ -7,6 +7,11 @@ set -euo pipefail
 export RUSTFLAGS="--remap-path-prefix=$HOME=/build ${RUSTFLAGS:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/release"
+# Leave pending and finalized releases intact, including packages from other build hosts.
+if [ -e "$OUT" ] && [ -n "$(ls -A "$OUT")" ]; then
+  echo "Move the existing release/ staging directory aside before building a new release." >&2
+  exit 1
+fi
 WORK="$(mktemp -d)"
 VERSION="$(node -p "require('$ROOT/packages/desktop/package.json').version")"
 FUSE=NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
@@ -40,7 +45,6 @@ node --experimental-sea-config sea.json >/dev/null
 "$ROOT/node_modules/.bin/postject" node.exe NODE_SEA_BLOB sea.blob --sentinel-fuse "$FUSE" >/dev/null
 
 echo "== Packages"
-rm -rf "$OUT"
 mkdir -p "$OUT" "$WORK/quintium"
 mv node.exe "$WORK/quintium/quintium-node.exe"
 cp "$ROOT/packages/miner/target/x86_64-pc-windows-gnu/release/quintium-miner.exe" "$WORK/quintium/"
@@ -59,8 +63,8 @@ done
 (cd "$WORK" && zip -qr "$OUT/Quinvium-Node-$VERSION-Windows-x64.zip" quinvium-node)
 cp "$ROOT/packages/desktop/release/Quinvium-$VERSION-Windows-x64.exe" "$ROOT/packages/desktop/release/Quinvium-$VERSION-Windows-x64.zip" "$OUT/"
 (cd "$ROOT/packages/extension" && zip -qr "$OUT/Quinvium-Wallet-Chrome-$VERSION.zip" manifest.json background.js content.js inpage.js popup.html popup.css mobile.css fonts qrcode.js jsqr.js jsqr.js.LICENSE.txt qr-tools.js safety.js chain-crypto.js chain-crypto.js.LICENSE.txt other-chains.js quinvium-symbol.ttf popup.js i18n.js ethers.umd.min.js icons/16.png icons/48.png icons/128.png)
-(cd "$OUT" && shasum -a 256 ./*.zip ./*.exe > SHA256SUMS.txt)
-# The fingerprint the release key records in the Notary contract after publishing (docs/RELEASING.md). The app opens a
-# download of a new version only when this record exists, so the file must be uploaded to GitHub exactly as it is.
-echo "== Chain record: SHA-256 of SHA256SUMS.txt = 0x$(shasum -a 256 "$OUT/SHA256SUMS.txt" | cut -d' ' -f1)"
+# macOS and the portable source archive come from separate steps. Never publish a partial fingerprint.
+echo "Staging only. Add the portable node archive and macOS package, then run:"
+echo "  node scripts/release-files.mjs create release"
+echo "See docs/RELEASING.md for platform verification and approvals."
 ls -la "$OUT"

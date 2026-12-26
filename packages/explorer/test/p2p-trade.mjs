@@ -196,6 +196,7 @@ try {
     await mine(K.page).getByText('Tajný klíč je jen v tomto prohlížeči').waitFor();
     await button(K.page, 'Zamknout USDT').click();
     await waitText(K.page, /Čeká se, až prodávající zamkne d?QU/, 60000);
+    await mine(K.page).locator('[data-refund-route]').filter({ hasText: /vrátit do peněženky/ }).first().waitFor();
     if (shots) await mine(K.page).locator('.pt').first().screenshot({ path: join(shots, 'p2p-card-buyer.png') });
     assert.equal(K.chain(), A.id, 'the wallet is back on Quinvium');
     assert.equal(await usdt.balanceOf(swapB.target), 2n * USD);
@@ -233,19 +234,32 @@ try {
     const fee = await B.provider.getFeeData();
     const price = fee.maxFeePerGas ?? fee.gasPrice;
     const bnb = await B.provider.getBalance(seller.address);
-    // The node may answer "known" when the transaction reached it twice while blocks keep coming; it is in either way.
-    await B.ok(B.connect(seller).sendTransaction({ to: admin.address, value: bnb - 21000n * price - 1000n, gasLimit: 21000n, maxFeePerGas: price, maxPriorityFeePerGas: 0n }))
-      .catch((e) => { if (!/known/.test(e.message)) throw e; });
-    for (let i = 0; i < 100 && await B.provider.getBalance(seller.address) > 10n ** 15n; i += 1) await new Promise((r) => { setTimeout(r, 200); });
+    // The block loop is running. B.ok starts an extra miner and can race that loop.
+    const drain = await B.connect(seller).sendTransaction({
+      to: admin.address, value: bnb - 21000n * price - 1000n, gasLimit: 21000n,
+      maxFeePerGas: price, maxPriorityFeePerGas: 0n,
+    });
+    const low = await drain.wait(2, 30000);
+    assert.equal(low?.status, 1);
+    assert.ok(await B.provider.getBalance(seller.address, low.blockNumber) <= 10n ** 15n);
     await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
     await waitText(S.page, /Na poplatek za síť BNB Chain potřebujete asi/, 30000);
     assert.equal(await usdt.balanceOf(seller.address), 0n);
-    await B.ok(B.connect(admin).sendTransaction({ to: seller.address, value: ethers.parseEther('1') }));
+    const topUp = await B.connect(admin).sendTransaction({ to: seller.address, value: ethers.parseEther('1') });
+    const funded = await topUp.wait(2, 30000);
+    assert.equal(funded?.status, 1);
+    assert.ok(await B.provider.getBalance(seller.address, funded.blockNumber) >= ethers.parseEther('1'));
   });
 
   await step('the seller claims the USDT on the other chain with the revealed secret', async () => {
     await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
-    await waitText(S.page, /Hotovo, 2 USDT je ve vaší peněžence na síti BNB Chain/, 60000);
+    try {
+      await waitText(S.page, /Hotovo, 2 USDT je ve vaší peněžence na síti BNB Chain/, 60000);
+    } catch (error) {
+      console.error('Seller token balance after claim', String(await usdt.balanceOf(seller.address)));
+      console.error('Seller status', await S.page.locator('#toasts, #p2p-mine').allInnerTexts());
+      throw error;
+    }
     assert.equal(await usdt.balanceOf(seller.address), 2n * USD);
     assert.equal(S.chain(), A.id);
   });
@@ -373,6 +387,7 @@ try {
     await button(K.page, 'Potvrdit obchod').click({ timeout: 30000 });
     await button(K.page, 'Zamknout USDT').click({ timeout: 30000 });
     await waitText(S.page, /Kupující zamkl 2 USDT pro vás/, 60000);
+    await mine(K.page).locator('[data-refund-route]').filter({ hasText: /vrátit do zálohy nabídky/ }).first().waitFor();
     assert.equal((await swapB.getDeposit(dep)).amount, 2n * USD, 'the lock came out of the deposit');
     assert.equal(await usdt.balanceOf(buyer.address), usdtBefore - 4n * USD, 'nothing more left the wallet');
     await button(S.page, /Zamknout d?QU/).click();

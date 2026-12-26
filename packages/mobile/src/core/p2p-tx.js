@@ -26,7 +26,7 @@ export async function estimate(call, { from, to, data, value = 0n }) {
  * Prepares, signs and hands over one call. `legacy` uses eth_gasPrice (BNB Chain); otherwise the normal tier of the
  * Quinvium fee estimate. Returns the transaction hash. `gas` skips the estimate (tests, or a known step).
  */
-export async function sendCall(call, { chainId, privateKey, from, to, data, value = 0n, gas, legacy = false }) {
+export async function sendCall(call, { chainId, privateKey, from, to, data, value = 0n, gas, legacy = false, beforeSend }) {
   const limit = gas ?? (await estimate(call, { from, to, data, value }));
   let fee;
   if (legacy) {
@@ -45,7 +45,11 @@ export async function sendCall(call, { chainId, privateKey, from, to, data, valu
   const { max, ...priced } = fee;
   const tx = { ...priced, chainId, nonce, to, value: hex(value), data, gasLimit: hex(limit) };
   const raw = await new Wallet(privateKey).signTransaction(tx);
-  return broadcast(call, raw, Transaction.from(raw).hash);
+  const hash = Transaction.from(raw).hash;
+  // Persist only the public id before the RPC request. A timeout does not imply the transaction was rejected.
+  await beforeSend?.(hash);
+  await broadcast(call, raw, hash);
+  return hash;
 }
 
 /** Waits until the transaction is in a block. A reverted one throws with reason `failed`. */

@@ -2,10 +2,10 @@
 // refused or the network did not take.
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { OFFER_DAYS, REMOTE, maxBuy, maxSell } from '../core/p2p-actions.js';
+import { OFFER_DAYS, REMOTE, buyerFees, maxBuy, maxSell } from '../core/p2p-actions.js';
 import { amountInput, formatAmount, formatPrice, parseAmount } from '../core/amounts.js';
 import { formatDateTime, shortAddress } from '../core/format.js';
-import { costOf } from '../core/p2p.js';
+import { costOf, sellerHistory } from '../core/p2p.js';
 import { useP2P } from '../state/p2p.js';
 import { useSettings, useT, useTheme } from '../state/settings.js';
 import { useWallet } from '../state/wallet.js';
@@ -20,6 +20,8 @@ export function stepError(t, e, v, lang) {
   const why = { missing: t('lock not found'), recipient: t('another recipient'), token: t('another token'), amount: t('smaller amount'), hash: t('another secret'), time: t('deadline too short') };
   const x = e?.v ?? {};
   switch (e?.reason) {
+    case 'previousOffer': return t('Your previous offer was confirmed. Check My trades before creating another.');
+    case 'lockUnread': return t('Waiting for {network} to verify the previous step. No new lock will be sent.', v);
     case 'noTrusted': return t('The main node does not answer right now, and this step is not left to a community node. Nothing was sent. Try again later, or set your own node in Settings.');
     case 'notConfirmed': return t('The main node shows this trade differently, so nothing was sent. Pull down to read the trade again.');
     case 'noSecret': return t('This phone does not have the secret key of this trade, so nothing was sent.');
@@ -57,6 +59,17 @@ export function TakeSheet({ offer, onClose, onDone }) {
   const coin = w.network.symbol;
   const v = { coin, symbol: pair.symbol, network: pair.network, decimals: pair.decimals };
   const [text, setText] = useState('');
+  const [preview, setPreview] = useState({});
+  useEffect(() => {
+    setPreview({});
+    if (!offer?.sells) return;
+    let active = true;
+    const show = (data) => { if (active) setPreview((p) => ({ ...p, ...data })); };
+    sellerHistory(w.call, p2p.market, offer.maker, Date.now() / 1000).then((history) => show({ history })).catch(() => {});
+    Promise.all([buyerFees(w.call), p2p.remote('eth_gasPrice', [])])
+      .then(([qu, gas]) => show({ qu, bnb: BigInt(gas) * 200000n })).catch(() => {});
+    return () => { active = false; };
+  }, [offer, w.call, p2p.market, p2p.remote]);
   useEffect(() => { if (offer) setText(amountInput(offer.remaining, { lang })); }, [offer, lang]);
   if (!offer) return null;
   const amount = parseAmount(text) ?? 0n;
@@ -100,6 +113,16 @@ export function TakeSheet({ offer, onClose, onDone }) {
         right={<Button kind="ghost" title={t('All')} height={40} onPress={() => setText(amountInput(offer.remaining, { lang }))} />}
       />
       <T size={14} weight={500} style={{ marginTop: 10 }}>{amount > 0n ? (buys ? t('You pay {pay} and receive {get}', { pay: usdt, get: qu }) : t('You receive {get} for {give}', { get: usdt, give: qu })) : ' '}</T>
+      {buys && preview.qu != null ? (
+        <T size={12.5} dim style={{ marginTop: 6 }}>{t('Estimated fee reserve · {qu} {coin} + {bnb} BNB', {
+          coin, qu: formatAmount(preview.qu, { lang, fixed: false, fraction: 8 }), bnb: formatAmount(preview.bnb, { lang, fixed: false, fraction: 8 }),
+        })}</T>
+      ) : null}
+      {buys && (preview.history?.locked || preview.history?.expired) ? (
+        <T size={12.5} color={preview.history.expired ? c.bad : c.dim} style={{ marginTop: 6 }}>
+          {t('Recent sales after a reported payment lock · QU locked {locked} · expired without QU {expired}', preview.history)}
+        </T>
+      ) : null}
       <T size={12.5} dim style={{ marginTop: 6, lineHeight: 18 }}>
         {buys
           ? t('The trade is reserved for 2 hours. Then you lock {symbol} on {network} from this account; have a little BNB there for the fee.', v)

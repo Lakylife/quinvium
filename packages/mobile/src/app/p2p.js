@@ -296,7 +296,17 @@ function Mine({ mine, pair, coin, price, onDone }) {
           onAction={(name, trade) => run(name, name === 'relay' ? trade.signed.data : trade, actionTexts(t)[name](tradeValues(trade, { coin, pair, lang })))}
         />
       ))}
-      {!running.length && !(mine.takes ?? []).length ? (
+      {mine.deposits === null ? <T dim size={13} style={{ marginTop: 12 }}>{t('Unable to check deposits on {network}. Pull down to retry.', v)}</T> : null}
+      {mine.deposits?.map((d) => (
+        <View key={`deposit-${d.id}`} style={{ marginTop: 12, padding: 16, gap: 8, backgroundColor: c.panel, borderRadius: 20 }}>
+          <T weight={600} size={14}>{t('Deposit #{id} · withdrawal from {time}', { id: d.id, time: when(d.unlockAt) })}</T>
+          <CoinText amount={formatAmount(d.amount, { decimals: pair.decimals, lang })} symbol={pair.symbol} size={14} />
+          {d.unlockAt <= now ? (
+            <Button kind="secondary" title={t('Take back')} busy={!!p2p.busy} onPress={() => run('withdrawDeposit', d, t('Take back'))} />
+          ) : null}
+        </View>
+      ))}
+      {!running.length && !(mine.takes ?? []).length && !mine.deposits?.length ? (
         <View style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
           <Icon name="swap" size={26} color={c.dim} />
           <T size={14} dim center style={{ lineHeight: 20, marginHorizontal: 24 }}>{t('No running trade. Tap an offer to take it, or post your own with New offer.')}</T>

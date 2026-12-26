@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ZeroHash } from 'ethers';
-import { STATE, priceOf, stepAction, tradeStep } from '../core/p2p.js';
+import { LOCK, STATE, priceOf, stepAction, tradeStep } from '../core/p2p.js';
 import { formatAmount, formatPrice } from '../core/amounts.js';
 import { formatDateTime } from '../core/format.js';
 import { useP2P } from '../state/p2p.js';
@@ -45,7 +45,9 @@ export function stepTexts(t) {
     lockOther: (v) => t('Step 2 of 3: lock {other} {symbol} on {network} by {time}. The seller gets it only if you get the {coin}.', v),
     report: (v) => t('The {symbol} is locked. It remains to record it on Quinvium so the seller sees it.', v),
     waitReport: (v) => t('The {symbol} lock is signed and waits for the seller to record it on Quinvium (until {time}).', v),
-    waitSellerLock: (v) => t('Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.', v),
+    waitSellerLock: (v) => t('Waiting for the seller to lock {coin} by {time}.', v),
+    lockUnread: (v) => t('Waiting for {network} to verify the previous step. No new lock will be sent.', v),
+    sending: () => t('Sent, waiting for the block…'),
     lateQu: (v) => t('The time to claim the {coin} is over; it goes back to the seller.', v),
     claimQu: (v) => t('Step 3 of 3: the seller has locked the {coin}. Claim it by {time}.', v),
     relayStep: (v) => t('The buyer has no {coin} for the fee and signed their next step. Send it for them; you get {fee} {coin}.', v),
@@ -114,7 +116,7 @@ export function TradeCard({ x, coin, pair, now, ctx, onAction, busy }) {
   const s = tradeStep(x, pair, now, ctx);
   const action = stepAction(s);
   const v = tradeValues(x, { coin, pair, lang });
-  const reached = x.state === STATE.filled ? 4 : x.state === STATE.locked ? 3 : x.counterLockId !== ZeroHash ? 2 : 1;
+  const reached = x.state === STATE.filled ? 4 : x.state === STATE.locked ? 3 : x.counter?.state === LOCK.open ? 2 : 1;
   const stages = [t('Reserved'), t('{symbol} locked', v), t('{coin} locked', v), t('Done')];
   const until = x.state === STATE.locked && x.lock ? x.lock.timelock
     : x.state === STATE.reserved ? x.reservedAt + (x.counterLockId !== ZeroHash ? 2 : 1) * 7200 : null;
@@ -161,6 +163,14 @@ export function TradeCard({ x, coin, pair, now, ctx, onAction, busy }) {
           <T kind="mono" size={11.5} dim style={{ marginLeft: 'auto' }}>{`${formatPrice(priceOf(x.qu, x.other), { decimals: pair.decimals, lang })} ${pair.symbol}`}</T>
         </View>
         <T size={13.5} style={{ lineHeight: 19.5 }} color={s.tone === 'bad' ? c.bad : undefined}>{stepText(t, s, v, lang)}</T>
+        {x.sending ? <T kind="mono" size={11.5} dim selectable>{x.sending}</T> : null}
+        {!x.iSell && x.counter?.state === LOCK.open ? (
+          <T size={12.5} dim style={{ lineHeight: 18 }}>
+            {x.counter.sender.toLowerCase() === pair.swap.toLowerCase()
+              ? t('If unclaimed, refund to the offer deposit from {time}. Withdraw after the deposit unlocks.', { time: formatDateTime(x.counter.timelock * 1000, lang) })
+              : t('If unclaimed, refund to your wallet from {time}.', { time: formatDateTime(x.counter.timelock * 1000, lang) })}
+          </T>
+        ) : null}
       </View>
       {keep ? (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>

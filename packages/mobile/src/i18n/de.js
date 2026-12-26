@@ -401,8 +401,6 @@ export default {
   'Done, {other} {symbol} is in your wallet on {network}.': 'Fertig, {other} {symbol} sind in Ihrer Wallet auf {network}.',
   'The buyer has claimed the {coin}.': 'Der Käufer hat die {coin} abgeholt.',
   'Done, {qu} {coin} is in your wallet.': 'Fertig, {qu} {coin} sind in Ihrer Wallet.',
-  'Waiting for the seller to lock the {coin} (until {time}). If they do not, your {symbol} comes back.':
-    'Warten, bis der Verkäufer die {coin} sperrt (bis {time}). Sonst bekommen Sie Ihre {symbol} zurück.',
   'The time to claim the {coin} is over; it goes back to the seller.': 'Die Frist zum Abholen der {coin} ist abgelaufen; sie gehen an den Verkäufer zurück.',
   'lock not found': 'Sperre nicht gefunden',
   'another recipient': 'anderer Empfänger',
@@ -595,4 +593,13 @@ export default {
   "Notifications": "Benachrichtigungen",
   "Nothing waits for you on the P2P market.": "Auf dem P2P-Markt wartet nichts auf Sie.",
   "Open P2P": "P2P öffnen",
+  "Waiting for the seller to lock {coin} by {time}.": "Wir warten, bis der Verkäufer {coin} sperrt (bis {time}).",
+  "Waiting for {network} to verify the previous step. No new lock will be sent.": "Warten auf die Prüfung des letzten Schritts durch {network}. Es wird keine neue Sperre gesendet.",
+  "If unclaimed, refund to the offer deposit from {time}. Withdraw after the deposit unlocks.": "Falls nicht eingelöst, ab {time} in die Angebotseinlage zurückbuchen. Auszahlung nach Freigabe der Einlage.",
+  "If unclaimed, refund to your wallet from {time}.": "Falls nicht eingelöst, ab {time} in Ihre Wallet zurückbuchen.",
+  "Estimated fee reserve · {qu} {coin} + {bnb} BNB": "Geschätzte Gebührenreserve · {qu} {coin} + {bnb} BNB",
+  "Recent sales after a reported payment lock · QU locked {locked} · expired without QU {expired}": "Letzte Verkäufe nach gemeldeter Zahlungssperre · QU gesperrt {locked} · ohne QU abgelaufen {expired}",
+  "Deposit #{id} · withdrawal from {time}": "Einlage Nr. {id} · Auszahlung ab {time}",
+  "Unable to check deposits on {network}. Pull down to retry.": "Einlagen auf {network} können nicht geladen werden. Zum Aktualisieren nach unten ziehen.",
+  "Your previous offer was confirmed. Check My trades before creating another.": "Ihr vorheriges Angebot wurde bestätigt. Prüfen Sie vor einem weiteren Angebot „Meine Trades“.",
 };
