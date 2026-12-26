@@ -1,0 +1,167 @@
+# Prepare a signed review branch with the checksum list and the new Notary record.
+# Verify published files and prepare a signed update for review. No automatic installation.
+name: Verify published packages and record the Notary confirmation
+on:
+  push:
+    branches: [publish-2211]
+    paths: [.github/workflows/confirmed-2211.yml]
+env:
+  SOURCE: 'd3cfe4fe21bc42567bd45869aa27756424cfd6e9'
+  REVIEW: 'd3cfe4fe21bc42567bd45869aa27756424cfd6e9'
+  LIST: 'd6866e19e92660c270f6e178c86d44c6ceb1c4314b1e9c4a81632e94061dff71'
+  WEB: 'cd78907b726f223d4875f74bfff1b2cbf07f2ca585b4516fadd08c202740cf92'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    if: github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.REVIEW }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Check published downloads against the recorded list and link the public receipt
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = '55d275d18ba15821f17d3cbdab22724e31169876'
+          mkdir release
+          cd release
+          base=https://github.com/Lakylife/quinvium/releases/download/v2.21.1
+          curl --fail --location --silent --show-error --retry 3 "$base/SHA256SUMS.txt" > SHA256SUMS.txt
+          echo "$LIST  SHA256SUMS.txt" | sha256sum -c
+          while read -r hash file; do
+            [[ "$file" =~ ^Quinvium-[A-Za-z0-9.-]+$ ]]
+            curl --fail --location --silent --show-error --retry 3 "$base/$file" --output "$file"
+          done < SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cd ..
+          node scripts/release-files.mjs verify release --copy packages/website/src/downloads/2.21.1/SHA256SUMS.txt
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const path='packages/website/src/downloads.json', dl=JSON.parse(fs.readFileSync(path,'utf8'));
+          assert.equal(dl.version,'2.21.0');
+          dl.version='2.21.1';
+          const entries=new Map(fs.readFileSync('release/SHA256SUMS.txt','utf8').trimEnd().split('\n').map(l=>l.split('  ').reverse()));
+          for(const row of dl.items){
+            row.file=row.file.replace('2.21.0',dl.version);
+            row.sha256=entries.get(row.file);
+            assert.ok(entries.delete(row.file));
+            row.size=(fs.statSync('release/'+row.file).size/1048576).toFixed(1)+' MB';
+          }
+          assert.equal(entries.size,0);
+          fs.writeFileSync(path,JSON.stringify(dl,null,1)+'\n');
+          JS
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const src = 'packages/website/src/';
+          const tx = 'https://explorer.quinvium.com/tx/0x2e9c1cc9154ee7371e31062d18510f28094c4bba62f8a633cb99b094c94ee291';
+          const link='<a class="lnk" href="'+tx+'">Notary · 241707</a>';
+          const n={
+            en:'<b>2.21.1</b> The checksums were recorded on Quinvium. Windows and macOS builds are unsigned.',
+            cs:'<b>2.21.1</b> Kontrolní součty jsou zapsané v síti Quinvium. Aplikace pro Windows a macOS nemají podpis vydavatele.',
+            de:'<b>2.21.1</b> Die Prüfsummen sind auf Quinvium verzeichnet. Die Apps für Windows und macOS sind nicht signiert.',
+            es:'<b>2.21.1</b> Las sumas de verificación están registradas en Quinvium. Las aplicaciones para Windows y macOS no están firmadas.',
+            fr:'<b>2.21.1</b> Les sommes de contrôle sont enregistrées sur Quinvium. Les applications Windows et macOS ne sont pas signées.',
+            ar:'<b>2.21.1</b> سُجّلت بصمات التحقق على شبكة Quinvium. تطبيقات Windows وmacOS غير موقّعة.',
+            ja:'<b>2.21.1</b> チェックサムを Quinvium に記録しました。Windows 版と macOS 版は未署名です。',
+            zh:'<b>2.21.1</b> 校验和已记录在 Quinvium 链上。Windows 和 macOS 版本尚未签名。'
+          };
+          const notice=lang=>n[lang]+' '+link;
+          const edit=(file,fn)=>{const a=readFileSync(src+file,'utf8'),b=fn(a);assert.notEqual(a,b);writeFileSync(src+file,b)};
+          const prior=readFileSync(src+'pages/download.html','utf8').match(/<p class="lead">(.+?)<\/p>/)[1];
+          assert.ok(prior.includes('awaiting Notary confirmation.'));
+          edit('pages/download.html',s=>s.replace(prior,notice('en')));
+          for(const lang of Object.keys(n).slice(1))edit('i18n/'+lang+'.json',s=>{
+            const d=JSON.parse(s);
+            assert.ok(d[prior]);
+            delete d[prior];
+            d[notice('en')]=notice(lang);
+            return JSON.stringify(d,null,2)+'\n';
+          });
+          edit('blog/2026-12-26-p2p-and-compute.md',s=>s
+           .replace(' **Notary confirmation is pending. Wait for verification before installing.**','')
+           .replace('an on-chain Notary record.', 'the [Notary record in block 241,707]('+tx+').'));
+          JS
+          node packages/website/src/build.mjs
+          node --test packages/website/test/*.test.mjs
+          node scripts/release-files.mjs verify release --copy packages/website/public/downloads/2.21.1/SHA256SUMS.txt
+          for lang in '' cs/ de/ fr/ es/ ja/ ar/ zh/; do
+            page="packages/website/public/${lang}download/index.html"
+            grep -q 'https://explorer.quinvium.com/tx/0x2e9c1cc9154ee7371e31062d18510f28094c4bba62f8a633cb99b094c94ee291' "$page"
+            grep -q '/downloads/2.21.1/SHA256SUMS.txt' "$page"
+            grep -q '/download/v2.21.1/Quinvium-2.21.1-Windows-x64.exe' "$page"
+            grep -q '/download/v2.21.1/Quinvium-2.21.1-macOS-x64.zip' "$page"
+            if grep -q '/download/v2.21.0/' "$page"; then exit 1; fi
+          done
+          git add -- packages/website/src packages/website/public
+          git restore --staged -- packages/website/public/{.well-known/security.txt,security.txt,sitemap.xml}
+          git diff --cached --check
+          git diff --cached --name-only -- packages/website | xargs -d '\n' -n 1 sh -c 'echo "$(git hash-object "$0") $0"' > "$RUNNER_TEMP/files"
+          sha256sum "$RUNNER_TEMP/files"
+          echo "$WEB  $RUNNER_TEMP/files" | sha256sum -c
+          git diff --cached --binary --full-index > notice.patch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: notice
+          path: notice.patch
+          retention-days: 1
+  signed-review:
+    needs: prepare
+    if: github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife' && github.ref == 'refs/heads/publish-2211'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: notice
+      - name: Check allowed files and byte identities
+        run: |
+          git apply --index --whitespace=error notice.patch
+          git diff --cached --name-status | awk '$1 !~ /^(M|A)$/ || $2 !~ /^(CHANGELOG[.]md|packages\/website\/(src|public)\/.*[.](html|md|json|mjs|txt))$/ {print; bad=1} END{exit bad}'
+          git diff --cached --name-only -- packages/website | xargs -d '\n' -n 1 sh -c 'echo "$(git hash-object "$0") $0"' > "$RUNNER_TEMP/files"
+          echo "$WEB  $RUNNER_TEMP/files" | sha256sum -c
+          test "$(git rev-parse :CHANGELOG.md)" = '29a9cc0dd97de7776cd8597012c7c3e5c1ac6e08'
+      - name: Append the verified receipt and downloads to the review branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import base64, json, os, pathlib, subprocess
+          repo = 'Lakylife/quinvium'
+          branch = 'notice-2211'
+          head = os.environ['SOURCE']
+          git = lambda *a: subprocess.check_output(['git', *a], text=True).strip()
+          def api(url, data):
+              r = subprocess.run(['gh','api',url,'--input','-'],input=json.dumps(data),text=True,capture_output=True)
+              if r.returncode:
+                  print(r.stderr[:400],r.stdout[:400])
+                  raise SystemExit(1)
+              return json.loads(r.stdout)
+          q = 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input:$input) { commit { oid tree { oid } signature { isValid state } } } }'
+          files=git('diff','--cached','--name-only').splitlines()
+          assert len(files)==19 and all(f.startswith('packages/website/') for f in files)
+          files.sort(key=lambda f:(f.startswith('packages/website/public/'),f))
+          for i in range(0,len(files),40):
+              additions = [{'path':f, 'contents':base64.b64encode(pathlib.Path(f).read_bytes()).decode()} for f in files[i:i+40]]
+              inp={'branch':{'repositoryNameWithOwner':repo,'branchName':branch},
+                  'expectedHeadOid':head,'message':{'headline':'Link the confirmed Notary record and verified desktop downloads for 2.21.1'},
+                  'fileChanges':{'additions':additions}}
+              commit = api('graphql',{'query':q,'variables':{'input':inp}})['data']['createCommitOnBranch']['commit']
+              head = commit['oid']
+              print(head,commit['signature'])
+              assert commit['signature']['isValid']
+          assert commit['tree']['oid']==git('write-tree')
+          PY
