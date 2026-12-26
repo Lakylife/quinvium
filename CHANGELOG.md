@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-### Reliability work in review (2.21.1 and mobile 1.2.1)
+## 2.21.1 (26 December 2026)
+
+### Desktop 2.21.1 and mobile 1.2.1 (source)
+
+- [Windows and Intel macOS downloads](https://github.com/Lakylife/quinvium/releases/tag/v2.21.1) are unsigned. The desktop app requires matching checksums and a valid Notary record before opening a download. Automatic mainnet installation is off.
+- [Mobile 1.2.1](https://github.com/Lakylife/quinvium/releases/tag/mobile-v1.2.1) is a source release for iPhone and Android. The project includes the lockfile and tests. No store builds are included.
 
 - Resume interrupted P2P purchases and check earlier deposits before asking for another payment. Show fees, seller activity and refund timing. The mobile wallet can withdraw an eligible deposit. Expiry and settlement still follow the deployed contracts.
 - Show concentration by reward address and offer manual pool sorting in the desktop app. The website adds a [transparency page](packages/website/src/pages/transparency.html) and roadmap in eight languages. Ethash and the consensus rules are unchanged.
