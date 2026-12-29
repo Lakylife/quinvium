@@ -158,6 +158,63 @@ function pair(t) {
   return { buyer, worker, send, approve, cmd };
 }
 
+test('paired status reports each next manual step and leaves both directories unchanged', t => {
+  const { buyer, worker, send, cmd } = pair(t);
+  const files = dir => readdirSync(dir).sort().map(name => [name, readFileSync(join(dir, name))]);
+  function check(buyerStage, workerStage, next) {
+    const before = [files(buyer), files(worker)];
+    const state = send('status');
+    assert.deepEqual([state.buyerStage, state.workerStage, state.next], [buyerStage, workerStage, next]);
+    assert.equal(state.mode, 'LOCAL_SIMULATION');
+    assert.equal(state.paidQU, '0');
+    assert.equal(state.id, cmd('status').id);
+    assert.ok(!JSON.stringify(state).includes(buyer));
+    assert.ok(!JSON.stringify(state).includes(worker));
+    assert.deepEqual([files(buyer), files(worker)], before);
+    return state;
+  }
+  check('job', 'empty', 'exchange request');
+  send('request');
+  check('job', 'job', 'worker quote');
+  run(['quote', worker, '4']);
+  assert.equal(check('job', 'quote', 'exchange quote').wholeQU, '4');
+  send('quote');
+  check('quote', 'quote', 'buyer approve');
+  cmd('approve', '4', 'SIMULATE');
+  check('approval', 'quote', 'exchange approval');
+  send('approval');
+  check('approval', 'approval', 'worker render');
+  run(['render', worker], sample);
+  check('approval', 'result', 'exchange result');
+  send('result');
+  check('result', 'result', 'buyer verify');
+  rmSync(join(buyer, 'image.png'));
+  cmd('dispute', 'missing');
+  assert.equal(check('dispute', 'result', 'buyer resolve').reason, 'missing');
+  cmd('resolve', 'cancel');
+  assert.equal(check('receipt', 'result', null).outcome, 'cancelled');
+});
+
+test('paired status refuses unrelated records, locks, partial deliveries and impossible stages', t => {
+  const a = pair(t), b = pair(t);
+  a.approve();
+  b.send('request');
+  assert.throws(() => exchange(['status', a.buyer, b.worker]), /History/);
+  run(['quote', b.worker, '4']);
+  run(['approve', b.worker, '4', 'SIMULATE']);
+  assert.throws(() => b.send('status'), /Inconsistent/);
+  mkdirSync(join(a.worker, '.busy'));
+  assert.throws(() => a.send('status'), /EEXIST/);
+  assert.ok(!readdirSync(a.buyer).includes('.busy'));
+  rmSync(join(a.worker, '.busy'), { recursive: true });
+  run(['render', a.worker], sample);
+  writeFileSync(join(a.buyer, 'image.png'), png());
+  assert.throws(() => a.send('status'), /Incomplete/);
+  rmSync(join(a.buyer, 'image.png'));
+  rmSync(join(a.worker, 'image.png'));
+  assert.throws(() => a.send('status'), /Incomplete/);
+});
+
 test('buyer and worker exchange records in order and the buyer independently accepts delivery', t => {
   const { buyer, worker, send, cmd } = pair(t);
   assert.throws(() => send('approval'), /stage/);
@@ -174,6 +231,8 @@ test('buyer and worker exchange records in order and the buyer independently acc
   assert.equal(delivered.stage, 'result');
   assert.throws(() => send('result'), /stage/);
   assert.equal(cmd('accept', cmd('verify').sha256).paidQU, '0');
+  assert.equal(send('status').outcome, 'accepted');
+  assert.equal(send('status').next, null);
   assert.equal(run(['status', worker]).stage, 'result');
   assert.deepEqual(readFileSync(join(buyer, 'image.png')), png());
 });

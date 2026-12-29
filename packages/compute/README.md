@@ -74,6 +74,18 @@ The transfer checks the existing records byte for byte, validates the incoming h
 
 These directories model two roles under a single trusted user. They provide no authentication, sandboxing, network transport or payment. Anyone who controls the directories could replace their contents. Never point either command at files or directories controlled by another person.
 
+### Find the next step
+
+After a pause, check both directories together. Use the same `transfer`, `buyer` and `worker` variables as above.
+
+```sh
+node "$transfer" status "$buyer" "$worker"
+```
+
+The report includes `buyerStage`, `workerStage`, the simulated quote when available and a suggested `next` action. For example, `approval` on the buyer side and `result` on the worker side give `exchange result`. Run `node "$transfer" result "$buyer" "$worker"` to deliver the image. A final receipt gives `next: null` and the buyer's outcome.
+
+The check briefly locks both directories, validates the records and compares their shared history. It makes no transfers, approvals or changes to job records. It refuses to recommend a step when the histories disagree. It does not check the PNG contents. Use `verify` and inspect the image before acceptance. Verification leaves no new record, so `buyer verify` remains the suggestion until you accept or dispute the delivery.
+
 ## Dispute a delivery
 
 Before acceptance, run one of the following instead of `accept`. A dispute blocks normal acceptance. Choose `quality`, `missing` or `integrity` as the reason.
