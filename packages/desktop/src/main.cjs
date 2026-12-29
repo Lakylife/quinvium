@@ -231,8 +231,13 @@ function readProgress(line) {
   else if (/(?:Hashrate|Výkon) [1-9]/.test(line) || /(?:Hashrate|Výkon) 0\.[0-9]*[1-9]/.test(line)) { miner.progress = null; miner.stage = null; }
 }
 
-/** A pool belongs to one network. After switching networks, mining is solo until the user picks another. */
-function activePool({ pool } = loadSettings()) {
+/** Mining and pool changes always use the latest saved selection. */
+function activePool() {
+  return poolFromSettings(loadSettings());
+}
+
+/** Status and tray rendering can reuse the settings they have already read. */
+function poolFromSettings({ pool }) {
   // A stored address that is not a plain pool address (for example from an older version) is never passed to the miner.
   const url = pool?.network === node.network ? safePoolUrl(pool.url) : null;
   return url ? { ...pool, url } : null;
@@ -451,7 +456,7 @@ const walletFile = () => path.join(app.getPath('userData'), 'wallet.json');
 ipcMain.handle('state', () => {
   // One consistent settings snapshot per IPC request, especially on slower disks.
   const settings = loadSettings();
-  const pool = activePool(settings);
+  const pool = poolFromSettings(settings);
   return {
     node: { running: !!node.proc, network: node.network, preferred: defaultNetwork(settings), rpc: rpcPort(), runPool: settings.runPool ?? null, stats: node.stats, log: node.log.slice(-60), seed: settings.seed ?? '', ...nodeOptions(settings), publicHost: settings.publicHost ?? '', endpoints: node.proc ? node.endpoints ?? null : null, lan: lanAddress() },
     miner: { running: !!miner.proc, rate: miner.rate, progress: miner.progress ?? null, stage: miner.stage ?? null, blocks: miner.blocks, shares: miner.shares ?? 0, gpu: miner.gpu ?? null, pool, solo: !pool && settings.solo === true, address: miner.address, power: settings.power ?? 100, history: miner.history, log: miner.log.slice(-60), warning: miner.warning ?? null, blocked: miner.blocked ?? null },
@@ -943,7 +948,7 @@ function checkMining(answered, settings) {
   const s = node.stats;
   const flag = (key, bad) => { if (!bad) delete health.since[key]; else health.since[key] ??= now; return bad && now - health.since[key]; };
   if (s && s.height !== health.height) { health.height = s.height; health.heightAt = now; }
-  const solo = !activePool(settings);
+  const solo = !poolFromSettings(settings);
   const preparing = miner.progress !== null && miner.progress !== undefined;
   const problems = [
     ['wrongPool', !!miner.wrongPoolAt && now - miner.wrongPoolAt < 120_000, () => tr("The pool's server sends work for a different pool, so the card has nothing to mine. Choose the pool again under Where you mine.")],
