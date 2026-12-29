@@ -5,7 +5,7 @@ import {
 } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { run } from './compute.mjs';
+import { readStatus, run } from './compute.mjs';
 
 const names = ['job.json', 'quote.json', 'approval.json', 'image.png', 'result.json'];
 const steps = {
@@ -13,6 +13,13 @@ const steps = {
 };
 const fields = {
   job: ['scene', 'profile', 'source'], quote: ['wholeQU'], approval: ['wholeQU', 'action'], result: ['sha256', 'size'],
+  dispute: ['reason'], receipt: ['outcome', 'sha256', 'wholeQU', 'paidQU'],
+};
+const nextStep = {
+  'job/empty': 'exchange request', 'job/job': 'worker quote', 'job/quote': 'exchange quote',
+  'quote/quote': 'buyer approve', 'approval/quote': 'exchange approval', 'approval/approval': 'worker render',
+  'approval/result': 'exchange result', 'result/result': 'buyer verify',
+  'dispute/result': 'buyer resolve', 'receipt/result': null,
 };
 function ensure(ok, message) { if (!ok) throw Error(message); }
 
@@ -55,11 +62,40 @@ function localDir(path) {
   return realpathSync(path);
 }
 
+// Compare the records while both directories are locked. The buyer still verifies the actual PNG separately.
+function pairStatus(buyer, worker) {
+  function snapshot(dir) {
+    const entries = readdirSync(dir).filter(name => name !== '.busy');
+    if (!entries.length && dir === worker) return { stage: 'empty', records: new Map() };
+    const records = new Map();
+    for (const name of entries) {
+      if (name === 'image.png') continue;
+      ensure(name.endsWith('.json') && Object.hasOwn(fields, name.slice(0, -5)), 'Unexpected job file');
+      const data = bytes(dir, name);
+      checkRecord(name, data);
+      records.set(name, data);
+    }
+    ensure(!entries.includes('image.png') || records.has('result.json'), 'Incomplete delivery');
+    return { ...readStatus(dir), records };
+  }
+  const b = snapshot(buyer), w = snapshot(worker);
+  for (const [name, data] of b.records) {
+    if (w.records.has(name)) ensure(data.equals(w.records.get(name)), 'History does not match local records');
+  }
+  const state = b.stage + '/' + w.stage;
+  ensure(Object.hasOwn(nextStep, state), 'Inconsistent buyer and worker stages');
+  if (state === 'approval/result') {
+    ensure(lstatSync(join(worker, 'image.png'), { throwIfNoEntry: false })?.isFile(), 'Incomplete delivery');
+  }
+  return { mode: b.mode, id: b.id, profile: b.profile, buyerStage: b.stage, workerStage: w.stage,
+    wholeQU: w.wholeQU, reason: b.reason, outcome: b.outcome, paidQU: b.paidQU, next: nextStep[state] };
+}
+
 export function exchange(args) {
   const [action, buyer, worker] = args;
-  ensure(args.length === 3 && Object.hasOwn(steps, action), 'Usage: exchange.mjs request|quote|approval|result BUYER WORKER');
-  const [before, after, stage] = steps[action];
-  const fromBuyer = stage === 'job' || stage === 'approval';
+  ensure(args.length === 3 && (action === 'status' || Object.hasOwn(steps, action)),
+    'Usage: exchange.mjs request|quote|approval|result|status BUYER WORKER');
+  const fromBuyer = action === 'status' || action === 'request' || action === 'approval';
   const [from, to] = (fromBuyer ? [buyer, worker] : [worker, buyer]).map(localDir);
   const outside = path => isAbsolute(path) || path === '..' || path.startsWith('..' + sep);
   ensure(outside(relative(from, to)) && outside(relative(to, from)), 'Use separate job directories');
@@ -68,6 +104,8 @@ export function exchange(args) {
   try {
     mkdirSync(targetLock, { mode: 0o700 });
     try {
+      if (action === 'status') return pairStatus(from, to);
+      const [before, after, stage] = steps[action];
       checkFiles(from, after);
       checkFiles(to, before);
       const tmp = mkdtempSync(join(targetLock, 'snapshot-'));
