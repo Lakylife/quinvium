@@ -75,9 +75,11 @@ try {
     chainId: Number(B.id), network: 'Local B', token: token.target, symbol: 'USDT', decimals: 18,
     swap: vault.target, rpc: url(B), currency: { name: 'dBNB', symbol: 'dBNB', decimals: 18 },
   }] } };
+  // Advance simulated chain time by the target interval. One-second blocks
+  // drive the local difficulty up until the test stops making timely blocks.
   beat = (async () => {
     while (!stop) {
-      const dt = jump || 1;
+      const dt = jump || 15;
       jump = 0;
       await A.mine(dt);
       await B.mine(dt);

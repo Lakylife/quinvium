@@ -66,10 +66,12 @@ try {
   const { unlockAt } = await vault.getDeposit(backing);
   await A.ok(ex.connect(A.connect(buyer)).postBuyOffer(1000n * WEI, 0n, USD / 250n, B.id, usdt.target, buyer.address, unlockAt, backing));
 
+  // Advance simulated chain time by the target interval. One-second blocks
+  // drive the local difficulty up until the test stops making timely blocks.
   beat = (async () => {
     while (!stopping) {
-      await A.mine(1).catch(() => {});
-      await B.mine(1).catch(() => {});
+      await A.mine(15);
+      await B.mine(15);
       await new Promise((r) => { setTimeout(r, 400); });
     }
   })();

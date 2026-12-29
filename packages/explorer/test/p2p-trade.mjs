@@ -53,11 +53,13 @@ try {
     [A.id]: { p2pExchange: ex.target, p2pPairs: [{ chainId: Number(B.id), network: 'BNB Chain', token: usdt.target, symbol: 'USDT', decimals: 18, swap: swapB.target, rpc: `http://127.0.0.1:${B.node.rpc.port}`, currency: { name: 'BNB', symbol: 'BNB', decimals: 18 } }] },
   };
 
-  // Blocks keep coming on both chains, one second of chain time each.
+  // Blocks keep coming on both chains, one target interval of chain time each.
+  // Advance simulated chain time by the target interval. One-second blocks
+  // drive the local difficulty up until the test stops making timely blocks.
   beat = (async () => {
     while (!stopping) {
-      await A.mine(1).catch(() => {});
-      await B.mine(1).catch(() => {});
+      await A.mine(15);
+      await B.mine(15);
       await new Promise((r) => { setTimeout(r, 400); });
     }
   })();
