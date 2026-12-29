@@ -1,0 +1,177 @@
+// Run separately with Playwright and Chromium. Only a temporary loopback dev node is used.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { AetherNode } from '../../node/src/node.js';
+import { POW_DIR } from '../../node/test/helpers/chain.js';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const staticDir = resolve(fileURLToPath(new URL('../public/', import.meta.url)));
+process.env.AETHER_NO_SEEDS = '1';
+
+async function fixture(t) {
+  const node = new AetherNode({
+    network: 'dev', dataDir: ':memory:', powDir: POW_DIR, p2pOutboundOnly: true, siteCheck: false,
+    rpcPort: 0, stratumPort: 0, staticDir, log() {},
+  });
+  let browser;
+  const gates = [];
+  function gate() {
+    const wait = Promise.withResolvers();
+    gates.push(wait);
+    return wait;
+  }
+  t.after(async () => {
+    for (const wait of gates) wait.resolve();
+    await browser?.close();
+    await node.stop();
+  });
+  await node.start();
+  const base = 'http://127.0.0.1:' + node.rpc.port;
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  page.setDefaultTimeout(7500);
+  const errors = [];
+  page.on('pageerror', err => { errors.push(err.message); t.diagnostic(err.message); });
+  await page.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
+  return { node, page, base, errors, gate };
+}
+
+test('a slow Explorer stays usable and merges an incoming burst into one trailing update', { timeout: 35000 }, async t => {
+  const { node, page, base, errors, gate } = await fixture(t);
+  const first = gate(), chart = gate(), next = gate(), late = gate();
+  const call = node.rpc.call.bind(node.rpc);
+  let stats = 0, blocks = 0, charts = 0, active = 0, peak = 0;
+  node.rpc.call = async (req, caller) => {
+    if (req.method === 'aether_chartSeries') {
+      charts++;
+      if (charts === 1) await chart.promise;
+      if (charts === 4) await late.promise;
+    }
+    if (req.method === 'aether_recentBlocks') blocks++;
+    if (req.method !== 'aether_stats') return call(req, caller);
+    const n = ++stats;
+    peak = Math.max(peak, ++active);
+    try {
+      if (n === 1) await first.promise;
+      if (n === 2) await next.promise;
+      const result = await call(req, caller);
+      return { ...result, result: { ...result.result, syncing: n < 3, behind: n < 3 ? 36000 : 0 } };
+    } finally { active--; }
+  };
+  function heads(count) {
+    const subs = [...node.rpc.subs].filter(([, sub]) => sub.kind === 'newHeads');
+    assert.equal(subs.length, 1);
+    const [id, sub] = subs[0];
+    for (let i = 0; i < count; i++) node.rpc._notify(id, sub, node.chain.head.toRpc());
+  }
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  const search = page.locator('#app .hero-search input');
+  await search.fill('36123');
+  assert.equal(active, 1);
+  first.resolve();
+  await page.locator('#home-ribbon .ribbon-item').first().waitFor();
+  assert.match((await page.locator('[data-sync-status]').textContent()).replace(/\D/g, ''), /36000/);
+  assert.equal(await page.locator('#home-live .home-stats').count(), 0);
+  chart.resolve();
+  await page.locator('#home-live .home-stats').waitFor();
+  assert.equal(stats, 1);
+  heads(1);
+  for (let i = 0; i < 80 && stats < 2; i++) await sleep(25);
+  assert.equal(active, 1);
+  heads(24);
+  await search.fill('41234');
+  await sleep(350);
+  assert.equal(stats, 2);
+  assert.equal(peak, 1);
+  next.resolve();
+  await page.locator('[data-sync-status]').waitFor({ state: 'detached' });
+  for (let i = 0; i < 80 && charts < 3; i++) await sleep(25);
+  await sleep(350);
+  assert.equal(await search.inputValue(), '41234');
+  assert.deepEqual({ stats, blocks, charts, peak }, { stats: 3, blocks: 3, charts: 3, peak: 1 });
+  t.diagnostic('25 simulated head events after first render, 2 live overview refreshes, peak 1 concurrent stats call.');
+
+  heads(1);
+  for (let i = 0; i < 80 && charts < 4; i++) await sleep(25);
+  assert.equal(charts, 4);
+  await page.evaluate(() => window.explorerGo('/blocks'));
+  await page.locator('details.filter-box > summary').click();
+  const filter = page.locator('#app input[name="fromBlock"]');
+  await filter.fill('42');
+  const response = page.waitForResponse(r => r.request().postData()?.includes('aether_chartSeries'));
+  late.resolve();
+  await response;
+  await sleep(150);
+  assert.equal(await filter.inputValue(), '42');
+  assert.equal(await page.locator('#home-live').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('the desktop opening the Explorer tab shares initial requests and late charts preserve a new filter', { timeout: 25000 }, async t => {
+  const { node, page, base, errors, gate } = await fixture(t);
+  const first = gate(), chart = gate();
+  let stats = 0, charts = 0, blocks = 0;
+  const call = node.rpc.call.bind(node.rpc);
+  node.rpc.call = async (req, caller) => {
+    if (req.method === 'aether_stats') { stats++; await first.promise; }
+    if (req.method === 'aether_chartSeries') { charts++; await chart.promise; }
+    if (req.method === 'aether_blocks') blocks++;
+    return call(req, caller);
+  };
+  await page.goto(base + '/?embedded=1&lang=en&theme=dark');
+  await page.locator('#app .hero-search input').waitFor();
+  // Electron sends the requested route on did-finish-load. Scripts may still be waiting on the node.
+  await page.evaluate(() => window.explorerGo('/'));
+  await sleep(200);
+  assert.equal(stats, 1, 'opening the embedded home page must share the first stats request');
+  first.resolve();
+  await page.locator('#home-ribbon .ribbon-item').first().waitFor();
+  for (let i = 0; i < 80 && !charts; i++) await sleep(25);
+  assert.equal(charts, 1);
+  await page.evaluate(() => window.explorerGo('/'));
+  await page.evaluate(() => window.explorerGo('/blocks'));
+  await page.locator('details.filter-box > summary').click();
+  const filter = page.locator('#app input[name="fromBlock"]');
+  await filter.fill('42');
+  const response = page.waitForResponse(r => r.request().postData()?.includes('aether_chartSeries'));
+  chart.resolve();
+  await response;
+  await sleep(300);
+  assert.equal(blocks, 1, 'a stale page must not start another request for the active page');
+  assert.equal(charts, 1);
+  assert.equal(await filter.inputValue(), '42');
+  assert.deepEqual(errors, []);
+});
+
+test('desktop page switches during initial sync load only the latest requested route', { timeout: 25000 }, async t => {
+  const { node, page, base, errors, gate } = await fixture(t);
+  const first = gate();
+  let stats = 0, blocks = 0, charts = 0;
+  const call = node.rpc.call.bind(node.rpc);
+  node.rpc.call = async (req, caller) => {
+    if (req.method === 'aether_stats') { stats++; await first.promise; }
+    if (req.method === 'aether_blocks') blocks++;
+    if (req.method === 'aether_chartSeries') charts++;
+    return call(req, caller);
+  };
+  await page.goto(base + '/?embedded=1');
+  await page.locator('#app .hero-search input').waitFor();
+  await page.evaluate(() => {
+    window.explorerGo('/blocks');
+    window.explorerGo('/');
+    window.explorerGo('/blocks');
+  });
+  assert.equal(new URL(page.url()).pathname, '/blocks');
+  first.resolve();
+  await page.locator('details.filter-box > summary').click();
+  const filter = page.locator('#app input[name="fromBlock"]');
+  await filter.fill('42');
+  await sleep(300);
+  assert.deepEqual({ stats, blocks, charts }, { stats: 1, blocks: 1, charts: 0 });
+  assert.equal(await filter.inputValue(), '42');
+  assert.deepEqual(errors, []);
+});

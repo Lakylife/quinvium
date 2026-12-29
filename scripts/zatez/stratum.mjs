@@ -1,4 +1,4 @@
-// Thousands of miners on one node over Stratum: connecting, broadcasting new work and verifying shares.
+// Thousands of miners on one node over Stratum: connecting and broadcasting new work. For share admission see ../benchmark-pool.mjs.
 import net from 'node:net';
 import { execSync } from 'node:child_process';
 import { call, root, startNode } from './spolecne.mjs';

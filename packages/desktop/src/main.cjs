@@ -7,7 +7,8 @@ const path = require('node:path');
 const updater = require('./updater.cjs');
 const versions = require('./versions.cjs');
 const { WalletLink } = require('./wallet-link.cjs');
-const { followHost } = require('./home-network.cjs');
+const { followHost, nodeOptions, nodeOptionsChange, nodeArgs } = require('./home-network.cjs');
+const { createNodePoll } = require('./node-poll.cjs');
 const { safePoolUrl, chainPoolUrl, poolWorks, servedPool, poolSuccessor } = require('./pool-url.cjs');
 const cliLauncher = require('./cli-launcher.cjs');
 const { poolOfferDue } = require('./pool-offer.cjs');
@@ -23,7 +24,7 @@ const TEST_STRATUM_PORT = Number(process.env.AETHER_STRATUM_PORT) || null;
 const CHAIN_FOLDERS = { testnet: 'testnet-5' };   // testnet restart: a new genesis needs an empty database; the old one stays next to it
 const LOG_LINES = 200;
 // Mainnet is the default since 2.15.0; the test app stays on testnet. The user's choice is remembered in the settings.
-const defaultNetwork = () => loadSettings().network ?? (TEST_RPC_PORT ? 'testnet' : 'mainnet');
+const defaultNetwork = (settings) => settings.network ?? (TEST_RPC_PORT ? 'testnet' : 'mainnet');
 const isWin = process.platform === 'win32';
 const packaged = app.isPackaged;
 // The updated version has its own folder, passed in by the launcher.
@@ -43,7 +44,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
 let explorerView = null;
-const node = { proc: null, network: null, log: [], stats: null };
+const node = { proc: null, network: null, log: [], stats: null, syncSample: null };
 const miner = { proc: null, log: [], rate: null, blocks: 0, address: null, counters: null, history: [] };
 const HISTORY_POINTS = 360;
 const update = { checked: null, available: null, error: null, downloading: false };
@@ -136,21 +137,14 @@ const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 const loadSettings = () => { try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { return {}; } };
 const saveSettings = (change) => fs.writeFileSync(settingsFile(), JSON.stringify({ ...loadSettings(), ...change }), { mode: 0o600 });
 
-/** Who can see the node: only this computer, the home network, or also the internet. Older settings had only a checkbox. */
-const ACCESS_MODES = ['off', 'lan', 'internet'];
-const accessMode = (s = loadSettings()) => (ACCESS_MODES.includes(s.access) ? s.access : s.share ? 'lan' : 'off');
-
 /** Nodes on the local network find each other; the address is a fallback for networks where broadcasts do not pass. */
 function networkArgs(network) {
   const settings = loadSettings();
-  const { seed, tag, runPool, publicHost } = settings;
-  const access = accessMode(settings);
-  const args = ['--lan'];
+  const { seed, tag, runPool } = settings;
+  const args = nodeArgs(settings, { p2pPort: process.env.AETHER_P2P_PORT, lanPort: process.env.AETHER_LAN_PORT });
   // A wallet does not need the state of every old block: the node keeps the newest 1,024 blocks of state (16 GB → a few GB).
   // Blocks and history stay whole. "archive": true in the settings keeps everything.
   if (settings.archive !== true) args.push('--prune');
-  if (process.env.AETHER_LAN_PORT) args.push('--lan-port', process.env.AETHER_LAN_PORT);
-  if (process.env.AETHER_P2P_PORT) args.push('--p2p-port', process.env.AETHER_P2P_PORT);   // tests only, so real computers do not connect to them
   if (TEST_RPC_PORT) args.push('--rpc-port', String(TEST_RPC_PORT));
   if (TEST_STRATUM_PORT) args.push('--stratum-port', String(TEST_STRATUM_PORT));
   // The tag in a block shows which computer mined it when the payout address is shared.
@@ -160,13 +154,6 @@ function networkArgs(network) {
     args.push('--seeds', address);
     if (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address)) args.push('--allow-private');
   }
-  // The Explorer and Stratum belong to this computer only until the user opens them. The node has no keys and no admin methods.
-  if (access !== 'off') args.push('--rpc-host', '0.0.0.0', '--stratum-host', '0.0.0.0', '--rate-limit', '6000');
-  // From the internet: the router opens ports itself (UPnP) and the node finds out its public address, which it then shows to wallets.
-  if (access === 'internet') args.push('--public', ...(publicHost ? ['--public-host', publicHost] : []));
-  // Otherwise the router opens only the port for connections between nodes, so other nodes can reach this one
-  // (as Bitcoin and Ethereum nodes at home do). Tests and users who turn it off keep the router untouched.
-  else if (settings.upnp !== false && !process.env.AETHER_P2P_PORT) args.push('--upnp');
   // Pool server: the key only pays gas for shares; the contract holds the miners' coins.
   if (runPool?.network === network) args.push('--pool', runPool.address, '--pool-key-file', path.join(app.getPath('userData'), `pool-${network}.key`));
   // Share node publicly: a port for the tunnel only, on this computer; every request on it counts as foreign.
@@ -206,7 +193,10 @@ function startNode(network) {
     share.url = null;
     node.proc = null;
     node.stats = null;
+    node.syncSample = null;
     node.endpoints = null;
+    miner.minedTotal = null;
+    minedAt = 0;
     send({ type: 'state' });
   });
   send({ type: 'state' });
@@ -242,8 +232,7 @@ function readProgress(line) {
 }
 
 /** A pool belongs to one network. After switching networks, mining is solo until the user picks another. */
-function activePool() {
-  const { pool } = loadSettings();
+function activePool({ pool } = loadSettings()) {
   // A stored address that is not a plain pool address (for example from an older version) is never passed to the miner.
   const url = pool?.network === node.network ? safePoolUrl(pool.url) : null;
   return url ? { ...pool, url } : null;
@@ -459,16 +448,21 @@ function cannotMine(device) {
 
 const walletFile = () => path.join(app.getPath('userData'), 'wallet.json');
 
-ipcMain.handle('state', () => ({
-  node: { running: !!node.proc, network: node.network, preferred: defaultNetwork(), rpc: rpcPort(), runPool: loadSettings().runPool ?? null, stats: node.stats, log: node.log.slice(-60), seed: loadSettings().seed ?? '', share: accessMode() !== 'off', access: accessMode(), publicHost: loadSettings().publicHost ?? '', upnp: loadSettings().upnp !== false, endpoints: node.proc ? node.endpoints ?? null : null, lan: lanAddress() },
-  miner: { running: !!miner.proc, rate: miner.rate, progress: miner.progress ?? null, stage: miner.stage ?? null, blocks: miner.blocks, shares: miner.shares ?? 0, gpu: miner.gpu ?? null, pool: activePool(), solo: !activePool() && loadSettings().solo === true, address: miner.address, power: loadSettings().power ?? 100, history: miner.history, log: miner.log.slice(-60), warning: miner.warning ?? null, blocked: miner.blocked ?? null },
-  update: { ...update, configured: !!loadSettings().updateUrl, packaged: app.isPackaged },
-  release: { latest: release.latest, checked: release.checked, error: release.error, downloading: release.downloading, file: release.file },
-  notify: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, notifyOn(k)])),
-  hashrateProofs: loadSettings().hashrateProofs !== false,
-  version: app.getVersion(),
-  share: { on: !!loadSettings().sharePublic, asked: !!loadSettings().shareAsked, status: share.status, url: share.url, error: share.error },
-}));
+ipcMain.handle('state', () => {
+  // One consistent settings snapshot per IPC request, especially on slower disks.
+  const settings = loadSettings();
+  const pool = activePool(settings);
+  return {
+    node: { running: !!node.proc, network: node.network, preferred: defaultNetwork(settings), rpc: rpcPort(), runPool: settings.runPool ?? null, stats: node.stats, log: node.log.slice(-60), seed: settings.seed ?? '', ...nodeOptions(settings), publicHost: settings.publicHost ?? '', endpoints: node.proc ? node.endpoints ?? null : null, lan: lanAddress() },
+    miner: { running: !!miner.proc, rate: miner.rate, progress: miner.progress ?? null, stage: miner.stage ?? null, blocks: miner.blocks, shares: miner.shares ?? 0, gpu: miner.gpu ?? null, pool, solo: !pool && settings.solo === true, address: miner.address, power: settings.power ?? 100, history: miner.history, log: miner.log.slice(-60), warning: miner.warning ?? null, blocked: miner.blocked ?? null },
+    update: { ...update, configured: !!settings.updateUrl, packaged: app.isPackaged },
+    release: { latest: release.latest, checked: release.checked, error: release.error, downloading: release.downloading, file: release.file },
+    notify: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, notifyOn(k, settings)])),
+    hashrateProofs: settings.hashrateProofs !== false,
+    version: app.getVersion(),
+    share: { on: !!settings.sharePublic, asked: !!settings.shareAsked, status: share.status, url: share.url, error: share.error },
+  };
+});
 // Share node publicly on or off. The node restarts, because the tunnel port is opened only when sharing is on.
 ipcMain.handle('share:asked', () => { saveSettings({ shareAsked: true }); return true; });
 ipcMain.handle('share:set', async (_, on) => {
@@ -486,13 +480,9 @@ ipcMain.handle('share:set', async (_, on) => {
 ipcMain.handle('node:start', (_, network) => startNode(network));
 ipcMain.handle('node:stop', async () => { await stop(miner.proc); await stop(node.proc); return true; });
 ipcMain.handle('node:network', async (_, options) => {
-  const seed = String(options?.seed ?? '').trim();
-  if (seed && !/^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(seed)) throw new Error('Enter the computer address, for example 192.168.1.20');
-  // The older call sends only share, the new one sends the access mode.
-  const access = ACCESS_MODES.includes(options?.access) ? options.access : options?.share ? 'lan' : 'off';
-  const publicHost = String(options?.publicHost ?? '').trim();
-  if (publicHost && !/^[A-Za-z0-9.-]{1,253}$/.test(publicHost)) throw new Error('Enter the public address, for example 203.0.113.7 or node.example.com');
-  saveSettings({ seed, share: access !== 'off', access, publicHost, ...(typeof options?.upnp === 'boolean' ? { upnp: options.upnp } : {}) });
+  const changes = nodeOptionsChange(options ?? {});
+  if (!Object.keys(changes).length) return true;
+  saveSettings(changes);
   // Settings are passed to the node at start. Mining keeps running and resumes when the node is back.
   if (node.proc) {
     const { network } = node;
@@ -504,7 +494,7 @@ ipcMain.handle('node:network', async (_, options) => {
 ipcMain.handle('node:pool', async (_, address) => {
   if (address && !/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error('Invalid pool address');
   // The pool must be reachable from other computers, otherwise nobody could mine.
-  saveSettings(address ? { runPool: { network: node.network, address }, share: true, access: accessMode() === 'internet' ? 'internet' : 'lan' } : { runPool: null });
+  saveSettings(address ? { runPool: { network: node.network, address }, share: true, access: nodeOptions(loadSettings()).access === 'internet' ? 'internet' : 'lan' } : { runPool: null });
   if (node.proc) {
     const { network } = node;
     await stop(node.proc);
@@ -747,11 +737,10 @@ const appText = (() => {
     return sandbox.window.AetherI18n;
   } catch { return null; }
 })();
-const uiLang = () => loadSettings().lang ?? ((app.getPreferredSystemLanguages?.()[0] ?? app.getLocale()).slice(0, 2));
+const uiLang = (settings = loadSettings()) => settings.lang ?? ((app.getPreferredSystemLanguages?.()[0] ?? app.getLocale()).slice(0, 2));
 // The node writes its log in English, or in Czech when the window is in Czech; other languages get English.
 const nodeLang = () => (uiLang() === 'cs' ? 'cs' : 'en');
-function tr(text, vars) {
-  const l = uiLang();
+function tr(text, vars, l = uiLang()) {
   const i = appText?.ORDER.indexOf(l) ?? -1;
   const out = (i >= 0 ? appText.TEXT[text]?.[i] : null) ?? text;
   return vars ? out.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '') : out;
@@ -768,7 +757,7 @@ ipcMain.handle('app:context', (_, c) => {
 
 // ---- notifications: found blocks, incoming payments, mining that stopped by itself, new versions, P2P trades ----------------
 const NOTIFY_KINDS = ['blocks', 'payments', 'mining', 'updates', 'p2p'];
-const notifyOn = (kind) => loadSettings().notify?.[kind] !== false;
+const notifyOn = (kind, settings = loadSettings()) => settings.notify?.[kind] !== false;
 function notify(kind, title, body) {
   if (!notifyOn(kind) || !Notification.isSupported()) return;
   const n = new Notification({ title, body, silent: false });
@@ -861,14 +850,18 @@ function trayIcon() {
 }
 const trayRate = () => miner.rate ?? (miner.counters?.rate ? `${(miner.counters.rate / 1e6).toFixed(2)} MH/s` : '—');
 
-function trayMenu() {
+function trayMenu(settings = loadSettings()) {
   const s = node.stats;
-  const last = loadSettings().lastMining;
+  const last = settings.lastMining;
+  // Drawing each translated label used to reread settings.json on the UI thread.
+  const lang = uiLang(settings);
+  const T = (_cs, en) => tr(en, undefined, lang);
+  const mined = minedLabel(last, T);
   const login = app.getLoginItemSettings();
   return Menu.buildFromTemplate([
     { label: node.proc ? `${T('Síť', 'Network')}: ${node.network === 'mainnet' ? 'Mainnet' : 'Testnet'} · ${T('blok', 'block')} ${s?.height?.toLocaleString('en-US') ?? '…'}` : T('Uzel neběží', 'Node is not running'), enabled: false },
     { label: miner.proc ? `${T('Těžba', 'Mining')}: ${trayRate()}` : T('Těžba je vypnutá', 'Mining is off'), enabled: false },
-    ...(minedLabel() ? [{ label: minedLabel(), enabled: false }] : []),
+    ...(mined ? [{ label: mined, enabled: false }] : []),
     { type: 'separator' },
     miner.proc
       ? { label: T('Zastavit těžbu', 'Stop mining'), click: () => { stop(miner.proc).then(() => send({ type: 'state' })); } }
@@ -887,24 +880,26 @@ function trayMenu() {
  */
 const MINED_CHECK_MS = 30_000;
 let minedAt = 0;
-async function refreshMined() {
-  const address = miner.address ?? loadSettings().lastMining?.address;
+async function refreshMined(settings) {
+  const address = miner.address ?? settings.lastMining?.address;
   if (!node.proc || !address || Date.now() - minedAt < MINED_CHECK_MS) return;
+  const proc = node.proc;
   minedAt = Date.now();
   const info = await rpc('aether_addressInfo', [address]).catch(() => null);
+  if (proc !== node.proc || address !== (miner.address ?? loadSettings().lastMining?.address)) return;
   if (info) miner.minedTotal = { address: address.toLowerCase(), network: node.network, blocks: info.mined?.blocks ?? 0 };
 }
-function minedLabel() {
-  const address = (miner.address ?? loadSettings().lastMining?.address)?.toLowerCase();
+function minedLabel(last, T) {
+  const address = (miner.address ?? last?.address)?.toLowerCase();
   const total = miner.minedTotal?.address === address && miner.minedTotal?.network === node.network ? miner.minedTotal.blocks : null;
   if (total === null && !miner.proc) return null;
   const all = `${T('Nalezené bloky celkem', 'Blocks found in total')}: ${total === null ? '…' : total.toLocaleString('en-US')}`;
   return miner.proc ? `${all} · ${T('teď', 'this session')} ${miner.blocks}` : all;
 }
 
-function refreshTray() {
+function refreshTray(settings) {
   if (!tray || tray.isDestroyed()) return;
-  tray.setContextMenu(trayMenu());
+  tray.setContextMenu(trayMenu(settings));
   tray.setToolTip(miner.proc ? `Quinvium · ${T('těží', 'mining')} ${trayRate()}${miner.warning ? ` · ⚠ ${miner.warning}` : ''}` : 'Quinvium');
 }
 
@@ -919,27 +914,22 @@ function createTray() {
 }
 
 // Every 3 s; while the node has not answered yet, every second, so the window is ready the moment the node is.
-let statsAt = 0;
-let statsBusy = false;
-setInterval(async () => {
-  if (!node.proc || statsBusy || (node.stats && Date.now() - statsAt < 2900)) return;
-  statsBusy = true;
-  statsAt = Date.now();
-  try {
-    node.stats = await rpc('aether_stats');
-    const endpoints = await rpc('aether_endpoints').catch(() => null);
-    // RPC addresses and the UPnP result arrive only after the node starts, so the Node page is redrawn as soon as they change.
-    const changed = JSON.stringify(endpoints) !== JSON.stringify(node.endpoints ?? null);
-    node.endpoints = endpoints;
-    await refreshMined();
-    send({ type: 'stats', stats: node.stats, gpu: miner.gpu ?? null, mined: miner.minedTotal ?? null });
-    refreshTray();
-    if (changed) send({ type: 'state' });
-    resumeMining();
-    checkMining(true);
-    if (loadSettings().sharePublic && !share.tunnel && share.status === 'off') startSharing();
-  } catch { checkMining(false); /* the node is still starting or not answering */ } finally { statsBusy = false; }
-}, 1000);
+const pollNode = createNodePoll({
+  node, rpc,
+  onEndpoints: () => send({ type: 'state' }),
+  onFailure: () => checkMining(false),
+  onStats(stats) {
+    send({ type: 'stats', stats, syncRate: node.syncSample?.rate ?? null, gpu: miner.gpu ?? null, mined: miner.minedTotal ?? null });
+    const settings = loadSettings();
+    // The address index may be busy during sync. Its response is for the next update.
+    refreshMined(settings).catch(() => {});
+    refreshTray(settings);
+    resumeMining(settings);
+    checkMining(true, settings);
+    if (settings.sharePublic && !share.tunnel && share.status === 'off') startSharing();
+  },
+});
+setInterval(pollNode, 1000);
 
 /**
  * Mining that runs but earns nothing: the node lost every connection, the chain stopped moving, the node does not answer
@@ -947,13 +937,13 @@ setInterval(async () => {
  */
 const HEALTH = { noPeersMs: 180_000, stalledMs: 600_000, noAnswerMs: 60_000, noHashMs: 300_000, noStartMs: 240_000 };
 const health = { since: {}, warned: null };
-function checkMining(answered) {
+function checkMining(answered, settings) {
   if (!miner.proc) { health.since = {}; health.warned = null; miner.warning = null; return; }
   const now = Date.now();
   const s = node.stats;
   const flag = (key, bad) => { if (!bad) delete health.since[key]; else health.since[key] ??= now; return bad && now - health.since[key]; };
   if (s && s.height !== health.height) { health.height = s.height; health.heightAt = now; }
-  const solo = !activePool();
+  const solo = !activePool(settings);
   const preparing = miner.progress !== null && miner.progress !== undefined;
   const problems = [
     ['wrongPool', !!miner.wrongPoolAt && now - miner.wrongPoolAt < 120_000, () => tr("The pool's server sends work for a different pool, so the card has nothing to mine. Choose the pool again under Where you mine.")],
@@ -982,8 +972,7 @@ function checkMining(answered) {
 }
 
 /** Mining interrupted by an update continues as soon as the node is ready. */
-function resumeMining() {
-  const { resume } = loadSettings();
+function resumeMining({ resume }) {
   if (!resume || miner.proc) return;
   saveSettings({ resume: null });
   try { startMiner(resume); } catch { /* the address is no longer valid; the user starts mining themselves */ }

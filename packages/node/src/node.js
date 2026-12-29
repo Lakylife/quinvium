@@ -71,9 +71,12 @@ export class AetherNode extends EventEmitter {
     const o = this.opts;
     const network = typeof o.network === 'string' ? NETWORKS[o.network] : o.network;
     if (!network) throw new Error(`Unknown network ${o.network}`);
+    if (o.p2pOutboundOnly && (o.publicAccess || o.upnp || o.lan)) {
+      throw new Error('Outbound-only P2P conflicts with public mode, UPnP and LAN discovery');
+    }
     const dataDir = o.dataDir ?? join(homedir(), '.aether', network.name);
     this.dataDir = dataDir;
-    // Ethash in threads: during sync whole batches of blocks and their pool shares are checked on several cores ahead of execution.
+    // PoW workers check upcoming blocks and pool shares while state execution stays ordered.
     const powThreads = o.powThreads ?? (dataDir === ':memory:' ? 0 : defaultPowThreads());
     this.chain = await Chain.open({ network, dataDir, alloc: o.alloc ?? loadAlloc(), now: o.now, powDir: o.powDir, powThreads, log: this.log });
     if (o.pruneState && dataDir !== ':memory:') this.pruneOldState(o.pruneState === true ? {} : o.pruneState);
@@ -90,6 +93,7 @@ export class AetherNode extends EventEmitter {
     const seeds = [...(process.env.AETHER_NO_SEEDS === '1' ? [] : network.seeds), ...(o.seeds ?? [])];
     this.network = new Network({
       chain: this.chain, mempool: this.mempool, port: o.p2pPort ?? network.ports.p2p, host: o.p2pHost ?? '0.0.0.0', seeds,
+      outboundOnly: o.p2pOutboundOnly, boundedPrefetch: o.boundedPrefetch,
       allowPrivate: o.allowPrivate ?? false, lan: o.lan ?? false, agent: VERSION, maxInbound: o.maxInbound, log: o.verbose ? this.log : () => {},
       // Persistent node key in the data folder. Mainnet accepts only nodes with a signed identity; testnet also older versions.
       identity: NodeIdentity.load(dataDir === ':memory:' ? null : join(dataDir, 'node.key')),
@@ -122,6 +126,7 @@ export class AetherNode extends EventEmitter {
     // RPC first: the wallet and the app can read the chain on disk at once, instead of waiting for DNS and the first peers.
     await this.rpc.start();
     await this.network.start();
+    this._watchMaintenance(); // register after the network's head relay
     // Nodes watch each other's blocks, and the public website and Explorer against GitHub and this release.
     this.chainWatch = new ChainWatch({ chain: this.chain, network: this.network, log: this.log });
     this.chainWatch.on('disagree', (d) => this.emit('watch', { kind: 'disagree', ...d }));
@@ -185,14 +190,6 @@ export class AetherNode extends EventEmitter {
         this.log(`${L('Blok', 'Block')} #${h.number} ${toHex(h.hash()).slice(0, 12)} tx=${block.txs.length} ${L('obtížnost', 'difficulty')}=${h.difficulty}${removed.length ? ` reorg=${removed.length}` : ''}`);
       }
     });
-    if (dataDir !== ':memory:') {
-      this.chain.on('head', () => { if (!this.network.behind && !this.packing) this.packHistoryInBackground(); });
-    }
-    // A pruned node also prunes while it runs: the desktop app often runs for weeks without a restart.
-    if (o.pruneState && dataDir !== ':memory:') {
-      const opts = o.pruneState === true ? {} : o.pruneState;
-      this.chain.on('head', () => { if (!this.network.behind) this.pruneInBackground(opts); });
-    }
     this.chain.on('listener-error', ({ event, error }) => this.log(L(`Chyba posluchače události ${event}: ${error?.message ?? error}`, `Error in a listener of the ${event} event: ${error?.message ?? error}`)));
     this.chain.on('finality-violation', ({ depth }) => this.log(L(`VAROVÁNÍ: odmítnut přepis ${depth} bloků`, `WARNING: refused a reorganisation of ${depth} blocks`)));
     this.chain.on('reorg', ({ depth }) => { if (depth >= DEEP_REORG) this.log(L(`VAROVÁNÍ: přepis ${depth} bloků, ověřte, že nejde o útok`, `WARNING: reorganisation of ${depth} blocks, check that it is not an attack`)); });
@@ -297,6 +294,38 @@ export class AetherNode extends EventEmitter {
     return v;
   }
 
+  /** Keep optional disk work out of catch-up, including the first blocks before network.behind turns true. */
+  _watchMaintenance() {
+    if (this.dataDir === ':memory:') return;
+    const prune = this.opts.pruneState;
+    let pendingHead = false;
+    const run = () => {
+      if (this.stopping || this.network.syncing) return;
+      if (!this.packing && (pendingHead || this.packingPaused)) {
+        this.packingPaused = false;
+        this.packHistoryInBackground();
+      }
+      if (pendingHead && prune) this.pruneInBackground(prune === true ? {} : prune);
+      pendingHead = false;
+    };
+    this.chain.on('head', () => {
+      pendingHead = true;
+      if (!this.resumeMaintenance) run();
+    });
+    this.network.on('sync-end', () => {
+      if (this.stopping || !(pendingHead || this.packingPaused)) return;
+      // Network queues its next peer with setImmediate *after* emitting sync-end.
+      // Check on the following turn so consecutive peers share one idle check.
+      clearImmediate(this.resumeMaintenance);
+      this.resumeMaintenance = setImmediate(() => {
+        this.resumeMaintenance = setImmediate(() => {
+          this.resumeMaintenance = null;
+          run();
+        });
+      });
+    });
+  }
+
   /**
    * Compresses the bodies and receipts of blocks stored by older versions (core/store.js pack), in small slices while the
    * node runs. Once, then remembered in the database; the space is given back to the disk at the next start.
@@ -312,6 +341,10 @@ export class AetherNode extends EventEmitter {
     try {
       if (from === 0) this.log(L('Komprese historie na pozadí: starší bloky a účtenky se zmenší asi na pětinu', 'Background compression of history: older blocks and receipts shrink to about a fifth'));
       while (!this.stopping) {
+        if (this.network?.syncing || this.resumeMaintenance) {
+          this.packingPaused = true;
+          break; // finally records the next block to pack
+        }
         const next = store.packOldBlocks(from);
         if (next == null) {
           store.metaPut('historyPacked', new TextEncoder().encode('1'));
@@ -362,6 +395,7 @@ export class AetherNode extends EventEmitter {
 
   async stop() {
     this.stopping = true;
+    clearImmediate(this.resumeMaintenance);
     await this.pruning;
     while (this.packing) await new Promise((resolve) => { setTimeout(resolve, 10); });
     clearTimeout(this.poolRetry);

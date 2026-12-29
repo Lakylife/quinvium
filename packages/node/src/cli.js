@@ -11,6 +11,7 @@ import { NETWORKS } from './params.js';
 import { DevMiner } from './mining/devminer.js';
 import { fromHex } from './util/bytes.js';
 import { L } from './lang.js';
+import { startSyncStats } from './sync-stats.js';
 
 const HELP = L(`${VERSION}
 
@@ -20,6 +21,7 @@ Použití: quintium-node [volby]
   --data-dir <složka>               data uzlu (výchozí ~/.aether/<síť>)
   --seeds <host:port,...>           další uzly pro první kontakt
   --p2p-port <port>                 port sítě
+  --p2p-outbound-only               jen odchozí P2P, vypne naslouchání P2P a vyhledávání v LAN
   --rpc-port <port>                 port JSON-RPC a exploreru
   --rpc-host <adresa>               adresa RPC (výchozí 127.0.0.1)
   --rate-limit <n>                  limit RPC požadavků za minutu na IP (0 = bez limitu)
@@ -32,6 +34,9 @@ Použití: quintium-node [volby]
   --stratum-sessions <n>            kolik zařízení obslouží Stratum, výchozí 1024
   --stratum-sessions-per-ip <n>     kolik zařízení smí z jedné adresy, výchozí 128
   --max-inbound <n>                 kolik uzlů se smí připojit sem, výchozí 32
+  --pow-threads <auto|0..16>        vlákna pro ověřování PoW (auto nejvýše 4, 0 hlavní vlákno)
+  --bounded-prefetch                experimentální menší fronta ověřování během synchronizace
+  --sync-stats                      místní statistiky synchronizace každých 10 sekund
   --miner-address <0x...>           výchozí adresa výplaty pro eth_getWork
   --extra <text>                    značka v bloku, nejvýše 32 bajtů
   --pool <0x...>                    provozovat pool: adresa kontraktu z továrny
@@ -55,6 +60,7 @@ Usage: quintium-node [options]
   --data-dir <folder>               node data (default ~/.aether/<network>)
   --seeds <host:port,...>           more nodes for the first contact
   --p2p-port <port>                 network port
+  --p2p-outbound-only               dial peers without a P2P listener or LAN discovery
   --rpc-port <port>                 JSON-RPC and explorer port
   --rpc-host <address>              RPC address (default 127.0.0.1)
   --rate-limit <n>                  RPC requests per minute per IP (0 = no limit)
@@ -67,6 +73,9 @@ Usage: quintium-node [options]
   --stratum-sessions <n>            how many devices Stratum serves, default 1024
   --stratum-sessions-per-ip <n>     how many devices one address may use, default 128
   --max-inbound <n>                 how many peers may connect to this node, default 32
+  --pow-threads <auto|0..16>        PoW verification workers (auto up to 4, 0 uses the main thread)
+  --bounded-prefetch                experimental smaller verification queue during sync
+  --sync-stats                      log local sync statistics every 10 seconds
   --miner-address <0x...>           default payout address for eth_getWork
   --extra <text>                    block tag, at most 32 bytes
   --pool <0x...>                    run a pool: contract address from the factory
@@ -91,6 +100,9 @@ const { values: v } = parseArgs({
     'p2p-port': { type: 'string' }, 'rpc-port': { type: 'string' }, 'rpc-host': { type: 'string' }, 'rate-limit': { type: 'string' },
     'stratum-port': { type: 'string' }, 'stratum-host': { type: 'string' }, 'stratum-sessions': { type: 'string' }, 'stratum-sessions-per-ip': { type: 'string' }, 'max-inbound': { type: 'string' }, 'miner-address': { type: 'string' }, extra: { type: 'string' },
     pool: { type: 'string' }, 'pool-key-file': { type: 'string' },
+    'pow-threads': { type: 'string', default: 'auto' }, 'sync-stats': { type: 'boolean' },
+    'p2p-outbound-only': { type: 'boolean' },
+    'bounded-prefetch': { type: 'boolean' },
     explorer: { type: 'string' }, 'dev-mine': { type: 'boolean' }, 'allow-private': { type: 'boolean' }, lan: { type: 'boolean' }, public: { type: 'boolean' }, 'public-host': { type: 'string' }, upnp: { type: 'boolean' }, 'lan-port': { type: 'string' }, verbose: { type: 'boolean' }, 'exit-with-parent': { type: 'boolean' }, prune: { type: 'boolean' },
     'trust-proxy': { type: 'boolean' }, 'tunnel-port': { type: 'string' }, 'no-mining-rpc': { type: 'boolean' }, 'no-site-check': { type: 'boolean' },
     help: { type: 'boolean' },
@@ -103,6 +115,15 @@ if (v.help) {
 }
 
 const num = (s) => (s === undefined ? undefined : Number(s));
+const workerChoice = v['pow-threads'];
+if (v['p2p-outbound-only'] && (v.public || v['public-host'] || v.upnp || v.lan || v['lan-port'] !== undefined)) {
+  console.error(L('Volbu --p2p-outbound-only nelze kombinovat s veřejným režimem, UPnP ani vyhledáváním v LAN.', '--p2p-outbound-only conflicts with public mode, UPnP and LAN discovery.'));
+  process.exit(1);
+}
+if (workerChoice !== 'auto' && !/^(?:[0-9]|1[0-6])$/.test(workerChoice)) {
+  console.error(L('Volba --pow-threads vyžaduje auto nebo celé číslo od 0 do 16.', '--pow-threads expects auto or an integer from 0 to 16.'));
+  process.exit(1);
+}
 
 /** The pool key is only for gas for shares. It is created on first start and never printed. */
 function poolKey() {
@@ -118,6 +139,9 @@ function poolKey() {
 const here = typeof __dirname === 'string' ? __dirname : dirname(fileURLToPath(import.meta.url));
 const explorer = v.explorer ?? [join(here, 'explorer'), join(here, '..', '..', 'explorer', 'public')].find((d) => existsSync(d));
 const node = new AetherNode({
+  powThreads: workerChoice === 'auto' ? undefined : Number(workerChoice),
+  p2pOutboundOnly: v['p2p-outbound-only'],
+  boundedPrefetch: v['bounded-prefetch'],
   network: v.network, dataDir: v['data-dir'], seeds: v.seeds?.split(',').filter(Boolean), p2pPort: num(v['p2p-port']),
   rpcPort: num(v['rpc-port']), rpcHost: v['rpc-host'] ?? (v.public || v['public-host'] ? '0.0.0.0' : undefined), rateLimit: num(v['rate-limit']), stratumPort: num(v['stratum-port']),
   stratumHost: v['stratum-host'], stratumSessions: num(v['stratum-sessions']), stratumSessionsPerIp: num(v['stratum-sessions-per-ip']), maxInbound: num(v['max-inbound']), minerAddress: v['miner-address'], extra: v.extra, pool: v.pool, poolKey: v.pool ? poolKey() : undefined, staticDir: explorer, allowPrivate: v['allow-private'], lan: v.lan && v['lan-port'] ? { listenPort: num(v['lan-port']) } : v.lan, verbose: v.verbose,
@@ -141,9 +165,11 @@ process.on('unhandledRejection', fault);
 
 async function main() {
 await node.start();
+const stopStats = v['sync-stats'] ? startSyncStats(node) : null;
 const n = node.chain.network;
 node.log(L(`${VERSION}, síť ${n.name}, chainId ${n.chainId}, výška ${node.chain.head.number}`, `${VERSION}, network ${n.name}, chainId ${n.chainId}, height ${node.chain.head.number}`));
-node.log(`RPC http://${node.rpc.host}:${node.rpc.port}  P2P ${node.network.port}  Stratum ${node.stratum.host}:${node.stratum.port}`);
+const p2p = node.network.outboundOnly ? L('pouze odchozí', 'outbound only') : node.network.port;
+node.log(`RPC http://${node.rpc.host}:${node.rpc.port}  P2P ${p2p}  Stratum ${node.stratum.host}:${node.stratum.port}`);
 // 0.0.0.0 is only the address the node listens on. The wallet needs the real address of this computer.
 {
   const ends = node.endpoints();
@@ -170,6 +196,7 @@ let stopping = false;
 const shutdown = async () => {
   if (stopping) return;
   stopping = true;
+  stopStats?.();
   node.log(L('Ukončuji uzel...', 'Stopping the node...'));
   dev?.stop();
   await node.stop();
