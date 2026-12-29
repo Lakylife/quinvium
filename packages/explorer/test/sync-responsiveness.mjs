@@ -111,6 +111,51 @@ test('a slow Explorer stays usable and merges an incoming burst into one trailin
   assert.deepEqual(errors, []);
 });
 
+test('a live update on a previous page cannot block or unlock the current page', { timeout: 25000 }, async t => {
+  const { node, page, base, errors, gate } = await fixture(t);
+  const old = gate(), current = gate();
+  const call = node.rpc.call.bind(node.rpc);
+  let charts = 0, stats = 0;
+  node.rpc.call = async (req, caller) => {
+    if (req.method === 'aether_stats') stats++;
+    if (req.method === 'aether_chartSeries') {
+      charts++;
+      if (charts === 2) await old.promise;
+      else if (charts === 4) await current.promise;
+    }
+    return call(req, caller);
+  };
+  await page.goto(base + '/?embedded=1');
+  const overview = page.locator('#home-live .home-stats');
+  await overview.waitFor();
+  const [id, sub] = [...node.rpc.subs].find(([, sub]) => sub.kind === 'newHeads');
+  const notify = () => node.rpc._notify(id, sub, node.chain.head.toRpc());
+  async function expectChart(n) {
+    for (let i = 0; i < 120 && charts < n; i++) await sleep(25);
+    assert.equal(charts, n, 'expected chart request ' + n);
+  }
+  notify();
+  await expectChart(2);
+  await page.evaluate(() => window.explorerGo('/blocks'));
+  await page.locator('details.filter-box > summary').waitFor();
+  await page.evaluate(() => window.explorerGo('/'));
+  await overview.waitFor();
+  notify();
+  await expectChart(4); // The old live chart is still pending.
+  const before = stats;
+  const late = page.waitForResponse(r => r.request().postData()?.includes('aether_chartSeries'));
+  old.resolve();
+  await (await late).finished();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  notify();
+  await sleep(500);
+  assert.equal(stats, before, 'a stale response must not free the new refresh slot');
+  current.resolve();
+  await expectChart(5);
+  assert.equal(stats, before + 1);
+  assert.deepEqual(errors, []);
+});
+
 test('the desktop opening the Explorer tab shares initial requests and late charts preserve a new filter', { timeout: 25000 }, async t => {
   const { node, page, base, errors, gate } = await fixture(t);
   const first = gate(), chart = gate();

@@ -1265,7 +1265,7 @@
   /** Every request costs the public RPC (and its daily limit), so a tab in the background does not ask the node anything. */
   const hiddenTab = () => document.visibilityState === 'hidden';
   let missedBlocks = false;
-  let liveRunning = false;
+  let liveSeq = null;
   let liveTimer = null;
   let lastLiveStart = -Infinity;
   const catchingUp = (s) => !!s?.syncing || s?.behind > 3;
@@ -1274,35 +1274,39 @@
   // refresh, even if the last block arrived while a slow chart was loading.
   function queueLiveTick() {
     missedBlocks = true;
-    if (hiddenTab() || liveRunning || liveTimer !== null) return;
+    if (hiddenTab() || liveSeq === renderSeq || liveTimer !== null) return;
     const interval = catchingUp(stats) ? 3000 : 300;
     const wait = Math.max(0, lastLiveStart + interval - performance.now());
     liveTimer = setTimeout(async () => {
       liveTimer = null;
       if (hiddenTab()) return;
-      liveRunning = true;
+      const seq = renderSeq;
+      liveSeq = seq;
       missedBlocks = false;
       lastLiveStart = performance.now();
       try {
-        const seq = renderSeq;
         const s = await refreshStats();
+        if (seq !== renderSeq) return;
         if (hiddenTab()) { missedBlocks = true; return; }
-        if (seq !== renderSeq || nodeDown || !s) return;
+        if (nodeDown || !s) return;
         if (route().name === 'home') await pageHome(true, s);
         if (seq !== renderSeq || hiddenTab()) return;
         await pageTick?.();
         if (seq === renderSeq) fillNames().catch(() => {});
       } catch { /* a page may have gone away during the refresh */ }
       finally {
-        liveRunning = false;
-        if (missedBlocks) queueLiveTick();
+        // A slow request on a previous page cannot release the current page's slot.
+        if (liveSeq === seq) {
+          liveSeq = null;
+          if (missedBlocks) queueLiveTick();
+        }
       }
     }, wait);
   }
   document.addEventListener('visibilitychange', () => {
     if (hiddenTab() || !stats) return;
     if (missedBlocks) queueLiveTick();
-    else if (!liveRunning && liveTimer === null) refreshStats();
+    else if (liveSeq !== renderSeq && liveTimer === null) refreshStats();
   });
 
   function toast(html, href) {
@@ -8361,7 +8365,9 @@
     walletTick = () => { if (route().name === 'p2p' && !mineState.busy && !p2pRunning) refreshMine(); };
     pageTick = async () => {
       if (route().name !== 'p2p') return;
-      if (await load()) draw(); else if (P2P_MARKET) plot();
+      const changed = await load();
+      if (!tradePage.isConnected) return;
+      if (changed) draw(); else if (P2P_MARKET) plot();
       if (!mineState.busy && !p2pRunning) { await loadMine().catch(() => {}); drawMine(); }
     };
     if (!P2P_MARKET) return;
@@ -8424,6 +8430,8 @@
     // Show the requested page immediately, then let init load its data once.
     if (starting && embedded && !ONLY_PAGE) return showRoute(route());
     const seq = ++renderSeq;
+    // Carry a queued head notification across navigation without waiting for the old page.
+    if (missedBlocks) queueLiveTick();
     let r;
     try {
       r = route();
@@ -8792,7 +8800,7 @@
     render();
     // Without the live connection (it may be the part that is down) the page itself is refreshed too.
     setInterval(() => {
-      if (hiddenTab() || liveRunning || liveTimer !== null) return;
+      if (hiddenTab() || liveSeq === renderSeq || liveTimer !== null) return;
       if (ws?.readyState === 1) refreshStats();
       else queueLiveTick();
     }, 15000);
