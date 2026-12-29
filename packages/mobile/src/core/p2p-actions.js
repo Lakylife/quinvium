@@ -6,8 +6,8 @@
 // network's own node, or the user's own node): a community node could show another trade, another address or a lock
 // that does not exist, and the coins would go to someone else.
 import { Interface, Wallet, ZeroAddress, ZeroHash, hexlify, sha256 } from 'ethers';
-import { EXCHANGE, LOCK, STATE, counterIds, counterProblem, pendingStatus, readCounter } from './p2p.js';
-import { sendCall, waitReceipt } from './p2p-tx.js';
+import { EXCHANGE, LOCK, STATE, buyerProgress, counterIds, counterProblem, pendingStatus, readCounter } from './p2p.js';
+import { receiptStatus, sendCall, waitReceipt } from './p2p-tx.js';
 
 export const HOUR = 3600;
 export const DAY = 24 * HOUR;
@@ -81,6 +81,29 @@ async function read(call, to, iface, name, args = []) {
 
 const blockTime = async (call) => Number(BigInt((await call('eth_getBlockByNumber', ['latest', false])).timestamp));
 
+async function trustedNode(connect) {
+  try {
+    return await connect();
+  } catch {
+    throw new StepError('noTrusted');
+  }
+}
+
+/** Recheck a stale button before asking for Face ID or a PIN. The trader checks again before signing. */
+export async function checkBuyerPrompt(name, x, { memo, trusted, remote, pair, me }) {
+  if (!['lockOther', 'report', 'claimQu'].includes(name)) return;
+  const claim = name === 'claimQu';
+  const pending = await memo.get(claim ? `pending.claim.${x.lockId}` : `pending.${x.hashlock}`);
+  if (!claim) {
+    if (Number(await memo.get(`report.${x.hashlock}`)) > Date.now() / 1000) throw new StepError('slow');
+    if (name === 'lockOther' && counterIds(await memo.get(`counter.${x.hashlock}`)).length) throw new StepError('lockUnread');
+  }
+  if (!pending) return;
+  const node = claim || pending.kind === 'report' ? await trustedNode(trusted) : null;
+  const { status, waiting } = await buyerProgress(node, remote, pair, me, x.other, pending);
+  if (waiting || (name === 'lockOther' && status === 'confirmed' && pending.kind === 'lock')) throw new StepError('slow');
+}
+
 /** A random 32-byte salt for a lock (lets the same two people lock the same amount twice). */
 export const salt = (random) => hexlify(random(32));
 
@@ -118,13 +141,7 @@ export function trader(ctx) {
   const progress = ctx.progress ?? (() => {});
   const waitOpts = ctx.sleep ? { sleep: ctx.sleep, everyMs: 1 } : {};
 
-  async function trusted() {
-    try {
-      return await ctx.trusted();
-    } catch {
-      throw new StepError('noTrusted');
-    }
-  }
+  const trusted = () => trustedNode(ctx.trusted);
 
   async function onQuinvium(data, value = 0n, beforeSend) {
     progress('confirm', { chain: 'qu' });
@@ -162,7 +179,7 @@ export function trader(ctx) {
   }
 
   // Scope the journal to this purchase, not the current screen. Never persist signed transactions or secrets here.
-  const journal = (hashlock, kind, id) => (hash) => memo.set(`pending.${hashlock}`, { kind, id, hash });
+  const journal = (key, kind, id) => (hash) => memo.set(`pending.${key}`, { kind, id, hash });
   async function remember(hashlock, id) {
     const key = `counter.${hashlock}`;
     const ids = counterIds(await memo.get(key), id);
@@ -173,9 +190,8 @@ export function trader(ctx) {
   async function report(id, counterLockId, hashlock) {
     const [have, fee] = await Promise.all([call('eth_getBalance', [me, 'latest']).then(BigInt), buyerFees(call, ['ReportCounterLock'])]);
     if (have >= fee) {
-      const r = await onQuinvium(WRITE.encodeFunctionData('reportCounterLock', [id, counterLockId]), 0n, journal(hashlock, 'report', counterLockId)).catch(quFailed);
-      await memo.remove(`pending.${hashlock}`);
-      return r;
+      // Keep the receipt reference while a lagging node still shows the trade as unreported.
+      return onQuinvium(WRITE.encodeFunctionData('reportCounterLock', [id, counterLockId]), 0n, journal(hashlock, 'report', counterLockId)).catch(quFailed);
     }
     const node = await trusted();
     const deadline = BigInt((await blockTime(node)) + SIGN_TTL);
@@ -231,8 +247,9 @@ export function trader(ctx) {
     if (pending) {
       const readReceipt = pending.kind === 'post' ? await trusted() : remote;
       const r = await readReceipt('eth_getTransactionReceipt', [pending.hash]);
-      if (r?.status == null) throw new StepError('slow');
-      if (BigInt(r.status) === 1n) {
+      const status = receiptStatus(r, pending.hash);
+      if (status === 'waiting') throw new StepError('slow');
+      if (status === 'confirmed') {
         if (pending.kind === 'post') {
           await memo.remove('deposit');
           await memo.remove('pending.buy');
@@ -366,13 +383,17 @@ export function trader(ctx) {
     async claimQu(x) {
       const real = await sure(x.id);
       const l = real.lock;
+      if (Number(real.tr.state) !== STATE.locked || !l || Number(l.state) !== LOCK.open || !same(l.recipient, me) || !same(real.buyer, me)
+        || (x.lockId && x.lockId !== real.tr.lockId) || (x.hashlock && x.hashlock !== real.tr.hashlock)
+        || l.hashlock !== real.tr.hashlock || Number(l.timelock) <= real.now + CLAIM_MARGIN) throw new StepError('notConfirmed');
+      const key = `claim.${real.tr.lockId}`;
+      const pending = await memo.get(`pending.${key}`);
+      if (pending && await pendingStatus(real.node, pending) !== 'failed') throw new StepError('slow');
       const secret = await secrets.of(real.tr.hashlock);
       if (!secret) throw new StepError('noSecret');
-      if (Number(real.tr.state) !== STATE.locked || !l || Number(l.state) !== LOCK.open || !same(l.recipient, me) || !same(real.buyer, me)
-        || l.hashlock !== real.tr.hashlock || Number(l.timelock) <= real.now + CLAIM_MARGIN) throw new StepError('notConfirmed');
       const [have, need] = await Promise.all([call('eth_getBalance', [me, 'latest']).then(BigInt), buyerFees(call, ['Claim'])]);
       if (have < need) throw new StepError('needQuClaim', { fee: need });
-      return onQuinvium(WRITE.encodeFunctionData('claim', [real.tr.lockId, secret])).catch(quFailed);
+      return onQuinvium(WRITE.encodeFunctionData('claim', [real.tr.lockId, secret]), 0n, journal(key, 'claim')).catch(quFailed);
     },
 
     /** The seller claims the USDT with the secret the buyer revealed; the secret must open that lock. */

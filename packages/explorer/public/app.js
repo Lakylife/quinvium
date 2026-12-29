@@ -4,6 +4,7 @@
   const I18N = {
     cs: {
       'p2p.mineTitle': "Moje P2P obchody",
+      'p2p.journal': 'Prohlížeč nemůže načíst nebo uložit stav obchodu. Nic se neodeslalo. Zkontrolujte úložiště webu a nemažte jeho data.',
       'p2p.mineSub': "P2P trh už na tomto webu není. Tady dokončíte rozběhnuté obchody a vezmete si zpět mince zamčené v nabídkách.",
       'p2p.connectMine': "Připojte peněženku, se kterou jste obchodovali. Uvidíte své obchody, nabídky a zamčené mince.",
       'p2p.prevMine': "Starší obchody a nabídky, i ty ze starších verzí aplikace, jsou na předchozí burze.",
@@ -299,6 +300,7 @@
     },
     en: {
       'p2p.mineTitle': "My P2P trades",
+      'p2p.journal': 'The browser cannot read or save trade progress. Nothing was sent. Check site storage without clearing site data.',
       'p2p.mineSub': "The P2P market is no longer on this website. Here you finish trades you have started and take back coins locked in your offers.",
       'p2p.connectMine': "Connect the wallet you traded with to see your trades, offers and locked coins.",
       'p2p.prevMine': "Earlier trades and offers, also those from older versions of the app, are on the previous exchange.",
@@ -6680,7 +6682,7 @@
   const P2P_MARGIN = 2 * 3600;
   // The buyer reveals the secret only while the seller's lock runs at least this long, so the claim has time to get in.
   const P2P_CLAIM_MARGIN = 15 * 60;
-  const P2P_SENT_WAIT = 15 * 60 * 1000;  // how long a sent step's transaction is waited for before the card offers it again
+  const P2P_SENT_WAIT = 15 * 60 * 1000;  // fallback for steps outside the buyer's payment and claim
   const P2P_MY_TRADES = 20;
   const P2P_MY_OFFERS = 50;
   const P2P_STATE = { reserved: 1n, locked: 2n, filled: 3n, failed: 4n, released: 5n };
@@ -7181,18 +7183,34 @@
     };
     const chainNow = async (p) => (await p.getBlock('latest')).timestamp;
     const salt = () => ethers.hexlify(ethers.randomBytes(32));
-    const mined = async (progress, tx) => {
-      progress({ tx });
-      const r = await tx.wait();
+    const mined = async (progress, tx, step, lockId) => {
+      progress({ tx, step, lockId });
+      let r;
+      try {
+        r = await tx.wait();
+      } catch (e) {
+        // A wallet speed-up uses the same sender and nonce but a new hash.
+        // An arbitrary replacement is not evidence that the requested call succeeded.
+        const next = e?.replacement;
+        if (e?.code !== 'TRANSACTION_REPLACED' || !next || !same(next.from, tx.from) || next.nonce !== tx.nonce
+          || next.chainId !== tx.chainId || !same(e.receipt?.hash, next.hash) || e.receipt?.status !== 1) throw e;
+        if (e.reason === 'cancelled' && same(next.from, next.to) && next.value === 0n && next.data === '0x') {
+          throw Object.assign(new Error(t('tool.failed')), { code: 'ACTION_REJECTED', cancelledHash: tx.hash });
+        }
+        if (e.reason !== 'repriced' || !same(next.to, tx.to) || next.value !== tx.value || next.data !== tx.data) throw e;
+        progress({ tx: next, step, lockId, replaces: tx.hash });
+        tx = next;
+        r = e.receipt;
+      }
       if (!r.status) throw new Error(t('tool.failed'));
-      progress({ tx, r });
+      progress({ tx, r, step, lockId });
       return r;
     };
-    const onQuinvium = async (progress, call) => {
+    const onQuinvium = async (progress, call, step) => {
       progress(t('p2p.working'));
       const s = await signer();
       const c = new ethers.Contract(address, held ? contracts.P2PExchange.abi : [...contracts.P2PExchange.abi, ...P2P_OLD_ABI], s);
-      return mined(progress, await call(c, await s.getAddress()));
+      return mined(progress, await call(c, await s.getAddress()), step);
     };
     /** What a step costs in QU at today's fee, and whether this wallet can pay it itself. */
     async function relayFee(type, node = provider()) {
@@ -7327,7 +7345,10 @@
     }
 
     async function report(x, id, p) {
-      if (await canPay('ReportCounterLock')) return onQuinvium(p, (c) => c.reportCounterLock(x.id, id));
+      if (await canPay('ReportCounterLock')) return onQuinvium(p, (c, from) => {
+        if (!same(from, x.buyer)) throw new Error(t('p2p.notConfirmed'));
+        return c.reportCounterLock(x.id, id);
+      }, 'report');
       const value = { tradeId: BigInt(x.id), counterLockId: id, fee: await relayFee('ReportCounterLock'), deadline: await signDeadline() };
       await handOver(p, 'ReportCounterLock', value, 'reportCounterLockFor', [BigInt(x.id), id]);
       store.set(key('signed', `${x.tr.hashlock}.report`), String(value.deadline));
@@ -7338,8 +7359,9 @@
     // must not strand the buyer in recovery. A timeout and a not-yet-indexed transaction are not such evidence.
     async function sendLock(hash, id, progress, send) {
       addCounterId(hash, id);
+      if (!counterIds(hash).includes(id)) throw new Error(t('p2p.notConfirmed'));
       try {
-        return await mined(progress, await send());
+        return await mined(progress, await send(), 'lockOther', id);
       } catch (e) {
         if (e?.code === 'ACTION_REJECTED' || e?.code === 4001 || e?.receipt?.status === 0) {
           store.set(key('counter', hash), counterIds(hash).filter((x) => x !== id).join(','));
@@ -7363,7 +7385,10 @@
           || l.hashlock !== real.tr.hashlock || Number(l.timelock) <= real.now + P2P_CLAIM_MARGIN) throw new Error(t('p2p.notConfirmed'));
         const need = await quMissing(['Claim'], real.node);
         if (need) throw new Error(fill('p2p.needQuClaim', { ...v, fee: units(need, 18, 6) }));
-        return onQuinvium(p, (c) => c.claim(real.tr.lockId, secret));
+        return onQuinvium(p, (c, from) => {
+          if (!same(from, real.buyer)) throw new Error(t('p2p.notConfirmed'));
+          return c.claim(real.tr.lockId, secret);
+        }, 'claimQu');
       },
       relay: (x, p) => relay(p, x.signed.data),
       refundQu: (x, p) => onQuinvium(p, (c) => c.refund(x.tr.lockId)),
@@ -7411,7 +7436,10 @@
           const until = BigInt(await chainNow(remote) + P2P_BUYER_LOCK);
           const s = salt();
           const id = await remoteSwap.lockId(swapAddress, real.sellerCounter, pair.token, amount, hash, until, s);
-          await onOther(p, (signerThere) => sendLock(hash, id, p, () => at('P2PVault', swapAddress, signerThere).lockFromDeposit(dep, real.sellerCounter, amount, hash, until, s)));
+          await onOther(p, (signerThere, from) => {
+            if (!same(from, me)) throw new Error(t('p2p.notConfirmed'));
+            return sendLock(hash, id, p, () => at('P2PVault', swapAddress, signerThere).lockFromDeposit(dep, real.sellerCounter, amount, hash, until, s));
+          });
           return report(real, id, p);
         }
         const have = await new ethers.Contract(pair.token, TOKEN_ABI, remote).balanceOf(me);
@@ -7421,8 +7449,13 @@
         const s = salt();
         const id = await remoteSwap.lockId(me, real.sellerCounter, pair.token, amount, hash, until, s);
         await onOther(p, async (signerThere, from) => {
+          if (!same(from, me)) throw new Error(t('p2p.notConfirmed'));
           const token = new ethers.Contract(pair.token, TOKEN_ABI, signerThere);
-          if (await token.allowance(from, swapAddress) < amount) await mined(p, await token.approve(swapAddress, amount));
+          if (await token.allowance(from, swapAddress) < amount) {
+            // The wallet RPC can lag behind the public RPC that saw the approval.
+            if (sentStep(x.id)?.step === 'approve') throw new Error(fill('p2p.checkPrevious', v));
+            await mined(p, await token.approve(swapAddress, amount), 'approve');
+          }
           await sendLock(hash, id, p, () => at('AtomicSwap', swapAddress, signerThere).lock(real.sellerCounter, pair.token, amount, hash, until, s));
         });
         return report(real, id, p);
@@ -7458,6 +7491,79 @@
     const pendingKey = () => key('pending', 'takes');
     const pendingTakes = () => { try { return JSON.parse(store.get(pendingKey()) ?? '{}'); } catch { return {}; } };
     const savePending = (all) => store.set(pendingKey(), JSON.stringify(all));
+    function sentStep(id) {
+      try {
+        const sent = JSON.parse(store.get(key('sent', id)) ?? 'null');
+        return ethers.isHexString(sent?.hash, 32) ? sent : null;
+      } catch { return null; }
+    }
+    // The injected wallet supplies a hash only after sending. Check that the
+    // browser can retain it before prompting for a payment or a claim.
+    function checkJournal(id) {
+      const k = key('probe', id);
+      try {
+        if (localStorage.getItem(key('sent', id)) !== null && !sentStep(id)) throw new Error();
+        const probe = '0'.repeat(512);
+        localStorage.setItem(k, probe);
+        if (localStorage.getItem(k) !== probe) throw new Error();
+      } catch {
+        throw new Error(t('p2p.journal'));
+      } finally { store.del(k); }
+    }
+    function forgetStep(id, hash) {
+      // Another tab may already have moved on from approval to lock or report.
+      if (sentStep(id)?.hash === hash) store.del(key('sent', id));
+    }
+    // A wallet timeout is not a rejection. Only the matching chain can confirm a
+    // broadcast. A receipt can also arrive before a node shows the updated trade.
+    async function waitingForStep(x) {
+      const sent = sentStep(x.id);
+      if (!sent) return null;
+      const { tr, qNow } = x;
+      const { hash, step, lockId } = sent;
+      const reserving = tr.state === P2P_STATE.reserved && tr.counterLockId === ZERO
+        && qNow < Number(tr.reservedAt) + P2P_RESERVE;
+      const claiming = tr.state === P2P_STATE.locked && qNow < Number(x.lock?.timelock);
+      const payment = step === 'approve' || step === 'lockOther' || step === 'report';
+      if (payment || step === 'claimQu') {
+        // A tab still displaying the reservation must not discard a later claim.
+        if (step === 'claimQu' && tr.state === P2P_STATE.reserved) return hash;
+        // Never hide a later step, an expired reservation or a refund behind an old send.
+        if ((payment ? !reserving : !claiming) || (step === 'lockOther' && x.counter?.state && same(x.counterId, lockId))) {
+          forgetStep(x.id, hash);
+          return null;
+        }
+        const node = step === 'approve' || step === 'lockOther' ? remote : await trustedProvider().catch(() => null);
+        if (!node) return hash;
+        const receipt = await node.getTransactionReceipt(hash).catch(() => null);
+        if (sentStep(x.id)?.hash !== hash) return sentStep(x.id)?.hash ?? null;
+        if (!receipt || !same(receipt.hash, hash)) return hash;
+        if (receipt.status === 0) {
+          if (step === 'lockOther' && lockId) {
+            store.set(key('counter', tr.hashlock), counterIds(tr.hashlock).filter((id) => id !== lockId).join(','));
+          }
+          forgetStep(x.id, hash);
+          return null;
+        }
+        if (step === 'approve' && receipt.status === 1) {
+          const token = new ethers.Contract(pair.token, TOKEN_ABI, remote);
+          const allowance = await token.allowance(x.buyer, swapAddress).catch(() => null);
+          // Keep the approval marker until the next broadcast, including if the user declines the lock.
+          if (allowance !== null && allowance >= tr.counterAmount) return null;
+        }
+        return hash;
+      }
+      // Older versions saved just the hash. Keep checking both networks while
+      // the buyer could otherwise repeat a payment or claim.
+      const found = await Promise.all([provider(), remote].map((n) => n.getTransactionReceipt(hash).catch(() => null)));
+      const timedOut = Date.now() - Number(sent.at) > P2P_SENT_WAIT;
+      if (found.some((r) => same(r?.hash, hash) && (r.status === 0 || r.status === 1)) || (timedOut && (x.iSell || !(reserving || claiming)))) {
+        forgetStep(x.id, hash);
+        return null;
+      }
+      return hash;
+    }
+
     async function loadMine() {
       const me = tradable ? await connectedAddress() : null;
       mineState.me = me;
@@ -7487,17 +7593,9 @@
         const counter = saved === undefined ? undefined : saved?.lock ?? null;
         return { id: Number(id), tr, o, seller, buyer, sellerCounter: o.makerSellsQU ? o.makerCounterAddress : tr.takerCounterAddress, iSell: seller.toLowerCase() === me.toLowerCase(), counterId, lock, counter: counter ?? null, counterUnread: counter === undefined, revealed, qNow, rNow };
       }));
-      mineState.trades = trades.filter(Boolean);
-      // A step whose transaction this browser sent and that is not in a block yet: the card waits instead of offering it again.
-      await Promise.all(mineState.trades.map(async (x) => {
-        let sent = null;
-        try { sent = JSON.parse(store.get(key('sent', x.id)) ?? 'null'); } catch { /* old or broken entry */ }
-        if (!sent?.hash) return;
-        if (Date.now() - Number(sent.at) > P2P_SENT_WAIT) { store.del(key('sent', x.id)); return; }
-        const found = await Promise.all([provider(), remote].filter(Boolean).map((n) => n.getTransactionReceipt(sent.hash).catch(() => null)));
-        if (found.some(Boolean)) store.del(key('sent', x.id));
-        else x.sending = sent.hash;
-      }));
+      const current = trades.filter(Boolean);
+      await Promise.all(current.map(async (x) => { x.sending = await waitingForStep(x); }));
+      mineState.trades = current;
       // A signed take is a trade only once someone sent it; until then it waits here, then it is gone.
       const pending = pendingTakes();
       const known = new Set(mineState.trades.map((x) => x.tr.hashlock.toLowerCase()));
@@ -7705,8 +7803,11 @@
       let last = null;
       const show = (text, cls = '') => {
         if (text?.tx && tradeId !== null) {
-          if (text.r) store.del(key('sent', tradeId));
-          else store.set(key('sent', tradeId), JSON.stringify({ hash: text.tx.hash, at: Date.now() }));
+          if (!text.r) {
+            if (!text.replaces || sentStep(tradeId)?.hash === text.replaces) {
+              store.set(key('sent', tradeId), JSON.stringify({ hash: text.tx.hash, step: text.step, lockId: text.lockId, at: Date.now() }));
+            }
+          } else if (!text.step) forgetStep(tradeId, text.tx.hash);
         }
         if (text?.tx) { waiting = text.r ? null : text.tx; last = text.r ? text : null; note.set(text.r ? 'done' : 'sent', { tx: text.tx, block: text.r?.blockNumber }); return; }
         if (cls === 'good' && last) { note.set('done', { tx: last.tx, block: last.r.blockNumber, note: text }); last = { ...last, said: true }; return; }
@@ -7726,6 +7827,7 @@
         if (last) { if (!last.said) note.set('done', { tx: last.tx, block: last.r.blockNumber, note: doneText }); } else note.set('done', { title: doneText });
         return true;
       } catch (e) {
+        if (tradeId !== null && waiting && (e?.receipt?.status === 0 || e?.cancelledHash === waiting.hash)) forgetStep(tradeId, waiting.hash);
         note.error(e, waiting);
         button.disabled = false;
         return false;
@@ -7772,7 +7874,20 @@
       }
       const x = mineState.trades.find((y) => String(y.id) === b.dataset.id);
       if (!x || !actions[b.dataset.run]) return;
-      if (await runStep(b, (p) => actions[b.dataset.run](x, p), undefined, x.id)) { await refreshMine(); await forceOffers(); }
+      const run = async (p) => {
+        if (['lockOther', 'report', 'claimQu'].includes(b.dataset.run)) checkJournal(x.id);
+        if (await waitingForStep(x)) throw new Error(t('p2p.sending'));
+        if (stepOf(x).action?.run !== b.dataset.run) throw new Error(t('p2p.notConfirmed'));
+        return actions[b.dataset.run](x, p);
+      };
+      // Two tabs may both have rendered the button before either wallet prompt.
+      const done = await runStep(b, (p) => navigator.locks
+        ? navigator.locks.request(key('running', x.id), { ifAvailable: true }, (lock) => {
+          if (!lock) throw new Error(t('p2p.oneStep'));
+          return run(p);
+        }) : run(p), undefined, x.id);
+      await refreshMine();
+      if (done) await forceOffers();
     });
 
     /** The offer form: the price is per 1 QU in the other coin, the offer lives for the chosen number of days. */

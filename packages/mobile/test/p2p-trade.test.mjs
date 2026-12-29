@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { Transaction, Wallet, ZeroHash, sha256 } from 'ethers';
 import { MAINNET } from '../src/core/networks.js';
 import { EXCHANGE, LOCK, STATE, marketOf, readMine, sellerHistory, stepAction, tradeStep, waiting } from '../src/core/p2p.js';
-import { FEE_RESERVE, REMOTE, StepError, WRITE, maxBuy, maxSell, trader } from '../src/core/p2p-actions.js';
+import { FEE_RESERVE, REMOTE, StepError, WRITE, checkBuyerPrompt, maxBuy, maxSell, trader } from '../src/core/p2p-actions.js';
 import { deriveSecret, findSecret, freshSecret, hashOf } from '../src/core/p2p-secret.js';
 import { LowFunds, sendCall, waitReceipt } from '../src/core/p2p-tx.js';
 import { seededBytes } from './fake-chain.mjs';
@@ -49,7 +49,7 @@ function chain(chainId, { balance = 10n * E18, views = {}, time = NOW } = {}) {
         sent.push(tx);
         return tx.hash;
       }
-      case 'eth_getTransactionReceipt': return call.receipt ? call.receipt(params[0]) : { status: '0x1', logs: call.logs?.(sent.at(-1)) ?? [] };
+      case 'eth_getTransactionReceipt': return call.receipt ? call.receipt(params[0]) : { transactionHash: params[0], status: '0x1', logs: call.logs?.(sent.at(-1)) ?? [] };
       case 'quinvium_sendSignedCall': sent.push({ signed: params[0] }); return true;
       case 'eth_call': {
         const { data, to } = params[0];
@@ -75,10 +75,9 @@ function memo() {
   return { m, get: async (k) => m.get(k) ?? null, set: async (k, v) => { m.set(k, v); }, remove: async (k) => { m.delete(k); } };
 }
 
-function setup({ qu = {}, other = {}, trustedDown = false, secrets = {} } = {}) {
+function setup({ qu = {}, other = {}, trustedDown = false, secrets = {}, notes = memo() } = {}) {
   const q = chain(MAINNET, qu);
   const r = chain(56, other);
-  const notes = memo();
   const fresh = [];
   const t = trader({
     market, chainId: MAINNET, me: ME, privateKey: KEY, random: seededBytes(3), call: q, remote: r, memo: notes,
@@ -86,7 +85,8 @@ function setup({ qu = {}, other = {}, trustedDown = false, secrets = {} } = {}) 
     secrets: { of: async (h) => secrets[h] ?? null, fresh: async () => { const h = H(42); fresh.push(h); return h; } },
     sleep: async () => {},
   });
-  return { t, q, r, notes, fresh };
+  const prompt = (name, x) => checkBuyerPrompt(name, x, { memo: notes, trusted: async () => q, remote: r, pair, me: ME });
+  return { t, q, r, notes, fresh, prompt };
 }
 
 const decode = (iface, tx) => iface.parseTransaction({ data: tx.data, value: tx.value });
@@ -115,8 +115,15 @@ test('a call is signed for the wallet\'s own chain ID and refused when the fee c
   const bsc = chain(56, { balance: 1n });
   await assert.rejects(sendCall(bsc, { chainId: 56, privateKey: KEY, from: ME, to: pair.swap, data: '0x', legacy: true }), LowFunds);
   await sendCall(chain(56), { chainId: 56, privateKey: KEY, from: ME, to: pair.swap, data: '0x', legacy: true });
-  const failed = async (m) => (m === 'eth_getTransactionReceipt' ? { status: '0x0' } : null);
+  const failed = async (m) => (m === 'eth_getTransactionReceipt' ? { transactionHash: H(1), status: '0x0' } : null);
   await assert.rejects(waitReceipt(failed, H(1), { sleep: async () => {} }), (e) => e.reason === 'failed');
+});
+
+test('missing, malformed and unrelated receipts do not advance a step or authorize a retry', async () => {
+  const receipts = [{}, { status: '0x0' }, { status: '0x1' }, { transactionHash: H(1), status: 2 }, { transactionHash: H(1), status: false }, { status: '0x0', transactionHash: H(2) }, { status: '0x1', transactionHash: H(1) }];
+  const mined = await waitReceipt(async () => receipts.shift(), H(1), { sleep: async () => assert.ok(receipts.length) });
+  assert.equal(mined.transactionHash, H(1));
+  assert.equal(receipts.length, 0);
 });
 
 test('offers: only up to what the account holds, a purchase locks its USDT in a deposit first', async () => {
@@ -255,6 +262,61 @@ const purchase = {
   userTrades: () => [[1], 1], userOffers: () => [[], 0], getTrade: () => [trade()], getOffer: () => [offer()],
 };
 
+test('a claim survives restart and stale reads without another prompt, and a filled trade takes priority', async () => {
+  const secret = deriveSecret(KEY, MAINNET, exchange, 0);
+  const hashlock = hashOf(secret);
+  const x = { id: 1, lockId: H(5), hashlock };
+  let state = STATE.locked;
+  const opts = { secrets: { [hashlock]: secret }, qu: { views: {
+    ...purchase, getTrade: () => [trade({ state, hashlock, lockId: x.lockId, counterLockId: H(9) })],
+    getLock: () => [lockOf({ hashlock })],
+  } } };
+  const first = setup(opts);
+  await assert.rejects(first.t.claimQu({ ...x, lockId: H(6) }), (e) => e.reason === 'notConfirmed');
+  first.q.receipt = () => { throw Object.assign(new Error('interrupted'), { answered: true }); };
+  await assert.rejects(first.t.claimQu(x), /interrupted/);
+  const tx = first.q.sent[0].hash;
+  const notes = memo();
+  for (const [k, v] of first.notes.m) await notes.set(k, JSON.parse(JSON.stringify(v)));
+  assert.deepEqual(await notes.get(`pending.claim.${x.lockId}`), { kind: 'claim', hash: tx });
+  const { t, q, prompt } = setup({ ...opts, notes });
+  const screen = async () => {
+    const mine = await readMine(q, market, ME, { claimOf: (id) => notes.get(`pending.claim.${id}`) });
+    return tradeStep(mine.trades[0], pair, NOW);
+  };
+  for (const receipt of [null, {}, { status: '0x2' }, { status: '0x0', transactionHash: H(2) }, { status: '0x0' }, { status: '0x1', transactionHash: tx }]) {
+    q.receipt = () => receipt;
+    assert.equal(stepAction(await screen()), null);
+    await assert.rejects(prompt('claimQu', x), (e) => e.reason === 'slow');
+    await assert.rejects(t.claimQu(x), (e) => e.reason === 'slow');
+  }
+  await prompt('claimQu', { ...x, lockId: H(6) }); // independent lock
+  assert.equal(q.sent.length, 0);
+  state = STATE.filled;
+  assert.equal((await screen()).tone, 'done');
+  await assert.rejects(t.claimQu(x), (e) => e.reason === 'notConfirmed');
+});
+
+test('a failed QU claim needs another user action and a local journal write before it can be resubmitted', async () => {
+  const x = { id: 1, lockId: H(5), hashlock: H(7) };
+  const { t, q, notes, prompt } = setup({ secrets: { [H(7)]: H(1) }, qu: { views: {
+    ...purchase, getTrade: () => [trade({ state: STATE.locked, lockId: x.lockId, counterLockId: H(9) })],
+    getLock: () => [lockOf()],
+  } } });
+  const set = notes.set;
+  notes.set = async () => { throw new Error('storage unavailable'); };
+  await assert.rejects(t.claimQu(x), /storage unavailable/);
+  assert.equal(q.sent.length, 0);
+  notes.set = set;
+  q.receipt = (hash) => ({ transactionHash: hash, status: hash === q.sent[0].hash ? '0x0' : '0x1' });
+  await assert.rejects(t.claimQu(x), (e) => e.reason === 'failed');
+  await prompt('claimQu', x);
+  assert.equal(q.sent.length, 1);
+  await t.claimQu(x);
+  await assert.rejects(prompt('claimQu', x), (e) => e.reason === 'slow');
+  assert.equal(q.sent.length, 2);
+});
+
 test('a missing BNB response or an unindexed id cannot authorize another approval or lock, even on a stale screen', async () => {
   const other = { views: {
     balanceOf: () => [100n * E18], allowance: () => [0n], lockId: () => [H(99)],
@@ -283,7 +345,8 @@ test('a missing BNB response or an unindexed id cannot authorize another approva
 });
 
 test('restart during a lock, confirmed on BNB later, followed by a pending report on Quinvium', async () => {
-  const { t, q, r, notes } = setup({
+  const x = { id: 1, hashlock: H(7), other: E18 };
+  const { t, q, r, notes, prompt } = setup({
     qu: { views: purchase }, secrets: { [H(7)]: H(1) },
     other: { views: { balanceOf: () => [10n * E18], allowance: () => [E18], lockId: () => [H(77)], getLock: () => [payment()] } },
   });
@@ -298,9 +361,12 @@ test('restart during a lock, confirmed on BNB later, followed by a pending repor
   assert.deepEqual(await notes.get(key), { hash: r.sent[0].hash, kind: 'lock', id: H(77) });
   r.receipt = () => null;
   assert.equal(stepAction(await screen()), null);
+  await assert.rejects(prompt('lockOther', x), (e) => e.reason === 'slow');
   await assert.rejects(t.lockOther({ id: 1 }), (e) => e.reason === 'slow');
-  r.receipt = () => ({ status: '0x1' });
+  r.receipt = (hash) => ({ transactionHash: hash, status: '0x1' });
   assert.equal(stepAction(await screen()), 'report');
+  await assert.rejects(prompt('lockOther', x), (e) => e.reason === 'slow');
+  await prompt('report', x);
   q.receipt = stop;
   await assert.rejects(t.report({ id: 1 }), /interrupted/);
   assert.deepEqual(await notes.get(key), { hash: q.sent[0].hash, kind: 'report', id: H(77) });
@@ -312,17 +378,33 @@ test('restart during a lock, confirmed on BNB later, followed by a pending repor
 
 test('a slow approval cannot trigger another approval, a confirmed allowance lets only the lock proceed', async () => {
   let allowed = 0n;
-  const { t, r } = setup({
+  const { t, r, q, notes, prompt } = setup({
     qu: { views: purchase }, secrets: { [H(7)]: H(1) },
     other: { views: { balanceOf: () => [10n * E18], allowance: () => [allowed], lockId: () => [H(77)] } },
   });
+  const x = { id: 1, hashlock: H(7), other: E18 };
+  const screen = async () => {
+    const m = await readMine(q, market, ME, { remote: r, pendingOf: (h) => notes.get(`pending.${h}`) });
+    return stepAction(tradeStep(m.trades[0], pair, NOW));
+  };
   r.receipt = () => { throw Object.assign(new Error('interrupted'), { answered: true }); };
   await assert.rejects(t.lockOther({ id: 1 }), /interrupted/);
+  await assert.rejects(prompt('lockOther', x), (e) => e.reason === 'slow');
+  assert.equal(await screen(), null);
   await assert.rejects(t.lockOther({ id: 1 }), (e) => e.reason === 'slow');
-  r.receipt = () => ({ status: '0x1' });
+  r.receipt = (hash) => ({ transactionHash: hash, status: '0x1' });
+  await assert.rejects(prompt('lockOther', x), (e) => e.reason === 'slow');
+  assert.equal(await screen(), null);
   await assert.rejects(t.lockOther({ id: 1 }), (e) => e.reason === 'lockUnread');
   allowed = E18;
+  assert.equal(await screen(), 'lockOther');
+  await prompt('lockOther', x);
   await t.lockOther({ id: 1 });
+  assert.equal(await screen(), null);
+  await assert.rejects(prompt('lockOther', x), (e) => e.reason === 'lockUnread');
+  await assert.rejects(prompt('report', x), (e) => e.reason === 'slow');
+  await assert.rejects(t.report(x), (e) => e.reason === 'slow');
+  assert.equal(q.sent.length, 1);
   assert.deepEqual(r.sent.map((tx) => decode(REMOTE, tx).name), ['approve', 'lock']);
 });
 
@@ -372,11 +454,11 @@ test('recover a mined deposit after a restart without paying twice, then reconci
   assert.equal((await notes.get('pending.buy')).kind, 'deposit');
   r.receipt = () => null;
   await assert.rejects(t.post(buy), (e) => e.reason === 'slow');
-  r.receipt = () => ({ status: '0x1', logs: [REMOTE.encodeEventLog('Deposited', [9, ME, pair.token, E18, d.unlockAt])] });
+  r.receipt = (hash) => ({ transactionHash: hash, status: '0x1', logs: [REMOTE.encodeEventLog('Deposited', [9, ME, pair.token, E18, d.unlockAt])] });
   q.receipt = stop;
   await assert.rejects(t.post(buy), /interrupted/);
   assert.equal((await notes.get('pending.buy')).kind, 'post');
-  q.receipt = () => ({ status: '0x1' });
+  q.receipt = (hash) => ({ transactionHash: hash, status: '0x1' });
   await assert.rejects(t.post(buy), (e) => e.reason === 'previousOffer');
   assert.equal(await notes.get('pending.buy'), null);
   assert.equal(await notes.get('deposit'), null);

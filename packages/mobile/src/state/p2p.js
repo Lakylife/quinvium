@@ -5,7 +5,7 @@ import { ZeroHash } from 'ethers';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { post } from '../core/jsonrpc.js';
 import { marketOf, otherChain, readMine, waiting, STATE } from '../core/p2p.js';
-import { WRITE, trader } from '../core/p2p-actions.js';
+import { WRITE, checkBuyerPrompt, trader } from '../core/p2p-actions.js';
 import { findSecret, freshSecret, hashOf } from '../core/p2p-secret.js';
 import { getP2PSecret, setP2PSecret } from '../platform/secure.js';
 import { store } from '../platform/store.js';
@@ -40,7 +40,7 @@ export function P2PProvider({ children }) {
   // number of the next secret.
   const memo = useMemo(() => {
     const k = (key) => `p2p.${chainId}.${String(me).toLowerCase()}.${key}`;
-    return { get: (key) => store.get(k(key), null), set: (key, v) => store.set(k(key), v), remove: (key) => store.remove(k(key)) };
+    return { get: (key) => store.getStrict(k(key), null), set: (key, v) => store.set(k(key), v), remove: (key) => store.remove(k(key)) };
   }, [chainId, me]);
 
   /** The secret of a purchase: from secure storage, or found again from the account's key (a restored wallet). */
@@ -70,6 +70,7 @@ export function P2PProvider({ children }) {
     try {
       const m = await readMine(w.call, market, me, {
         remote, counterOf: (h) => memo.get(`counter.${h}`), pendingOf: (h) => memo.get(`pending.${h}`),
+        claimOf: (id) => memo.get(`pending.claim.${id}`),
       });
       // Purchases where this phone needs the secret: does it have it? And reports this wallet signed for the seller.
       const buys = m.trades.filter((x) => !x.iSell && x.hashlock !== ZeroHash && (x.state === STATE.reserved || x.state === STATE.locked));
@@ -141,7 +142,8 @@ export function P2PProvider({ children }) {
       signed: t('Signed and handed to the network. The seller sends it and takes the fee from the {coin} you receive.', { coin: w.network.symbol }),
     }[what]);
     try {
-      if (!(await w.authenticate(reason ?? t('Confirm the P2P step'))) || viewRef.current !== view) return false;
+      await checkBuyerPrompt(name, arg, { memo, trusted, remote, pair: market.pair, me });
+      if (viewRef.current !== view || !(await w.authenticate(reason ?? t('Confirm the P2P step'))) || viewRef.current !== view) return false;
       const key = w.accountKey();
       const tr = trader({
         market, chainId, me, privateKey: key, random: secureRandom, call: w.call, trusted, remote, memo,

@@ -52,6 +52,15 @@ export async function sendCall(call, { chainId, privateKey, from, to, data, valu
   return hash;
 }
 
+/** Incomplete or unrelated receipts prove neither success nor failure. */
+export function receiptStatus(receipt, hash) {
+  if (typeof receipt?.transactionHash !== 'string' || receipt.transactionHash.toLowerCase() !== String(hash).toLowerCase()) return 'waiting';
+  const status = receipt?.status;
+  if (status === '0x1' || status === 1 || status === '1') return 'confirmed';
+  if (status === '0x0' || status === 0 || status === '0') return 'failed';
+  return 'waiting';
+}
+
 /** Waits until the transaction is in a block. A reverted one throws with reason `failed`. */
 export async function waitReceipt(call, hash, { timeoutMs = 10 * 60_000, everyMs = 2500, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const until = Date.now() + timeoutMs;
@@ -60,10 +69,9 @@ export async function waitReceipt(call, hash, { timeoutMs = 10 * 60_000, everyMs
       if (e?.answered) throw e;
       return null;
     });
-    if (r) {
-      if (BigInt(r.status ?? '0x1') !== 1n) throw Object.assign(new Error('The transaction failed'), { reason: 'failed', hash });
-      return r;
-    }
+    const status = receiptStatus(r, hash);
+    if (status === 'failed') throw Object.assign(new Error('The transaction failed'), { reason: 'failed', hash });
+    if (status === 'confirmed') return r;
     if (Date.now() > until) throw Object.assign(new Error('The transaction is not in a block yet'), { reason: 'slow', hash });
     await sleep(everyMs);
   }
