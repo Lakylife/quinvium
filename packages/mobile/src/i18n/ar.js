@@ -2,6 +2,16 @@
 // A text with a number is written so that one form fits every number ("الحسابات: 3"), or has one / other.
 // The layout of the app stays left to right; the texts are Arabic.
 export default {
+  // P2PExchange4 local test network
+  "Add trade slots": "إضافة خانات للصفقات",
+  "The seller locked {coin}. Lock {other} {symbol} by {time}.": "قفل البائع {coin}. اقفل {other} {symbol} قبل {time}.",
+  "Claim {other} {symbol} by {time} to reveal the secret for the buyer.": "استلم {other} {symbol} قبل {time} لكشف سر الصفقة للمشتري.",
+  "Release {coin} to the buyer by {time}.": "حرّر {coin} للمشتري قبل {time}.",
+  "The seller can recover {coin} from {time}.": "يمكن للبائع استرداد {coin} بدءًا من {time}.",
+  "Release {coin} to buyer": "تحرير {coin} للمشتري",
+  "Request relay for {fee} {coin}": "طلب الترحيل مقابل {fee} {coin}",
+  "Check My trades after the seller submits the request.": "راجع صفقاتي بعد أن يرسل البائع الطلب.",
+  "On a sell offer, {coin} locks first. The buyer locks {symbol}, then the seller claims it and anyone can release {coin} to the buyer.": "في عرض البيع تُقفل {coin} أولًا. يقفل المشتري {symbol} وعندما يستلمها البائع يستطيع أي شخص تحرير {coin} للمشتري.",
   // Welcome, a new wallet, checking the phrase, restoring
   'Mined by people.': 'يعدّنها الناس.',
   'Run by people.': 'ويديرها الناس.',

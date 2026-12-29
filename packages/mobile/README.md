@@ -78,6 +78,26 @@ Then, depending on the phone:
 Expo Go is for trying the app. It runs every Expo project in one shared app, so keep only small amounts in a wallet made
 there. Face ID works only in the wallet's own build; in Expo Go the PIN works, and the fingerprint on Android.
 
+## P2PExchange4 development fixture
+
+Follow [the local two-chain setup](../../docs/P2PEXCHANGE4-LOCAL.md) with a fresh simulator and disposable test
+wallets. Use only the temporary test addresses you want funded. Never give the launcher a private key or recovery
+phrase. In an Expo development build, set the shell variable `EXPO_PUBLIC_P2P4_LOCAL` to the launcher's public JSON
+and export it before starting Metro. Restart Metro when the fixture changes.
+
+The fixture fixes both RPC endpoints to loopback, checks development chain IDs 52414 and 52415, verifies both genesis
+blocks and checks exchange and vault bytecode. The iOS simulator can access host loopback. An Android emulator needs
+loopback forwarding for both ports. The option is disabled in production builds. A restarted fixture creates a
+different pair of chains.
+
+A sell offer creates four slots backed by secrets in the mobile wallet. Use **Add trade slots** in **My trades** when
+they run out. The buyer can pay the QU network fee directly or explicitly request a relay for a quoted fee. The seller
+checks the actual token lock before claiming. After the seller claims the test tokens, either party can submit the
+transaction releasing QU to the buyer. Each step needs user approval. Refunds after expiry also need a transaction.
+
+To exercise both directions with fresh nodes and no connected device, install the locked dependencies at the
+repository root and in this directory, then run `node test/p2p4-local.mjs` here.
+
 ## Publishing
 
 The native projects are generated from `app.json` and are not kept in the repository. Publishing needs a developer

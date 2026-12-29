@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { OFFER_POSTED, P2P_EVERY, P2P_PER_DAY, TRADE_FILLED, batchP2P, detectP2P, parseLog, readP2P, realTrade } from '../src/p2p.js';
+import { OFFER_POSTED, P2P_EVERY, P2P_PER_DAY, TRADE_FILLED, batchP2P, detectP2P, parseLog, readP2P, realSale4, realTrade } from '../src/p2p.js';
 import { PRIORITY, TOPIC, TOPIC_KEYS } from '../src/events.js';
 import { telegramMessage } from '../src/format.js';
 
@@ -171,4 +171,47 @@ test('a completed trade is posted only when the buyer really locked the other co
   assert.equal(await check(LOCK, lockData({ amount: QU })), false, 'less than the trade');
   assert.equal(await check(LOCK, lockData({ hash: 1n })), false, 'another secret');
   assert.equal(await check(LOCK, lockData(), true), null, 'the other chain does not answer: unknown, posted as before');
+});
+
+test('local v4 counts only a Filled sell offer with the exact two claims', async () => {
+  const exchange = '0x' + 'a1'.repeat(20);
+  const pair = { chainId: 52415, swap: '0x' + 'b2'.repeat(20), token: '0x' + 'c3'.repeat(20) };
+  const trade = { id: 8, offerId: 3, qu: 100n * QU, other: 5n * QU };
+  const taken = 1_800_000_000;
+  const until = taken + 14400;
+  const [buyer, sender, recipient, hash, lockId, counterId] = [11, 12, 13, 14, 15, 16];
+  const payment = [sender, recipient, pair.token, trade.other, hash, until, 2];
+  const encode = (fields) => '0x' + fields.map(w).join('');
+  const check = ({ status = 3, sells = 1, local = 2, swap = pair.swap, expected = counterId, when = until,
+    paid = encode(payment), chain = pair.chainId, event = trade } = {}) => {
+    const calls = new Map([
+      ['0x2db25e05' + w(trade.id), [trade.offerId, buyer, sender, taken, status, trade.qu, trade.other, hash, lockId, counterId]],
+      ['0x4579268a' + w(trade.offerId), [MAKER, sells, 0, 0, 0, 0, QU / 20n, pair.chainId, pair.token, recipient]],
+      ['0x4ed904c8' + w(trade.id), [when]],
+      ['0xe73634f9' + w(pair.chainId), [swap]],
+      ['0xaf6a500d' + w(trade.id) + w(when), [expected]],
+      ['0xd6f27b58' + w(lockId), [exchange, buyer, 0, trade.qu, hash, taken + 28800, local]],
+    ]);
+    return realSale4(async (method, params) => {
+      if (method === 'eth_chainId') return 52414;
+      assert.equal(params[0].to, exchange);
+      return encode(calls.get(params[0].data));
+    }, async (p, method, params) => {
+      if (method === 'eth_chainId') return chain;
+      assert.equal(params[0].to, p.swap);
+      assert.equal(params[0].data, '0xd6f27b58' + w(counterId));
+      if (paid === null) throw new Error('offline');
+      return paid;
+    }, exchange, event, pair);
+  };
+  assert.equal(await check(), true);
+  for (const mismatch of [{ status: 2 }, { sells: 0 }, { local: 1 }, { swap: FAKE }, { expected: 17 },
+    { when: until - 1 }, { when: taken + 18001 }, { chain: 56 }, { paid: null }, { paid: '0x' },
+    { paid: encode(payment).slice(0, -1) }, { event: { ...trade, other: QU } }]) {
+    assert.equal(await check(mismatch), false);
+  }
+  for (const [i, value] of [[0, 99], [1, 99], [2, FAKE], [3, trade.other + 1n], [3, trade.other - 1n], [4, 99],
+    [5, until + 1], [6, 0], [6, 1], [6, 3]]) {
+    assert.equal(await check({ paid: encode(payment.with(i, value)) }), false, `payment word ${i} must match`);
+  }
 });

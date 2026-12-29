@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { OFFER_DAYS, REMOTE, buyerFees, maxBuy, maxSell } from '../core/p2p-actions.js';
-import { amountInput, formatAmount, formatPrice, parseAmount } from '../core/amounts.js';
+import { amountInput, formatAmount, formatExact, formatPrice, parseAmount } from '../core/amounts.js';
 import { formatDateTime, shortAddress } from '../core/format.js';
 import { costOf, sellerHistory } from '../core/p2p.js';
 import { useP2P } from '../state/p2p.js';
@@ -65,8 +65,8 @@ export function TakeSheet({ offer, onClose, onDone }) {
     if (!offer?.sells) return;
     let active = true;
     const show = (data) => { if (active) setPreview((p) => ({ ...p, ...data })); };
-    sellerHistory(w.call, p2p.market, offer.maker, Date.now() / 1000).then((history) => show({ history })).catch(() => {});
-    Promise.all([buyerFees(w.call), p2p.remote('eth_gasPrice', [])])
+    if (!p2p.market.v4) sellerHistory(w.call, p2p.market, offer.maker, Date.now() / 1000).then((history) => show({ history })).catch(() => {});
+    Promise.all([buyerFees(w.call, p2p.market.v4 ? ['Take4'] : undefined), p2p.remote('eth_gasPrice', [])])
       .then(([qu, gas]) => show({ qu, bnb: BigInt(gas) * 200000n })).catch(() => {});
     return () => { active = false; };
   }, [offer, w.call, p2p.market, p2p.remote]);
@@ -84,6 +84,16 @@ export function TakeSheet({ offer, onClose, onDone }) {
     [t('Minimum'), offer.minAmount > 0n ? `${formatAmount(offer.minAmount, { lang })} ${coin}` : '—'],
     [t('Valid until'), formatDateTime(offer.expiresAt * 1000, lang)],
   ];
+  const v4Sale = buys && p2p.market.v4;
+  const relayLabel = v4Sale && preview.qu > 0n ? t('Request relay for {fee} {coin}', { fee: formatExact(preview.qu, { lang }), coin }) : null;
+  const relay = async () => {
+    const ok = await p2p.run('takeFor4', offer, {
+      extra: { amount, fee: preview.qu }, reason: relayLabel,
+      done: t('Check My trades after the seller submits the request.'),
+      describe: (e) => stepError(t, e, v, lang),
+    });
+    if (ok) onDone?.();
+  };
   const go = async () => {
     const ok = await p2p.run('take', offer, {
       extra: amount,
@@ -124,10 +134,18 @@ export function TakeSheet({ offer, onClose, onDone }) {
         </T>
       ) : null}
       <T size={12.5} dim style={{ marginTop: 6, lineHeight: 18 }}>
-        {buys
+        {v4Sale
+          ? t('On a sell offer, {coin} locks first. The buyer locks {symbol}, then the seller claims it and anyone can release {coin} to the buyer.', v)
+          : buys
           ? t('The trade is reserved for 2 hours. Then you lock {symbol} on {network} from this account; have a little BNB there for the fee.', v)
           : t('The trade is reserved. The buyer locks {symbol}, then you lock the {coin}. Until then the {coin} stays in your wallet.', v)}
       </T>
+      {relayLabel && amount > preview.qu ? (
+        <View style={{ marginTop: 10, gap: 6 }}>
+          <T size={12.5} dim>{t('You pay {pay} and receive {get}', { pay: usdt, get: `${formatExact(amount - preview.qu, { lang })} ${coin}` })}</T>
+          <Button kind="secondary" title={relayLabel} busy={!!p2p.busy} onPress={relay} />
+        </View>
+      ) : null}
       <Button title={buys ? t('Buy {coin}', v) : t('Sell {coin}', v)} style={{ marginTop: 14 }} busy={!!p2p.busy} disabled={amount <= 0n} onPress={go} />
     </Sheet>
   );

@@ -8,6 +8,7 @@ import { getSecret, getSecretJson, setSecret, setSecretJson, wipeSecrets } from 
 import { store } from '../platform/store.js';
 import { biometricCheck, biometricKind } from '../platform/biometrics.js';
 import { useSettings, useT } from './settings.js';
+import { local4 } from '../core/p2p4-local.js';
 import { networkOf } from '../core/networks.js';
 import { createNodePool } from '../core/nodes.js';
 import { accountAt, addressOfKey, cleanKey, normalizePhrase, rootFromPhrase } from '../core/wallet.js';
@@ -59,7 +60,7 @@ export function WalletProvider({ children }) {
 
   const network = networkOf(settings.chainId);
   const nodeSetting = settings.nodes?.[network.chainId];
-  const custom = nodeSetting?.mode === 'custom' && nodeSetting.url ? nodeSetting.url : null;
+  const custom = local4?.network.rpc[0] ?? (nodeSetting?.mode === 'custom' && nodeSetting.url ? nodeSetting.url : null);
   const pool = useMemo(() => poolFor(network, custom), [network, custom]);
   const call = pool.call;
   const accounts = meta?.accounts ?? [];

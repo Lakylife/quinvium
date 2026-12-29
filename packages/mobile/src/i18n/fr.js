@@ -1,6 +1,16 @@
 // French. Keys are the English texts of the code; test/i18n.test.mjs checks that every text has a translation here.
 // Plural forms: one (0 and 1), other. Before ? ! ; : and inside « » the spaces do not break, as French typography wants.
 export default {
+  // P2PExchange4 local test network
+  "Add trade slots": "Ajouter des places",
+  "The seller locked {coin}. Lock {other} {symbol} by {time}.": "Le vendeur a verrouillé les {coin}. Verrouillez {other} {symbol} avant {time}.",
+  "Claim {other} {symbol} by {time} to reveal the secret for the buyer.": "Réclamez {other} {symbol} avant {time} pour révéler le secret à l’acheteur.",
+  "Release {coin} to the buyer by {time}.": "Libérez les {coin} pour l’acheteur avant {time}.",
+  "The seller can recover {coin} from {time}.": "Le vendeur pourra récupérer les {coin} à partir de {time}.",
+  "Release {coin} to buyer": "Libérer les {coin} pour l’acheteur",
+  "Request relay for {fee} {coin}": "Demander un relais pour {fee} {coin}",
+  "Check My trades after the seller submits the request.": "Consultez Mes échanges une fois la demande envoyée par le vendeur.",
+  "On a sell offer, {coin} locks first. The buyer locks {symbol}, then the seller claims it and anyone can release {coin} to the buyer.": "Pour une vente, les {coin} sont bloqués en premier. L’acheteur verrouille les {symbol}. Quand le vendeur les réclame, tout le monde peut libérer les {coin} pour l’acheteur.",
   // Welcome, a new wallet, checking the phrase, restoring
   'Mined by people.': 'Miné par des gens.',
   'Run by people.': 'Géré par des gens.',

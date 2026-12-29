@@ -7,6 +7,8 @@
 // that does not exist, and the coins would go to someone else.
 import { Interface, Wallet, ZeroAddress, ZeroHash, hexlify, sha256 } from 'ethers';
 import { EXCHANGE, LOCK, STATE, buyerProgress, counterIds, counterProblem, pendingStatus, readCounter } from './p2p.js';
+import { V4, saleSnapshot, verifyLocal, view4 } from './p2p4.js';
+import { QU_DEV } from './p2p4-local.js';
 import { receiptStatus, sendCall, waitReceipt } from './p2p-tx.js';
 
 export const HOUR = 3600;
@@ -20,7 +22,7 @@ export const OFFER_DAYS = [1, 7, 30, 90];
 /** QU kept aside for the network fees of a sale: one for the offer now, one for a lock later (the Explorer's reserve). */
 export const FEE_RESERVE = 2n * 10n ** 16n;
 /** Gas of the buyer's Quinvium steps; the fee is counted twice over, as in the Explorer. */
-export const BUYER_GAS = { Take: 320000n, ReportCounterLock: 90000n, Claim: 160000n };
+export const BUYER_GAS = { Take4: 850000n, Take: 320000n, ReportCounterLock: 90000n, Claim: 160000n };
 const WEI = 10n ** 18n;
 
 /** The calls the wallet sends to P2PExchange (and AtomicSwap's lock, claim and refund on it). */
@@ -91,6 +93,13 @@ async function trustedNode(connect) {
 
 /** Recheck a stale button before asking for Face ID or a PIN. The trader checks again before signing. */
 export async function checkBuyerPrompt(name, x, { memo, trusted, remote, pair, me }) {
+  if (name === 'settle4') name = 'claimQu';
+  if (name === 'pay4') name = 'lockOther';
+  if (name === 'collect4') {
+    const sent = await memo.get(`pending.collect.${x.counterLockId}`);
+    if (sent && await pendingStatus(remote, sent) !== 'failed') throw new StepError('slow');
+    return;
+  }
   if (!['lockOther', 'report', 'claimQu'].includes(name)) return;
   const claim = name === 'claimQu';
   const pending = await memo.get(claim ? `pending.claim.${x.lockId}` : `pending.${x.hashlock}`);
@@ -138,12 +147,14 @@ export async function buyerFees(call, types = ['Take', 'ReportCounterLock', 'Cla
 export function trader(ctx) {
   const { market, chainId, me, privateKey, call, remote, memo, secrets } = ctx;
   const { exchange, pair } = market;
+  if (market.v4 && chainId !== QU_DEV) throw new StepError('notConfirmed');
   const progress = ctx.progress ?? (() => {});
   const waitOpts = ctx.sleep ? { sleep: ctx.sleep, everyMs: 1 } : {};
 
   const trusted = () => trustedNode(ctx.trusted);
 
   async function onQuinvium(data, value = 0n, beforeSend) {
+    if (market.v4) await verifyLocal(call, market);
     progress('confirm', { chain: 'qu' });
     const hash = await sendCall(call, { chainId, privateKey, from: me, to: exchange, data, value, beforeSend });
     progress('sent', { chain: 'qu', hash });
@@ -151,6 +162,7 @@ export function trader(ctx) {
   }
 
   async function onOther(to, data, beforeSend) {
+    if (market.v4) await verifyLocal(remote, market, true);
     progress('confirm', { chain: 'other' });
     const hash = await sendCall(remote, { chainId: pair.chainId, privateKey, from: me, to, data, legacy: true, beforeSend }).catch((e) => {
       if (e?.reason === 'lowGas') throw new StepError('lowGasOther', { need: e.need, have: e.have });
@@ -196,7 +208,7 @@ export function trader(ctx) {
     const node = await trusted();
     const deadline = BigInt((await blockTime(node)) + SIGN_TTL);
     const value = { tradeId: BigInt(id), counterLockId, fee, deadline };
-    const sig = await new Wallet(privateKey).signTypedData({ name: 'Quinvium P2P', version: '1', chainId, verifyingContract: exchange }, SIGN_TYPES, value);
+    const sig = await new Wallet(privateKey).signTypedData({ name: 'Quinvium P2P', version: market.v4 ? '2' : '1', chainId, verifyingContract: exchange }, SIGN_TYPES, value);
     await node('quinvium_sendSignedCall', [{ to: exchange, data: WRITE.encodeFunctionData('reportCounterLockFor', [id, counterLockId, fee, deadline, sig]) }]);
     await memo.set(`report.${hashlock}`, Number(deadline));
     progress('signed', { fee });
@@ -278,7 +290,7 @@ export function trader(ctx) {
     return rememberDeposit(r);
   }
 
-  return {
+  const legacy = {
     /** Posts an offer. A sale sends its QU into the exchange; a purchase first locks its USDT in a deposit on BNB Chain. */
     async post({ sells, amount, price, min = 0n, days }) {
       if (amount <= 0n || price <= 0n || !OFFER_DAYS.includes(days)) throw new StepError('badNumber');
@@ -287,6 +299,7 @@ export function trader(ctx) {
       if (sells) {
         const max = maxSell(await call('eth_getBalance', [me, 'latest']).then(BigInt));
         if (amount > max) throw new StepError('overBalance', { max });
+        if (market.v4) return sell4(amount, min, price, until);
         return onQuinvium(WRITE.encodeFunctionData('postSellOffer', [amount, min, price, pair.chainId, pair.token, me, until]), amount).catch(quFailed);
       }
       // The USDT goes into the deposit first and the offer is posted on Quinvium after that: without QU for that fee
@@ -307,6 +320,7 @@ export function trader(ctx) {
       if (amount <= 0n || amount > offer.remaining || (amount < offer.minAmount && amount !== offer.remaining)) throw new StepError('badAmount');
       if (same(offer.maker, me)) throw new StepError('ownOffer');
       const have = await call('eth_getBalance', [me, 'latest']).then(BigInt);
+      if (market.v4) return take4(offer, amount, have);
       if (offer.sells) {
         const need = await buyerFees(call);
         if (have < need) throw new StepError('needQu', { fee: need });
@@ -324,6 +338,16 @@ export function trader(ctx) {
 
     /** Sends a buyer's signed step (take, report or claim) as the seller's own transaction, after checking it still passes. */
     async relay(data) {
+      if (market.v4) {
+        const node = await trusted();
+        const now = await verifyLocal(node, market);
+        const d = V4.parseTransaction({ data }) ?? WRITE.parseTransaction({ data });
+        if (!d || !['takeFor', 'reportCounterLockFor'].includes(d.name) || Number(d.args.deadline) <= now) throw new StepError('notConfirmed');
+        if (d.name === 'takeFor') {
+          const [o] = await read(node, exchange, EXCHANGE, 'getOffer', [d.args.offerId]);
+          if (!same(o.maker, me)) throw new StepError('notConfirmed');
+        } else if (!same((await sure(d.args.id)).seller, me)) throw new StepError('notConfirmed');
+      }
       await call('eth_call', [{ from: me, to: exchange, data }, 'latest']);
       return onQuinvium(data).catch(quFailed);
     },
@@ -382,6 +406,7 @@ export function trader(ctx) {
     /** The buyer claims the QU and so reveals the secret, only for a lock the trusted node shows open, for this wallet, with time left. */
     async claimQu(x) {
       const real = await sure(x.id);
+      if (market.v4 && real.o.makerSellsQU) throw new StepError('notConfirmed');
       const l = real.lock;
       if (Number(real.tr.state) !== STATE.locked || !l || Number(l.state) !== LOCK.open || !same(l.recipient, me) || !same(real.buyer, me)
         || (x.lockId && x.lockId !== real.tr.lockId) || (x.hashlock && x.hashlock !== real.tr.hashlock)
@@ -398,6 +423,7 @@ export function trader(ctx) {
 
     /** The seller claims the USDT with the secret the buyer revealed; the secret must open that lock. */
     async claimOther(x) {
+      if (market.v4 && (await sure(x.id)).o.makerSellsQU) throw new StepError('notConfirmed');
       const [revealed] = await read(call, exchange, WRITE, 'revealed', [x.hashlock]);
       if (!x.counter || revealed === ZeroHash || sha256(revealed) !== x.counter.hashlock) throw new StepError('notConfirmed');
       return onOther(pair.swap, REMOTE.encodeFunctionData('claim', [x.counterLockId, revealed]));
@@ -427,4 +453,137 @@ export function trader(ctx) {
       await onOther(pair.swap, REMOTE.encodeFunctionData('withdraw', [dep]));
     },
   };
+  if (!market.v4) return legacy;
+
+  // Local v4. A sale consumes one seller secret per take. Reuse the native
+  // wallet's existing derivation and secure storage, including recovery after a restore.
+  async function hashes4() {
+    const hashes = [];
+    for (let i = 0; i < 4; i++) hashes.push(await secrets.fresh());
+    return [salt(ctx.random), hashes];
+  }
+
+  async function sell4(amount, min, price, until) {
+    await verifyLocal(await trusted(), market);
+    const args = [amount, min, price, pair.chainId, pair.token, me, until, ...await hashes4()];
+    return onQuinvium(V4.encodeFunctionData('postSellOffer', args), amount).catch(quFailed);
+  }
+
+  async function refill4(offer) {
+    const node = await trusted();
+    const now = await verifyLocal(node, market);
+    const [o] = await read(node, exchange, EXCHANGE, 'getOffer', [offer.id]);
+    if (!o.makerSellsQU || !same(o.maker, me) || !o.open || o.expiresAt <= now
+      || await view4(node, exchange, 'nextHashlock', [offer.id]) !== ZeroHash) throw new StepError('notConfirmed');
+    return onQuinvium(V4.encodeFunctionData('addHashlocks', [offer.id, ...await hashes4()])).catch(quFailed);
+  }
+
+  async function take4(offer, amount, balance, relayFee = null) {
+    const node = await trusted();
+    const [now, rNow, [o]] = await Promise.all([
+      verifyLocal(node, market), verifyLocal(remote, market, true), read(node, exchange, EXCHANGE, 'getOffer', [offer.id]),
+    ]);
+    if (!same(o.maker, offer.maker) || !same(o.makerCounterAddress, offer.makerCounter) || same(o.maker, me)
+      || o.makerSellsQU !== offer.sells || Number(o.counterChainId) !== pair.chainId || !same(o.counterToken, pair.token)
+      || o.price !== offer.price || !o.open || o.expiresAt <= now || amount <= 0n || amount > o.remaining
+      || (amount < o.minAmount && amount !== o.remaining)) throw new StepError('notConfirmed');
+    const cost = amount * o.price / WEI;
+    if (!cost) throw new StepError('badAmount');
+    if (!offer.sells) {
+      if (relayFee !== null || balance < amount + FEE_RESERVE) throw new StepError('lowQu', { have: balance });
+      const [id] = await read(node, exchange, EXCHANGE, 'counterDepositOf', [offer.id]);
+      const [d] = await read(remote, pair.swap, REMOTE, 'getDeposit', [id]);
+      if (!same(d.owner, o.makerCounterAddress) || !same(d.token, pair.token) || d.amount < cost
+        || d.unlockAt < o.expiresAt || d.unlockAt <= rNow) throw new StepError('noDeposit');
+      return onQuinvium(V4.encodeFunctionData('take', [offer.id, amount, me])).catch(quFailed);
+    }
+    const hash = await view4(node, exchange, 'nextHashlock', [offer.id]);
+    if (hash === ZeroHash || hash !== offer.next || Math.abs(now - rNow) > 15 * 60) throw new StepError('notConfirmed');
+    const key = `take4.${hash}`;
+    const pending = await memo.get(`pending.${key}`);
+    if (pending && (pending.deadline ? pending.deadline > now : await pendingStatus(node, pending) !== 'failed')) throw new StepError('slow');
+    const until = now + 4 * HOUR;
+    const args = [offer.id, amount, me, hash, until];
+    if (relayFee === null) return onQuinvium(V4.encodeFunctionData('takeSell', args), 0n, journal(key, 'take')).catch(quFailed);
+
+    // Relay consent is a separate button with the exact fee displayed. Never
+    // replace a direct transaction with a typed signature after a balance error.
+    if (typeof relayFee !== 'bigint' || relayFee <= 0n || relayFee >= amount || relayFee > await buyerFees(node, ['Take4'])) {
+      throw new StepError('badAmount');
+    }
+    const deadline = now + 900;
+    const value = { offerId: offer.id, quAmount: amount, takerCounterAddress: me, hashlock: hash, counterTimelock: until, fee: relayFee, deadline };
+    const types = { Take: V4.getFunction('takeFor').inputs.slice(1, -1).map(({ name, type }) => ({ name, type })) };
+    const sig = await new Wallet(privateKey).signTypedData({ name: 'Quinvium P2P', version: '2', chainId, verifyingContract: exchange }, types, value);
+    const data = V4.encodeFunctionData('takeFor', [me, ...args, relayFee, deadline, sig]);
+    await memo.set(`pending.${key}`, { deadline });
+    await node('quinvium_sendSignedCall', [{ to: exchange, data }]);
+    progress('signed', { fee: relayFee });
+    return null;
+  }
+
+  // Never authorize from a cached card. The expected id exists even on an unfunded trade.
+  async function sale4(x) {
+    const real = await sure(x.id);
+    const { tr, o, buyer, seller, lock, node } = real;
+    if (!o.makerSellsQU || !lock || Number(tr.state) !== STATE.locked || Number(lock.state) !== LOCK.open
+      || tr.lockId !== x.lockId || tr.counterLockId !== x.counterLockId || tr.hashlock !== x.hashlock
+      || tr.counterAmount !== x.other || tr.quAmount !== x.qu || (!same(buyer, me) && !same(seller, me))) throw new StepError('notConfirmed');
+    const [counter] = await read(remote, pair.swap, REMOTE, 'getLock', [tr.counterLockId]);
+    const snapshot = await saleSnapshot(node, remote, market, x.id, tr, o, lock, counter);
+    if (snapshot.state === null || lock.timelock <= snapshot.now) throw new StepError('notConfirmed');
+    return { ...real, ...snapshot };
+  }
+
+  async function payable4(x) {
+    const sale = await sale4(x);
+    if (sale.state !== 0 || !same(sale.buyer, me) || !same(sale.tr.takerCounterAddress, me)
+      || Math.max(sale.now, sale.rNow) >= sale.deadline - 2 * HOUR) throw new StepError('notConfirmed');
+    return sale;
+  }
+
+  async function pay4(x) {
+    const { tr, sellerCounter, deadline } = await payable4(x);
+    const pending = await memo.get(`pending.${tr.hashlock}`);
+    const { status, waiting } = await buyerProgress(null, remote, pair, me, tr.counterAmount, pending);
+    if (waiting || (status === 'confirmed' && pending.kind !== 'approve')) throw new StepError('slow');
+    const [[have], [allowed]] = await Promise.all([
+      read(remote, pair.token, REMOTE, 'balanceOf', [me]), read(remote, pair.token, REMOTE, 'allowance', [me, pair.swap]),
+    ]);
+    if (have < tr.counterAmount) throw new StepError('lowOther', { have });
+    if (allowed < tr.counterAmount) {
+      if (status === 'confirmed') throw new StepError('slow');
+      await onOther(pair.token, REMOTE.encodeFunctionData('approve', [pair.swap, tr.counterAmount]), journal(tr.hashlock, 'approve'));
+      await payable4(x);
+    }
+    const args = [sellerCounter, pair.token, tr.counterAmount, tr.hashlock, deadline, ZeroHash];
+    return onOther(pair.swap, REMOTE.encodeFunctionData('lock', args), journal(tr.hashlock, 'lock', tr.counterLockId));
+  }
+
+  async function collect4(x) {
+    const { tr, state, deadline, rNow, now, lock, seller, sellerCounter } = await sale4(x);
+    if (state !== LOCK.open || !same(seller, me) || !same(sellerCounter, me)
+      || deadline <= rNow + HOUR || lock.timelock <= now + HOUR) throw new StepError('notConfirmed');
+    const key = `collect.${tr.counterLockId}`;
+    const pending = await memo.get(`pending.${key}`);
+    if (pending && await pendingStatus(remote, pending) !== 'failed') throw new StepError('slow');
+    const secret = await secrets.of(tr.hashlock);
+    if (!secret || sha256(secret) !== tr.hashlock) throw new StepError('noSecret');
+    return onOther(pair.swap, REMOTE.encodeFunctionData('claim', [tr.counterLockId, secret]), journal(key, 'collect'));
+  }
+
+  // Both parties can finish this step. The contract, not the submitting account,
+  // fixes the QU recipient. Only use the preimage already disclosed by the vault.
+  async function settle4(x) {
+    const { tr, state, node } = await sale4(x);
+    if (state !== LOCK.claimed) throw new StepError('notConfirmed');
+    const key = `claim.${tr.lockId}`;
+    const pending = await memo.get(`pending.${key}`);
+    if (pending && await pendingStatus(node, pending) !== 'failed') throw new StepError('slow');
+    const revealed = await view4(remote, pair.swap, 'revealed', [tr.hashlock]);
+    if (revealed === ZeroHash || sha256(revealed) !== tr.hashlock) throw new StepError('notConfirmed');
+    return onQuinvium(WRITE.encodeFunctionData('claim', [tr.lockId, revealed]), 0n, journal(key, 'claim')).catch(quFailed);
+  }
+
+  return { ...legacy, refill4, pay4, collect4, settle4, takeFor4: (o, { amount, fee }) => take4(o, amount, 0n, fee) };
 }

@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { post } from '../core/jsonrpc.js';
 import { marketOf, otherChain, readMine, waiting, STATE } from '../core/p2p.js';
 import { WRITE, checkBuyerPrompt, trader } from '../core/p2p-actions.js';
+import { view4 } from '../core/p2p4.js';
 import { findSecret, freshSecret, hashOf } from '../core/p2p-secret.js';
 import { getP2PSecret, setP2PSecret } from '../platform/secure.js';
 import { store } from '../platform/store.js';
@@ -39,9 +40,10 @@ export function P2PProvider({ children }) {
   // Public notes of this account on this network: USDT lock ids not reported yet, a deposit waiting for its offer, the
   // number of the next secret.
   const memo = useMemo(() => {
-    const k = (key) => `p2p.${chainId}.${String(me).toLowerCase()}.${key}`;
+    const scope = market?.v4 ? `${market.network.genesis}.${market.exchange}.` : '';
+    const k = (key) => `p2p.${chainId}.${scope}${String(me).toLowerCase()}.${key}`;
     return { get: (key) => store.getStrict(k(key), null), set: (key, v) => store.set(k(key), v), remove: (key) => store.remove(k(key)) };
-  }, [chainId, me]);
+  }, [chainId, me, market]);
 
   /** The secret of a purchase: from secure storage, or found again from the account's key (a restored wallet). */
   // Hashes whose secret is not this account's (a purchase started in a browser), so the search is not repeated every round.
@@ -73,7 +75,7 @@ export function P2PProvider({ children }) {
         claimOf: (id) => memo.get(`pending.claim.${id}`),
       });
       // Purchases where this phone needs the secret: does it have it? And reports this wallet signed for the seller.
-      const buys = m.trades.filter((x) => !x.iSell && x.hashlock !== ZeroHash && (x.state === STATE.reserved || x.state === STATE.locked));
+      const buys = m.trades.filter((x) => !x.sale && !x.iSell && x.hashlock !== ZeroHash && (x.state === STATE.reserved || x.state === STATE.locked));
       const k = {};
       const r = {};
       await Promise.all(buys.map(async (x) => {
@@ -103,7 +105,7 @@ export function P2PProvider({ children }) {
 
   /** What the step function of a trade needs to know about this phone. */
   const ctxOf = useCallback((x) => {
-    if (x.iSell || x.hashlock === ZeroHash) return {};
+    if (x.sale || x.iSell || x.hashlock === ZeroHash) return {};
     const h = x.hashlock.toLowerCase();
     return { secret: known[h], reportSent: reports[h] ?? 0 };
   }, [known, reports]);
@@ -151,7 +153,8 @@ export function P2PProvider({ children }) {
           of: secretOf,
           async fresh() {
             const start = (await memo.get('next')) ?? 0;
-            const used = async (h) => WRITE.decodeFunctionResult('tradeByHashlock', await w.call('eth_call', [{ to: market.exchange, data: WRITE.encodeFunctionData('tradeByHashlock', [h]) }, 'latest']))[0] !== 0n;
+            const used = async (h) => (market.v4 && await view4(w.call, market.exchange, 'hashGiven', [h]))
+              || WRITE.decodeFunctionResult('tradeByHashlock', await w.call('eth_call', [{ to: market.exchange, data: WRITE.encodeFunctionData('tradeByHashlock', [h]) }, 'latest']))[0] !== 0n;
             const s = await freshSecret(key, chainId, market.exchange, start, used);
             // Saved before it is used, so a closed app never loses the key to coins already locked.
             await setP2PSecret(chainId, s.hash, s.secret);

@@ -1,6 +1,8 @@
 // The built-in networks. The same values as the desktop app and the browser extension (packages/extension/background.js),
 // so an account restored from the same phrase shows the same coins everywhere.
 
+import { local4 } from './p2p4-local.js';
+
 export const MAINNET = 52401;
 export const TESTNET = 52402;
 
@@ -33,7 +35,7 @@ export const NETWORKS = {
   },
 };
 
-export const networkOf = (chainId) => NETWORKS[chainId] ?? NETWORKS[MAINNET];
+export const networkOf = (chainId) => local4?.network ?? NETWORKS[chainId] ?? NETWORKS[MAINNET];
 
 export const explorerTx = (net, hash) => `${net.explorer}/tx/${hash}`;
 export const explorerAddress = (net, address) => `${net.explorer}/address/${address}`;

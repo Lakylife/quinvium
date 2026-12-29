@@ -6737,6 +6737,7 @@
    * a trade that newly needs the wallet also shows a notification. The desktop app has its own bell in its top bar.
    */
   const BELL_EVERY = window.AETHER_TEST_BELL_MS || 60_000;
+  let labBell = false;
   const bell = { items: [], seen: null, timer: null, run: 0, remote: new Map() };
   const bellRemote = (rpc) => {
     if (!rpc) return null;
@@ -6744,6 +6745,7 @@
     return bell.remote.get(rpc);
   };
   function bellText(x) {
+    if (x.lab) return x.text;
     const a = { qu: units(x.qu, 18, 4), other: units(x.other, x.pair.decimals, 4), coin: coin(), symbol: x.pair.symbol, network: x.pair.network };
     return fill(`bell.${x.kind}`, a);
   }
@@ -6759,7 +6761,7 @@
     clearTimeout(bell.timer);
     const run = bell.run;
     const me = walletSeen;
-    if (!me || embedded || !window.QuinviumP2PAlerts) return;
+    if (!me || embedded || labBell || !window.QuinviumP2PAlerts) return;
     if (!hiddenTab()) {
       try {
         const exchange = await p2pExchange();
@@ -6777,7 +6779,7 @@
     }
     if (run === bell.run) bell.timer = setTimeout(checkBell, BELL_EVERY);
   }
-  const bellHref = (x) => `/p2p?${x.pairIndex ? `pair=${x.pairIndex}&` : ''}trade=${x.id}`;
+  const bellHref = (x) => `/p2p?${x.lab ? 'exchange=4&' : ''}${x.pairIndex ? `pair=${x.pairIndex}&` : ''}trade=${x.id}`;
   /** Read again soon, after a step on the P2P page changed a trade. */
   const bellSoon = () => { if (walletSeen && !embedded) { clearTimeout(bell.timer); bell.timer = setTimeout(checkBell, 4000); } };
   function drawBell() {
@@ -6795,17 +6797,35 @@
         <b>${esc(t(x.iSell ? 'p2p.sideSell' : 'p2p.sideBuy'))} ${esc(units(x.qu, 18, 4))} ${esc(coin())} <span class="muted">#${x.id}</span></b>
         <span>${esc(bellText(x))}</span>${x.deadline && x.deadline > now ? `<small title="${esc(when(x.deadline))}">${esc(timeLeft(x.deadline - now))}</small>` : ''}</div></a>`;
     const list = [...act, ...bell.items.filter((x) => !x.act)];
-    $('bell-pop').innerHTML = `<div class="bell-head"><strong>${esc(t('bell.title'))}</strong><a href="/p2p">${esc(t('bell.open'))}</a></div>
+    $('bell-pop').innerHTML = `<div class="bell-head"><strong>${esc(t('bell.title'))}</strong><a href="/p2p${labBell ? '?exchange=4' : ''}">${esc(t('bell.open'))}</a></div>
       ${list.length ? `<div class="bell-list">${list.map(row).join('')}</div>` : `<p class="bell-empty">${IC.bell}<span>${esc(t(P2P_MARKET ? 'bell.empty' : 'bell.emptyMine'))}</span></p>`}`;
   }
   document.addEventListener('visibilitychange', () => { if (!hiddenTab() && walletSeen && !embedded && bell.seen) checkBell(); });
 
   async function pageP2P(q) {
+    // The local v4 lab requires explicit selection and never falls back to another exchange.
+    const lab = q.get('exchange') === '4';
+    let v4;
+    if (lab) {
+      const d = await deployment();
+      if (!P2P_MARKET || Number(stats.chainId) !== 52414 || !d?.p2pExchange4 || !d?.p2pPairs?.length) {
+        app.innerHTML = '<div class="notice">P2P v4 is available only on the local development networks.</div>';
+        return;
+      }
+      const api = await import('./p2p-v4.js');
+      v4 = await api.localExchange({ ethers, contracts, origin: location.origin, rpc: rpcBase, chainId: stats.chainId,
+        address: d.p2pExchange4, pair: d.p2pPairs[0], node: provider(), sha256Hex });
+      v4.takeFields = api.takeFields;
+      labBell = true;
+      bellWatch();
+    }
+    const contractName = lab ? 'P2PExchange4' : 'P2PExchange';
     const title = P2P_MARKET ? head(t('p2p.title'), esc(fill('p2p.sub', { coin: coin() })), '', { crumb: t('nav.p2p') })
       : head(t('p2p.mineTitle'), esc(t('p2p.mineSub')), '', { crumb: t('nav.p2p') });
     const previous = q.get('exchange') === 'previous';
-    const previousAddress = await p2pExchange(true);
-    const address = previous ? previousAddress : await p2pExchange();
+    const previousAddress = lab ? null : await p2pExchange(true);
+    const address = lab ? v4.ex.target : previous ? previousAddress : await p2pExchange();
+    const signedSteps = lab || p2pSigned;
     if (!address) {
       app.innerHTML = `${title}<div class="notice"><strong>${t('p2p.notReady')}</strong><br>${t('p2p.notReadyBody')}</div>
         ${P2P_MARKET && contracts.P2PExchange ? `<div class="card tool-card form-page"><h2>${t('p2p.deployTitle')}</h2><p class="tool-hint">${esc(t('p2p.deployHint'))}</p>
@@ -6831,7 +6851,7 @@
     }
     extraLabels.set(address.toLowerCase(), 'P2P Exchange');
     const d = await deployment();
-    const pairs = d?.p2pPairs ?? [];
+    const pairs = lab ? [d.p2pPairs[0]] : d?.p2pPairs ?? [];
     if (!pairs.length) {
       app.innerHTML = `${title}<div class="notice">${t('p2p.noPairs')}</div>`;
       return;
@@ -6846,15 +6866,19 @@
 
     // How a swap works: three steps, each with a short title and what happens in it.
     const howStep = (n, head, text) => `<li><span class="step-n">${n}</span><div><b>${esc(head)}</b><p>${esc(text)}</p></div></li>`;
-    if (P2P_MARKET) $('p2p-how').innerHTML = `<div class="card pc how-card"><div class="card-header"><h2>${t('p2p.howTitle')}</h2><a class="link-btn" href="/address/${esc(address)}">${esc(t('p2p.contract'))}: P2P Exchange</a></div><ol class="steps">
+    if (P2P_MARKET && !lab) $('p2p-how').innerHTML = `<div class="card pc how-card"><div class="card-header"><h2>${t('p2p.howTitle')}</h2><a class="link-btn" href="/address/${esc(address)}">${esc(t('p2p.contract'))}: P2P Exchange</a></div><ol class="steps">
       ${howStep(1, t('p2p.how1t'), t('p2p.how1'))}${howStep(2, t('p2p.how2t'), fill('p2p.how2', { symbol: pair.symbol, network: pair.network, coin: coin() }))}${howStep(3, t('p2p.how3t'), fill('p2p.how3', { symbol: pair.symbol, coin: coin() }))}</ol></div>`;
     // Video guides, hosted on quinvium.com; they load only when played.
     const video = (file, head) => `<figure class="p2p-video"><video controls preload="none" playsinline poster="${P2P_VIDEO}${file}.jpg" src="${P2P_VIDEO}${file}.mp4"></video><figcaption>${esc(head)}</figcaption></figure>`;
-    if (P2P_MARKET) $('p2p-videos').innerHTML = `<div class="card pc video-card"><div class="card-header"><h2>${t('p2p.videos')}</h2><span class="muted">${esc(t('p2p.videoNote'))}</span></div><div class="p2p-videos">
+    if (P2P_MARKET && !lab) $('p2p-videos').innerHTML = `<div class="card pc video-card"><div class="card-header"><h2>${t('p2p.videos')}</h2><span class="muted">${esc(t('p2p.videoNote'))}</span></div><div class="p2p-videos">
       ${video('p2p-trade', t('p2p.videoTrade'))}${video('p2p-refund', t('p2p.videoRefund'))}</div></div>`;
-    const ex = at('P2PExchange', address);
+    if (lab) {
+      $('p2p-previous').innerHTML = '<div class="notice info" data-lab>Local P2P v4 · Test coins only. Keep this browser profile and its site data. A seller needs the stored secrets to collect payments.</div>';
+      $('p2p-how').innerHTML = '<div class="card pc"><h2>Sell offers in this lab</h2><p>Taking a sale locks QU for eight hours. The buyer then locks payment for up to four hours. The seller must collect it before the last hour. Either party can then release QU to the buyer. Expired locks require a refund transaction.</p></div>';
+    }
+    const ex = lab ? v4.ex : at(contractName, address);
     // Offers of this exchange hold their coins: QU here for a sale, a deposit in P2PVault on the other chain for a purchase.
-    const held = p2pHeld.has(address.toLowerCase());
+    const held = lab || p2pHeld.has(address.toLowerCase());
     // Trades of the previous exchange lock the other coin in the AtomicSwap of that time; P2PVault is an AtomicSwap too.
     const swapAddress = (previous && pair.swapPrevious) || pair.swap;
     if (previous) {
@@ -6892,7 +6916,8 @@
      * kept in this browser; when the other chain does not answer, or the pair has no node there, the trade shows as before.
      */
     const P2P_LOCK_CLAIMED = 2n;
-    const fillKey = (id) => `aether.p2pFill.${address.toLowerCase()}.${id}`;
+    const fillKey = (id) => lab ? `quinvium.p2p4.fill.${stats.chainId}.${address.toLowerCase()}.${id}`
+      : `aether.p2pFill.${address.toLowerCase()}.${id}`;
     async function realFill(x) {
       const kept = store.get(fillKey(x.tradeId));
       if (kept === '1' || kept === '0') return kept === '1';
@@ -6905,6 +6930,10 @@
         const c = await remoteSwap.getLock(tr.counterLockId);
         const fits = c.recipient.toLowerCase() === sellerCounter.toLowerCase() && c.token.toLowerCase() === pair.token.toLowerCase()
           && c.amount >= tr.counterAmount && c.hashlock === tr.hashlock;
+        if (lab && o.makerSellsQU) {
+          return fits && c.amount === tr.counterAmount && c.state === P2P_LOCK_CLAIMED
+            && same(c.sender, tr.takerCounterAddress) && c.timelock === await ex.counterTimelockOf(x.tradeId);
+        }
         if (fits && c.state === LOCK_OPEN) return true;   // not kept: the seller has yet to claim it
         const ok = fits && c.state === P2P_LOCK_CLAIMED;
         store.set(fillKey(x.tradeId), ok ? '1' : '0');
@@ -6916,7 +6945,7 @@
       for (let i = 0; i < list.length; i += 8) {
         const part = list.slice(i, i + 8);
         const checks = await Promise.all(part.map(realFill));
-        part.forEach((x, k) => { if (checks[k] !== false) out.push(x); });
+        part.forEach((x, k) => { if (lab ? checks[k] === true : checks[k] !== false) out.push(x); });
       }
       return out;
     }
@@ -6943,7 +6972,8 @@
     }
     /** The whole open order book in pages; read again only when an offer or a trade changed something. */
     async function loadOffers() {
-      const totals = await Promise.all(P2P_ACTIVITY.map((topic) => rpc('aether_contractLogs', [address, topic, 1, 0]).then((r) => r.total)));
+      const events = lab ? [...P2P_ACTIVITY, ethers.id('HashesAdded(uint256,bytes32,uint256)')] : P2P_ACTIVITY;
+      const totals = await Promise.all(events.map((topic) => rpc('aether_contractLogs', [address, topic, 1, 0]).then((r) => r.total)));
       const activity = totals.join(':');
       if (activity === state.activity) return false;
       const count = Number(await ex.openOfferCount());
@@ -6952,6 +6982,10 @@
       const now = Date.now() / 1000;
       state.offers = (await Promise.all(pages)).flatMap(([ids, list]) => list.map((o, i) => ({ id: Number(ids[i]), o })))
         .filter((x) => x.o.open && Number(x.o.expiresAt) > now && x.o.remaining > 0n && mine(x.o.counterChainId, x.o.counterToken));
+      if (lab) {
+        const ready = await Promise.all(state.offers.map(async (x) => !x.o.makerSellsQU || await ex.nextHashlock(x.id) !== ZERO));
+        state.offers = state.offers.filter((_, i) => ready[i]);
+      }
       state.offers = await coverOffers(state.offers);
       state.activity = activity;
       return true;
@@ -6992,6 +7026,7 @@
         const sells = o.makerSellsQU;
         const k = keyOf(x);
         const plain = { maker: o.maker, makerSellsQU: sells, open: o.open, expiresAt: o.expiresAt, remaining: o.remaining, minAmount: o.minAmount, price: o.price, counterChainId: o.counterChainId, counterToken: o.counterToken, makerCounterAddress: o.makerCounterAddress, offered: o.remaining, deposit: deposits.get(x.id) ?? 0n };
+        if (lab && k && have.get(k) == null) continue;
         if (!k || have.get(k) === null || have.get(k) === undefined) { out.push({ id: x.id, o: plain }); continue; }
         if (!left.has(k)) {
           const free = have.get(k) - (sells ? ethers.parseEther(FEE_RESERVE) : 0n);
@@ -7135,7 +7170,7 @@
     const gas = pair.currency ?? { name: 'BNB', symbol: 'BNB', decimals: 18 };
     const net = { name: pair.network, rpc: pair.rpc, currency: gas };
     const tradable = !!(pair.rpc && swapAddress && swapAddress !== ethers.ZeroAddress && contracts.AtomicSwap);
-    const remote = tradable ? new ethers.JsonRpcProvider(pair.rpc, undefined, { staticNetwork: true }) : null;
+    const remote = lab ? v4.other : tradable ? new ethers.JsonRpcProvider(pair.rpc, undefined, { staticNetwork: true }) : null;
     const remoteSwap = tradable ? at('AtomicSwap', swapAddress, remote) : null;
     const vaultAbi = contracts.P2PVault?.abi ?? P2P_VAULT_ABI;
     const v = { coin: coin(), symbol: pair.symbol, network: pair.network, gas: gas.symbol };
@@ -7165,7 +7200,7 @@
       tview = b.dataset.tlist;
       showTrades();
     });
-    const key = (kind, hash) => `quinvium.p2p.${kind}.${stats.chainId}.${address}.${hash}`.toLowerCase();
+    const key = (kind, hash) => `quinvium.${lab ? 'p2p4' : 'p2p'}.${kind}.${stats.chainId}.${address}.${hash}`.toLowerCase();
     const secretOf = (hash) => store.get(key('secret', hash));
     /**
      * Ids of the buyer's locks on the other chain sent from this browser for one trade, oldest first. A second attempt adds
@@ -7179,6 +7214,7 @@
       const secret = ethers.hexlify(ethers.randomBytes(32));
       const hash = ethers.sha256(secret);
       store.set(key('secret', hash), secret);
+      if (lab && secretOf(hash) !== secret) throw new Error(t('p2p.journal'));
       return hash;
     };
     const chainNow = async (p) => (await p.getBlock('latest')).timestamp;
@@ -7202,14 +7238,23 @@
         tx = next;
         r = e.receipt;
       }
-      if (!r.status) throw new Error(t('tool.failed'));
+      if (!r.status || (lab && (r.status !== 1 || !same(r.hash, tx.hash)))) throw new Error(t('tool.failed'));
       progress({ tx, r, step, lockId });
       return r;
     };
+    async function checkLab() {
+      if (!lab) return;
+      if (rpcBase !== location.origin || provider() !== ex.runner || route().name !== 'p2p' || route().query.get('exchange') !== '4') throw new Error(t('p2p.notConfirmed'));
+      await v4.check();
+    }
+    async function checkWallet(chainId) {
+      if (lab && BigInt(await wallet().request({ method: 'eth_chainId' })) !== BigInt(chainId)) throw new Error(t('p2p.notConfirmed'));
+    }
     const onQuinvium = async (progress, call, step) => {
       progress(t('p2p.working'));
       const s = await signer();
-      const c = new ethers.Contract(address, held ? contracts.P2PExchange.abi : [...contracts.P2PExchange.abi, ...P2P_OLD_ABI], s);
+      await checkWallet(stats.chainId);
+      const c = new ethers.Contract(address, held ? contracts[contractName].abi : [...contracts.P2PExchange.abi, ...P2P_OLD_ABI], s);
       return mined(progress, await call(c, await s.getAddress()), step);
     };
     /** What a step costs in QU at today's fee, and whether this wallet can pay it itself. */
@@ -7219,7 +7264,7 @@
     }
     async function canPay(type, node = provider()) {
       const me = await connectedAddress();
-      if (!me || !p2pSigned) return true;
+      if (!me || !signedSteps) return true;
       const [have, fee] = await Promise.all([node.getBalance(me), relayFee(type, node)]);
       return have >= fee;
     }
@@ -7244,7 +7289,9 @@
     async function handOver(progress, type, value, fn, args, node = null) {
       progress(t('p2p.signing'));
       const s = await signer();
-      const sig = await s.signTypedData({ name: 'Quinvium P2P', version: '1', chainId: stats.chainId, verifyingContract: address }, { [type]: P2P_TYPES[type] }, value);
+      await checkWallet(stats.chainId);
+      if (lab && type === 'Take' && !same(await s.getAddress(), value.takerCounterAddress)) throw new Error(t('p2p.notConfirmed'));
+      const sig = await s.signTypedData({ name: 'Quinvium P2P', version: lab ? '2' : '1', chainId: stats.chainId, verifyingContract: address }, { [type]: lab && type === 'Take' ? v4.takeFields : P2P_TYPES[type] }, value);
       const data = ex.interface.encodeFunctionData(fn, [...args, value.fee, value.deadline, sig]);
       const to = node ?? (await trustedProvider()) ?? provider();
       await to.send('quinvium_sendSignedCall', [{ to: address, data }]);
@@ -7259,7 +7306,7 @@
     async function sure(x) {
       const node = await trustedProvider();
       if (!node) throw new Error(t('p2p.noTrusted'));
-      const c = at('P2PExchange', address, node);
+      const c = at(contractName, address, node);
       const [tr, now] = await Promise.all([c.getTrade(x.id), chainNow(node)]);
       const [o, lock] = await Promise.all([c.getOffer(tr.offerId), tr.lockId !== ZERO ? c.getLock(tr.lockId) : null]);
       if (!mine(o.counterChainId, o.counterToken)) throw new Error(t('p2p.notConfirmed'));
@@ -7269,7 +7316,7 @@
     const same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
     /** Steps of buyers waiting at the nodes for this exchange, decoded. */
     async function signedCalls() {
-      if (!p2pSigned) return [];
+      if (!signedSteps) return [];
       const list = await provider().send('quinvium_signedCalls', [address]).catch(() => []);
       return list.map((c) => {
         try {
@@ -7282,6 +7329,7 @@
     async function relay(progress, data) {
       progress(t('p2p.working'));
       const s = await signer();
+      await checkWallet(stats.chainId);
       await provider().call({ to: address, data, from: await s.getAddress() });
       return mined(progress, await s.sendTransaction({ to: address, data }));
     }
@@ -7292,6 +7340,7 @@
       progress(fill('p2p.switching', v));
       await switchChain(pair.chainId, net);
       try {
+        await checkWallet(pair.chainId);
         const s = await new ethers.BrowserProvider(wallet()).getSigner();
         progress(t('p2p.working'));
         return await fn(s, await s.getAddress());
@@ -7370,7 +7419,65 @@
       }
     }
 
+    // Local v4 sell offers reverse the lock order. Re-read both networks and
+    // use the same validated next action before signing and when drawing a card.
+    const sale4 = (x) => lab && x.o.makerSellsQU;
+    async function readSale(x, expected, me) {
+      await checkLab();
+      const real = await sure(x);
+      if (!sale4(real) || !same(me, x.iSell ? real.seller : real.buyer)
+        || real.tr.hashlock !== x.tr.hashlock || real.tr.lockId !== x.tr.lockId) throw new Error(t('p2p.notConfirmed'));
+      const [counter, rNow] = await Promise.all([remoteSwap.getLock(real.tr.counterLockId).catch(() => null), chainNow(remote).catch(() => null)]);
+      const s = await v4.inspect({ ...real, iSell: x.iSell, qNow: real.now, rNow, counter });
+      if (s.action?.run !== expected) throw new Error(t('p2p.notConfirmed'));
+      return real;
+    }
+    const sellerHashes = () => Array.from({ length: 8 }, () => newSecret());
     const actions = {
+      async v4Pay(x, p) {
+        const { tr, o } = await readSale(x, 'v4Pay', await connectedAddress());
+        await feeCheck(P2P_GAS_LOCK);
+        await onOther(p, async (s, me) => {
+          if (!same(me, tr.takerCounterAddress)) throw new Error(t('p2p.notConfirmed'));
+          const token = new ethers.Contract(pair.token, TOKEN_ABI, s);
+          const amount = tr.counterAmount;
+          if (await token.balanceOf(me) < amount) throw new Error(t('p2p.noBalance'));
+          const until = await ex.counterTimelockOf(x.id);
+          const id = await remoteSwap.lockId(me, o.makerCounterAddress, pair.token, amount, tr.hashlock, until, ZERO);
+          if (id !== tr.counterLockId) throw new Error(t('p2p.notConfirmed'));
+          if (await token.allowance(me, swapAddress) < amount) {
+            if (sentStep(x.id)?.step === 'approve') throw new Error(t('p2p.sending'));
+            await mined(p, await token.approve(swapAddress, amount), 'approve');
+          }
+          await readSale(x, 'v4Pay', me);
+          await checkWallet(pair.chainId);
+          if (!same(await connectedAddress(), me)) throw new Error(t('p2p.notConfirmed'));
+          await sendLock(tr.hashlock, id, p, () => v4.vault.connect(s).lock(o.makerCounterAddress, pair.token, amount, tr.hashlock, until, ZERO));
+        });
+      },
+      async v4Collect(x, p) {
+        await feeCheck(P2P_GAS_CLAIM);
+        return onOther(p, async (s, me) => {
+          const { tr } = await readSale(x, 'v4Collect', me);
+          const secret = secretOf(tr.hashlock);
+          if (!secret || ethers.sha256(secret) !== tr.hashlock) throw new Error('The seller secret is missing from this test profile.');
+          return mined(p, await v4.vault.connect(s).claim(tr.counterLockId, secret), 'v4Collect');
+        });
+      },
+      v4Settle: (x, p) => onQuinvium(p, async (c, me) => {
+        const { tr } = await readSale(x, 'v4Settle', me);
+        const secret = await remoteSwap.revealed(tr.hashlock);
+        if (secret === ZERO || ethers.sha256(secret) !== tr.hashlock) throw new Error(t('p2p.notConfirmed'));
+        return c.claim(tr.lockId, secret);
+      }, 'claimQu'),
+      v4RefundQu: (x, p) => onQuinvium(p, async (c, me) => {
+        const { tr } = await readSale(x, 'v4RefundQu', me);
+        return c.refund(tr.lockId);
+      }, 'v4RefundQu'),
+      v4RefundOther: (x, p) => onOther(p, async (s, me) => {
+        const { tr } = await readSale(x, 'v4RefundOther', me);
+        return mined(p, await v4.vault.connect(s).refund(tr.counterLockId), 'v4RefundOther');
+      }),
       commit: (x, p) => onQuinvium(p, (c) => c.commit(x.id, newSecret())),
       release: (x, p) => onQuinvium(p, (c) => c.release(x.id)),
       async claimQu(x, p) {
@@ -7429,7 +7536,7 @@
         if (!secretOf(hash)) throw new Error(fill('p2p.noSecret', v));
         // The maker of a purchase on this exchange pays from the deposit the offer names; the lock's sender is P2PVault.
         if (held && !real.o.makerSellsQU) {
-          const dep = await at('P2PExchange', address, real.node).counterDepositOf(real.tr.offerId);
+          const dep = await at(contractName, address, real.node).counterDepositOf(real.tr.offerId);
           const d = await new ethers.Contract(swapAddress, vaultAbi, remote).getDeposit(dep);
           if (!same(d.owner, me) || d.amount < amount) throw new Error(fill('p2p.noDeposit', v));
           await feeCheck(P2P_GAS_LOCK);
@@ -7488,7 +7595,7 @@
 
     const mineState = { me: null, trades: [], offers: [], deposits: [], pending: [], incoming: [], busy: false, html: '', now: null };
     /** Takes this browser signed that no seller has sent yet: hash -> { offerId, quAmount, deadline } as JSON. */
-    const pendingKey = () => key('pending', 'takes');
+    const pendingKey = () => key('pending', lab ? `takes.${mineState.me}` : 'takes');
     const pendingTakes = () => { try { return JSON.parse(store.get(pendingKey()) ?? '{}'); } catch { return {}; } };
     const savePending = (all) => store.set(pendingKey(), JSON.stringify(all));
     function sentStep(id) {
@@ -7524,12 +7631,22 @@
       const reserving = tr.state === P2P_STATE.reserved && tr.counterLockId === ZERO
         && qNow < Number(tr.reservedAt) + P2P_RESERVE;
       const claiming = tr.state === P2P_STATE.locked && qNow < Number(x.lock?.timelock);
+      if (sale4(x) && ['v4Collect', 'v4RefundQu', 'v4RefundOther'].includes(step)) {
+        const qRefund = step === 'v4RefundQu';
+        const rpc = qRefund ? ex.runner : remote;
+        const done = qRefund ? tr.state === P2P_STATE.failed : x.counter?.state === (step === 'v4Collect' ? 2n : LOCK_REFUNDED);
+        const receipt = done ? null : await rpc.getTransactionReceipt(hash).catch(() => null);
+        if (!done && !(receipt?.status === 0 && same(receipt.hash, hash)) && !(step === 'v4Collect' && !claiming)) return hash;
+        forgetStep(x.id, hash);
+        return null;
+      }
       const payment = step === 'approve' || step === 'lockOther' || step === 'report';
+      const payWindow = sale4(x) ? claiming && !x.counter?.state : reserving;
       if (payment || step === 'claimQu') {
         // A tab still displaying the reservation must not discard a later claim.
         if (step === 'claimQu' && tr.state === P2P_STATE.reserved) return hash;
         // Never hide a later step, an expired reservation or a refund behind an old send.
-        if ((payment ? !reserving : !claiming) || (step === 'lockOther' && x.counter?.state && same(x.counterId, lockId))) {
+        if ((payment ? !payWindow : !claiming) || (step === 'lockOther' && x.counter?.state && same(x.counterId, lockId))) {
           forgetStep(x.id, hash);
           return null;
         }
@@ -7594,7 +7711,10 @@
         return { id: Number(id), tr, o, seller, buyer, sellerCounter: o.makerSellsQU ? o.makerCounterAddress : tr.takerCounterAddress, iSell: seller.toLowerCase() === me.toLowerCase(), counterId, lock, counter: counter ?? null, counterUnread: counter === undefined, revealed, qNow, rNow };
       }));
       const current = trades.filter(Boolean);
-      await Promise.all(current.map(async (x) => { x.sending = await waitingForStep(x); }));
+      await Promise.all(current.map(async (x) => {
+        if (sale4(x)) x.v4 = await v4.inspect(x);
+        x.sending = await waitingForStep(x);
+      }));
       mineState.trades = current;
       // A signed take is a trade only once someone sent it; until then it waits here, then it is gone.
       const pending = pendingTakes();
@@ -7613,9 +7733,12 @@
       // A node drops a sent call only at its next check, so a take that already made a trade is skipped here.
       const takes = calls.filter((c) => c.name === 'takeFor' && myOffers.has(String(c.args[1])));
       const fresh = await Promise.all(takes.map((c) => ex.tradeByHashlock(c.args[4]).then((id) => id === 0n, () => false)));
-      mineState.incoming = takes.filter((_, i) => fresh[i]).map((c) => ({ ...c, quAmount: c.args[2], fee: c.args[5] }));
+      mineState.incoming = takes.filter((_, i) => fresh[i]).map((c) => ({ ...c, quAmount: c.args[2], fee: c.args[lab ? 6 : 5] }));
       mineState.offers = (await Promise.all(offerIds.map(async (id) => ({ id: Number(id), o: await offer(id) }))))
         .filter((x) => x.o.open && mine(x.o.counterChainId, x.o.counterToken));
+      if (lab) await Promise.all(mineState.offers.filter(sale4).map(async (x) => {
+        x.empty = x.o.remaining > 0n && await ex.nextHashlock(x.id) === ZERO;
+      }));
       mineState.deposits = await looseDeposits(me).catch(() => []);
     }
 
@@ -7642,6 +7765,12 @@
       const reserveEnd = Number(tr.reservedAt) + (tr.counterLockId !== ZERO ? 2 : 1) * P2P_RESERVE;
       const late = qNow >= reserveEnd;
       if (x.sending) return { text: say('p2p.sending'), tone: 'wait' };
+      if (sale4(x)) {
+        if (x.v4.action?.run === 'v4Collect' && !secretOf(tr.hashlock)) {
+          return { text: 'Open the seller’s original browser profile to collect this test payment.', tone: 'bad' };
+        }
+        return x.v4;
+      }
       const expired = { text: say('p2p.sExpired'), tone: 'bad', action: act('release', 'p2p.aRelease') };
       // The buyer's own lock on the other chain, once the trade cannot finish any more.
       const back = () => {
@@ -7711,9 +7840,10 @@
      */
     function tradeCard(x, s) {
       const a = { ...v, qu: units(x.tr.quAmount, 18, 4), other: units(x.tr.counterAmount, pair.decimals, 4) };
-      const keep = !x.iSell && s.tone !== 'done' && s.tone !== 'off' && secretOf(x.tr.hashlock);
+      const keep = !sale4(x) && !x.iSell && s.tone !== 'done' && s.tone !== 'off' && secretOf(x.tr.hashlock);
       const price = priceText(priceOf(x.tr.quAmount, x.tr.counterAmount));
-      const reached = x.tr.state === P2P_STATE.filled ? 4 : x.tr.state === P2P_STATE.locked ? 3 : x.counter?.state === LOCK_OPEN ? 2 : 1;
+      const reached = sale4(x) ? (s.tone === 'done' ? 4 : x.counter?.state === 2n ? 3 : x.counter?.state === LOCK_OPEN ? 2 : 1)
+        : x.tr.state === P2P_STATE.filled ? 4 : x.tr.state === P2P_STATE.locked ? 3 : x.counter?.state === LOCK_OPEN ? 2 : 1;
       const refund = !x.iSell && x.counter?.state === LOCK_OPEN
         ? fill(held && same(x.counter.sender, swapAddress) ? 'p2p.refundDeposit' : 'p2p.refundWallet', { time: when(x.counter.timelock) }) : '';
       // reached = stages behind the trade; the next one is where it stands now.
@@ -7726,7 +7856,7 @@
         <header class="pt-head"><span class="pt-side ${x.iSell ? 'sell' : 'buy'}">${esc(t(x.iSell ? 'p2p.sideSell' : 'p2p.sideBuy'))}</span>
           <div class="pt-amt"><b>${esc(a.qu)} ${esc(coin())}</b><span class="pt-swap" aria-hidden="true">⇄</span><b>${esc(a.other)} ${esc(pair.symbol)}</b></div>
           <span class="pt-meta"><span>${esc(price)} ${unit}</span><span class="pt-id">#${x.id}</span></span></header>
-        <ol class="pt-steps">${stage(1, t('p2p.stepReserved'))}${stage(2, fill('p2p.stepCounter', a))}${stage(3, fill('p2p.stepQu', a))}${stage(4, t('p2p.stepDone'))}</ol>
+        <ol class="pt-steps">${stage(1, sale4(x) ? fill('p2p.stepQu', a) : t('p2p.stepReserved'))}${stage(2, fill('p2p.stepCounter', a))}${stage(3, sale4(x) ? 'Payment collected' : fill('p2p.stepQu', a))}${stage(4, t('p2p.stepDone'))}</ol>
         <div class="pt-status"><span class="pt-badge">${esc(t(badge))}</span>${time}<p>${esc(s.text)}</p>${refund ? `<p class="muted" data-refund-route>${esc(refund)}</p>` : ''}</div>
         ${keep || s.action ? `<footer class="pt-foot">${keep ? `<div class="pt-key">${IC.key ?? ''}<span>${esc(t('p2p.secretNote'))}</span><button type="button" class="ghost-btn small" data-copy="${x.id}">${esc(t('p2p.copySecret'))}</button></div>` : '<span></span>'}
           ${s.action ? `<button type="button" class="primary-btn${p2pRunning === String(x.id) ? ' busy' : ''}" data-run="${s.action.run}" data-id="${x.id}"${p2pRunning ? ' disabled' : ''}>${esc(s.action.label)}</button>` : ''}</footer>` : ''}</article>`;
@@ -7743,6 +7873,15 @@
         // (wish of 14 December 2026: a column of grey cards repeating "did not finish" said nothing).
         const steps = mineState.trades.map((x) => ({ x, s: stepOf(x) }));
         const over = (s) => (s.tone === 'done' || s.tone === 'off') && !s.action;
+        // A precomputed counter ID is not a payment notification. The local
+        // bell and the card use one validated view of both locks.
+        if (lab && labBell && !embedded && same(mineState.me, walletSeen)) {
+          bell.items = steps.filter(({ s }) => !over(s)).map(({ x, s }) => ({
+            lab: true, text: s.text, act: !!s.action, id: x.id, iSell: x.iSell,
+            qu: x.tr.quAmount, other: x.tr.counterAmount, pair,
+          }));
+          drawBell();
+        }
         const history = steps.filter(({ s }) => over(s)).map(({ x, s }) => {
           const a = { qu: units(x.tr.quAmount, 18, 4), other: units(x.tr.counterAmount, pair.decimals, 4) };
           const at = Number(x.tr.reservedAt) * 1000;
@@ -7755,6 +7894,7 @@
         // An offer of this exchange cannot be cancelled: it says it is locked, and once it expires the maker takes the rest back.
         const offerAction = (x) => (!held ? `<button type="button" class="text-btn" data-cancel="${x.id}">${esc(t('p2p.cancel'))}</button>`
           : Number(x.o.expiresAt) <= (mineState.now ?? Date.now() / 1000) ? `<button type="button" class="text-btn" data-back="${x.id}">${esc(t('p2p.takeBack'))}</button>`
+            : x.empty ? `<button type="button" class="text-btn" data-more-hashes="${x.id}">Add 8 seller secrets</button>`
             : `<span class="muted" title="${esc(fill('p2p.lockedUntil', { time: when(x.o.expiresAt) }))}">${IC.lock ?? ''}${esc(t('p2p.locked'))}</span>`);
         const pending = mineState.pending.map((x) => `<div class="p2p-trade ${x.late ? 'off' : 'wait'}"><div class="p2p-trade-head"><strong>${esc(fill('p2p.youBuy', money(x.quAmount, x.counterAmount)))}</strong></div>
             <p>${esc(fill(x.late ? 'p2p.sTakeExpired' : 'p2p.sWaitTakeSent', { ...v, time: when(x.deadline) }))}</p></div>`).join('');
@@ -7822,13 +7962,15 @@
       mineState.busy = true;
       p2pRunning = tradeId === null ? 'other' : String(tradeId);
       try {
+        if (lab) await checkLab();
         await fn(show);
         mineState.busy = false;
         if (last) { if (!last.said) note.set('done', { tx: last.tx, block: last.r.blockNumber, note: doneText }); } else note.set('done', { title: doneText });
         return true;
       } catch (e) {
         if (tradeId !== null && waiting && (e?.receipt?.status === 0 || e?.cancelledHash === waiting.hash)) forgetStep(tradeId, waiting.hash);
-        note.error(e, waiting);
+        if (lab && button.dataset.run === 'v4Collect') note.set('fail', { title: 'The test payment could not be collected. Check the original seller profile and both locks.' });
+        else note.error(e, waiting);
         button.disabled = false;
         return false;
       } finally {
@@ -7854,6 +7996,16 @@
         if (c && await runStep(b, (p) => relay(p, c.data))) { await refreshMine(); await forceOffers(); }
         return;
       }
+      if (lab && b.dataset.moreHashes) {
+        const id = BigInt(b.dataset.moreHashes);
+        const ok = await runStep(b, (p) => onQuinvium(p, async (c, me) => {
+          const offer = await ex.getOffer(id);
+          if (!same(offer.maker, me) || !offer.makerSellsQU || !offer.open || await ex.nextHashlock(id) !== ZERO) throw new Error(t('p2p.notConfirmed'));
+          return c.addHashlocks(id, salt(), sellerHashes());
+        }));
+        if (ok) { await refreshMine(); await forceOffers(); }
+        return;
+      }
       if (b.dataset.back) {
         const x = mineState.offers.find((y) => String(y.id) === b.dataset.back);
         if (x && await runStep(b, (p) => takeBack(x, p), t('p2p.takenBack'))) { await refreshMine(); await forceOffers(); }
@@ -7875,7 +8027,7 @@
       const x = mineState.trades.find((y) => String(y.id) === b.dataset.id);
       if (!x || !actions[b.dataset.run]) return;
       const run = async (p) => {
-        if (['lockOther', 'report', 'claimQu'].includes(b.dataset.run)) checkJournal(x.id);
+        if (sale4(x) || ['lockOther', 'report', 'claimQu'].includes(b.dataset.run)) checkJournal(x.id);
         if (await waitingForStep(x)) throw new Error(t('p2p.sending'));
         if (stepOf(x).action?.run !== b.dataset.run) throw new Error(t('p2p.notConfirmed'));
         return actions[b.dataset.run](x, p);
@@ -8061,6 +8213,10 @@
           const until = BigInt(await chainNow(provider()) + Number(form.days.value) * DAY_S);
           if (side() !== sells || !same(owner, await connectedAddress())) throw new Error(t('p2p.notConfirmed'));
           if (!held) await onQuinvium(p, (c, me) => c.postOffer(sells, amount, min, price, pair.chainId, pair.token, me, until));
+          else if (lab && sells) await onQuinvium(p, (c, me) => {
+            if (!same(owner, me)) throw new Error(t('p2p.notConfirmed'));
+            return c.postSellOffer(amount, min, price, pair.chainId, pair.token, me, until, salt(), sellerHashes(), { value: amount });
+          });
           else if (sells) await onQuinvium(p, (c, me) => c.postSellOffer(amount, min, price, pair.chainId, pair.token, me, until, { value: amount }));
           else {
             const { id, unlockAt } = buy.deposit ?? await buy.create(until);
@@ -8117,7 +8273,8 @@
   }).join('')}</tbody></table></div>
         <form class="p2p-take-form" hidden><div data-facts></div><div class="field"><label for="p2p-take-amount">${esc(fill('p2p.amount', v))}</label><input id="p2p-take-amount" name="amount" inputmode="decimal" autocomplete="off"></div>
           <p class="sum" data-total></p><p class="hint" data-budget hidden></p><p class="hint" data-history hidden></p>
-          <p class="hint">${esc(fill(sells ? 'p2p.takeNoteBuy' : 'p2p.takeNoteSell', v))}</p><p class="hint need" data-need hidden></p>
+          <p class="hint">${lab && sells ? 'QU locks immediately. Lock the test tokens on the other network after the trade appears.' : esc(fill(sells ? 'p2p.takeNoteBuy' : 'p2p.takeNoteSell', v))}</p>
+          ${lab && sells ? '<label class="hint"><input type="checkbox" data-v4-relay> Sign a relayed take instead of sending it. The displayed fee comes from the QU you receive.</label><p class="hint" data-v4-fee></p>' : ''}<p class="hint need" data-need hidden></p>
           <button type="button" class="primary-btn p2p-go ${sells ? 'buy' : 'sell'}" data-go>${esc(fill(sells ? 'p2p.takeBuy' : 'p2p.takeSell', v))}</button></form></div></div>`;
       const newOffer = $('p2p-act').querySelector('.p2p-new');
       const close = () => {
@@ -8164,7 +8321,13 @@
       f.addEventListener('input', total);
       // A buyer pays the Quinvium steps from their own wallet (see quMissing); one without enough QU learns it before anything starts.
       const BUYER_STEPS = ['Take', 'ReportCounterLock', 'Claim'];
-      if (sells) {
+      let quotedFee;
+      if (lab && sells) {
+        relayFee('Take').then((fee) => {
+          quotedFee = fee;
+          f.querySelector('[data-v4-fee]').textContent = `Optional relay fee · ${ethers.formatEther(fee)} ${coin()}`;
+        }).catch(() => {});
+      } else if (sells) {
         Promise.all([remote.getFeeData(), ...BUYER_STEPS.map((type) => relayFee(type))]).then(([fee, ...fees]) => {
           const bnb = (fee.maxFeePerGas ?? fee.gasPrice) * BigInt(P2P_GAS_LOCK);
           const qu = fees.reduce((sum, amount) => sum + amount, 0n);
@@ -8188,6 +8351,36 @@
         const ok = await runStep(go, async (progress) => {
           const amount = parseAmount(f.amount.value, 18);
           if (amount <= 0n) throw new Error(t('p2p.badNumber'));
+          if (lab) {
+            const me = await connectedAddress();
+            const offer = await ex.getOffer(chosen.id);
+            if (!me || !same(offer.maker, chosen.o.maker) || !offer.open || offer.makerSellsQU !== sells
+              || offer.price !== chosen.o.price || !mine(offer.counterChainId, offer.counterToken) || amount > chosen.o.remaining
+              || amount > offer.remaining || (amount < offer.minAmount && amount !== offer.remaining)) throw new Error(t('p2p.notConfirmed'));
+            if (!sells) {
+              const deposit = await depositFunds(await ex.counterDepositOf(chosen.id), offer);
+              if (deposit == null || deposit < (amount * offer.price) / WEI_PER_COIN) throw new Error(fill('p2p.noDeposit', v));
+              return onQuinvium(progress, (c, from) => c.take(chosen.id, amount, from));
+            }
+            const [hash, now, otherNow] = await Promise.all([ex.nextHashlock(chosen.id), chainNow(provider()), chainNow(remote)]);
+            if (hash === ZERO || Math.abs(now - otherNow) > 300) throw new Error(t('p2p.notConfirmed'));
+            if (Number(pendingTakes()[hash]?.deadline ?? 0) > now) throw new Error(t('p2p.sending'));
+            const until = BigInt(now + 4 * 3600);
+            if (f.querySelector('[data-v4-relay]').checked) {
+              if (!quotedFee || quotedFee >= amount) throw new Error('Wait for a relay fee smaller than the trade amount.');
+              const deadline = now + 900;
+              const value = { offerId: chosen.id, quAmount: amount, takerCounterAddress: me, hashlock: hash,
+                counterTimelock: until, fee: quotedFee, deadline };
+              await handOver(progress, 'Take', value, 'takeFor', [me, chosen.id, amount, me, hash, until], ex.runner);
+              savePending({ ...pendingTakes(), [hash]: { offerId: chosen.id, quAmount: String(amount),
+                counterAmount: String((amount * offer.price) / WEI_PER_COIN), deadline } });
+              return;
+            }
+            return onQuinvium(progress, (c, from) => {
+              if (!same(me, from)) throw new Error(t('p2p.notConfirmed'));
+              return c.takeSell(chosen.id, amount, from, hash, until);
+            });
+          }
           const need = sells ? await quMissing(BUYER_STEPS) : 0n;
           if (need) throw new Error(fill('p2p.needQu', { ...v, fee: units(need, 18, 6) }));
           await onQuinvium(progress, (c, from) => c.take(chosen.id, amount, from, sells ? newSecret() : ZERO));
@@ -8290,6 +8483,7 @@
   }
   async function renderPage() {
     const r = route();
+    if (labBell) { labBell = false; bellWatch(); }
     pageTick = null;
     walletTick = null;
     hidePreview();

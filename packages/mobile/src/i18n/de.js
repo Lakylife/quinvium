@@ -1,6 +1,16 @@
 // German. Keys are the English texts of the code; test/i18n.test.mjs checks that every text has a translation here.
 // Plural forms: one (1), other.
 export default {
+  // P2PExchange4 local test network
+  "Add trade slots": "Handelsplätze hinzufügen",
+  "The seller locked {coin}. Lock {other} {symbol} by {time}.": "Der Verkäufer hat {coin} gesperrt. Sperre {other} {symbol} bis {time}.",
+  "Claim {other} {symbol} by {time} to reveal the secret for the buyer.": "Hole {other} {symbol} bis {time} ab, um das Geheimnis für den Käufer offenzulegen.",
+  "Release {coin} to the buyer by {time}.": "Gib {coin} bis {time} für den Käufer frei.",
+  "The seller can recover {coin} from {time}.": "Der Verkäufer kann {coin} ab {time} zurückholen.",
+  "Release {coin} to buyer": "{coin} für Käufer freigeben",
+  "Request relay for {fee} {coin}": "Weiterleitung für {fee} {coin} anfragen",
+  "Check My trades after the seller submits the request.": "Sieh unter Meine Trades nach, sobald der Verkäufer die Anfrage gesendet hat.",
+  "On a sell offer, {coin} locks first. The buyer locks {symbol}, then the seller claims it and anyone can release {coin} to the buyer.": "Bei einem Verkaufsangebot wird zuerst {coin} gesperrt. Der Käufer sperrt {symbol}. Sobald der Verkäufer diese abholt, kann jeder {coin} für den Käufer freigeben.",
   // Welcome, a new wallet, checking the phrase, restoring
   'Mined by people.': 'Von Menschen geschürft.',
   'Run by people.': 'Von Menschen betrieben.',

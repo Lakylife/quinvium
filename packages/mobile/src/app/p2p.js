@@ -5,6 +5,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
+import { ZeroHash } from 'ethers';
 import { costOf, bookSides, coverOffers, marketSummary, readBook, readFilled, readFunds, tradeStep } from '../core/p2p.js';
 import { formatAmount, formatPrice } from '../core/amounts.js';
 import { formatDate, formatDateTime, formatPercent, groupNumber } from '../core/format.js';
@@ -90,7 +91,7 @@ export default function P2P() {
     );
   }
 
-  const now = Date.now() / 1000;
+  const now = p2p.mine?.now ?? Date.now() / 1000;
   const summary = filled && book ? marketSummary(filled, book, now) : null;
   const v = { coin, symbol: pair.symbol, network: pair.network };
   const price = (p) => formatPrice(p, { decimals: pair.decimals, lang });
@@ -149,8 +150,9 @@ export default function P2P() {
             <View style={{ gap: 10, padding: 16, borderRadius: 18, backgroundColor: c.panel }}>
               {[
                 t('Sellers and buyers set their own price. A specific person takes an offer; nothing is matched automatically.'),
+                ...(market.v4 ? [t('On a sell offer, {coin} locks first. The buyer locks {symbol}, then the seller claims it and anyone can release {coin} to the buyer.', v)] : [
                 t('The buyer locks {symbol} on {network}, then the seller locks {coin} on Quinvium, both under the hash of the same secret.', v),
-                t('The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.', v),
+                t('The buyer claims {coin} with the secret and so reveals it. The seller uses it to claim {symbol}. If one side does not finish, the coins go back after the deadline.', v)]),
               ].map((text, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
                   <T kind="mono" weight={600} size={13} color={c.accent}>{i + 1}</T>
@@ -265,7 +267,7 @@ function Mine({ mine, pair, coin, price, onDone }) {
   const steps = useMemo(() => stepTexts(t), [t]);
   if (!w.account) return null;
   if (!mine) return <ActivityIndicator color={c.dim} style={{ marginTop: 24 }} />;
-  const now = Date.now() / 1000;
+  const now = p2p.mine?.now ?? Date.now() / 1000;
   const when = (s) => (s ? formatDateTime(s * 1000, lang) : '—');
   const v = { coin, symbol: pair.symbol, network: pair.network, decimals: pair.decimals };
   const all = mine.trades.map((x) => ({ x, ctx: p2p.ctxOf(x), s: tradeStep(x, pair, now, p2p.ctxOf(x)) }));
@@ -328,7 +330,9 @@ function Mine({ mine, pair, coin, price, onDone }) {
                   <CoinText amount={formatAmount(o.remaining, { lang })} symbol={coin} size={13} />
                   <CoinText amount={price(o.price)} symbol={pair.symbol} size={11.5} weight={400} color={c.dim} />
                 </View>
-                {over ? (
+                {!over && o.sells && o.next === ZeroHash ? (
+                  <Button kind="secondary" title={t('Add trade slots')} height={38} busy={!!p2p.busy} onPress={() => run('refill4', o, t('Add trade slots'))} />
+                ) : over ? (
                   <Button kind="secondary" title={t('Take back')} height={38} style={{ paddingHorizontal: 12 }} busy={p2p.busy === `takeBack:${o.id}`} onPress={() => run('takeBack', o, t('Take back'))} />
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessible accessibilityLabel={t('Locked until {time}; it cannot be cancelled earlier.', { time: when(o.expiresAt) })}>

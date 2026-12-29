@@ -1,6 +1,16 @@
 // Japanese. Keys are the English texts of the code; test/i18n.test.mjs checks that every text has a translation here.
 // Japanese has no plural forms.
 export default {
+  // P2PExchange4 local test network
+  "Add trade slots": "取引枠を追加",
+  "The seller locked {coin}. Lock {other} {symbol} by {time}.": "売り手が{coin}をロックしました。{time}までに{other} {symbol}をロックしてください。",
+  "Claim {other} {symbol} by {time} to reveal the secret for the buyer.": "{time}までに{other} {symbol}を受け取ると、買い手に取引の秘密が公開されます。",
+  "Release {coin} to the buyer by {time}.": "{time}までに買い手に{coin}を引き渡してください。",
+  "The seller can recover {coin} from {time}.": "売り手は{time}以降に{coin}を回収できます。",
+  "Release {coin} to buyer": "買い手に{coin}を引き渡す",
+  "Request relay for {fee} {coin}": "{fee} {coin}で中継を依頼",
+  "Check My trades after the seller submits the request.": "売り手が送信した後に自分の取引を確認してください。",
+  "On a sell offer, {coin} locks first. The buyer locks {symbol}, then the seller claims it and anyone can release {coin} to the buyer.": "売り注文では先に{coin}がロックされます。買い手が{symbol}をロックし、売り手が受け取ると、誰でも買い手に{coin}を引き渡せます。",
   // Welcome, a new wallet, checking the phrase, restoring
   'Mined by people.': '人々が採掘し、',
   'Run by people.': '人々が運営する。',

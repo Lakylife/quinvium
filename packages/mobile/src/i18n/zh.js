@@ -1,6 +1,16 @@
 // Chinese (simplified). Keys are the English texts of the code; test/i18n.test.mjs checks that every text has a translation here.
 // Chinese has no plural forms.
 export default {
+  // P2PExchange4 local test network
+  "Add trade slots": "增加交易名额",
+  "The seller locked {coin}. Lock {other} {symbol} by {time}.": "卖家已锁定 {coin}。请在 {time} 之前锁定 {other} {symbol}。",
+  "Claim {other} {symbol} by {time} to reveal the secret for the buyer.": "请在 {time} 之前领取 {other} {symbol}，以便向买家公开交易密钥。",
+  "Release {coin} to the buyer by {time}.": "请在 {time} 之前向买家放行 {coin}。",
+  "The seller can recover {coin} from {time}.": "卖家可从 {time} 起取回 {coin}。",
+  "Release {coin} to buyer": "向买家放行 {coin}",
+  "Request relay for {fee} {coin}": "支付 {fee} {coin} 请求转发",
+  "Check My trades after the seller submits the request.": "卖家提交请求后，请查看我的交易。",
+  "On a sell offer, {coin} locks first. The buyer locks {symbol}, then the seller claims it and anyone can release {coin} to the buyer.": "卖单先锁定 {coin}。买家再锁定 {symbol}。卖家领取后，任何人都可向买家放行 {coin}。",
   // Welcome, a new wallet, checking the phrase, restoring
   'Mined by people.': '由大家挖矿，',
   'Run by people.': '由大家运行。',
