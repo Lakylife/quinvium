@@ -249,7 +249,15 @@ try {
     } finally { holdA = false; }
     await waitText(K.page, /Hotovo, 100 d?QU je ve vaší peněžence/, 60000);
     await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
-    await waitText(S.page, /Hotovo, 0,5 USDT je ve vaší peněžence/, 60000);
+    const sellerClaims = () => S.broadcasts.filter((tx) => tx.chain === B.id && tx.selector === swapB.interface.getFunction('claim').selector);
+    try {
+      await waitText(S.page, /Hotovo, 0,5 USDT je ve vaší peněžence/, 60000);
+    } catch (e) {
+      console.log('Seller claims:', sellerClaims().length, 'payment state:', String((await swapB.getLock((await ex.getTrade(tradeId)).counterLockId)).state));
+      throw e;
+    }
+    assert.equal(sellerClaims().length, 1, 'one seller claim after returning to the trade');
+    assert.equal(await usdt.balanceOf(seller.address), USD / 2n);
     for (const [side, contract, name] of [[B, usdt, 'approve'], [B, swapB, 'lock'], [A, ex, 'claim']]) {
       const selector = contract.interface.getFunction(name).selector;
       assert.equal(K.broadcasts.filter((tx) => tx.chain === side.id && tx.selector === selector).length, 1, `one buyer ${name} broadcast`);
