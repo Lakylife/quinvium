@@ -105,6 +105,13 @@ function record(folder, kind, id, prev, data) {
   return event;
 }
 
+// Both CLIs hold the job lock while reading this snapshot.
+export function readStatus(folder) {
+  const s = history(folder);
+  return { mode, id: s.job.id, stage: s.stage, profile: s.job.profile, wholeQU: s.quote?.wholeQU,
+    reason: s.dispute?.reason, outcome: s.receipt?.outcome, paidQU: '0' };
+}
+
 export function run(args, render = blender) {
   const [action, path, a, b] = args;
   const count = { request: 3, quote: 3, approve: 4, render: 2, verify: 2, accept: 3, dispute: 3,
@@ -120,6 +127,7 @@ export function run(args, render = blender) {
   const lock = join(folder, '.busy');
   mkdirSync(lock);
   try {
+    if (action === 'status') return readStatus(folder);
     const s = history(folder);
     const next = (kind, data) => record(folder, kind, s.job.id, s.prev, data);
     const requireStage = expected => { if (s.stage !== expected) fail(`Expected ${expected}, found ${s.stage}`); };
@@ -131,9 +139,6 @@ export function run(args, render = blender) {
       return info;
     };
     switch (action) {
-      case 'status':
-        return { mode, id: s.job.id, stage: s.stage, profile: s.job.profile, wholeQU: s.quote?.wholeQU,
-          reason: s.dispute?.reason, outcome: s.receipt?.outcome, paidQU: '0' };
       case 'quote':
         requireStage('job');
         return next('quote', { wholeQU: amount(a) });
