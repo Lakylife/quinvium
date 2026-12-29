@@ -944,11 +944,13 @@ const HEALTH = { noPeersMs: 180_000, stalledMs: 600_000, noAnswerMs: 60_000, noH
 const health = { since: {}, warned: null };
 function checkMining(answered, settings) {
   if (!miner.proc) { health.since = {}; health.warned = null; miner.warning = null; return; }
+  settings ??= loadSettings();
   const now = Date.now();
   const s = node.stats;
   const flag = (key, bad) => { if (!bad) delete health.since[key]; else health.since[key] ??= now; return bad && now - health.since[key]; };
   if (s && s.height !== health.height) { health.height = s.height; health.heightAt = now; }
-  const solo = !poolFromSettings(settings);
+  const pool = poolFromSettings(settings);
+  const solo = !pool;
   const preparing = miner.progress !== null && miner.progress !== undefined;
   const problems = [
     ['wrongPool', !!miner.wrongPoolAt && now - miner.wrongPoolAt < 120_000, () => tr("The pool's server sends work for a different pool, so the card has nothing to mine. Choose the pool again under Where you mine.")],
@@ -958,7 +960,7 @@ function checkMining(answered, settings) {
     // Stuck before the DAG: no card the miner can use (an old or built-in GPU, too little memory, no OpenCL or Vulkan driver).
     ['noStart', flag('noStart', miner.stage === 'start') >= HEALTH.noStartMs, () => tr("The graphics card did not start mining. Quinvium needs an AMD or NVIDIA card with at least 2 GB of its own memory and a current driver; older or built-in graphics usually cannot mine.")],
     ['noHash', flag('noHash', !preparing && (miner.counters?.rate ?? 0) === 0) >= HEALTH.noHashMs, () => tr('The card has not computed anything for several minutes.')],
-    ['poolDown', !solo && miner.onBackup, () => tr("The pool {name} does not answer, so your card mines solo through this computer's node meanwhile. Blocks you find are yours, but the pool does not see this work. Choose another pool or ask its operator.", { name: activePool()?.name || shortAddress(activePool()?.address ?? '') })],
+    ['poolDown', !solo && miner.onBackup, () => tr("The pool {name} does not answer, so your card mines solo through this computer's node meanwhile. Blocks you find are yours, but the pool does not see this work. Choose another pool or ask its operator.", { name: pool.name || shortAddress(pool.address ?? '') })],
   ].find(([, bad]) => bad);
   if (!problems) {
     if (health.warned) notify('mining', tr('Mining works again'), tr('The problem is gone, mining continues.'));

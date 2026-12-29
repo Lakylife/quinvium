@@ -1,10 +1,53 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { runInNewContext } = require('node:vm');
 const { createNodePoll } = require('../src/node-poll.cjs');
+const { safePoolUrl } = require('../src/pool-url.cjs');
 const { headUpdates, explorerPages } = require('../src/renderer/node-refresh.js');
 
 const head = (height, syncing = true) => ({ height, syncing, network: 'mainnet', chainId: 52401 });
+
+test('active mining survives failed stats polls and uses the current pool during backup and recovery', async () => {
+  // Run the desktop's real poll callbacks and health checks without starting Electron or a miner.
+  const source = readFileSync(join(__dirname, '../src/main.cjs'), 'utf8');
+  const poolFns = source.slice(source.indexOf('function activePool('), source.indexOf('function keepAwake('));
+  const checks = source.slice(source.indexOf('const pollNode = '), source.indexOf('function resumeMining('));
+  const node = { proc: {}, network: 'mainnet' };
+  const miner = { proc: {}, counters: { rate: 10 } };
+  let time = 0, reads = 0, failed = true, settings = {};
+  const noop = () => {};
+  const { pollNode, checkMining } = runInNewContext(poolFns + checks + '\n({ pollNode, checkMining })', {
+    node, miner, safePoolUrl, createNodePoll: options => createNodePoll({ ...options, now: () => time }),
+    Date: { now: () => time }, setInterval: noop, send: noop, notify: noop, refreshTray: noop,
+    refreshMined: async () => {}, resumeMining: noop, startSharing: noop,
+    tr: (text, vars) => text.replace('{name}', vars?.name ?? ''),
+    loadSettings: () => { reads++; return settings; },
+    rpc: async method => {
+      if (failed) throw new Error('RPC timed out');
+      return method === 'aether_stats' ? { ...head(100), peers: 2 } : null;
+    },
+  });
+  await pollNode();
+  time += 61000;
+  await pollNode();
+  assert.match(miner.warning, /does not answer/);
+  settings = { pool: { network: 'mainnet', name: 'Current pool', url: 'https://pool.example' } };
+  miner.onBackup = true;
+  checkMining(true);
+  assert.match(miner.warning, /Current pool/);
+  const before = reads;
+  failed = false;
+  time += 3000;
+  await pollNode();
+  assert.equal(reads - before, 1, 'a successful stats poll shares a single settings snapshot');
+  assert.match(miner.warning, /Current pool/);
+  miner.onBackup = false;
+  checkMining(true);
+  assert.equal(miner.warning, null);
+});
 
 test('slow endpoint discovery does not block stats, accept late results or start more lookups', async () => {
   const node = { proc: {} };
