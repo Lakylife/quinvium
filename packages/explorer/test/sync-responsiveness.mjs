@@ -175,3 +175,85 @@ test('desktop page switches during initial sync load only the latest requested r
   assert.equal(await filter.inputValue(), '42');
   assert.deepEqual(errors, []);
 });
+
+test('a late blocks list cannot replace the returning home page or its search', { timeout: 25000 }, async t => {
+  const { node, page, base, errors, gate } = await fixture(t);
+  const started = gate(), blocks = gate(), chart = gate(), pending = gate();
+  const call = node.rpc.call.bind(node.rpc);
+  let charts = 0;
+  node.rpc.call = async (req, caller) => {
+    if (req.method === 'aether_blocks') { started.resolve(); await blocks.promise; }
+    if (req.method === 'aether_chartSeries' && ++charts === 2) { pending.resolve(); await chart.promise; }
+    return call(req, caller);
+  };
+  await page.goto(base + '/?embedded=1');
+  const overview = page.locator('#home-live .home-stats');
+  await overview.waitFor();
+  await page.evaluate(() => window.explorerGo('/blocks'));
+  await started.promise;
+  await page.evaluate(() => window.explorerGo('/'));
+  await pending.promise;
+  const search = page.locator('#app .hero-search input');
+  await search.fill('42174');
+  const late = page.waitForResponse(r => r.request().postData()?.includes('aether_blocks'));
+  blocks.resolve();
+  await (await late).finished();
+  chart.resolve();
+  await overview.waitFor();
+  assert.equal(await search.inputValue(), '42174');
+  assert.equal(await page.locator('details.filter-box').count(), 0);
+  assert.equal(charts, 2);
+  assert.deepEqual(errors, []);
+});
+
+test('one stalled pool metadata call cannot stall live updates in the embedded overview', { timeout: 25000 }, async t => {
+  const { node, page, base, errors, gate } = await fixture(t);
+  const pending = gate(), release = gate(), refreshed = gate();
+  const call = node.rpc.call.bind(node.rpc);
+  let lists = 0, charts = 0;
+  node.rpc.call = async (req, caller) => {
+    if (req.method === 'eth_call' && req.params[0].to?.toLowerCase() === '0xae0000000000000000000000000000000000000c') {
+      lists++;
+      pending.resolve();
+      await release.promise;
+    }
+    if (req.method === 'aether_chartSeries' && ++charts === 2) refreshed.resolve();
+    return call(req, caller);
+  };
+  await page.goto(base + '/?embedded=1');
+  await pending.promise;
+  await page.locator('#home-live .home-stats').waitFor();
+  const [id, sub] = [...node.rpc.subs].find(([, sub]) => sub.kind === 'newHeads');
+  node.rpc._notify(id, sub, node.chain.head.toRpc());
+  await refreshed.promise;
+  assert.equal(lists, 1);
+  release.resolve();
+  assert.deepEqual(errors, []);
+});
+
+test('an earlier blocks query cannot reset a newer filter on the same route', { timeout: 25000 }, async t => {
+  const { node, page, base, errors, gate } = await fixture(t);
+  const started = gate(), first = gate();
+  const call = node.rpc.call.bind(node.rpc);
+  let queries = 0;
+  node.rpc.call = async (req, caller) => {
+    if (req.method === 'aether_blocks' && ++queries === 1) {
+      started.resolve();
+      await first.promise;
+    }
+    return call(req, caller);
+  };
+  await page.goto(base + '/blocks?embedded=1');
+  await started.promise;
+  await page.evaluate(() => window.explorerGo('/blocks?fromBlock=7'));
+  await page.locator('details.filter-box > summary').click();
+  const filter = page.locator('#app input[name="fromBlock"]');
+  await filter.fill('812');
+  const late = page.waitForResponse(r => r.request().postData()?.includes('aether_blocks'));
+  first.resolve();
+  await (await late).finished();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await filter.inputValue(), '812');
+  assert.equal(queries, 2);
+  assert.deepEqual(errors, []);
+});

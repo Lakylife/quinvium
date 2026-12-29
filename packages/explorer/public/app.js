@@ -1657,9 +1657,29 @@
   let typeCtx = {};
   /** Deployed network contracts and pools for determining the type. The page lists can then determine the type without another query. */
   async function typeContext() {
+    const base = rpcBase, chain = stats?.chainId;
     const [d, pools] = await Promise.all([deployment().catch(() => null), poolNames().catch(() => new Map())]);
-    typeCtx = { d, pools };
-    return typeCtx;
+    const ctx = { d, pools };
+    if (base === rpcBase && chain === stats?.chainId) typeCtx = ctx;
+    return ctx;
+  }
+
+  // Pool labels are optional on the overview. A slow contract batch must not
+  // block the next refresh or cause a new lookup on every block.
+  let homeLabels = null;
+  function homeTypeContext() {
+    const base = rpcBase, chain = stats?.chainId;
+    if (homeLabels?.base === base && homeLabels.chain === chain) return homeLabels.ready;
+    const job = { base, chain };
+    homeLabels = job;
+    let timer;
+    const deadline = new Promise(resolve => { timer = setTimeout(resolve, SLOW_MS); });
+    const read = typeContext().catch(() => {}).finally(() => {
+      clearTimeout(timer);
+      if (homeLabels === job) homeLabels = null;
+    });
+    job.ready = Promise.race([read, deadline]);
+    return job.ready;
   }
   /** @returns {{ kind: string, call?: object, contract?: string }} */
   function txType(x, ctx = typeCtx) {
@@ -2056,7 +2076,7 @@
         rpc('aether_recentTxs', [showShares() ? HOME_ROWS : 100]).then(async (recent) => (showShares() ? recent : [...recent, ...((await rpc('aether_txs', [{ kind: 'transfer', limit: HOME_ROWS }]).catch(() => null))?.items ?? [])])),
         rpc('aether_activity').catch(() => null),
         rpc('aether_chartSeries', [{ from: now - 14 * 86400, to: now - 1, bucket: 86400 }]).catch(() => null),
-        homeSplit(Number(s.height)).catch(() => null), typeContext(),
+        homeSplit(Number(s.height)).catch(() => null), homeTypeContext(),
       ]);
       if (!current()) return;
       // A point is the 24 hours that end at its date; the last one ends now.
@@ -2171,6 +2191,7 @@
   const noResults = () => `<div class="empty">${t('f.none')}</div>`;
 
   async function pageBlocks(q) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const miner = q.get('miner')?.trim();
     const bad = miner && !ethers.isAddress(miner);
@@ -2180,6 +2201,7 @@
       limit: PAGE, offset: (pageOf(q) - 1) * PAGE, miner: miner || undefined, minTxs: content === 'with' ? 1 : undefined, onlyEmpty: content === 'empty' || undefined,
       fromBlock: q.get('fromBlock') || undefined, toBlock: q.get('toBlock') || undefined, order: q.get('order') || undefined, ...timeFilter(q),
     }]), rpc('aether_activity').catch(() => null), typeContext()]);
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(t('nav.blocks'))}${blockSummary(a)}
       ${listCard(`${countLine(res.total, res.capped)}${filterForm(`<label>${t('f.miner')}<input class="wide" name="miner" value="${esc(miner ?? '')}" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
         <label>${t('f.fromBlock')}<input class="narrow" name="fromBlock" inputmode="numeric" value="${esc(q.get('fromBlock') ?? '')}" autocomplete="off"></label>
@@ -2205,7 +2227,8 @@
   // Pool names from the factory. To miners a pool is just the reward recipient address; the name helps recognise it.
   let poolCache = null;
   async function poolNames() {
-    if (poolCache && Date.now() - poolCache.at < 60_000) return poolCache.names;
+    const base = rpcBase, chain = stats?.chainId;
+    if (poolCache?.base === base && poolCache.chain === chain && Date.now() - poolCache.at < 60_000) return poolCache.names;
     let names = new Map();
     try {
       const f2 = await poolFactory2();
@@ -2213,7 +2236,7 @@
       const rows = await Promise.all([...list, ...list2].map((a) => poolContract(a).name().then((n) => [a.toLowerCase(), n], () => null)));
       names = new Map(rows.filter(Boolean));
     } catch { /* there are no pools on this network */ }
-    poolCache = { at: Date.now(), names };
+    if (base === rpcBase && chain === stats?.chainId) poolCache = { at: Date.now(), names, base, chain };
     return names;
   }
   /** An address with the name of a pool or system contract, otherwise shortened. */
@@ -2242,9 +2265,11 @@
   };
 
   async function pageBlock(id, q = new URLSearchParams()) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const isHash = id.startsWith('0x');
     const b = await rpc(isHash ? 'eth_getBlockByHash' : 'eth_getBlockByNumber', [isHash ? id : `0x${Number(id).toString(16)}`, false]);
+    if (seq !== renderSeq) return;
     if (!b) { app.innerHTML = `<div class="empty">${t('search.none')} ${esc(id)}</div>`; return; }
     const n = Number(b.number);
     const page = pageOf(q);
@@ -2299,6 +2324,7 @@
       ])}</details></div>`;
     const txs = `<div class="card" id="block-txs"><div class="card-header"><h2>${t('nav.txs')}</h2><span class="card-meta">${esc(fill('blk.inBlock', { n: num(list.total) }))}</span></div>
         ${list.items.length ? txTable(list.items) : emptyState('swap', esc(t('blk.none')), esc(fill('blk.noneNote', { reward: `${aet(income.reward, 0)} ${coin()}` })))}${pagerLinks(base, q, list.total, true)}</div>`;
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(`${t('t.block')} <span class="h-num">#${num(n)}</span>`, '', '', { after: nav, crumb: `#${num(n)}` })}
       ${tabBar(base, [['', t('x.overview')], ['txs', t('nav.txs'), count]], tab)}
       ${tab === 'txs' ? txs : overview}`;
@@ -2357,6 +2383,7 @@
   const txPlace = (x) => Number(BigInt(x.blockNumber ?? 0)) * 1e5 + Number(x.transactionIndex ?? 0);
 
   async function pageTxs(q) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const address = q.get('address')?.trim();
     const bad = address && !ethers.isAddress(address);
@@ -2364,6 +2391,7 @@
     const view = ['pool', 'transfer', 'call', 'create'].includes(q.get('kind')) ? q.get('kind') : '';
     const asc = q.get('order') === 'asc';
     const [a] = await Promise.all([rpc('aether_activity').catch(() => null), typeContext()]);
+    if (seq !== renderSeq) return;
     const query = txQuery(q, address);
     const base = { ...query, kind: undefined, limit: undefined, offset: undefined };
     let items;
@@ -2396,6 +2424,7 @@
       <label>${fill('f.minValue', { coin: esc(coin()) })}<input class="narrow" name="min" inputmode="decimal" value="${esc(q.get('min') ?? '')}" autocomplete="off"></label>${orderField(q)}
       <label>${t('txs.party')}<input class="wide" name="address" value="${esc(address ?? '')}" placeholder="0x…" spellcheck="false" autocomplete="off"></label>${bad ? `<span class="filter-error">${t('f.badAddress')}</span>` : ''}`;
     const views = [['', t('f.all')], ['pool', t('txs.pool')], ['transfer', t('txs.transfers')]];
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(t('nav.txs'), t('txs.lede'))}${txSummary(a)}
       ${listCard(`<div class="tbar-l">${segLinks('/txs', q, 'kind', views, view, t('f.kind'))}<button type="button" class="switch" role="switch" aria-checked="${shares}" data-shares>${'<i aria-hidden="true"></i>'}${t('txs.shares')}</button></div>
         <div class="tbar-r">${filterForm(fields, q, ['kind', 'shares'])}<span class="count">${count}</span>${pagerTop('/txs', q, total)}</div>`,
@@ -2574,8 +2603,10 @@
   const capFirst = (text) => (text ? text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1) : text);
 
   async function pageTx(hash, q = new URLSearchParams()) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const [x, r] = await Promise.all([rpc('eth_getTransactionByHash', [hash]), rpc('eth_getTransactionReceipt', [hash])]);
+    if (seq !== renderSeq) return;
     const title = t('tx.details');
     const line = (status) => `<span class="hash">${esc(short(hash, 10))}</span>${copyBtn(hash)}${status}`;
     // An unknown transaction is not a page error: either it has not arrived yet or the queue dropped it. The coins stayed with the sender.
@@ -2665,6 +2696,7 @@
     const words = input.length > 10 ? input.slice(10).match(/.{1,64}/g) : [];
     const inputCard = `<div class="card input-card"><div class="card-header"><h2>${t('tx.input')}<span class="card-meta">${esc(fill('tx.bytes', { n: num(Math.max(0, (input.length - 2) / 2)) }))}</span></h2>${copyBtn(input)}</div>
       <div class="hexbox">${input === '0x' ? `0x <span class="muted">(${esc(t('tx.inputNone'))})</span>` : esc([input.slice(0, 10), ...words].join(' '))}</div></div>`;
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(title, '', '', { crumb: hash, line: line(status) })}
       ${why?.warn ? `<div class="notice">${esc(why.text)}</div>` : ''}
       ${r && !ok ? `<div class="notice fail-note"><p>${t('tx.failedNote')}</p>${reason ? `<p><b>${t('tx.reason')}:</b> ${esc(reason.text)}</p>${reason.tip ? `<p>${esc(reason.tip)}</p>` : ''}` : ''}</div>` : ''}
@@ -2816,6 +2848,7 @@
   }
 
   async function pageAddress(a, q) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const tab = q.get('tab') ?? 'txs';
     // The count of transactions is the one the list shows: every transaction of the address, failed ones included. The node's summary
@@ -2825,6 +2858,7 @@
     const [info, , counted] = await Promise.all([rpc('aether_addressInfo', [a]), typeContext(), listsAll ? null : rpc('aether_txs', [{ address: a, limit: 1 }]).catch(() => null)]);
     let every = counted;
     // A pool receives block rewards from the network and pays out inside the contract: this is not visible in transactions; the page says so.
+    if (seq !== renderSeq) return;
     const [isPool, operated] = await Promise.all([
       info.isContract ? poolVersion(a).then((v) => v > 0) : false,
       info.isContract ? [] : rpc('aether_poolsOf', [a]).catch(() => []),
@@ -2898,6 +2932,7 @@
     const tag = `<div class="h-line"><span class="tagline">${IC[info.isContract ? 'code' : 'wallet']}${esc(kind)}</span></div>`;
     const line = `<span class="hash">${esc(a)}</span>${copyBtn(a)}<button type="button" class="copy-btn" id="show-qr" title="${esc(t('addr.qr'))}" aria-label="${esc(t('addr.qr'))}">${IC.qr}</button>`;
     const right = isPool ? `<a class="ghost-btn" href="/pool/${esc(a)}">${IC.users}${esc(t('addr.poolPage'))}</a>` : '';
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(title, '', right, { pic: avatar(a, 'large'), after: tag, line, crumb: a, cls: 'address-head' })}
       <div class="metric-grid">
         ${metricWith('wallet', t('t.balance'), `${aet(info.balance, 4)} <em>${unit}</em>`, isPool ? esc(t('addr.notPaid')) : info.isContract ? '' : esc(t('addr.spendable')))}
@@ -3485,6 +3520,7 @@
 
   /** Charts and the table are two views of the same data. Both live in the address, so they survive a page reload and a change of period. */
   async function pageCharts(q) {
+    const seq = renderSeq;
     const range = CHART_RANGES.find(([id]) => id === q.get('range'))?.[0] ?? '24h';   // only a known id, never the raw address text
     const table = q.get('view') === 'table';
     // Small numbers, for example fees in tenths of a coin: axis labels are rounded to significant digits, not to zero.
@@ -3537,6 +3573,7 @@
       : table ? `<div class="card chart-table" id="chart-table"><div class="table-wrap"><table><thead><tr><th>${t('f.time')}</th><th>${t('t.blocks')}</th>${metrics.map(([, title]) => `<th class="num">${title}</th>`).join('')}</tr></thead><tbody>
         ${[...s.items].reverse().map((p) => `<tr><td>${esc(new Date(p.time * 1000).toLocaleString(locale()))}</td><td>${num(p.blocks)}</td>${metrics.map(([,, read, format]) => `<td class="num">${read(p) === null ? '—' : esc(format(read(p)))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`
         : `<div class="chart-grid">${metrics.map((m) => `<div class="card chart-card"><div class="card-header"><div class="chart-title"><h2>${m[1]}</h2><small>${esc(subOf(m))}</small></div><div class="chart-now"><span class="chart-value" id="now-${m[0]}"></span><small id="high-${m[0]}"></small></div></div><div class="card-body"><div class="plot" id="plot-${m[0]}"></div></div></div>`).join('')}</div>`;
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(t('nav.charts'), t('charts.sub'))}${totals}${toolbar}${body}`;
     if (table || !s.items.length) return;
     const draw = () => {
@@ -8368,6 +8405,8 @@
   // (for example "Cannot set properties of null" from an element that disappeared) and if it still finishes later, the new one is drawn again.
   let renderSeq = 0;
   let renderDone = 0;
+  // These pages check their render sequence before committing asynchronous results.
+  const guardedRoutes = new Set(['home', 'blocks', 'block', 'txs', 'tx', 'address', 'charts']);
   // The page drawn last. Another page shows its outline at once, so a slow node never leaves the previous page in view under the new address.
   let drawnRoute = '';
   /** Title, description and canonical address of the page for search engines and shared links. */
@@ -8397,9 +8436,8 @@
       return undefined;
     } finally {
       if (seq === renderSeq) renderDone = seq;
-      // The overview checks its sequence before writing. Redrawing the current
-      // page when a late chart returns would discard forms the user has filled.
-      else if (r?.name !== 'home' && renderDone === renderSeq) render();
+      // A discarded read must not start another render and erase a new search or filter.
+      else if (!guardedRoutes.has(r?.name) && (renderDone === renderSeq || (drawnRoute === 'home' && !$('home-live')))) render();
     }
   }
   /** Highlights the page in the menu, again also when placeNav has moved a link under More after the page was drawn. */
