@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 2.21.2 (29 December 2026)
+
+### Desktop 2.21.2 and mobile 1.2.2 (source)
+
+- The bundled Explorer keeps track of USDT approval, locking, reporting and QU collection across reloads. A 15-minute wait no longer makes a pending buyer transaction eligible for another prompt. Browsers with Web Locks also coordinate open tabs on the same origin.
+- Mobile checks stored progress before asking for authentication. A QU claim survives a restart. Missing or unrelated receipts cannot authorize a retry. A confirmed failure allows a manual retry.
+- Keep the original browser data and wallet available until settlement. Separate devices do not share pending records.
+- Windows x64 and macOS Intel downloads are unsigned. The desktop client still requires matching checksums on GitHub and quinvium.com and a valid on-chain Notary record. Automatic mainnet installation stays disabled.
+- The mobile ZIP contains source, tests and a dependency lockfile for iOS and Android. This release does not distribute an APK, AAB or IPA.
+- Ethash, consensus rules and deployed exchange contracts are unchanged.
+
 ## 2.21.1 (26 December 2026)
 
 ### Desktop 2.21.1 and mobile 1.2.1 (source)
