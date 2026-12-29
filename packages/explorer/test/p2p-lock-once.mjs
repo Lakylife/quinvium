@@ -22,8 +22,12 @@ const step = async (name, fn) => {
     console.log(`[OK  ] ${name}`);
   } catch (e) {
     failed += 1;
-    console.log(`[FAIL] ${name}: ${e.message.split('\n')[0]}`);
-    for (const [who, p] of Object.entries(pages)) console.log(`${who}:`, await p.evaluate(() => document.getElementById('p2p-act')?.innerText.slice(0, 600)).catch(() => ''));
+    console.log(`[FAIL] ${name}: ${e.stack.split('\n').filter((l) => l.includes('p2p-lock-once.mjs') || l.includes('Timeout')).join(' ')}`);
+    for (const [who, p] of Object.entries(pages)) console.log(`${who}:`, await p.evaluate(() => ({
+      trade: document.querySelector('#p2p-mine .pt-status')?.innerText,
+      actions: [...document.querySelectorAll('#p2p-mine [data-run]')].map((b) => b.dataset.run),
+      pending: Object.keys(localStorage).filter((k) => k.startsWith('quinvium.p2p.sent.')).map((k) => JSON.parse(localStorage[k]).step),
+    })).catch(() => ''));
   }
 };
 
@@ -50,11 +54,13 @@ try {
     [A.id]: { p2pExchange: ex.target, p2pPairs: [{ chainId: Number(B.id), network: 'BNB Chain', token: usdt.target, symbol: 'USDT', decimals: 18, swap: swapB.target, rpc: `http://127.0.0.1:${B.node.rpc.port}`, currency: { name: 'BNB', symbol: 'BNB', decimals: 18 } }] },
   };
 
-  // Blocks keep coming on both chains, one second of chain time each.
+  // Blocks keep coming on both chains, one target interval of chain time each.
+  // Advance simulated chain time by the target interval. One-second blocks
+  // drive the local difficulty up until the test stops making timely blocks.
   beat = (async () => {
     while (!stopping) {
-      if (!holdA) await A.mine(1).catch(() => {});
-      if (!holdB) await B.mine(1).catch(() => {});
+      if (!holdA) await A.mine(15);
+      if (!holdB) await B.mine(15);
       await new Promise((r) => { setTimeout(r, 400); });
     }
   })();
@@ -243,7 +249,15 @@ try {
     } finally { holdA = false; }
     await waitText(K.page, /Hotovo, 100 d?QU je ve vaší peněžence/, 60000);
     await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
-    await waitText(S.page, /Hotovo, 0,5 USDT je ve vaší peněžence/, 60000);
+    const sellerClaims = () => S.broadcasts.filter((tx) => tx.chain === B.id && tx.selector === swapB.interface.getFunction('claim').selector);
+    try {
+      await waitText(S.page, /Hotovo, 0,5 USDT je ve vaší peněžence/, 60000);
+    } catch (e) {
+      console.log('Seller claims:', sellerClaims().length, 'payment state:', String((await swapB.getLock((await ex.getTrade(tradeId)).counterLockId)).state));
+      throw e;
+    }
+    assert.equal(sellerClaims().length, 1, 'one seller claim after returning to the trade');
+    assert.equal(await usdt.balanceOf(seller.address), USD / 2n);
     for (const [side, contract, name] of [[B, usdt, 'approve'], [B, swapB, 'lock'], [A, ex, 'claim']]) {
       const selector = contract.interface.getFunction(name).selector;
       assert.equal(K.broadcasts.filter((tx) => tx.chain === side.id && tx.selector === selector).length, 1, `one buyer ${name} broadcast`);

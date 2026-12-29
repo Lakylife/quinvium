@@ -6844,6 +6844,9 @@
       <div class="p2p-grid"><div id="p2p-lists" class="p2p-lists"></div><div id="p2p-act" class="p2p-act"></div></div>
       <div class="card pc p2p-trades" id="p2p-trades"></div><div id="p2p-how"></div><div id="p2p-videos"></div>` : `<div class="card pc p2p-trades" id="p2p-trades">${skel}</div>`}</div></div>`;
 
+    // A wallet may navigate away and reopen this route while a previous
+    // transaction is waiting. Its callbacks must never draw on the new page.
+    const tradePage = $('p2p-body');
     // How a swap works: three steps, each with a short title and what happens in it.
     const howStep = (n, head, text) => `<li><span class="step-n">${n}</span><div><b>${esc(head)}</b><p>${esc(text)}</p></div></li>`;
     if (P2P_MARKET) $('p2p-how').innerHTML = `<div class="card pc how-card"><div class="card-header"><h2>${t('p2p.howTitle')}</h2><a class="link-btn" href="/address/${esc(address)}">${esc(t('p2p.contract'))}: P2P Exchange</a></div><ol class="steps">
@@ -7060,6 +7063,7 @@
     };
     /** The trades card shows the completed trades or mine; with nothing chosen, mine as soon as there is something in it. */
     const showTrades = () => {
+      if (!tradePage.isConnected) return;
       const box = $('p2p-trades');
       if (!box || !P2P_MARKET) return;
       const has = !!mineState.me && (mineState.trades.length + mineState.offers.length + mineState.pending.length + mineState.incoming.length > 0);
@@ -7069,7 +7073,7 @@
       if ($('p2p-mine')) $('p2p-mine').hidden = view !== 'mine';
     };
     const draw = () => {
-      if (!P2P_MARKET) return;
+      if (!tradePage.isConnected || !P2P_MARKET) return;
       const now = Date.now() / 1000;
       const { trades, offers } = state;
       const asks = offers.filter((x) => x.o.makerSellsQU);
@@ -7564,10 +7568,19 @@
       return hash;
     }
 
+    // Wallet events and new blocks may race. Publish a complete snapshot
+    // at once so the click handler sees the same step as the rendered card.
+    let requested = 0;
+    let applied = 0;
     async function loadMine() {
+      const revision = ++requested;
       const me = tradable ? await connectedAddress() : null;
-      mineState.me = me;
-      if (!me) { mineState.trades = []; mineState.offers = []; mineState.deposits = []; return; }
+      if (!tradePage.isConnected || revision < applied) return;
+      if (!me || (mineState.me && !same(me, mineState.me))) {
+        applied = revision;
+        Object.assign(mineState, { me: null, trades: [], offers: [], deposits: [], incoming: [], pending: [], now: null });
+        if (!me) return;
+      }
       const [[tradeIds], [offerIds]] = await Promise.all([ex.userTrades(me, ethers.MaxUint256, P2P_MY_TRADES), ex.userOffers(me, ethers.MaxUint256, P2P_MY_OFFERS)]);
       const offers = new Map();
       const offer = (id) => {
@@ -7575,7 +7588,6 @@
         return offers.get(String(id));
       };
       const [qNow, rNow] = await Promise.all([chainNow(provider()), chainNow(remote).catch(() => null)]);
-      mineState.now = qNow;
       const trades = await Promise.all(tradeIds.map(async (id) => {
         const tr = await ex.getTrade(id);
         const o = await offer(tr.offerId);
@@ -7595,17 +7607,18 @@
       }));
       const current = trades.filter(Boolean);
       await Promise.all(current.map(async (x) => { x.sending = await waitingForStep(x); }));
-      mineState.trades = current;
+      if (!tradePage.isConnected || revision < applied) return;
       // A signed take is a trade only once someone sent it; until then it waits here, then it is gone.
       const pending = pendingTakes();
-      const known = new Set(mineState.trades.map((x) => x.tr.hashlock.toLowerCase()));
+      const known = new Set(current.map((x) => x.tr.hashlock.toLowerCase()));
       for (const h of Object.keys(pending)) if (known.has(h) || (await ex.tradeByHashlock(h)) !== 0n) delete pending[h];
+      if (!tradePage.isConnected || revision < applied) return;
       savePending(pending);
-      mineState.pending = Object.entries(pending).map(([hash, x]) => ({ hash, quAmount: BigInt(x.quAmount), counterAmount: BigInt(x.counterAmount ?? 0), deadline: Number(x.deadline), late: qNow > Number(x.deadline) }));
+      const waiting = Object.entries(pending).map(([hash, x]) => ({ hash, quAmount: BigInt(x.quAmount), counterAmount: BigInt(x.counterAmount ?? 0), deadline: Number(x.deadline), late: qNow > Number(x.deadline) }));
       // Steps that buyers signed and that concern me as the seller: takes of my offers, reports and claims of my trades.
       const calls = await signedCalls();
       const myOffers = new Set(offerIds.map(String));
-      for (const x of mineState.trades) {
+      for (const x of current) {
         if (!x.iSell) continue;
         x.signed = calls.find((c) => (c.name === 'reportCounterLockFor' && String(c.args[0]) === String(x.id) && x.tr.counterLockId === ZERO)
           || (c.name === 'claimFor' && c.args[0] === x.tr.lockId && x.tr.state === P2P_STATE.locked)) ?? null;
@@ -7613,21 +7626,24 @@
       // A node drops a sent call only at its next check, so a take that already made a trade is skipped here.
       const takes = calls.filter((c) => c.name === 'takeFor' && myOffers.has(String(c.args[1])));
       const fresh = await Promise.all(takes.map((c) => ex.tradeByHashlock(c.args[4]).then((id) => id === 0n, () => false)));
-      mineState.incoming = takes.filter((_, i) => fresh[i]).map((c) => ({ ...c, quAmount: c.args[2], fee: c.args[5] }));
-      mineState.offers = (await Promise.all(offerIds.map(async (id) => ({ id: Number(id), o: await offer(id) }))))
+      const incoming = takes.filter((_, i) => fresh[i]).map((c) => ({ ...c, quAmount: c.args[2], fee: c.args[5] }));
+      const openOffers = (await Promise.all(offerIds.map(async (id) => ({ id: Number(id), o: await offer(id) }))))
         .filter((x) => x.o.open && mine(x.o.counterChainId, x.o.counterToken));
-      mineState.deposits = await looseDeposits(me).catch(() => []);
+      const deposits = await looseDeposits(me, openOffers).catch(() => []);
+      if (!tradePage.isConnected || revision < applied) return;
+      applied = revision;
+      Object.assign(mineState, { me, now: qNow, trades: current, pending: waiting, incoming, offers: openOffers, deposits });
     }
 
     /**
      * My deposits in P2PVault that no open offer pays from and that still hold coins: a purchase whose offer then failed to
      * post (issue #234), or an offer closed before its deposit was withdrawn. Each is withdrawn after its unlock time.
      */
-    async function looseDeposits(me) {
+    async function looseDeposits(me, openOffers) {
       if (!held || !remote) return [];
       const vault = new ethers.Contract(swapAddress, vaultAbi, remote);
       const [ids] = await vault.userDeposits(me, ethers.MaxUint256, P2P_MY_OFFERS);
-      const used = new Set((await Promise.all(mineState.offers.filter((x) => !x.o.makerSellsQU)
+      const used = new Set((await Promise.all(openOffers.filter((x) => !x.o.makerSellsQU)
         .map((x) => ex.counterDepositOf(x.id).catch(() => 0n)))).map(String));
       const list = await Promise.all(ids.filter((id) => !used.has(String(id))).map(async (id) => ({ id: Number(id), d: await vault.getDeposit(id) })));
       return list.filter((x) => x.d.amount > 0n && same(x.d.token, pair.token)).map((x) => ({ id: x.id, amount: x.d.amount, unlockAt: Number(x.d.unlockAt) }));
@@ -7676,6 +7692,9 @@
           return { text: say('p2p.sWaitClaim', { time: when(x.lock.timelock) }), tone: 'wait' };
         }
         if (c?.state === LOCK_OPEN && x.counterId) {
+          if (rNow !== null && rNow < Number(c.timelock) && (!x.revealed || x.revealed === ZERO || ethers.sha256(x.revealed) !== c.hashlock)) {
+            return { text: t('p2p.notConfirmed'), tone: 'wait' };
+          }
           if (rNow !== null && rNow < Number(c.timelock)) return { text: say('p2p.sClaimOther', { time: when(c.timelock) }), tone: 'act', action: act('claimOther', 'p2p.aClaimOther') };
           return { text: say('p2p.sLateOther'), tone: 'bad' };
         }
@@ -7733,6 +7752,7 @@
     }
 
     function drawMine(force = false) {
+      if (!tradePage.isConnected) return;
       const box = $('p2p-mine');
       if (!box || ((mineState.busy || p2pRunning) && !force)) return;
       let html;
@@ -7792,7 +7812,7 @@
         card.classList.add('flash');
       }
     }
-    const refreshMine = async () => { await loadMine().catch(() => {}); drawMine(); };
+    const refreshMine = async () => { if (!tradePage.isConnected) return; await loadMine().catch(() => {}); drawMine(); };
 
     /** Runs one step; the output under the button shows the progress, then the list is read again. */
     // The progress of a step is a notification in the top right corner (wish of 14 December 2026), not a box under the button.
@@ -7838,7 +7858,7 @@
         bellSoon();
       }
     }
-    const forceOffers = async () => { state.activity = ''; await load().catch(() => {}); draw(); };
+    const forceOffers = async () => { if (!tradePage.isConnected) return; state.activity = ''; await load().catch(() => {}); draw(); };
 
     $('p2p-mine')?.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
@@ -8206,6 +8226,7 @@
     }
 
     await Promise.all([load(), loadMine().catch(() => {})]);
+    if (!tradePage.isConnected) return;
     draw();
     drawMine(true);
     // Live: every new block reads the trades again; the page is redrawn only when something changed.
