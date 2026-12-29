@@ -30,6 +30,7 @@ const step = async (name, fn) => {
 let browser;
 let stopping = false;
 let holdA = false;   // while set, Quinvium makes no blocks: a sent transaction waits
+let holdB = false;   // likewise for the USDT chain
 let beat = null;
 try {
   await A.start();
@@ -53,7 +54,7 @@ try {
   beat = (async () => {
     while (!stopping) {
       if (!holdA) await A.mine(1).catch(() => {});
-      await B.mine(1).catch(() => {});
+      if (!holdB) await B.mine(1).catch(() => {});
       await new Promise((r) => { setTimeout(r, 400); });
     }
   })();
@@ -64,6 +65,7 @@ try {
   const errors = [];
   const open = async (who, w) => {
     let active = A.id;
+    const broadcasts = [];
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`${who}: ${e.message}`));
@@ -83,7 +85,9 @@ try {
           // A step the person turned down in the wallet (or that the wallet lost): w.decline holds its selector.
           if (w.decline && String(tx.data ?? '').startsWith(w.decline)) return { error: { code: 4001, message: 'User rejected the request.' } };
           try {
-            const sent = await w.connect(sides[active].provider).sendTransaction({ ...tx, gasLimit: gas });
+            const chain = active;
+            const sent = await w.connect(sides[chain].provider).sendTransaction({ ...tx, gasLimit: gas });
+            broadcasts.push({ chain, selector: tx.data.slice(0, 10), hash: sent.hash });
             return { result: sent.hash };
           } catch (e) { return { error: { code: -32000, message: e.shortMessage ?? e.message, data: e.data } }; }
         }
@@ -107,7 +111,7 @@ try {
     await page.goto(`http://127.0.0.1:${A.node.rpc.port}/p2p`);
     await page.locator('#p2p-form').waitFor();
     pages[who] = page;
-    return { page, chain: () => active };
+    return { page, chain: () => active, broadcasts };
   };
   const S = await open('prodávající', seller);
   const K = await open('kupující', buyer);
@@ -116,6 +120,27 @@ try {
   // A step's progress and result are notifications in the corner; an ended trade is a row of the history, its story in the row's title.
   const waitText = (p, re, timeout = 30000) => mine(p).getByText(re).or(mine(p).getByTitle(re)).or(p.locator('#toasts').getByText(re)).first().waitFor({ timeout });
 
+  // The old 15-minute timeout offered a second payment even though the first was still pending.
+  // Age just the saved broadcast, leaving both chain clocks and the trade deadlines alone.
+  const pendingAfterReload = async (tradeId, step, side) => {
+    const key = `quinvium.p2p.sent.${A.id}.${ex.target}.${tradeId}`.toLowerCase();
+    const sent = await K.page.waitForFunction(([k, expected]) => {
+      const tx = JSON.parse(localStorage.getItem(k));
+      if (tx?.step !== expected) return false;
+      tx.at = Date.now() - 16 * 60 * 1000;
+      localStorage.setItem(k, JSON.stringify(tx));
+      return tx.hash;
+    }, [key, step], { timeout: 30000 });
+    const hash = await sent.jsonValue();
+    assert.equal(hash, K.broadcasts.at(-1).hash);
+    assert.equal(K.chain(), side.id);
+    await K.page.reload();
+    await K.page.getByRole('button', { name: 'Moje obchody' }).click();
+    const card = mine(K.page).locator(`#trade-${tradeId}`);
+    await card.getByText(/čeká na blok/).waitFor({ timeout: 30000 });
+    assert.equal(await card.locator('[data-run]').count(), 0, `${step} must not be offered twice`);
+    assert.equal(await side.provider.getTransactionReceipt(hash), null);
+  };
 
   await step('the seller posts an offer of 1000 QU at 0.005 USDT', async () => {
     const f = S.page.locator('#p2p-form');
@@ -134,12 +159,45 @@ try {
     await dialog.locator('[name=amount]').fill('100');
     await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
     await dialog.waitFor({ state: 'detached', timeout: 30000 });
+    const [[tradeId]] = await ex.userTrades(buyer.address, ethers.MaxUint256, 1n);
+    // Simulate another same-origin tab holding this trade while its user is in the wallet.
+    const before = K.broadcasts.length;
+    await K.page.evaluate((key) => new Promise((ready) => {
+      navigator.locks.request(key, () => new Promise((release) => {
+        window.releaseTrade = release;
+        ready();
+      }));
+    }), `quinvium.p2p.running.${A.id}.${ex.target}.${tradeId}`.toLowerCase());
+    try {
+      await button(K.page, 'Zamknout USDT').click();
+      await waitText(K.page, /Jiný krok ještě běží/);
+    } finally { await K.page.evaluate(() => window.releaseTrade()); }
+    // Fail the journal capacity check before a wallet prompt, then restore storage.
+    await K.page.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      window.restoreStorage = () => { Storage.prototype.setItem = set; };
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith('quinvium.p2p.probe.')) throw new DOMException('Full', 'QuotaExceededError');
+        return set.call(this, key, value);
+      };
+    });
+    try {
+      await button(K.page, 'Zamknout USDT').click();
+      await waitText(K.page, /Prohlížeč nemůže načíst nebo uložit stav obchodu/);
+    } finally { await K.page.evaluate(() => window.restoreStorage()); }
+    assert.equal(K.broadcasts.length, before, 'a busy trade or unavailable storage must prevent sending');
+    holdB = true;
+    try {
+      await button(K.page, 'Zamknout USDT').click({ timeout: 30000 });
+      await pendingAfterReload(tradeId, 'approve', B);
+    } finally { holdB = false; }
+    // The reload interrupted the switch back from B. Continue with the confirmed allowance.
     buyer.decline = ex.interface.getFunction('reportCounterLock').selector;
     await button(K.page, 'Zamknout USDT').click({ timeout: 30000 });
     await waitText(K.page, /USDT jsou zamčené. Zbývá to zapsat/, 60000);
+    assert.equal(K.chain(), A.id, 'the wallet returned to Quinvium after the USDT lock');
     assert.equal(await usdt.balanceOf(swapB.target) - vaultBefore, USD / 2n);
     // A second attempt that never reached the chain adds its id; the lock that went through is still found.
-    const [[tradeId]] = await ex.userTrades(buyer.address, ethers.MaxUint256, 1n);
     const hash = (await ex.getTrade(tradeId)).hashlock;
     await K.page.evaluate(([h, bogus]) => {
       const k = Object.keys(localStorage).find((x) => x.startsWith('quinvium.p2p.counter.') && x.endsWith(h.toLowerCase()));
@@ -176,10 +234,20 @@ try {
     await waitText(S.page, /čeká na blok/, 30000);
     assert.equal(await button(S.page, /Zamknout d?QU/).count(), 0, 'the step is not offered again while its transaction waits');
     holdA = false;
-    await button(K.page, /Vyzvednout d?QU/).click({ timeout: 60000 });
+    const claim = button(K.page, /Vyzvednout d?QU/);
+    await claim.waitFor({ timeout: 60000 });
+    holdA = true;
+    try {
+      await claim.click();
+      await pendingAfterReload(tradeId, 'claimQu', A);
+    } finally { holdA = false; }
     await waitText(K.page, /Hotovo, 100 d?QU je ve vaší peněžence/, 60000);
     await button(S.page, 'Vyzvednout USDT').click({ timeout: 30000 });
     await waitText(S.page, /Hotovo, 0,5 USDT je ve vaší peněžence/, 60000);
+    for (const [side, contract, name] of [[B, usdt, 'approve'], [B, swapB, 'lock'], [A, ex, 'claim']]) {
+      const selector = contract.interface.getFunction(name).selector;
+      assert.equal(K.broadcasts.filter((tx) => tx.chain === side.id && tx.selector === selector).length, 1, `one buyer ${name} broadcast`);
+    }
   });
 
   await step('an interrupted buy offer uses its existing deposit even with no USDT left in the wallet', async () => {

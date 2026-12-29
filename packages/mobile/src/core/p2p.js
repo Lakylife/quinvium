@@ -6,6 +6,7 @@
 import { Interface, MaxUint256, ZeroHash } from 'ethers';
 import { MAINNET } from './networks.js';
 import { post } from './jsonrpc.js';
+import { receiptStatus } from './p2p-tx.js';
 
 /** P2PExchange and the pair it trades, as in the Explorer's deployments.json. Testnet has no P2P market. */
 export const MARKETS = {
@@ -133,7 +134,10 @@ export async function readBook(call, market, now = Date.now() / 1000) {
 /** What the seller keeps aside for the network fee of the QU lock (the Explorer's reserve of 0.01 QU). */
 export const LOCK_FEE = 10n ** 16n;
 
-const BALANCE_OF = new Interface(['function balanceOf(address) view returns (uint256)']);
+const TOKEN = new Interface([
+  'function balanceOf(address) view returns (uint256)',
+  'function allowance(address owner, address spender) view returns (uint256)',
+]);
 
 /**
  * Offers as far as the makers can pay for them now. The contract does not hold the coins of an offer, so an offer can
@@ -193,7 +197,7 @@ export async function readFunds(call, remote, pair, offers) {
     if (o.deposit !== undefined) ask.set(key, remote ? depositFor(remote, pair, o).then((v) => `0x${v.toString(16)}`) : undefined);
     else ask.set(key, o.sells
       ? call('eth_getBalance', [maker, 'latest'])
-      : remote?.('eth_call', [{ to: pair.token, data: BALANCE_OF.encodeFunctionData('balanceOf', [maker]) }, 'latest']));
+      : remote?.('eth_call', [{ to: pair.token, data: TOKEN.encodeFunctionData('balanceOf', [maker]) }, 'latest']));
   }
   await Promise.all([...ask].map(async ([key, p]) => {
     try {
@@ -304,9 +308,23 @@ export async function readCounter(remote, pair, ids) {
 /** A missing receipt is ambiguous even after a timeout. Only a mined failure rules out this particular attempt. */
 export async function pendingStatus(call, pending) {
   if (!pending) return null;
+  if (!call) return 'waiting';
   const receipt = await call('eth_getTransactionReceipt', [pending.hash]).catch(() => null);
-  if (receipt?.status == null) return 'waiting';
-  return BigInt(receipt.status) === 1n ? 'confirmed' : 'failed';
+  return receiptStatus(receipt, pending.hash);
+}
+
+/** A receipt can arrive before the corresponding allowance or trade is visible to the wallet. */
+export async function buyerProgress(call, remote, pair, me, amount, pending) {
+  const onQu = pending?.kind === 'report' || pending?.kind === 'claim';
+  const status = await pendingStatus(onQu ? call : remote, pending);
+  let waiting = status === 'waiting' || (onQu && status === 'confirmed');
+  if (status === 'confirmed' && pending.kind === 'approve') {
+    const data = TOKEN.encodeFunctionData('allowance', [me, pair.swap]);
+    const allowed = await remote('eth_call', [{ to: pair.token, data }, 'latest'])
+      .then((out) => TOKEN.decodeFunctionResult('allowance', out)[0]).catch(() => null);
+    waiting = allowed == null || allowed < amount;
+  }
+  return { status, waiting };
 }
 
 /** Includes unposted purchases, closed offers and refunds credited to an old deposit. */
@@ -324,7 +342,7 @@ async function looseDeposits(call, remote, market, me, open) {
 }
 
 /** The newest trades and open offers. Never confuse an unavailable lock with an unstarted purchase. */
-export async function readMine(call, market, me, { remote, counterOf, pendingOf } = {}) {
+export async function readMine(call, market, me, { remote, counterOf, pendingOf, claimOf } = {}) {
   const { exchange, pair } = market;
   const [[tradeIds], [offerIds]] = await Promise.all([
     view(call, exchange, 'userTrades', [me, MaxUint256, MY_TRADES]),
@@ -342,8 +360,9 @@ export async function readMine(call, market, me, { remote, counterOf, pendingOf 
     if (!ofPair(o, pair)) return null;
     const seller = o.sells ? o.maker : tr.taker;
     const unreported = tr.counterLockId === ZeroHash && tr.hashlock !== ZeroHash && !same(seller, me);
-    const pending = unreported ? await pendingOf?.(tr.hashlock) : null;
-    const status = pending ? await pendingStatus(pending.kind === 'report' ? call : remote, pending) : null;
+    const claiming = Number(tr.state) === STATE.locked && !same(seller, me);
+    const pending = claiming ? await claimOf?.(tr.lockId) : unreported ? await pendingOf?.(tr.hashlock) : null;
+    const { status, waiting } = await buyerProgress(call, remote, pair, me, tr.counterAmount, pending);
     const ids = unreported ? counterIds(await counterOf?.(tr.hashlock), status !== 'failed' && pending?.id)
       : counterIds(tr.counterLockId !== ZeroHash && tr.counterLockId);
     const [lock, found] = await Promise.all([
@@ -353,12 +372,11 @@ export async function readMine(call, market, me, { remote, counterOf, pendingOf 
     const counter = found?.counter ?? null;
     const counterId = found?.id ?? null;
     const localCounter = unreported ? counterId : null;
-    const sending = status === 'waiting' || (pending?.kind === 'report' && status === 'confirmed');
     return {
       id: Number(id), offerId: Number(tr.offerId), iSell: same(seller, me), sells: o.sells, qu: tr.quAmount, other: tr.counterAmount,
       state: Number(tr.state), reservedAt: Number(tr.reservedAt), hashlock: tr.hashlock, lockId: tr.lockId,
       counterLockId: tr.counterLockId, localCounter, counterId, sellerCounter: o.sells ? o.makerCounter : tr.takerCounterAddress, lock, counter,
-      sending: sending ? pending.hash : null,
+      sending: waiting ? pending.hash : null,
     };
   }));
   const mine = await Promise.all(offerIds.map((id) => offer(id)));
@@ -463,6 +481,7 @@ export function tradeStep(x, pair, now = Date.now() / 1000, ctx = {}) {
   }
   // Locked: the QU waits for the buyer.
   if (x.lock && now >= x.lock.timelock) return ended('lateQu', 'bad');
+  if (x.sending) return one('sending', 'wait', { time: x.lock?.timelock ?? null });
   if (ctx.secret === false) return ended('noSecret', 'bad');
   return one('claimQu', 'act', { time: x.lock?.timelock ?? null });
 }
