@@ -54,7 +54,7 @@ export async function sendCall(call, { chainId, privateKey, from, to, data, valu
 
 /** Incomplete or unrelated receipts prove neither success nor failure. */
 export function receiptStatus(receipt, hash) {
-  if (receipt?.transactionHash != null && String(receipt.transactionHash).toLowerCase() !== String(hash).toLowerCase()) return 'waiting';
+  if (typeof receipt?.transactionHash !== 'string' || receipt.transactionHash.toLowerCase() !== String(hash).toLowerCase()) return 'waiting';
   const status = receipt?.status;
   if (status === '0x1' || status === 1 || status === '1') return 'confirmed';
   if (status === '0x0' || status === 0 || status === '0') return 'failed';

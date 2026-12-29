@@ -160,6 +160,32 @@ try {
     await dialog.getByRole('button', { name: /Koupit d?QU/ }).click();
     await dialog.waitFor({ state: 'detached', timeout: 30000 });
     const [[tradeId]] = await ex.userTrades(buyer.address, ethers.MaxUint256, 1n);
+    // Simulate another same-origin tab holding this trade while its user is in the wallet.
+    const before = K.broadcasts.length;
+    await K.page.evaluate((key) => new Promise((ready) => {
+      navigator.locks.request(key, () => new Promise((release) => {
+        window.releaseTrade = release;
+        ready();
+      }));
+    }), `quinvium.p2p.running.${A.id}.${ex.target}.${tradeId}`.toLowerCase());
+    try {
+      await button(K.page, 'Zamknout USDT').click();
+      await waitText(K.page, /Jiný krok ještě běží/);
+    } finally { await K.page.evaluate(() => window.releaseTrade()); }
+    // Fail the journal capacity check before a wallet prompt, then restore storage.
+    await K.page.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      window.restoreStorage = () => { Storage.prototype.setItem = set; };
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith('quinvium.p2p.probe.')) throw new DOMException('Full', 'QuotaExceededError');
+        return set.call(this, key, value);
+      };
+    });
+    try {
+      await button(K.page, 'Zamknout USDT').click();
+      await waitText(K.page, /Prohlížeč nemůže načíst nebo uložit stav obchodu/);
+    } finally { await K.page.evaluate(() => window.restoreStorage()); }
+    assert.equal(K.broadcasts.length, before, 'a busy trade or unavailable storage must prevent sending');
     holdB = true;
     try {
       await button(K.page, 'Zamknout USDT').click({ timeout: 30000 });

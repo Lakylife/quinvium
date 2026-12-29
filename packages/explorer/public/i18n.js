@@ -2,6 +2,7 @@
 // Řádek: "klíč nebo anglický text": [němčina, španělština, francouzština]. Dokumentace pro vývojáře zůstává anglicky.
 window.AetherExplorerText = {
   keys: {
+    'p2p.journal': ["Der Browser kann den Handelsfortschritt nicht lesen oder speichern. Es wurde nichts gesendet. Prüfen Sie den Websitespeicher, ohne die Websitedaten zu löschen.", "El navegador no puede leer o guardar el estado del intercambio. No se ha enviado nada. Revisa el almacenamiento del sitio sin borrar sus datos.", "Le navigateur ne peut pas lire ou enregistrer la progression de l’échange. Rien n’a été envoyé. Vérifiez le stockage du site sans effacer ses données."],
     'p2p.mineTitle': ["Meine P2P-Trades", "Mis intercambios P2P", "Mes échanges P2P"],
     'p2p.mineSub': ["Der P2P-Markt ist nicht mehr auf dieser Website. Hier schließen Sie begonnene Trades ab und holen Coins zurück, die in Ihren Angeboten gesperrt sind.", "El mercado P2P ya no está en este sitio web. Aquí puede terminar los intercambios iniciados y recuperar las monedas bloqueadas en sus ofertas.", "Le marché P2P n’est plus sur ce site. Vous pouvez ici terminer les échanges commencés et récupérer les pièces verrouillées dans vos offres."],
     'p2p.connectMine': ["Verbinden Sie die Wallet, mit der Sie gehandelt haben, um Ihre Trades, Angebote und gesperrten Coins zu sehen.", "Conecte la billetera con la que operó para ver sus intercambios, ofertas y monedas bloqueadas.", "Connectez le portefeuille utilisé pour vos échanges afin de voir vos échanges, vos offres et vos pièces verrouillées."],

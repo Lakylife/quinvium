@@ -49,7 +49,7 @@ function chain(chainId, { balance = 10n * E18, views = {}, time = NOW } = {}) {
         sent.push(tx);
         return tx.hash;
       }
-      case 'eth_getTransactionReceipt': return call.receipt ? call.receipt(params[0]) : { status: '0x1', logs: call.logs?.(sent.at(-1)) ?? [] };
+      case 'eth_getTransactionReceipt': return call.receipt ? call.receipt(params[0]) : { transactionHash: params[0], status: '0x1', logs: call.logs?.(sent.at(-1)) ?? [] };
       case 'quinvium_sendSignedCall': sent.push({ signed: params[0] }); return true;
       case 'eth_call': {
         const { data, to } = params[0];
@@ -115,12 +115,12 @@ test('a call is signed for the wallet\'s own chain ID and refused when the fee c
   const bsc = chain(56, { balance: 1n });
   await assert.rejects(sendCall(bsc, { chainId: 56, privateKey: KEY, from: ME, to: pair.swap, data: '0x', legacy: true }), LowFunds);
   await sendCall(chain(56), { chainId: 56, privateKey: KEY, from: ME, to: pair.swap, data: '0x', legacy: true });
-  const failed = async (m) => (m === 'eth_getTransactionReceipt' ? { status: '0x0' } : null);
+  const failed = async (m) => (m === 'eth_getTransactionReceipt' ? { transactionHash: H(1), status: '0x0' } : null);
   await assert.rejects(waitReceipt(failed, H(1), { sleep: async () => {} }), (e) => e.reason === 'failed');
 });
 
 test('missing, malformed and unrelated receipts do not advance a step or authorize a retry', async () => {
-  const receipts = [{}, { status: 2 }, { status: false }, { status: '0x0', transactionHash: H(2) }, { status: '0x1', transactionHash: H(1) }];
+  const receipts = [{}, { status: '0x0' }, { status: '0x1' }, { transactionHash: H(1), status: 2 }, { transactionHash: H(1), status: false }, { status: '0x0', transactionHash: H(2) }, { status: '0x1', transactionHash: H(1) }];
   const mined = await waitReceipt(async () => receipts.shift(), H(1), { sleep: async () => assert.ok(receipts.length) });
   assert.equal(mined.transactionHash, H(1));
   assert.equal(receipts.length, 0);
@@ -284,7 +284,7 @@ test('a claim survives restart and stale reads without another prompt, and a fil
     const mine = await readMine(q, market, ME, { claimOf: (id) => notes.get(`pending.claim.${id}`) });
     return tradeStep(mine.trades[0], pair, NOW);
   };
-  for (const receipt of [null, {}, { status: '0x2' }, { status: '0x0', transactionHash: H(2) }, { status: '0x1' }]) {
+  for (const receipt of [null, {}, { status: '0x2' }, { status: '0x0', transactionHash: H(2) }, { status: '0x0' }, { status: '0x1', transactionHash: tx }]) {
     q.receipt = () => receipt;
     assert.equal(stepAction(await screen()), null);
     await assert.rejects(prompt('claimQu', x), (e) => e.reason === 'slow');
@@ -308,7 +308,7 @@ test('a failed QU claim needs another user action and a local journal write befo
   await assert.rejects(t.claimQu(x), /storage unavailable/);
   assert.equal(q.sent.length, 0);
   notes.set = set;
-  q.receipt = (hash) => ({ status: hash === q.sent[0].hash ? '0x0' : '0x1' });
+  q.receipt = (hash) => ({ transactionHash: hash, status: hash === q.sent[0].hash ? '0x0' : '0x1' });
   await assert.rejects(t.claimQu(x), (e) => e.reason === 'failed');
   await prompt('claimQu', x);
   assert.equal(q.sent.length, 1);
@@ -363,7 +363,7 @@ test('restart during a lock, confirmed on BNB later, followed by a pending repor
   assert.equal(stepAction(await screen()), null);
   await assert.rejects(prompt('lockOther', x), (e) => e.reason === 'slow');
   await assert.rejects(t.lockOther({ id: 1 }), (e) => e.reason === 'slow');
-  r.receipt = () => ({ status: '0x1' });
+  r.receipt = (hash) => ({ transactionHash: hash, status: '0x1' });
   assert.equal(stepAction(await screen()), 'report');
   await assert.rejects(prompt('lockOther', x), (e) => e.reason === 'slow');
   await prompt('report', x);
@@ -392,7 +392,7 @@ test('a slow approval cannot trigger another approval, a confirmed allowance let
   await assert.rejects(prompt('lockOther', x), (e) => e.reason === 'slow');
   assert.equal(await screen(), null);
   await assert.rejects(t.lockOther({ id: 1 }), (e) => e.reason === 'slow');
-  r.receipt = () => ({ status: '0x1' });
+  r.receipt = (hash) => ({ transactionHash: hash, status: '0x1' });
   await assert.rejects(prompt('lockOther', x), (e) => e.reason === 'slow');
   assert.equal(await screen(), null);
   await assert.rejects(t.lockOther({ id: 1 }), (e) => e.reason === 'lockUnread');
@@ -454,11 +454,11 @@ test('recover a mined deposit after a restart without paying twice, then reconci
   assert.equal((await notes.get('pending.buy')).kind, 'deposit');
   r.receipt = () => null;
   await assert.rejects(t.post(buy), (e) => e.reason === 'slow');
-  r.receipt = () => ({ status: '0x1', logs: [REMOTE.encodeEventLog('Deposited', [9, ME, pair.token, E18, d.unlockAt])] });
+  r.receipt = (hash) => ({ transactionHash: hash, status: '0x1', logs: [REMOTE.encodeEventLog('Deposited', [9, ME, pair.token, E18, d.unlockAt])] });
   q.receipt = stop;
   await assert.rejects(t.post(buy), /interrupted/);
   assert.equal((await notes.get('pending.buy')).kind, 'post');
-  q.receipt = () => ({ status: '0x1' });
+  q.receipt = (hash) => ({ transactionHash: hash, status: '0x1' });
   await assert.rejects(t.post(buy), (e) => e.reason === 'previousOffer');
   assert.equal(await notes.get('pending.buy'), null);
   assert.equal(await notes.get('deposit'), null);

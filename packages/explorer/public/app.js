@@ -4,6 +4,7 @@
   const I18N = {
     cs: {
       'p2p.mineTitle': "Moje P2P obchody",
+      'p2p.journal': 'Prohlížeč nemůže načíst nebo uložit stav obchodu. Nic se neodeslalo. Zkontrolujte úložiště webu a nemažte jeho data.',
       'p2p.mineSub': "P2P trh už na tomto webu není. Tady dokončíte rozběhnuté obchody a vezmete si zpět mince zamčené v nabídkách.",
       'p2p.connectMine': "Připojte peněženku, se kterou jste obchodovali. Uvidíte své obchody, nabídky a zamčené mince.",
       'p2p.prevMine': "Starší obchody a nabídky, i ty ze starších verzí aplikace, jsou na předchozí burze.",
@@ -299,6 +300,7 @@
     },
     en: {
       'p2p.mineTitle': "My P2P trades",
+      'p2p.journal': 'The browser cannot read or save trade progress. Nothing was sent. Check site storage without clearing site data.',
       'p2p.mineSub': "The P2P market is no longer on this website. Here you finish trades you have started and take back coins locked in your offers.",
       'p2p.connectMine': "Connect the wallet you traded with to see your trades, offers and locked coins.",
       'p2p.prevMine': "Earlier trades and offers, also those from older versions of the app, are on the previous exchange.",
@@ -7183,7 +7185,23 @@
     const salt = () => ethers.hexlify(ethers.randomBytes(32));
     const mined = async (progress, tx, step, lockId) => {
       progress({ tx, step, lockId });
-      const r = await tx.wait();
+      let r;
+      try {
+        r = await tx.wait();
+      } catch (e) {
+        // A wallet speed-up uses the same sender and nonce but a new hash.
+        // An arbitrary replacement is not evidence that the requested call succeeded.
+        const next = e?.replacement;
+        if (e?.code !== 'TRANSACTION_REPLACED' || !next || !same(next.from, tx.from) || next.nonce !== tx.nonce
+          || next.chainId !== tx.chainId || !same(e.receipt?.hash, next.hash) || e.receipt?.status !== 1) throw e;
+        if (e.reason === 'cancelled' && same(next.from, next.to) && next.value === 0n && next.data === '0x') {
+          throw Object.assign(new Error(t('tool.failed')), { code: 'ACTION_REJECTED', cancelledHash: tx.hash });
+        }
+        if (e.reason !== 'repriced' || !same(next.to, tx.to) || next.value !== tx.value || next.data !== tx.data) throw e;
+        progress({ tx: next, step, lockId, replaces: tx.hash });
+        tx = next;
+        r = e.receipt;
+      }
       if (!r.status) throw new Error(t('tool.failed'));
       progress({ tx, r, step, lockId });
       return r;
@@ -7479,6 +7497,19 @@
         return ethers.isHexString(sent?.hash, 32) ? sent : null;
       } catch { return null; }
     }
+    // The injected wallet supplies a hash only after sending. Check that the
+    // browser can retain it before prompting for a payment or a claim.
+    function checkJournal(id) {
+      const k = key('probe', id);
+      try {
+        if (localStorage.getItem(key('sent', id)) !== null && !sentStep(id)) throw new Error();
+        const probe = '0'.repeat(512);
+        localStorage.setItem(k, probe);
+        if (localStorage.getItem(k) !== probe) throw new Error();
+      } catch {
+        throw new Error(t('p2p.journal'));
+      } finally { store.del(k); }
+    }
     function forgetStep(id, hash) {
       // Another tab may already have moved on from approval to lock or report.
       if (sentStep(id)?.hash === hash) store.del(key('sent', id));
@@ -7772,8 +7803,11 @@
       let last = null;
       const show = (text, cls = '') => {
         if (text?.tx && tradeId !== null) {
-          if (!text.r) store.set(key('sent', tradeId), JSON.stringify({ hash: text.tx.hash, step: text.step, lockId: text.lockId, at: Date.now() }));
-          else if (!text.step) forgetStep(tradeId, text.tx.hash);
+          if (!text.r) {
+            if (!text.replaces || sentStep(tradeId)?.hash === text.replaces) {
+              store.set(key('sent', tradeId), JSON.stringify({ hash: text.tx.hash, step: text.step, lockId: text.lockId, at: Date.now() }));
+            }
+          } else if (!text.step) forgetStep(tradeId, text.tx.hash);
         }
         if (text?.tx) { waiting = text.r ? null : text.tx; last = text.r ? text : null; note.set(text.r ? 'done' : 'sent', { tx: text.tx, block: text.r?.blockNumber }); return; }
         if (cls === 'good' && last) { note.set('done', { tx: last.tx, block: last.r.blockNumber, note: text }); last = { ...last, said: true }; return; }
@@ -7793,7 +7827,7 @@
         if (last) { if (!last.said) note.set('done', { tx: last.tx, block: last.r.blockNumber, note: doneText }); } else note.set('done', { title: doneText });
         return true;
       } catch (e) {
-        if (tradeId !== null && waiting && e?.receipt?.status === 0) forgetStep(tradeId, waiting.hash);
+        if (tradeId !== null && waiting && (e?.receipt?.status === 0 || e?.cancelledHash === waiting.hash)) forgetStep(tradeId, waiting.hash);
         note.error(e, waiting);
         button.disabled = false;
         return false;
@@ -7841,6 +7875,7 @@
       const x = mineState.trades.find((y) => String(y.id) === b.dataset.id);
       if (!x || !actions[b.dataset.run]) return;
       const run = async (p) => {
+        if (['lockOther', 'report', 'claimQu'].includes(b.dataset.run)) checkJournal(x.id);
         if (await waitingForStep(x)) throw new Error(t('p2p.sending'));
         if (stepOf(x).action?.run !== b.dataset.run) throw new Error(t('p2p.notConfirmed'));
         return actions[b.dataset.run](x, p);
