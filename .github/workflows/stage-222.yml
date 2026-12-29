@@ -1,0 +1,88 @@
+# One-time branch only. No checkout or execution of downloaded content. No tag or publication.
+name: Stage reviewed Quinvium 2.22.0 assets
+on:
+  push:
+    branches: [release/stage-2.22.0-503082358]
+permissions: {}
+concurrency: stage-draft-503082358
+jobs:
+  upload:
+    if: >-
+      github.repository == 'Lakylife/quinvium' && github.actor == 'Lakylife' &&
+      github.ref == 'refs/heads/release/stage-2.22.0-503082358' &&
+      github.event.created && !github.event.deleted && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    env:
+      SOURCE: 70ede30fbca1077560e3f9e5da81b75cae7c6ebe
+      API: repos/Lakylife/quinvium
+    steps:
+      - name: Confirm workflow run, attempt, source and artifact provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "$API/actions/runs/52620963018" | jq -e --arg sha "$SOURCE" '
+            .head_repository.full_name == "Lakylife/quinvium" and .head_branch == "main" and
+            .head_sha == $sha and .run_attempt == 1 and .event == "workflow_dispatch" and
+            .path == ".github/workflows/unsigned-rc.yml" and .conclusion == "success"'
+          gh api "$API/actions/runs/52620963018/artifacts" > artifacts.json
+          for pair in windows-2025:18187407913 macos-26-intel:18187442774; do
+            os=${pair%:*}
+            id=${pair#*:}
+            jq -e --arg id "$id" --arg name "unsigned-2.22.0-$os-$SOURCE-1" '
+              .total_count == 2 and any(.artifacts[]; (.id | tostring) == $id and .name == $name and (.expired | not))' artifacts.json
+            gh api "$API/actions/artifacts/$id/zip" > "$os.zip"
+          done
+          sha256sum --strict -c <<'HASHES'
+          404d90683bddcd3c4e5c1f5b177d9dec7b9aceee3613fdffb5978ae26304d2c3  windows-2025.zip
+          08721c597cd8304892db4a5e3731b4e42f90bafc2f8bfeb17b0eb9106f565a67  macos-26-intel.zip
+          HASHES
+      - name: Extract only the seven reviewed files and reproduce the checksum list
+        run: |
+          set -euo pipefail
+          mkdir stage
+          unzip -q windows-2025.zip 'Quinvium-*' -d stage
+          unzip -q macos-26-intel.zip 'Quinvium-*' -d stage
+          cd stage
+          test "$(find . -mindepth 1 | wc -l)" = 7
+          test "$(find . -type f | wc -l)" = 7
+          sha256sum Quinvium-2.22.0-Windows-x64.exe Quinvium-2.22.0-Windows-x64.zip \
+            Quinvium-2.22.0-macOS-x64.zip Quinvium-Node-2.22.0.tar.gz \
+            Quinvium-Node-2.22.0-Windows-x64.zip Quinvium-Node-Miner-2.22.0-Windows-x64.zip \
+            Quinvium-Wallet-Chrome-2.22.0.zip > SHA256SUMS.txt
+          echo 'a3c8def8bdf81abeb8745d946375ee8f3de415a7a58011953f1ee25147041d6d  SHA256SUMS.txt' | sha256sum --strict -c -
+          sha256sum --strict -c SHA256SUMS.txt
+      - name: Add files to the exact empty draft without replacing any asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd stage
+          draft="$API/releases/503082358"
+          validate() {
+            gh api "$draft" | jq -e --arg sha "$SOURCE" --argjson count "$1" '
+              .id == 503082358 and .draft and (.prerelease | not) and .tag_name == "v2.22.0" and
+              .target_commitish == $sha and (.assets | length) == $count'
+          }
+          count=0
+          for name in Quinvium-* SHA256SUMS.txt; do
+            for attempt in 1 2 3 4 5; do
+              if validate "$count"; then break; fi
+              test "$attempt" -lt 5
+              sleep 2
+            done
+            hash=$(sha256sum "$name" | cut -d' ' -f1)
+            printf 'Authorization: Bearer %s\n' "$GH_TOKEN" |
+              curl --fail --silent --show-error --request POST --header @- \
+              --header 'Content-Type: application/octet-stream' --upload-file "$name" \
+              "https://uploads.github.com/$draft/assets?name=$name" |
+              jq -e --arg name "$name" --arg digest "sha256:$hash" '
+                .name == $name and .state == "uploaded" and .digest == $digest'
+            count=$((count + 1))
+          done
+          sleep 2
+          validate 8
