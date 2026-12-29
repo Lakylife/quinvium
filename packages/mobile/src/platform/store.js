@@ -1,11 +1,17 @@
 // Settings and public data (addresses, the list of sent transactions, remembered nodes). Nothing secret goes here.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// A journal read failure must never look like the absence of an earlier transaction.
+async function getStrict(key, fallback) {
+  const v = await AsyncStorage.getItem(key);
+  return v == null ? fallback : JSON.parse(v);
+}
+
 export const store = {
+  getStrict,
   async get(key, fallback) {
     try {
-      const v = await AsyncStorage.getItem(key);
-      return v == null ? fallback : JSON.parse(v);
+      return await getStrict(key, fallback);
     } catch {
       return fallback;
     }
