@@ -2,6 +2,7 @@
 (() => {
   const el = (id) => document.getElementById(id);
   const d = window.desktop;
+  const { catchingUp, headUpdates, explorerPages } = window.NodeRefresh;
   const i18n = window.AetherI18n;
   const tr = i18n.t;
   // The same rule as packages/desktop/src/pool-url.cjs: a pool's server address from the chain must be a plain address.
@@ -24,7 +25,6 @@
     return `${Math.round(h)} H/s`;
   };
   const wallet = (cmd) => new Promise((r) => chrome.runtime.sendMessage({ cmd }, r));
-  let height = null;
   let seedShown = false;
   let seedSet = false;
   let last = null;
@@ -61,7 +61,7 @@
     const mark = name in NAV_PARENT ? NAV_PARENT[name] : name;
     document.querySelectorAll('.page-tabs button[data-tab]').forEach((x) => x.classList.toggle('active', x.dataset.tab === mark));
     for (const s of TABS) el(`tab-${s}`).hidden = s !== section;
-    if (name === 'mining') { fillAddress(); drawCharts(); showPoolEarnings(); drawPools(); updateDistribution(); showRunPool(); }
+    if (name === 'mining') { fillAddress(); drawCharts(); showPoolEarnings(); if (lastStats) drawPools(); updateDistribution(); showRunPool(); }
     if (pools) el('m-pools').scrollIntoView({ block: 'start' });
     if (section === 'explorer') showExplorerPage(path ?? EXPLORER_PAGES[name], name !== 'explorer');
     if (name === 'about') showAbout();
@@ -509,8 +509,8 @@
     box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img"><path class="line" d="${path}"/></svg>`;
   }
 
-  async function rpc(method, params = []) {
-    const r = await fetch(`http://127.0.0.1:${nodePort()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  async function rpc(method, params = [], signal = AbortSignal.timeout(10_000)) {
+    const r = await fetch(`http://127.0.0.1:${nodePort()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
     return (await r.json()).result;
   }
 
@@ -663,8 +663,9 @@
 
   async function showPoolEarnings() {
     const pool = last?.miner.pool;
+    if (!pool || document.hidden || current !== 'mining' || catchingUp(lastStats)) return;
     const address = await payoutAddress();
-    if (!pool || !address) return;
+    if (!address) return;
     const pending = await poolAt(pool.address, await chain()).pendingOf(address).catch(() => null);
     if (pending !== null) el('m-pending').textContent = `${coin(pending)} ${lastStats?.currency ?? ''}`;
   }
@@ -737,6 +738,12 @@
       if (!trusted) throw new Error('This address is not a pool from the network factory.');
       await d.runPool(address);
       await refresh();
+      // Starting a pool can change the access mode from local to LAN.
+      if (address) {
+        el('n-access').value = last.node.access;
+        el('n-outbound').checked = last.node.p2pOutboundOnly;
+        showAccessOptions();
+      }
       showRunPool();
     } catch (e) {
       el('s-pool-error').textContent = errorText(e);
@@ -744,12 +751,12 @@
   };
 
   async function drawCharts() {
-    if (el('tab-mining').hidden) return;
+    if (document.hidden || el('tab-mining').hidden) return;
     const s = await d.state();
     chart(el('c-rate'), s.miner.history);
     // The chart is history, the number next to it is for now: a stopped miner has no hashrate.
     el('c-rate-now').textContent = s.miner.running && s.miner.history.length ? hashRate(s.miner.history.at(-1)) : '';
-    if (!s.node.running) return;
+    if (!s.node.running || !lastStats || catchingUp(lastStats)) return;
     const series = await rpc('aether_charts', [120]).catch(() => null);
     if (series) {
       chart(el('c-diff'), series.map((p) => Number(p.difficulty)));
@@ -788,8 +795,6 @@
       else if (a.behindNat) hint = tr('The internet provider shares one public address between customers, so this computer cannot be reached from the internet. Ask the provider for a public IP address.');
       else if (a.upnp) hint = tr('The router opened ports {ports} automatically. Wallets on mobile data can connect.', { ports: a.ports.join(', ') });
       else hint = tr('The router did not open the ports automatically. In the router settings, forward TCP ports {ports} to {ip}.', { ports: a.ports.join(', '), ip: a.internal ?? s.node.lan ?? '' });
-    } else if (s.node.access === 'lan') {
-      hint = tr('Phones on mobile data cannot connect. Choose the internet option for that.');
     }
     el('n-access-hint').textContent = hint;
     const open = e?.p2pOpen;
@@ -801,8 +806,21 @@
     if (document.activeElement !== el('n-share-public')) el('n-share-public').checked = !!sh.on;
     el('n-share-public-state').textContent = !sh.on ? '' : sh.status === 'on' ? tr('Shared at {url}. Other nodes check it and list it.', { url: sh.url ?? '' })
       : sh.status === 'error' ? tr('Sharing does not work: {reason}', { reason: sh.error ?? '' }) : tr('Starting the tunnel…');
-    el('n-public-row').hidden = el('n-access').value !== 'internet';
-    el('n-public-note').hidden = el('n-access').value !== 'internet';
+    showAccessOptions();
+  }
+
+  function showAccessOptions() {
+    const access = el('n-access').value;
+    const outbound = access === 'off' && el('n-outbound').checked;
+    el('n-outbound-row').hidden = access !== 'off';
+    el('n-discovery').hidden = outbound;
+    el('n-upnp').disabled = outbound;
+    if (outbound) el('n-upnp').checked = false;
+    el('n-upnp-state').hidden = outbound;
+    el('n-public-row').hidden = access !== 'internet';
+    el('n-public-note').hidden = access !== 'internet';
+    el('n-upnp-row').hidden = access === 'internet';
+    el('n-lan-note').hidden = access !== 'lan';
   }
 
   /** The Explorer and the wallet follow the node that runs now: after switching networks the node has another port. */
@@ -814,8 +832,8 @@
     if (walletChain !== chainId) await chrome.storage.local.set({ chainId });
     if (explorer && explorer.origin !== `http://127.0.0.1:${s.node.rpc}`) {
       explorer = await d.explorerInfo();
-      await trustExplorer();
       reloadExplorer();
+      await trustExplorer();
     }
   }
 
@@ -824,16 +842,47 @@
     document.querySelectorAll('.lock-facts').forEach((x) => { x.removeAttribute('data-t'); x.textContent = tr('No premine · Chain ID {id} · Open source', { id }); });
   }
 
+  let savingPow = false;
+  function showPowOptions() {
+    const saved = String(last?.node?.powThreads ?? 'auto');
+    const select = el('n-pow-threads');
+    select.disabled = savingPow;
+    el('n-pow-save').disabled = savingPow || !last?.node || select.value === saved;
+    el('n-pow-save').textContent = last?.node?.running ? tr('Save and restart the node') : tr('Save');
+  }
+
+  let syncRateTimer;
+  function showSyncRate(active, rate) {
+    clearTimeout(syncRateTimer);
+    el('n-sync').hidden = !active;
+    el('n-sync-rate').textContent = Number.isFinite(rate)
+      ? tr('{n} blocks/s', { n: rate.toLocaleString(i18n.locale(), { maximumFractionDigits: 2 }) }) : '—';
+    if (active) syncRateTimer = setTimeout(() => { el('n-sync-rate').textContent = '—'; }, 15000);
+  }
+
   async function refresh() {
     const s = await d.state();
     if (last?.node.network !== s.node.network || !s.node.running) {
       lastStats = null;
+      minedTotal = null;
+      heads.reset();
+      showSyncRate(false);
       updateDistribution();
       poolDraw++;
     }
+    if (last?.node?.powThreads !== s.node.powThreads) el('n-pow-threads').value = String(s.node.powThreads ?? 'auto');
     last = s;
+    showPowOptions();
     seedSet = !!s.node.seed;
-    if (!seedShown) { el('n-seed').value = s.node.seed; el('n-access').value = s.node.access ?? (s.node.share ? 'lan' : 'off'); el('n-public-host').value = s.node.publicHost ?? ''; el('n-upnp').checked = s.node.upnp !== false; el('m-power').value = s.miner.power; seedShown = true; }
+    if (!seedShown) {
+      el('n-seed').value = s.node.seed;
+      el('n-access').value = s.node.access ?? (s.node.share ? 'lan' : 'off');
+      el('n-public-host').value = s.node.publicHost ?? '';
+      el('n-outbound').checked = s.node.p2pOutboundOnly === true;
+      el('n-upnp').checked = s.node.upnp === true;
+      el('m-power').value = s.miner.power;
+      seedShown = true;
+    }
     el('m-proofs').checked = s.hashrateProofs !== false;
     el('m-power-value').textContent = `${el('m-power').value} %`;
     el('version').textContent = tr('Version {v}', { v: s.version });
@@ -912,11 +961,15 @@
       if (e.mined) showMined(e.mined);
       const s = e.stats;
       const firstStats = !lastStats;
+      const caughtUp = catchingUp(lastStats) && !catchingUp(s);
       lastStats = s;
+      if (!document.hidden && !el('tab-explorer').hidden) pages.onNodeAnswer();
       if (firstStats && current === 'mining') drawPools();
+      if (caughtUp && current === 'mining') { drawCharts(); showPoolEarnings(); }
       updateDistribution();
       if (!booted) { showBoot(s.peers ? 2 : 1); setTimeout(() => showBoot(3), 1200); }
       el('n-height').textContent = number(s.height);
+      showSyncRate(s.syncing || s.behind > 3, e.syncRate);
       el('n-peers').textContent = s.peers;
       el('n-diff').textContent = number(s.difficulty);
       el('n-pool').textContent = s.mempool;
@@ -924,14 +977,14 @@
       if (s.chainId) showChainFacts(s.chainId);
       el('m-reward').textContent = `${coin(s.reward)} ${s.currency}`;
       el('m-network').textContent = hashRate(Number(s.hashrate));
-      el('n-hint').textContent = tr(s.peers ? 'Your computer verifies the whole chain itself. Your data stays with you.'
+      el('n-hint').textContent = !s.peers && last?.node?.p2pOutboundOnly ? tr('Waiting for an outgoing connection to a peer.')
+        : tr(s.peers ? 'Your computer verifies the whole chain itself. Your data stays with you.'
         : seedSet ? 'Connecting to the other computer. It needs the Quinvium app open on the same network.'
           : 'Looking for other computers on the local network. For now the chain is only on this one.');
       // While catching up, how many blocks are left: the user sees it moving instead of a bare "syncing".
       const catching = s.behind > 0 ? tr('catching up, {n} blocks left', { n: number(s.behind) }) : tr('syncing');
       el('status').textContent = `${s.network} · ${tr('block {n}', { n: number(s.height) })}${s.syncing || s.behind > 3 ? ` · ${catching}` : ''}`;
-      // A new block refreshes only the overview. A transfer, deposit or wallet settings being edited must not close under the user's hands.
-      if (s.height !== height) { height = s.height; if (el('app').querySelector('#balance')) refreshWallet(); drawTape(s.height); }     // #balance of the real wallet, not of the still copy behind the Send dialog
+      heads.update(s, !document.hidden);
     }
   });
 
@@ -942,15 +995,39 @@
     refresh();
   };
   el('n-stop').onclick = async () => { await d.stopNode(); refresh(); };
+  el('n-pow-threads').onchange = showPowOptions;
+  el('n-pow-save').onclick = async () => {
+    const value = el('n-pow-threads').value;
+    el('n-pow-error').textContent = '';
+    savingPow = true;
+    showPowOptions();
+    try {
+      await d.setNetworkOptions({ powThreads: value === 'auto' ? null : Number(value) });
+      await refresh();
+    } catch (e) {
+      el('n-pow-error').textContent = errorText(e);
+    } finally {
+      savingPow = false;
+      showPowOptions();
+    }
+  };
   el('n-share-public').onchange = async (e) => {
     e.target.disabled = true;
     try { await window.desktop.setSharePublic(e.target.checked); } finally { e.target.disabled = false; }
   };
-  el('n-access').onchange = () => { el('n-public-row').hidden = el('n-access').value !== 'internet'; el('n-public-note').hidden = el('n-access').value !== 'internet'; };
+  el('n-access').onchange = showAccessOptions;
+  el('n-outbound').onchange = showAccessOptions;
   el('n-seed-save').onclick = async () => {
     el('n-seed-error').textContent = '';
     try {
-      await d.setNetworkOptions({ seed: el('n-seed').value, access: el('n-access').value, publicHost: el('n-public-host').value, upnp: el('n-upnp').checked });
+      const access = el('n-access').value;
+      await d.setNetworkOptions({
+        seed: el('n-seed').value, access, publicHost: el('n-public-host').value,
+        p2pOutboundOnly: access === 'off' && el('n-outbound').checked,
+        upnp: access === 'internet' ? undefined : el('n-upnp').checked,
+      });
+      if (access !== 'off') el('n-outbound').checked = false;
+      if (access === 'internet') el('n-upnp').checked = last?.node?.upnp === true;
     } catch (e) {
       el('n-seed-error').textContent = errorText(e);
     }
@@ -993,15 +1070,6 @@
     if (!sites[explorer.origin]) await chrome.storage.local.set({ sites: { ...sites, [explorer.origin]: { at: Date.now() } } });
   }
   const explorerUrl = (hash = '') => `${explorer.url}?embedded=1&lang=${i18n.lang()}&theme=${shownTheme()}${hash}`;
-  async function openExplorer() {
-    if (explorer) return;
-    explorer = await d.explorerInfo();
-    // The page loads first; the wallet's trust follows. A wallet that answers late must not leave the tab blank.
-    el('explorer-view').src = explorerUrl();
-    watchExplorer();
-    await trustExplorer().catch(() => {});
-  }
-
   /**
    * A blank Explorer tab told nobody why (tester report of 18 December 2026, Windows pool server after 2.19.1). The tab now says
    * when the page did not load or crashed, shows the page's last errors so they can be reported, and offers a retry and the
@@ -1021,59 +1089,53 @@
     clearTimeout(explorerTimer);
     explorerTimer = setTimeout(() => explorerProblem(tr('The Explorer is still loading. A node on a slow disk or a busy pool server can take a while to answer.')), 20_000);
   }
-  {
-    const view = el('explorer-view');
-    view.addEventListener('dom-ready', () => explorerProblem(null));
-    view.addEventListener('did-fail-load', (e) => {
-      // A load replaced by a newer address ends with ERR_ABORTED (-3); that is not a failure.
-      if (e.errorCode === -3 || e.isMainFrame === false) return;
-      explorerErrors.push(`${e.errorCode} ${e.errorDescription} ${e.validatedURL ?? ''}`.trim());
-      explorerProblem(tr('The Explorer did not load.'));
-    });
-    view.addEventListener('render-process-gone', (e) => {
-      explorerErrors.push(`renderer: ${e.details?.reason ?? e.reason ?? 'gone'}`);
-      explorerProblem(tr('The Explorer did not load.'));
-    });
-    view.addEventListener('console-message', (e) => {
-      if (e.level !== 3 && e.level !== 'error') return;
-      explorerErrors.push(`${e.message} (${String(e.sourceId ?? '').split('/').pop()}:${e.line ?? ''})`);
-      if (explorerErrors.length > 40) explorerErrors.splice(0, explorerErrors.length - 40);
-      if (!el('explorer-fail').hidden) el('explorer-fail-log').textContent = explorerErrors.slice(-8).join('\n');
-    });
-    el('explorer-retry').onclick = () => {
-      explorerProblem(null);
-      if (!explorer) { window.showTab('explorer'); return; }
-      watchExplorer();
-      view.loadURL(explorerUrl()).catch(() => {});
-    };
-    el('explorer-browser').onclick = () => { if (explorer) window.open(explorer.url); };
+  const view = el('explorer-view');
+  function explorerError(message) {
+    explorerErrors.push(message);
+    if (explorerErrors.length > 40) explorerErrors.splice(0, explorerErrors.length - 40);
+    if (!el('explorer-fail').hidden) el('explorer-fail-log').textContent = explorerErrors.slice(-8).join('\n');
   }
-  /** Shows an Explorer page. Swap and bridge have no Explorer header, as if they were app tabs. */
+  view.addEventListener('console-message', (e) => {
+    if (e.level !== 3 && e.level !== 'error') return;
+    explorerError(`${e.message} (${String(e.sourceId ?? '').split('/').pop()}:${e.line ?? ''})`);
+  });
+  const pages = explorerPages({
+    view,
+    loading() { explorerProblem(null); watchExplorer(); },
+    ready() { explorerProblem(null); },
+    failed(message) {
+      explorerError(message);
+      explorerProblem(tr('The Explorer did not load.'));
+    },
+    navigate({ path, solo }) {
+      // Swap and bridge have no Explorer header, as if they were app tabs.
+      const target = JSON.stringify(String(path).replace(/^#/, '') || '/');
+      view.executeJavaScript(`document.body.classList.toggle('solo', ${!!solo}); window.explorerGo ? window.explorerGo(${target}) : (location.hash = '#' + ${target});`).catch(() => {});
+    },
+  });
+  let openingExplorer;
   async function showExplorerPage(path, solo) {
-    await openExplorer();
-    const view = el('explorer-view');
-    const target = JSON.stringify(String(path).replace(/^#/, '') || '/');
-    const go = () => view.executeJavaScript(`document.body.classList.toggle('solo', ${!!solo}); window.explorerGo ? window.explorerGo(${target}) : (location.hash = '#' + ${target});`).catch(() => {});
-    if (!viewReady || view.isLoading()) view.addEventListener('did-finish-load', go, { once: true });
-    else go();
-  }
-  /** A specific Explorer page directly in the app, with the wallet signed in. Older links with #/ keep working. */
-  window.openExplorer = (path) => window.showTab('explorer', { path: String(path).replace(/^#/, '') });
-  // Assigning `src` while loading ends with ERR_ABORTED. The last address wins; the previous load may be aborted.
-  let viewReady = false;
-  el('explorer-view').addEventListener('dom-ready', () => { viewReady = true; }, { once: true });
-  const reloadExplorer = () => {
-    if (!explorer) return;
-    const view = el('explorer-view');
-    if (!viewReady) {
-      view.addEventListener('dom-ready', reloadExplorer, { once: true });
-      return;
+    // All clicks during startup share the same local origin lookup. Wallet trust
+    // remains independent of page loading, so a slow wallet cannot block navigation.
+    if (!explorer) {
+      openingExplorer ??= d.explorerInfo().catch((e) => {
+        explorerError(e.message);
+        explorerProblem(tr('The Explorer did not load.'));
+        return null;
+      }).finally(() => { openingExplorer = null; });
+      const info = await openingExplorer;
+      if (!info) return;
+      if (!explorer) {
+        explorer = info;
+        trustExplorer().catch(() => {});
+      }
     }
-    watchExplorer();
-    view.loadURL(explorerUrl()).catch(() => {});
-    const tab = window.currentTab();
-    if (tab === 'swap' || tab === 'bridge' || tab === 'p2p') view.addEventListener('did-finish-load', () => showExplorerPage(EXPLORER_PAGES[tab], true), { once: true });
-  };
+    pages.show(explorerUrl(), { path, solo });
+  }
+  el('explorer-retry').onclick = () => { if (explorer) pages.reload(explorerUrl()); else window.showTab('explorer'); };
+  el('explorer-browser').onclick = () => { if (explorer) window.open(explorer.url); };
+  window.openExplorer = (path) => window.showTab('explorer', { path: String(path).replace(/^#/, '') });
+  const reloadExplorer = () => { if (explorer) pages.reload(explorerUrl()); };
   el('a-docs').onclick = () => window.openExplorer('/api');
   el('a-explorer').onclick = () => window.showTab('explorer');
   el('side-lock').onclick = async () => {
@@ -1097,21 +1159,32 @@
 
   // ---- the block tape at the top: the latest blocks as hexagons; a block found by this wallet is black ----------------
   const TAPE = 16;
-  const tapeBlocks = new Map();
-  let tapeTop = 0;
-  async function drawTape(top) {
-    if (top < tapeTop) { tapeBlocks.clear(); tapeTop = 0; }     // another network or a reorganisation: start over
-    if (top === tapeTop) return;
-    const fresh = tapeTop ? top : null;
+  const heads = headUpdates({
+    limit: TAPE,
+    read: (signal, count) => rpc('aether_recentBlocks', [count], AbortSignal.any([signal, AbortSignal.timeout(8000)])),
+    wallet() {
+      // Only refresh the real overview, never a transfer, approval, lock screen or the copy behind the Send dialog.
+      if (!window.appLocked() && el('app').querySelector('#balance')) refreshWallet();
+    },
+    clear() {
+      tapeTop = null;
+      el('tape').replaceChildren();
+      el('n-blocks').replaceChildren();
+    },
+    draw: drawTape,
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) heads.update(lastStats, true); });
+  let tapeTop = null;
+  function drawTape(rows) {
+    // A fast sync can advance while this request is in flight. Use the actual
+    // heights returned by the node, never the older poll's height as a label.
+    const tapeBlocks = new Map(rows.map((b) => [b.number, {
+      txs: b.txCount, miner: String(b.miner).toLowerCase(), time: b.timestamp,
+    }]));
+    const want = [...tapeBlocks.keys()];
+    const top = want[0];
+    const fresh = tapeTop === null ? null : top;
     tapeTop = top;
-    const want = [];
-    for (let n = top; n > top - TAPE && n >= 0; n--) want.push(n);
-    await Promise.all(want.filter((n) => !tapeBlocks.has(n)).map(async (n) => {
-      const b = await rpc('eth_getBlockByNumber', [`0x${n.toString(16)}`, false]).catch(() => null);
-      if (b) tapeBlocks.set(n, { txs: b.transactions.length, miner: String(b.miner).toLowerCase(), time: Number(b.timestamp) });
-    }));
-    for (const n of tapeBlocks.keys()) if (n <= top - TAPE) tapeBlocks.delete(n);
-    if (top !== tapeTop) return;     // a newer block arrived while this one loaded
     const me = el('m-address').textContent.trim().toLowerCase();
     el('tape').replaceChildren(...want.map((n) => {
       const b = tapeBlocks.get(n);
@@ -1127,10 +1200,10 @@
       x.onclick = () => window.openExplorer(`/block/${n}`);
       return x;
     }));
-    drawLatest(want, me);
+    drawLatest(want, me, tapeBlocks);
   }
   /** Latest blocks on the Network page: the same blocks as the tape, read from this computer's own node. */
-  function drawLatest(numbers, me) {
+  function drawLatest(numbers, me, tapeBlocks) {
     const now = Date.now() / 1000;
     const age = (t) => {
       const s = Math.max(0, Math.round(now - t));

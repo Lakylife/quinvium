@@ -1016,13 +1016,19 @@
   const SLOW_MS = 1500;
   const MAX_WAIT_MS = 45_000;
   /** One request to one node. It fails when the node is down or silent, not when a query merely takes long. */
-  async function ask(base, body) {
+  async function ask(base, body, method) {
     const stop = new AbortController();
     let done = false;
     const answer = fetch(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: stop.signal })
       .then(async (r) => ({ status: r.status, text: await r.text() })).finally(() => { done = true; });
     // Without other nodes (the Explorer in the app or on one's own node) there is nowhere to switch to.
-    if (!NODES.length) return answer;
+    if (!NODES.length) {
+      // A stalled overview read must eventually release the live refresh slot.
+      // Keep wallet submissions, batch requests and other queries untouched.
+      if (!overviewReads.has(method)) return answer;
+      const timer = setTimeout(() => stop.abort(), MAX_WAIT_MS);
+      return answer.finally(() => clearTimeout(timer));
+    }
     const silent = (async () => {
       await sleep(SLOW_MS);
       if (done) return;
@@ -1038,7 +1044,7 @@
   /** nodes.json, read once per page load; a failed read is tried again at the next switch. */
   const savedNodes = () => (siteLoad ??= loadSavedNodes().then((ok) => { if (!ok) siteLoad = null; }));
   /** A JSON-RPC body sent to the node in use; when it does not answer, to the node that replaces it. */
-  async function nodeFetch(body) {
+  async function nodeFetch(body, method) {
     const move = async (from) => {
       await savedNodes();
       // The list of a live node replaces the known one (refreshCommunity) and may be empty by the time that node goes down.
@@ -1049,7 +1055,7 @@
     const base = rpcBase;
     let res = null;
     let error = null;
-    try { res = await ask(base, body); } catch (e) { error = e; }
+    try { res = await ask(base, body, method); } catch (e) { error = e; }
     if (res && res.status < 500 && res.status !== 429) return res;
     // An overloaded node is only compared with the others; a broken or silent one is left out for a while.
     if (NODES.length && res?.status === 429) return (await pickNode()) ? ask(rpcBase, body) : res;
@@ -1062,8 +1068,10 @@
     return ask(rpcBase, body);
   }
 
+  const overviewReads = new Set(['aether_stats', 'aether_recentBlocks', 'aether_recentTxs', 'aether_txs',
+    'aether_activity', 'aether_chartSeries', 'aether_pools', 'aether_minerShares']);
   async function rpc(method, params = []) {
-    const call = async () => JSON.parse((await nodeFetch(JSON.stringify({ jsonrpc: '2.0', id: reqId++, method, params }))).text);
+    const call = async () => JSON.parse((await nodeFetch(JSON.stringify({ jsonrpc: '2.0', id: reqId++, method, params }), method)).text);
     let data = await call();
     // The node's per-address limit was reached (other tabs, a wallet on the same connection): wait a little and try again
     // instead of showing an error.
@@ -1189,9 +1197,21 @@
     }).catch(() => {});
   }
 
-  async function refreshStats() {
+  let statsRun = null;
+  function refreshStats() {
+    if (statsRun?.base === rpcBase) return statsRun.promise;
+    const job = { base: rpcBase };
+    statsRun = job;
+    job.promise = readStats(job).finally(() => { if (statsRun === job) statsRun = null; });
+    return job.promise;
+  }
+
+  async function readStats(job) {
     try {
-      stats = await rpc('aether_stats');
+      const result = await rpc('aether_stats');
+      // nodeFetch can successfully retry the read on a replacement node.
+      if (statsRun !== job) return null;
+      stats = result;
       refreshCommunity();
       nodeDown = false;
       $('footer-net').textContent = stats.network;
@@ -1212,6 +1232,7 @@
       renderWallet();
       if (pageFailed) { pageFailed = false; render(); }
     } catch (e) {
+      if (statsRun !== job || job.base !== rpcBase) return null;
       nodeDown = true;
       $('footer-status').textContent = t('err.node');
       $('node-dot').style.background = 'var(--danger)';
@@ -1225,32 +1246,67 @@
     ws = new WebSocket(rpcBase.replace(/^http/, 'ws'));
     const mine = ws;
     ws.onopen = () => {
-      ws.send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_subscribe', params: ['newHeads'] }));
+      if (mine !== ws) return;
+      mine.send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_subscribe', params: ['newHeads'] }));
       if (pageFailed) refreshStats();
     };
-    ws.onclose = () => { if (mine === ws) setTimeout(live, 4000); };
-    ws.onerror = () => ws.close();
-    ws.onmessage = async (ev) => {
+    ws.onclose = () => { if (mine === ws) setTimeout(() => { if (mine === ws) live(); }, 4000); };
+    ws.onerror = () => mine.close();
+    ws.onmessage = (ev) => {
+      if (mine !== ws) return;
       const m = JSON.parse(ev.data);
       if (m.method !== 'eth_subscription') return;
       // A tab in the background shows nobody anything: new blocks are only noted and the page catches up when it is shown.
       if (hiddenTab()) { missedBlocks = true; return; }
-      await liveTick();
+      queueLiveTick();
     };
   }
 
   /** Every request costs the public RPC (and its daily limit), so a tab in the background does not ask the node anything. */
   const hiddenTab = () => document.visibilityState === 'hidden';
   let missedBlocks = false;
-  async function liveTick() {
-    await refreshStats();
-    if (route().name === 'home') pageHome(true);
-    // The refresh belongs to a page that may already be gone. Its error has nothing to show.
-    try { await pageTick?.(); fillNames().catch(() => {}); } catch { /* the page has left in the meantime */ }
+  let liveSeq = null;
+  let liveTimer = null;
+  let lastLiveStart = -Infinity;
+  const catchingUp = (s) => !!s?.syncing || s?.behind > 3;
+
+  // A burst of head notifications needs one current view. Keep one trailing
+  // refresh, even if the last block arrived while a slow chart was loading.
+  function queueLiveTick() {
+    missedBlocks = true;
+    if (hiddenTab() || liveSeq === renderSeq || liveTimer !== null) return;
+    const interval = catchingUp(stats) ? 3000 : 300;
+    const wait = Math.max(0, lastLiveStart + interval - performance.now());
+    liveTimer = setTimeout(async () => {
+      liveTimer = null;
+      if (hiddenTab()) return;
+      const seq = renderSeq;
+      liveSeq = seq;
+      missedBlocks = false;
+      lastLiveStart = performance.now();
+      try {
+        const s = await refreshStats();
+        if (seq !== renderSeq) return;
+        if (hiddenTab()) { missedBlocks = true; return; }
+        if (nodeDown || !s) return;
+        if (route().name === 'home') await pageHome(true, s);
+        if (seq !== renderSeq || hiddenTab()) return;
+        await pageTick?.();
+        if (seq === renderSeq) fillNames().catch(() => {});
+      } catch { /* a page may have gone away during the refresh */ }
+      finally {
+        // A slow request on a previous page cannot release the current page's slot.
+        if (liveSeq === seq) {
+          liveSeq = null;
+          if (missedBlocks) queueLiveTick();
+        }
+      }
+    }, wait);
   }
   document.addEventListener('visibilitychange', () => {
     if (hiddenTab() || !stats) return;
-    if (missedBlocks) { missedBlocks = false; liveTick(); } else refreshStats();
+    if (missedBlocks) queueLiveTick();
+    else if (liveSeq !== renderSeq && liveTimer === null) refreshStats();
   });
 
   function toast(html, href) {
@@ -1605,9 +1661,29 @@
   let typeCtx = {};
   /** Deployed network contracts and pools for determining the type. The page lists can then determine the type without another query. */
   async function typeContext() {
+    const base = rpcBase, chain = stats?.chainId;
     const [d, pools] = await Promise.all([deployment().catch(() => null), poolNames().catch(() => new Map())]);
-    typeCtx = { d, pools };
-    return typeCtx;
+    const ctx = { d, pools };
+    if (base === rpcBase && chain === stats?.chainId) typeCtx = ctx;
+    return ctx;
+  }
+
+  // Pool labels are optional on the overview. A slow contract batch must not
+  // block the next refresh or cause a new lookup on every block.
+  let homeLabels = null;
+  function homeTypeContext() {
+    const base = rpcBase, chain = stats?.chainId;
+    if (homeLabels?.base === base && homeLabels.chain === chain) return homeLabels.ready;
+    const job = { base, chain };
+    homeLabels = job;
+    let timer;
+    const deadline = new Promise(resolve => { timer = setTimeout(resolve, SLOW_MS); });
+    const read = typeContext().catch(() => {}).finally(() => {
+      clearTimeout(timer);
+      if (homeLabels === job) homeLabels = null;
+    });
+    job.ready = Promise.race([read, deadline]);
+    return job.ready;
   }
   /** @returns {{ kind: string, call?: object, contract?: string }} */
   function txType(x, ctx = typeCtx) {
@@ -1754,11 +1830,13 @@
 
   /** The live line under the search: the network, the newest block and the next one. The search stays outside so a query being typed does not disappear. */
   function homePulse(s, tip) {
-    const stalled = tip && Date.now() / 1000 - tip.timestamp > STALLED_S;
+    const syncing = catchingUp(s);
+    const stalled = !syncing && tip && Date.now() / 1000 - tip.timestamp > STALLED_S;
     const net = s.network === 'mainnet' ? 'Mainnet' : s.network === 'testnet' ? 'Testnet' : s.network;
-    const next = tip && !stalled ? nextBlock(tip) : null;
+    const next = tip && !stalled && !syncing ? nextBlock(tip) : null;
     return `<div class="pulse"><span class="live${stalled ? ' stalled' : ''}"><i></i>${esc(net)}</span>
       ${tip ? `<span>${t('t.block')} <a href="/block/${tip.number}">#${num(tip.number)}</a> · <span data-ago="${tip.timestamp}">${ago(tip.timestamp)}</span></span>` : ''}
+      ${syncing ? `<span data-sync-status>${esc(t('net.syncing'))}${s.behind > 0 ? ` · ${esc(t('net.behindTitle'))} ${num(s.behind)}` : ''}</span>` : ''}
       ${next ? `<span class="next"><span>${t('home.next')}</span><span class="next-bar" aria-hidden="true"><i id="next-bar" style="width:${next.width.toFixed(1)}%"></i></span><span id="next-left">${esc(next.text)}</span></span>` : ''}
     </div>${stalled ? `<p class="notice">${esc(fill('home.stalled', { t: ago(tip.timestamp) }))}</p>` : ''}`;
   }
@@ -1869,7 +1947,9 @@
   const SPLIT_ROWS = 5;
   let splitCache = null;
   async function homeSplit(height) {
-    if (splitCache && splitCache.network === stats?.network && height - splitCache.height < SPLIT_EVERY && height >= splitCache.height) return splitCache.data;
+    const base = rpcBase;
+    const network = stats?.network;
+    if (splitCache && splitCache.base === base && splitCache.network === network && height - splitCache.height < SPLIT_EVERY && height >= splitCache.height) return splitCache.data;
     const now = Math.floor(Date.now() / 1000);
     const [top, shares] = await Promise.all([rpc('aether_pools', [{ limit: TOP_POOLS, seconds: 86400 }]).catch(() => ({ items: [] })), rpc('aether_minerShares', [{ from: now - 86400, to: now }])]);
     const total = shares.work || 1;
@@ -1895,7 +1975,7 @@
     if (solo.work) rows.push({ ...solo, sub: esc(fill('pools.soloCount', { n: num(solo.count) })), fee: '—' });
     if (rest.work) rows.push({ ...rest, sub: esc(fill('pools.otherCount', { n: num(rest.count) })), fee: '—' });
     const data = { blocks: shares.blocks, rows: rows.map((r) => ({ ...r, share: r.work / total })) };
-    splitCache = { network: stats?.network, height, data };
+    if (base === rpcBase && network === stats?.network) splitCache = { base, network, height, data };
     return data;
   }
 
@@ -1954,32 +2034,67 @@
       <div class="two-col home-mining">${homeSplitCard(split)}${homeRateCard(s, days)}</div>`;
   }
 
-  async function pageHome(silent) {
-    if (!silent) app.innerHTML = skeleton();
+  function homeShell() {
+    app.innerHTML = `<section class="hero"><div class="hero-inner"><div class="hero-main"><h1>${t('home.title')}</h1><p class="hero-sub">${t('home.sub')}</p>
+          <form class="hero-search js-search has-filter" role="search">${filterSelect()}<input type="text" autocomplete="off" spellcheck="false" placeholder="${t('search.ph')}" aria-label="${t('search.ph')}"><button type="submit" title="${t('search.go')}" aria-label="${t('search.go')}">${SEARCH_ICON}</button></form>
+          <div id="home-pulse"></div></div><div id="home-ribbon"></div></div></section><div id="home-live">${skeleton()}</div>`;
+    const hero = app.querySelector('.hero-search');
+    hero.dataset.language = lang;
+    attachSuggest(hero);
+  }
+
+  // Keep the search and latest block links usable while the node is reading
+  // history. A late reply must never replace a different page or network.
+  let homeRun = null;
+  function pageHome(silent, snapshot) {
+    const seq = renderSeq;
+    if (silent && homeRun?.seq === seq) {
+      missedBlocks = true;
+      return homeRun.promise;
+    }
+    const job = { seq };
+    homeRun = job;
+    job.promise = updateHome(silent, snapshot, seq).finally(() => {
+      if (homeRun !== job) return;
+      homeRun = null;
+      if (missedBlocks) queueLiveTick();
+    });
+    return job.promise;
+  }
+
+  async function updateHome(silent, snapshot, seq) {
+    if (!silent && (!$('home-live') || app.querySelector('.hero-search')?.dataset.language !== lang)) homeShell();
+    const base = rpcBase;
+    const current = () => seq === renderSeq && route().name === 'home' && base === rpcBase;
     try {
       const now = Math.floor(Date.now() / 1000);
-      // 14 whole days ending now: the last day is a complete 24 hours, not a day that has only just begun.
-      const [s, blocks, txs, a, history] = await Promise.all([rpc('aether_stats'), rpc('aether_recentBlocks', [HOME_ROWS + 1, 0]), rpc('aether_recentTxs', [100]).then(async (recent) => (showShares() ? recent : [...recent, ...((await rpc('aether_txs', [{ kind: 'transfer', limit: HOME_ROWS }]).catch(() => null))?.items ?? [])])),
-        rpc('aether_activity').catch(() => null), rpc('aether_chartSeries', [{ from: now - 14 * 86400, to: now - 1, bucket: 86400 }]).catch(() => null), typeContext()]);
-      stats = s;
-      const split = await homeSplit(Number(s.height)).catch(() => null);
-      if (route().name !== 'home') return;
-      if (!$('home-live')) {
-        app.innerHTML = `<section class="hero"><div class="hero-inner"><div class="hero-main"><h1>${t('home.title')}</h1><p class="hero-sub">${t('home.sub')}</p>
-          <form class="hero-search js-search has-filter" role="search">${filterSelect()}<input type="text" autocomplete="off" spellcheck="false" placeholder="${t('search.ph')}" aria-label="${t('search.ph')}"><button type="submit" title="${t('search.go')}" aria-label="${t('search.go')}">${SEARCH_ICON}</button></form>
-          <div id="home-pulse"></div></div><div id="home-ribbon"></div></div></section><div id="home-live"></div>`;
-      }
-      // A point is the 24 hours that end at its date; the last one ends now.
-      const days = (history?.items ?? []).map((p) => ({ ...p, day: history.from + (Math.floor((p.time - history.from) / history.bucket) + 1) * history.bucket }));
-      rateDays = { items: days.filter((p) => p.blocks > 0), bucket: history?.bucket ?? 86400 };
+      const [s, blocks] = await Promise.all([snapshot || rpc('aether_stats'), rpc('aether_recentBlocks', [HOME_ROWS + 1, 0])]);
+      if (!current()) return;
+      if (!snapshot) stats = s;
       homeTip = blocks[0] ?? null;
       $('home-pulse').innerHTML = homePulse(s, homeTip);
       $('home-ribbon').innerHTML = ribbon(blocks.slice(0, RIBBON_BLOCKS));
-      $('home-live').innerHTML = homeLive(s, blocks, txs, a, days, split);
       homeClock ??= setInterval(homeSecond, 1000);
+      // The history and mining cards can take much longer than the header.
+      const [txs, a, history, split] = await Promise.all([
+        rpc('aether_recentTxs', [showShares() ? HOME_ROWS : 100]).then(async (recent) => (showShares() ? recent : [...recent, ...((await rpc('aether_txs', [{ kind: 'transfer', limit: HOME_ROWS }]).catch(() => null))?.items ?? [])])),
+        rpc('aether_activity').catch(() => null),
+        rpc('aether_chartSeries', [{ from: now - 14 * 86400, to: now - 1, bucket: 86400 }]).catch(() => null),
+        homeSplit(Number(s.height)).catch(() => null), homeTypeContext(),
+      ]);
+      if (!current()) return;
+      // A point is the 24 hours that end at its date; the last one ends now.
+      const days = (history?.items ?? []).map((p) => ({ ...p, day: history.from + (Math.floor((p.time - history.from) / history.bucket) + 1) * history.bucket }));
+      rateDays = { items: days.filter((p) => p.blocks > 0), bucket: history?.bucket ?? 86400 };
+      previews.clear(); // keep only transactions that still have a row on screen
+      $('home-live').innerHTML = homeLive(s, blocks, txs, a, days, split);
       if (days.length && $('home-plot')) lineChart($('home-plot'), days, history.bucket, (p) => p.txs, (v) => num(Math.round(v)));
       drawRate();
-    } catch (e) { if (!silent) app.innerHTML = errorBox(e.message); }
+    } catch (e) {
+      if (!silent && current() && $('home-live')) $('home-live').innerHTML = errorBox(e.message);
+    } finally {
+      if (seq === renderSeq && base !== rpcBase && route().name === 'home') queueLiveTick();
+    }
   }
 
   // ------------------------------------------------------------- filtry
@@ -2080,6 +2195,7 @@
   const noResults = () => `<div class="empty">${t('f.none')}</div>`;
 
   async function pageBlocks(q) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const miner = q.get('miner')?.trim();
     const bad = miner && !ethers.isAddress(miner);
@@ -2089,6 +2205,7 @@
       limit: PAGE, offset: (pageOf(q) - 1) * PAGE, miner: miner || undefined, minTxs: content === 'with' ? 1 : undefined, onlyEmpty: content === 'empty' || undefined,
       fromBlock: q.get('fromBlock') || undefined, toBlock: q.get('toBlock') || undefined, order: q.get('order') || undefined, ...timeFilter(q),
     }]), rpc('aether_activity').catch(() => null), typeContext()]);
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(t('nav.blocks'))}${blockSummary(a)}
       ${listCard(`${countLine(res.total, res.capped)}${filterForm(`<label>${t('f.miner')}<input class="wide" name="miner" value="${esc(miner ?? '')}" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
         <label>${t('f.fromBlock')}<input class="narrow" name="fromBlock" inputmode="numeric" value="${esc(q.get('fromBlock') ?? '')}" autocomplete="off"></label>
@@ -2114,7 +2231,8 @@
   // Pool names from the factory. To miners a pool is just the reward recipient address; the name helps recognise it.
   let poolCache = null;
   async function poolNames() {
-    if (poolCache && Date.now() - poolCache.at < 60_000) return poolCache.names;
+    const base = rpcBase, chain = stats?.chainId;
+    if (poolCache?.base === base && poolCache.chain === chain && Date.now() - poolCache.at < 60_000) return poolCache.names;
     let names = new Map();
     try {
       const f2 = await poolFactory2();
@@ -2122,7 +2240,7 @@
       const rows = await Promise.all([...list, ...list2].map((a) => poolContract(a).name().then((n) => [a.toLowerCase(), n], () => null)));
       names = new Map(rows.filter(Boolean));
     } catch { /* there are no pools on this network */ }
-    poolCache = { at: Date.now(), names };
+    if (base === rpcBase && chain === stats?.chainId) poolCache = { at: Date.now(), names, base, chain };
     return names;
   }
   /** An address with the name of a pool or system contract, otherwise shortened. */
@@ -2151,9 +2269,11 @@
   };
 
   async function pageBlock(id, q = new URLSearchParams()) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const isHash = id.startsWith('0x');
     const b = await rpc(isHash ? 'eth_getBlockByHash' : 'eth_getBlockByNumber', [isHash ? id : `0x${Number(id).toString(16)}`, false]);
+    if (seq !== renderSeq) return;
     if (!b) { app.innerHTML = `<div class="empty">${t('search.none')} ${esc(id)}</div>`; return; }
     const n = Number(b.number);
     const page = pageOf(q);
@@ -2208,6 +2328,7 @@
       ])}</details></div>`;
     const txs = `<div class="card" id="block-txs"><div class="card-header"><h2>${t('nav.txs')}</h2><span class="card-meta">${esc(fill('blk.inBlock', { n: num(list.total) }))}</span></div>
         ${list.items.length ? txTable(list.items) : emptyState('swap', esc(t('blk.none')), esc(fill('blk.noneNote', { reward: `${aet(income.reward, 0)} ${coin()}` })))}${pagerLinks(base, q, list.total, true)}</div>`;
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(`${t('t.block')} <span class="h-num">#${num(n)}</span>`, '', '', { after: nav, crumb: `#${num(n)}` })}
       ${tabBar(base, [['', t('x.overview')], ['txs', t('nav.txs'), count]], tab)}
       ${tab === 'txs' ? txs : overview}`;
@@ -2266,6 +2387,7 @@
   const txPlace = (x) => Number(BigInt(x.blockNumber ?? 0)) * 1e5 + Number(x.transactionIndex ?? 0);
 
   async function pageTxs(q) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const address = q.get('address')?.trim();
     const bad = address && !ethers.isAddress(address);
@@ -2273,6 +2395,7 @@
     const view = ['pool', 'transfer', 'call', 'create'].includes(q.get('kind')) ? q.get('kind') : '';
     const asc = q.get('order') === 'asc';
     const [a] = await Promise.all([rpc('aether_activity').catch(() => null), typeContext()]);
+    if (seq !== renderSeq) return;
     const query = txQuery(q, address);
     const base = { ...query, kind: undefined, limit: undefined, offset: undefined };
     let items;
@@ -2305,6 +2428,7 @@
       <label>${fill('f.minValue', { coin: esc(coin()) })}<input class="narrow" name="min" inputmode="decimal" value="${esc(q.get('min') ?? '')}" autocomplete="off"></label>${orderField(q)}
       <label>${t('txs.party')}<input class="wide" name="address" value="${esc(address ?? '')}" placeholder="0x…" spellcheck="false" autocomplete="off"></label>${bad ? `<span class="filter-error">${t('f.badAddress')}</span>` : ''}`;
     const views = [['', t('f.all')], ['pool', t('txs.pool')], ['transfer', t('txs.transfers')]];
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(t('nav.txs'), t('txs.lede'))}${txSummary(a)}
       ${listCard(`<div class="tbar-l">${segLinks('/txs', q, 'kind', views, view, t('f.kind'))}<button type="button" class="switch" role="switch" aria-checked="${shares}" data-shares>${'<i aria-hidden="true"></i>'}${t('txs.shares')}</button></div>
         <div class="tbar-r">${filterForm(fields, q, ['kind', 'shares'])}<span class="count">${count}</span>${pagerTop('/txs', q, total)}</div>`,
@@ -2483,8 +2607,10 @@
   const capFirst = (text) => (text ? text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1) : text);
 
   async function pageTx(hash, q = new URLSearchParams()) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const [x, r] = await Promise.all([rpc('eth_getTransactionByHash', [hash]), rpc('eth_getTransactionReceipt', [hash])]);
+    if (seq !== renderSeq) return;
     const title = t('tx.details');
     const line = (status) => `<span class="hash">${esc(short(hash, 10))}</span>${copyBtn(hash)}${status}`;
     // An unknown transaction is not a page error: either it has not arrived yet or the queue dropped it. The coins stayed with the sender.
@@ -2574,6 +2700,7 @@
     const words = input.length > 10 ? input.slice(10).match(/.{1,64}/g) : [];
     const inputCard = `<div class="card input-card"><div class="card-header"><h2>${t('tx.input')}<span class="card-meta">${esc(fill('tx.bytes', { n: num(Math.max(0, (input.length - 2) / 2)) }))}</span></h2>${copyBtn(input)}</div>
       <div class="hexbox">${input === '0x' ? `0x <span class="muted">(${esc(t('tx.inputNone'))})</span>` : esc([input.slice(0, 10), ...words].join(' '))}</div></div>`;
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(title, '', '', { crumb: hash, line: line(status) })}
       ${why?.warn ? `<div class="notice">${esc(why.text)}</div>` : ''}
       ${r && !ok ? `<div class="notice fail-note"><p>${t('tx.failedNote')}</p>${reason ? `<p><b>${t('tx.reason')}:</b> ${esc(reason.text)}</p>${reason.tip ? `<p>${esc(reason.tip)}</p>` : ''}` : ''}</div>` : ''}
@@ -2725,6 +2852,7 @@
   }
 
   async function pageAddress(a, q) {
+    const seq = renderSeq;
     app.innerHTML = skeleton();
     const tab = q.get('tab') ?? 'txs';
     // The count of transactions is the one the list shows: every transaction of the address, failed ones included. The node's summary
@@ -2734,6 +2862,7 @@
     const [info, , counted] = await Promise.all([rpc('aether_addressInfo', [a]), typeContext(), listsAll ? null : rpc('aether_txs', [{ address: a, limit: 1 }]).catch(() => null)]);
     let every = counted;
     // A pool receives block rewards from the network and pays out inside the contract: this is not visible in transactions; the page says so.
+    if (seq !== renderSeq) return;
     const [isPool, operated] = await Promise.all([
       info.isContract ? poolVersion(a).then((v) => v > 0) : false,
       info.isContract ? [] : rpc('aether_poolsOf', [a]).catch(() => []),
@@ -2807,6 +2936,7 @@
     const tag = `<div class="h-line"><span class="tagline">${IC[info.isContract ? 'code' : 'wallet']}${esc(kind)}</span></div>`;
     const line = `<span class="hash">${esc(a)}</span>${copyBtn(a)}<button type="button" class="copy-btn" id="show-qr" title="${esc(t('addr.qr'))}" aria-label="${esc(t('addr.qr'))}">${IC.qr}</button>`;
     const right = isPool ? `<a class="ghost-btn" href="/pool/${esc(a)}">${IC.users}${esc(t('addr.poolPage'))}</a>` : '';
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(title, '', right, { pic: avatar(a, 'large'), after: tag, line, crumb: a, cls: 'address-head' })}
       <div class="metric-grid">
         ${metricWith('wallet', t('t.balance'), `${aet(info.balance, 4)} <em>${unit}</em>`, isPool ? esc(t('addr.notPaid')) : info.isContract ? '' : esc(t('addr.spendable')))}
@@ -3394,6 +3524,7 @@
 
   /** Charts and the table are two views of the same data. Both live in the address, so they survive a page reload and a change of period. */
   async function pageCharts(q) {
+    const seq = renderSeq;
     const range = CHART_RANGES.find(([id]) => id === q.get('range'))?.[0] ?? '24h';   // only a known id, never the raw address text
     const table = q.get('view') === 'table';
     // Small numbers, for example fees in tenths of a coin: axis labels are rounded to significant digits, not to zero.
@@ -3446,6 +3577,7 @@
       : table ? `<div class="card chart-table" id="chart-table"><div class="table-wrap"><table><thead><tr><th>${t('f.time')}</th><th>${t('t.blocks')}</th>${metrics.map(([, title]) => `<th class="num">${title}</th>`).join('')}</tr></thead><tbody>
         ${[...s.items].reverse().map((p) => `<tr><td>${esc(new Date(p.time * 1000).toLocaleString(locale()))}</td><td>${num(p.blocks)}</td>${metrics.map(([,, read, format]) => `<td class="num">${read(p) === null ? '—' : esc(format(read(p)))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`
         : `<div class="chart-grid">${metrics.map((m) => `<div class="card chart-card"><div class="card-header"><div class="chart-title"><h2>${m[1]}</h2><small>${esc(subOf(m))}</small></div><div class="chart-now"><span class="chart-value" id="now-${m[0]}"></span><small id="high-${m[0]}"></small></div></div><div class="card-body"><div class="plot" id="plot-${m[0]}"></div></div></div>`).join('')}</div>`;
+    if (seq !== renderSeq) return;
     app.innerHTML = `${head(t('nav.charts'), t('charts.sub'))}${totals}${toolbar}${body}`;
     if (table || !s.items.length) return;
     const draw = () => {
@@ -8233,7 +8365,9 @@
     walletTick = () => { if (route().name === 'p2p' && !mineState.busy && !p2pRunning) refreshMine(); };
     pageTick = async () => {
       if (route().name !== 'p2p') return;
-      if (await load()) draw(); else if (P2P_MARKET) plot();
+      const changed = await load();
+      if (!tradePage.isConnected) return;
+      if (changed) draw(); else if (P2P_MARKET) plot();
       if (!mineState.busy && !p2pRunning) { await loadMine().catch(() => {}); drawMine(); }
     };
     if (!P2P_MARKET) return;
@@ -8277,6 +8411,8 @@
   // (for example "Cannot set properties of null" from an element that disappeared) and if it still finishes later, the new one is drawn again.
   let renderSeq = 0;
   let renderDone = 0;
+  // These pages check their render sequence before committing asynchronous results.
+  const guardedRoutes = new Set(['home', 'blocks', 'block', 'txs', 'tx', 'address', 'charts']);
   // The page drawn last. Another page shows its outline at once, so a slow node never leaves the previous page in view under the new address.
   let drawnRoute = '';
   /** Title, description and canonical address of the page for search engines and shared links. */
@@ -8288,10 +8424,18 @@
     const canonical = document.querySelector('link[rel=canonical]');
     if (canonical) canonical.href = `${location.origin}${location.pathname}`;
   }
+  let starting = true;
   async function render() {
+    // Desktop route requests may arrive before the first stats response.
+    // Show the requested page immediately, then let init load its data once.
+    if (starting && embedded && !ONLY_PAGE) return showRoute(route());
     const seq = ++renderSeq;
+    // Carry a queued head notification across navigation without waiting for the old page.
+    if (missedBlocks) queueLiveTick();
+    let r;
     try {
-      const out = await renderPage();
+      r = route();
+      const out = await renderPage(r);
       if (seq === renderSeq) { pageMeta(); fillNames().catch(() => {}); }
       document.querySelectorAll('.js-search').forEach(attachSuggest);
       return out;
@@ -8300,7 +8444,8 @@
       return undefined;
     } finally {
       if (seq === renderSeq) renderDone = seq;
-      else if (renderDone === renderSeq) render();
+      // A discarded read must not start another render and erase a new search or filter.
+      else if (!guardedRoutes.has(r?.name) && (renderDone === renderSeq || (drawnRoute === 'home' && !$('home-live')))) render();
     }
   }
   /** Highlights the page in the menu, again also when placeNav has moved a link under More after the page was drawn. */
@@ -8309,20 +8454,25 @@
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === active));
     document.querySelectorAll('.nav-group').forEach((g) => g.classList.toggle('active', g.dataset.group.split(',').includes(active)));
   }
-  async function renderPage() {
-    const r = route();
-    pageTick = null;
-    walletTick = null;
-    hidePreview();
-    previews.clear();
+  function showRoute(r) {
     markNav(r);
     document.body.classList.toggle('home', r.name === 'home');
     document.body.classList.toggle('hive', embedded && HIVE_PAGES.has(r.name));
     closeNav();
-    if (r.name !== drawnRoute) { drawnRoute = r.name; app.innerHTML = skeleton(); }
+    if (r.name === drawnRoute) return;
+    drawnRoute = r.name;
+    if (r.name === 'home') homeShell();
+    else app.innerHTML = skeleton();
+  }
+  async function renderPage(r) {
+    pageTick = null;
+    walletTick = null;
+    hidePreview();
+    previews.clear();
+    showRoute(r);
     {
       switch (r.name) {
-        case 'home': return await pageHome();
+        case 'home': return await pageHome(false, renderSeq === 1 && !nodeDown ? stats : null);
         case 'blocks': return await pageBlocks(r.query);
         case 'block': return await pageBlock(r.arg, r.query);
         case 'txs': return await pageTxs(r.query);
@@ -8521,7 +8671,12 @@
 
   async function init() {
     // The Quinvium app switches Explorer pages directly through this path, without the old # address. Applies right from load.
-    window.explorerGo = (path) => navigate(String(path).replace(/^#/, '') || '/');
+    window.explorerGo = (path) => {
+      const target = String(path).replace(/^#/, '') || '/';
+      // Electron can request the initial route while the first stats or charts are still loading.
+      if (target === '/' && route().name === 'home' && (!renderSeq || homeRun?.seq === renderSeq)) return;
+      navigate(target);
+    };
     document.body.classList.toggle('embedded', embedded);
     if (ONLY_PAGE) document.body.classList.add('solo', 'only-page');
     // In the app, pages in its own look use its fonts (Sora, IBM Plex; fonts/LICENSE-*.txt). A font file loads only once a page uses it.
@@ -8627,6 +8782,11 @@
     window.addEventListener('hashchange', () => { if (legacyHash()) render(); });
     legacyHash();
     if (!P2P_MARKET) document.querySelectorAll('a[href="/p2p"]').forEach((a) => a.remove());
+    if (route().name === 'home') {
+      drawnRoute = 'home';
+      document.body.classList.add('home');
+      homeShell();
+    }
     await refreshStats();
     deployment().then(placeNav).catch(() => { /* without a deployment the contract labels are not shown */ });
     walletReady = syncWallet();
@@ -8636,9 +8796,14 @@
     if (!stats && NODES.length && await pickNode()) await refreshStats();
     if (!stats && !NODES.length && rpcBase !== location.origin) { rpcBase = location.origin; store.set('aether.rpc', rpcBase); await refreshStats(); }
     live();
+    starting = false;
     render();
     // Without the live connection (it may be the part that is down) the page itself is refreshed too.
-    setInterval(() => { if (!hiddenTab()) (ws?.readyState === 1 ? refreshStats() : liveTick()); }, 15000);
+    setInterval(() => {
+      if (hiddenTab() || liveSeq === renderSeq || liveTimer !== null) return;
+      if (ws?.readyState === 1) refreshStats();
+      else queueLiveTick();
+    }, 15000);
     // A node that answers but lags would not raise an error by itself. Once a minute it is compared with the others.
     // With community nodes known, a single configured node is compared too: the page can leave it when it is down and return later.
     await nodesRead;

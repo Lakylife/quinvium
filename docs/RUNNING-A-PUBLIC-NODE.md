@@ -97,8 +97,10 @@ Being in the file is not enough to be used. At every deploy, at least once an ho
 
 A seed is the first contact for new nodes; after that, nodes exchange addresses among themselves.
 
-**Automatic, nothing to ask for:** run a node with an open P2P port (30524 for mainnet, 30525 for testnet; the app opens
-it through UPnP when the router allows it). Every 30 minutes a GitHub Action (`.github/workflows/seeds.yml`) joins the
+Run a reachable node with an open P2P port (30524 for mainnet, 30525 for testnet) to participate as a seed.
+On a fresh desktop profile, P2P forwarding via UPnP requires opting in or selecting Internet mode.
+A node using `--p2p-outbound-only` can sync and exchange blocks over outgoing connections, but cannot serve as a seed.
+Every 30 minutes a GitHub Action (`.github/workflows/seeds.yml`) joins the
 network, asks the nodes for the addresses they know and dials them. Every node it reaches from outside with a valid handshake
 becomes an A record of `seeds.quinvium.com` (testnet: `testnet-seeds.quinvium.com`); a node unreachable in two runs in a row
 is removed again. Every node looks up all addresses behind that name, so new nodes find yours without a new release. These

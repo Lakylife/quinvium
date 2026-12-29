@@ -182,6 +182,7 @@
             <details id="p-run">
               <summary data-t>Run a pool</summary>
               <small class="dim" data-t>Other miners can connect to this computer. The pool contract splits the rewards and you only keep your fee. Create the pool first, then paste its address here.</small>
+              <small class="dim" data-t>Starting a pool enables LAN access to RPC and Stratum. In internet mode the node also requests Stratum port forwarding. Stopping the pool keeps the current access mode.</small>
               <label><span data-t>Pool address</span><input id="s-pool" spellcheck="false" autocomplete="off"></label>
               <small class="dim" id="s-pool-state"></small>
               <div class="row"><button id="s-pool-save"><span data-t>Save and restart the node</span></button></div>
@@ -248,6 +249,7 @@
           </div>
           <div class="facts">
             <div class="fact"><span class="label" data-t>Connected nodes</span><b id="n-peers">—</b></div>
+            <div class="fact" id="n-sync" hidden><span class="label" data-t>Local sync speed</span><b id="n-sync-rate">—</b></div>
             <div class="fact"><span class="label" data-t>Pending transactions</span><b id="n-pool">—</b></div>
             <div class="fact"><span class="label" data-t>Difficulty</span><b id="n-diff">—</b></div>
             <div class="fact"><span class="label" data-t>Chain ID</span><b id="n-chain">—</b></div>
@@ -269,20 +271,27 @@
         <p class="hint" id="n-hint"></p>
         <details class="sheet" id="n-join">
           <summary data-t>Connections and access</summary>
-          <p class="hint" data-t>Computers on the same network find each other. Enter an address only if they do not connect.</p>
+          <p class="hint" id="n-discovery" data-t>Computers on the same network find each other. Enter an address only if they do not connect.</p>
           <p class="hint" id="n-lan"></p>
           <label><span data-t>Address of the other computer</span><input id="n-seed" placeholder="192.168.1.20" spellcheck="false" autocomplete="off"></label>
-          <label class="switch-row"><input type="checkbox" id="n-upnp"><span data-t>Accept connections from other nodes</span></label>
-          <p class="hint" data-t>Recommended. The router opens only the port for connections between nodes, so the network stays connected when a server is down. The wallet, the Explorer and mining stay closed to others.</p>
-          <p class="hint" id="n-upnp-state"></p>
           <label><span data-t>Who can use the RPC and the Explorer of this node</span><select id="n-access">
             <option value="off" data-t>Only this computer</option>
             <option value="lan" data-t>Computers and phones on this network</option>
             <option value="internet" data-t>Anyone from the internet (automatic)</option>
           </select></label>
           <p class="hint" id="n-access-hint"></p>
+          <p class="hint" id="n-lan-note" hidden data-t>LAN mode listens for RPC and Stratum on all IPv4 interfaces. Use your firewall to limit access to trusted devices.</p>
           <label id="n-public-row" hidden><span data-t>Public address (optional)</span><input id="n-public-host" placeholder="203.0.113.7" spellcheck="false" autocomplete="off"></label>
-          <p class="hint" id="n-public-note" hidden data-t>Without a public address filled in, the node asks the service api.ipify.org for it, so that service learns the address of this computer. Mining is served only to this computer and the local network.</p>
+          <p class="hint" id="n-public-note" hidden data-t>Internet mode requests port forwarding for RPC and P2P, plus Stratum if you run a pool. If you leave the public address blank, the node may ask api.ipify.org for your IP address.</p>
+          <div id="n-outbound-row">
+            <label class="switch-row"><input type="checkbox" id="n-outbound"><span data-t>Outgoing P2P connections only</span></label>
+            <p class="hint" data-t>This disables LAN discovery and incoming P2P connections. Sharing RPC through the public tunnel is a separate setting.</p>
+          </div>
+          <div id="n-upnp-row">
+            <label class="switch-row"><input type="checkbox" id="n-upnp"><span data-t>Request P2P port forwarding (UPnP)</span></label>
+            <p class="hint" data-t>The node can connect to peers without this. This option asks the router to forward only the P2P port.</p>
+            <p class="hint" id="n-upnp-state"></p>
+          </div>
           <div class="endpoints" id="n-endpoints"></div>
           <p class="hint" id="n-share-url"></p>
           <div class="err" id="n-seed-error"></div>
@@ -293,6 +302,18 @@
           <label><span data-t>Network</span><select id="n-network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet</option></select></label>
           <p class="muted"><small data-t>Mainnet is the real network and the default. Testnet is for trying things out with coins of no value; choose it here when you need it.</small></p>
           <div class="row"><button id="n-start"><span data-t>Start node</span></button><button id="n-stop" disabled><span data-t>Stop node</span></button></div>
+          <label><span data-t>PoW verification threads</span><select id="n-pow-threads">
+            <option value="auto" data-t>Automatic (recommended)</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="4">4</option>
+            <option value="8">8</option>
+            <option value="12">12</option>
+            <option value="16">16</option>
+          </select></label>
+          <p class="hint" data-t>Automatic selects a thread count based on your CPU. Extra threads use more memory and may not speed up sync if storage is the bottleneck.</p>
+          <div class="row"><button id="n-pow-save" disabled><span data-t>Save</span></button></div>
+          <div class="err" id="n-pow-error"></div>
         </details>
         <details class="sheet">
           <summary data-t>Detailed log</summary>
@@ -378,6 +399,7 @@
 <script src="wallet/background.js"></script>
 <script src="wallet/popup.js"></script>
 <script src="pool-choice.js"></script>
+<script src="node-refresh.js"></script>
 <script src="desktop.js"></script>
 </body>
 </html>
