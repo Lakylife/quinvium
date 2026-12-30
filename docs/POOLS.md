@@ -129,6 +129,8 @@ A pool contract created in the Explorer (**Pools → Create a pool**) is listed 
 
 If the reward wallet and payout method are verified but the fee is unconfirmed, use `"fee": null` with the payout method (for example, `"payout": "PPLNS"` for [GTPool.io](https://gtpool.io/)). The Explorer shows a dash for the fee. Once the operator confirms the rate, replace both fields with the usual fee text.
 
+For pools that require registration, include `"login": "account"`. On GTPool.io, select QU and use the internal mining address assigned to your account. Set your Quinvium wallet address (`0x…`) on the pool website for payouts only.
+
 The Explorer also uses `contractPoolLabels` for address labels such as **Quinvium Pool v3**. The verified factory supplies the pool listing and the contract supplies its fee. Adding the same contract to `stratumPools` would count the pool twice.
 
 Two ways to get there:

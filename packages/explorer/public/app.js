@@ -163,10 +163,10 @@
       'pools.stratumMeta': 'vyplácí provozovatel, ne kontrakt',
       'pools.stratumShare': '{p} výkonu za {range}',
       'x.copy': 'Kopírovat',
-      'mine.noAccount': 'Účet ani registrace nejsou potřeba, stačí adresa peněženky.',
+      'mine.noAccount': 'Quinvium nevyžaduje účet. Některé externí pooly ho vyžadují.',
       'mine.allPools': 'Všechny pooly',
       'mine.s1': 'Adresa vaší peněženky',
-      'mine.s1Note': 'Sem chodí výplaty. Příkazy níže ji doplní samy.',
+      'mine.s1Note': 'Příkazy níže použijí tuto adresu pro výplaty. U poolu s registrací ji nastavte na jeho webu.',
       'mine.noWallet': 'Ještě nemáte peněženku? {app} ji založí a umí i těžit.',
       'mine.app': 'Aplikace Quinvium',
       'mine.badAddr': 'Ještě to není celá adresa peněženky. Do té doby příkazy ukazují {ph}.',
@@ -184,6 +184,7 @@
       'mine.stratumOnly': 'Server tohoto poolu nepotvrdil, pro který pool těží, proto jsou uvedené jen programy přes Stratum.',
       'mine.stratumOwn': '{name} provozuje vlastní Stratum servery',
       'mine.stratumOwnNote': 'Na jejich stránce vyberte server blízko vás a jako uživatelské jméno použijte adresu peněženky.',
+      'mine.stratumAccount': 'Na webu poolu si vytvořte účet a vyberte QU. Pro těžbu použijte interní adresu poolu. Svou adresu 0x… tam nastavte jen pro výplaty.',
       'mine.setupOn': 'Návod na {site}',
       'mine.s4': 'Sledujte své podíly',
       'mine.s4Pool': 'Vaše adresa se do pár minut objeví v okně poolu. Výplaty posílá kontrakt poolu sám.',
@@ -459,10 +460,10 @@
       'pools.stratumMeta': 'paid out by the operator, not by a contract',
       'pools.stratumShare': '{p} of the hashrate in {range}',
       'x.copy': 'Copy',
-      'mine.noAccount': 'No account needed, just your wallet address.',
+      'mine.noAccount': 'Quinvium works without an account. Some external pools require one.',
       'mine.allPools': 'All pools',
       'mine.s1': 'Your wallet address',
-      'mine.s1Note': 'Payouts go here. The commands below fill it in.',
+      'mine.s1Note': 'The commands below use this payout address. If your pool requires an account, set the address on its website.',
       'mine.noWallet': 'No wallet yet? The {app} creates one, and it can mine too.',
       'mine.app': 'Quinvium app',
       'mine.badAddr': 'Not a whole wallet address yet. The commands keep {ph} until it is.',
@@ -480,6 +481,7 @@
       'mine.stratumOnly': 'This pool’s server did not confirm which pool it mines for, so only Stratum programs are listed.',
       'mine.stratumOwn': '{name} runs its own Stratum servers',
       'mine.stratumOwnNote': 'Pick the server near you on their page and use your wallet address as the user name.',
+      'mine.stratumAccount': 'Create an account on the pool’s website and select QU. Mine with the internal address the pool gives you. Set your 0x address there for payouts only.',
       'mine.setupOn': 'Setup on {site}',
       'mine.s4': 'Watch your shares',
       'mine.s4Pool': 'Your address shows in the pool window within a few minutes. Payouts come from the pool contract on their own.',
@@ -3749,7 +3751,7 @@
       share: (p.work ?? 0) / total, url: safePoolUrl(p.url), host: poolHost(p.url), port: checks[i].port ?? fallback, serves: checks[i].serves,
     })).filter((c) => c.serves !== false);
     for (const [a, sp] of stratumPools) {
-      list.push({ id: a, kind: 'stratum', name: sp.name, fee: sp.fee ?? '—', payout: sp.payout, website: sp.website, share: (shares.items.find((x) => x.address.toLowerCase() === a)?.work ?? 0) / total });
+      list.push({ id: a, kind: 'stratum', name: sp.name, fee: sp.fee ?? '—', payout: sp.payout, account: sp.account, website: sp.website, share: (shares.items.find((x) => x.address.toLowerCase() === a)?.work ?? 0) / total });
     }
     list.sort((a, b) => b.share - a.share);
     const nodeHost = (() => { try { return new URL(rpcBase).hostname; } catch { return ''; } })();
@@ -3791,7 +3793,7 @@
     const run = () => {
       if (!pick) return '';
       if (pick.kind === 'stratum') {
-        return `<div class="callout">${IC.ext}<div><b>${esc(fill('mine.stratumOwn', { name: pick.name }))}</b><p>${esc(t('mine.stratumOwnNote'))}</p>
+        return `<div class="callout">${IC.ext}<div><b>${esc(fill('mine.stratumOwn', { name: pick.name }))}</b><p>${esc(t(pick.account ? 'mine.stratumAccount' : 'mine.stratumOwnNote'))}</p>
           ${pick.website ? `<a class="ghost-btn small" href="${esc(pick.website)}" target="_blank" rel="noopener noreferrer nofollow">${IC.ext}${esc(fill('mine.setupOn', { site: siteOf(pick.website) }))}</a>` : ''}</div></div>`;
       }
       const tools = toolsFor(pick);
@@ -5697,7 +5699,7 @@
     for (const p of Array.isArray(d?.stratumPools) ? d.stratumPools : []) {
       if (!p?.name || !ethers.isAddress(p.address ?? '')) continue;
       const website = /^https:\/\//.test(p.website ?? '') ? p.website : null;
-      stratumPools.set(p.address.toLowerCase(), { name: String(p.name), website, fee: p.fee ? String(p.fee) : null, payout: p.payout ? String(p.payout) : null });
+      stratumPools.set(p.address.toLowerCase(), { name: String(p.name), website, account: p.login === 'account', fee: p.fee ? String(p.fee) : null, payout: p.payout ? String(p.payout) : null });
       extraLabels.set(p.address.toLowerCase(), String(p.name));
     }
     return d;

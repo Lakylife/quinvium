@@ -19,6 +19,7 @@
         "name": "GTPool.io",
         "address": "0xb9a34cb4cbc93fdce09ee50eb3e5c021341ba9df",
         "website": "https://gtpool.io/",
+        "login": "account",
         "fee": null,
         "payout": "PPLNS"
       }

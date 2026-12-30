@@ -23,7 +23,8 @@ test('listed pool labels and Stratum wallets are well formed and distinct', () =
     for (const p of list) {
       const where = `${chain}: ${JSON.stringify(p)}`;
       const fields = p.fee === null ? ['address', 'fee', 'name', 'payout', 'website'] : ['address', 'fee', 'name', 'website'];
-      assert.deepEqual(Object.keys(p).sort(), fields, `${where}: expected pool fields`);
+      if (p.login === 'account') fields.push('login');
+      assert.deepEqual(Object.keys(p).sort(), fields.sort(), `${where}: expected pool fields`);
       assert.match(p.name, /^[\p{L}\p{N} .'&()_-]{2,32}$/u, `${where}: name of 2 to 32 letters, digits, spaces or . ' & ( ) _ -`);
       assert.match(p.address, /^0x[0-9a-fA-F]{40}$/, `${where}: address is the wallet that receives the block rewards`);
       assert.match(p.website, /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:\/[\w./~%-]*)?$/i, `${where}: website is a plain https address`);
@@ -43,6 +44,7 @@ test('mainnet names the GTPool reward wallet and the official v3 contract separa
   const gt = stratumPools.find(p => p.address.toLowerCase() === '0xb9a34cb4cbc93fdce09ee50eb3e5c021341ba9df');
   assert.equal(gt?.name, 'GTPool.io');
   assert.equal(gt.website, 'https://gtpool.io/');
+  assert.equal(gt.login, 'account');
   assert.match(poolFactory3, /^0x[0-9a-fA-F]{40}$/);
   assert.equal(contractPoolLabels['0x54816dabdb710c3dcf55d635e392526b47c64bc6'], 'Quinvium Pool v3');
 });

@@ -306,7 +306,7 @@ test('an earlier blocks query cannot reset a newer filter on the same route', { 
 test('late Stratum labels keep a wallet with an unknown fee out of the solo group', { timeout: 25000 }, async t => {
   const { node, page, base, errors, gate } = await fixture(t);
   const sharesRequested = gate();
-  const wallet = { name: 'Example Pool', address: '0x' + 'ab'.repeat(20), website: 'https://example.org/', fee: null, payout: 'PPLNS' };
+  const wallet = { name: 'Example Pool', address: '0x' + 'ab'.repeat(20), website: 'https://example.org/', login: 'account', fee: null, payout: 'PPLNS' };
   await page.route('**/deployments.json', async route => {
     await sharesRequested.promise;
     await route.fulfill({ json: { 52403: { stratumPools: [wallet] } } });
@@ -331,5 +331,9 @@ test('late Stratum labels keep a wallet with an unknown fee out of the solo grou
   assert.equal(await split.locator('td').last().innerText(), '—');
   assert.match(await split.innerText(), /Example Pool.*PPLNS/s);
   assert.match(await page.locator('.stratum-card').innerText(), /PPLNS · Fee —/);
+  await page.goto(base + '/mining?lang=en');
+  await page.locator('#mine-pools label').filter({ hasText: wallet.name }).click();
+  assert.match(await page.locator('#mine-run').innerText(), /internal address.*for payouts only/s);
+  assert.equal(await page.locator('#mine-run a').getAttribute('href'), wallet.website);
   assert.deepEqual(errors, []);
 });
