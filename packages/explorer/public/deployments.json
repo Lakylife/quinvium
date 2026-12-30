@@ -5,12 +5,23 @@
     "poolFactory2": "0x0c381536835836Fb1AFFEc95BA9121d388E5D90c",
     "poolFactory3": "0xEF989B69BF09f25570CF402748F624F9572FCcbE",
     "sources": "0x3A284EcA7F3ab24bF5b075c6E653bf5c656A5f73",
+    "contractPoolLabels": {
+      "0x54816dabdb710c3dcf55d635e392526b47c64bc6": "Quinvium Pool v3"
+    },
     "stratumPools": [
       {
         "name": "miners.science",
         "address": "0x52cd6CE229dC8B4b1B5F136661D724C6c36239E4",
         "website": "https://miners.science/coin/qu",
         "fee": "0.35 % solo \u00b7 0.85 % PPLNS"
+      },
+      {
+        "name": "GTPool.io",
+        "address": "0xb9a34cb4cbc93fdce09ee50eb3e5c021341ba9df",
+        "website": "https://gtpool.io/",
+        "login": "account",
+        "fee": null,
+        "payout": "PPLNS"
       }
     ],
     "p2pExchange": "0x732697d57E420d1e5D19cAA4650b8a6A95504e60",

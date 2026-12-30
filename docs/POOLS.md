@@ -103,7 +103,7 @@ direct work alone, never both. Payouts, the fee and the server's gas refunds wor
 On chain this is about 2.5 million gas and a few tens of kB per round (16 blocks or more) instead of about 220,000 gas and
 a few hundred bytes per share, and no storage slot per share. The pool server (`packages/node/src/mining/pool.js` with
 `pool3-tree.js`) does all of it by itself; above 128 miners in a round the rest are sent as direct shares. Nodes trust a
-`PoolFactory3` only when its code matches the build (`POOL_FACTORY3_SHA256` in `pool-factories.js`); no address is listed yet.
+`PoolFactory3` only when its code matches the build (`POOL_FACTORY3_SHA256` in `pool-factories.js`). The mainnet address is published in `deployments.json` as `poolFactory3`.
 
 ## Solo mining
 
@@ -126,6 +126,12 @@ A pool contract created in the Explorer (**Pools → Create a pool**) is listed 
 ```json
 { "name": "Example Pool", "address": "0xWALLET_THAT_RECEIVES_THE_BLOCK_REWARDS", "website": "https://example.org/qu", "fee": "1 % PPLNS" }
 ```
+
+If the reward wallet and payout method are verified but the fee is unconfirmed, use `"fee": null` with the payout method (for example, `"payout": "PPLNS"` for [GTPool.io](https://gtpool.io/)). The Explorer shows a dash for the fee. Once the operator confirms the rate, replace both fields with the usual fee text.
+
+For pools that require registration, include `"login": "account"`. On GTPool.io, select QU and use the internal mining address assigned to your account. Set your Quinvium wallet address (`0x…`) on the pool website for payouts only.
+
+The Explorer also uses `contractPoolLabels` for address labels such as **Quinvium Pool v3**. The verified factory supplies the pool listing and the contract supplies its fee. Adding the same contract to `stratumPools` would count the pool twice.
 
 Two ways to get there:
 

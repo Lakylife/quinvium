@@ -163,10 +163,10 @@
       'pools.stratumMeta': 'vyplácí provozovatel, ne kontrakt',
       'pools.stratumShare': '{p} výkonu za {range}',
       'x.copy': 'Kopírovat',
-      'mine.noAccount': 'Účet ani registrace nejsou potřeba, stačí adresa peněženky.',
+      'mine.noAccount': 'Quinvium nevyžaduje účet. Některé externí pooly ho vyžadují.',
       'mine.allPools': 'Všechny pooly',
       'mine.s1': 'Adresa vaší peněženky',
-      'mine.s1Note': 'Sem chodí výplaty. Příkazy níže ji doplní samy.',
+      'mine.s1Note': 'Příkazy níže použijí tuto adresu pro výplaty. U poolu s registrací ji nastavte na jeho webu.',
       'mine.noWallet': 'Ještě nemáte peněženku? {app} ji založí a umí i těžit.',
       'mine.app': 'Aplikace Quinvium',
       'mine.badAddr': 'Ještě to není celá adresa peněženky. Do té doby příkazy ukazují {ph}.',
@@ -184,6 +184,7 @@
       'mine.stratumOnly': 'Server tohoto poolu nepotvrdil, pro který pool těží, proto jsou uvedené jen programy přes Stratum.',
       'mine.stratumOwn': '{name} provozuje vlastní Stratum servery',
       'mine.stratumOwnNote': 'Na jejich stránce vyberte server blízko vás a jako uživatelské jméno použijte adresu peněženky.',
+      'mine.stratumAccount': 'Na webu poolu si vytvořte účet a vyberte QU. Pro těžbu použijte interní adresu poolu. Svou adresu 0x… tam nastavte jen pro výplaty.',
       'mine.setupOn': 'Návod na {site}',
       'mine.s4': 'Sledujte své podíly',
       'mine.s4Pool': 'Vaše adresa se do pár minut objeví v okně poolu. Výplaty posílá kontrakt poolu sám.',
@@ -459,10 +460,10 @@
       'pools.stratumMeta': 'paid out by the operator, not by a contract',
       'pools.stratumShare': '{p} of the hashrate in {range}',
       'x.copy': 'Copy',
-      'mine.noAccount': 'No account needed, just your wallet address.',
+      'mine.noAccount': 'Quinvium works without an account. Some external pools require one.',
       'mine.allPools': 'All pools',
       'mine.s1': 'Your wallet address',
-      'mine.s1Note': 'Payouts go here. The commands below fill it in.',
+      'mine.s1Note': 'The commands below use this payout address. If your pool requires an account, set the address on its website.',
       'mine.noWallet': 'No wallet yet? The {app} creates one, and it can mine too.',
       'mine.app': 'Quinvium app',
       'mine.badAddr': 'Not a whole wallet address yet. The commands keep {ph} until it is.',
@@ -480,6 +481,7 @@
       'mine.stratumOnly': 'This pool’s server did not confirm which pool it mines for, so only Stratum programs are listed.',
       'mine.stratumOwn': '{name} runs its own Stratum servers',
       'mine.stratumOwnNote': 'Pick the server near you on their page and use your wallet address as the user name.',
+      'mine.stratumAccount': 'Create an account on the pool’s website and select QU. Mine with the internal address the pool gives you. Set your 0x address there for payouts only.',
       'mine.setupOn': 'Setup on {site}',
       'mine.s4': 'Watch your shares',
       'mine.s4Pool': 'Your address shows in the pool window within a few minutes. Payouts come from the pool contract on their own.',
@@ -1949,9 +1951,18 @@
   async function homeSplit(height) {
     const base = rpcBase;
     const network = stats?.network;
-    if (splitCache && splitCache.base === base && splitCache.network === network && height - splitCache.height < SPLIT_EVERY && height >= splitCache.height) return splitCache.data;
+    // Give wallet labels the same bounded wait as transaction labels before grouping solo miners.
+    const labels = homeTypeContext();
+    if (splitCache && splitCache.base === base && splitCache.network === network && height - splitCache.height < SPLIT_EVERY && height >= splitCache.height) {
+      await labels;
+      if (splitCache.stratumCount === stratumPools.size) return splitCache.data;
+    }
     const now = Math.floor(Date.now() / 1000);
-    const [top, shares] = await Promise.all([rpc('aether_pools', [{ limit: TOP_POOLS, seconds: 86400 }]).catch(() => ({ items: [] })), rpc('aether_minerShares', [{ from: now - 86400, to: now }])]);
+    const [top, shares] = await Promise.all([
+      rpc('aether_pools', [{ limit: TOP_POOLS, seconds: 86400 }]).catch(() => ({ items: [] })),
+      rpc('aether_minerShares', [{ from: now - 86400, to: now }]),
+      labels,
+    ]);
     const total = shares.work || 1;
     const named = new Map(top.items.filter((p) => p.work > 0).map((p) => [p.address.toLowerCase(), p]));
     const rows = [];
@@ -1963,7 +1974,7 @@
       const sp = !x.pool && stratumPools.get(lower);
       const part = { blocks: x.blocks, work: x.work, hashrate: x.hashrate };
       if (pool) rows.push({ ...part, name: String(pool.name), sub: `<span class="hash">${esc(short(pool.address, 8))}</span>`, slot: pool.order < SHARE_SLOTS - 1 ? pool.order + 1 : 0, fee: percent(pool.feeBps), href: `/pool/${pool.address}` });
-      else if (sp) rows.push({ ...part, name: sp.name, sub: esc(sp.website ? sp.website.replace(/^https:\/\//, '') : t('pools.stratumOne')), slot: 0, fee: sp.fee ?? '—', href: `/address/${x.address}` });
+      else if (sp) rows.push({ ...part, name: sp.name, sub: esc([sp.website ? sp.website.replace(/^https:\/\//, '') : t('pools.stratumOne'), sp.payout].filter(Boolean).join(' · ')), slot: 0, fee: sp.fee ?? '—', href: `/address/${x.address}` });
       else {
         const group = x.pool ? rest : solo;
         group.blocks += x.blocks; group.work += x.work; group.hashrate += x.hashrate; group.count += 1;
@@ -1975,7 +1986,7 @@
     if (solo.work) rows.push({ ...solo, sub: esc(fill('pools.soloCount', { n: num(solo.count) })), fee: '—' });
     if (rest.work) rows.push({ ...rest, sub: esc(fill('pools.otherCount', { n: num(rest.count) })), fee: '—' });
     const data = { blocks: shares.blocks, rows: rows.map((r) => ({ ...r, share: r.work / total })) };
-    if (base === rpcBase && network === stats?.network) splitCache = { base, network, height, data };
+    if (base === rpcBase && network === stats?.network) splitCache = { base, network, height, stratumCount: stratumPools.size, data };
     return data;
   }
 
@@ -2080,7 +2091,7 @@
         rpc('aether_recentTxs', [showShares() ? HOME_ROWS : 100]).then(async (recent) => (showShares() ? recent : [...recent, ...((await rpc('aether_txs', [{ kind: 'transfer', limit: HOME_ROWS }]).catch(() => null))?.items ?? [])])),
         rpc('aether_activity').catch(() => null),
         rpc('aether_chartSeries', [{ from: now - 14 * 86400, to: now - 1, bucket: 86400 }]).catch(() => null),
-        homeSplit(Number(s.height)).catch(() => null), homeTypeContext(),
+        homeSplit(Number(s.height)).catch(() => null),
       ]);
       if (!current()) return;
       // A point is the 24 hours that end at its date; the last one ends now.
@@ -2235,9 +2246,13 @@
     if (poolCache?.base === base && poolCache.chain === chain && Date.now() - poolCache.at < 60_000) return poolCache.names;
     let names = new Map();
     try {
-      const f2 = await poolFactory2();
-      const [list, list2] = await Promise.all([contract('PoolFactory').list(0, 200), f2 ? factory2(f2).list(0, 200).catch(() => []) : []]);
-      const rows = await Promise.all([...list, ...list2].map((a) => poolContract(a).name().then((n) => [a.toLowerCase(), n], () => null)));
+      const [f2, f3] = await Promise.all([poolFactory2(), poolFactory3()]);
+      const [list, list2, list3] = await Promise.all([
+        contract('PoolFactory').list(0, 200).catch(() => []),
+        f2 ? factory2(f2).list(0, 200).catch(() => []) : [],
+        f3 ? factory3(f3).list(0, 200).catch(() => []) : [],
+      ]);
+      const rows = await Promise.all([...list, ...list2, ...list3].map((a) => poolContract(a).name().then((n) => [a.toLowerCase(), n], () => null)));
       names = new Map(rows.filter(Boolean));
     } catch { /* there are no pools on this network */ }
     if (base === rpcBase && chain === stats?.chainId) poolCache = { at: Date.now(), names, base, chain };
@@ -3736,7 +3751,7 @@
       share: (p.work ?? 0) / total, url: safePoolUrl(p.url), host: poolHost(p.url), port: checks[i].port ?? fallback, serves: checks[i].serves,
     })).filter((c) => c.serves !== false);
     for (const [a, sp] of stratumPools) {
-      list.push({ id: a, kind: 'stratum', name: sp.name, fee: sp.fee ?? '—', website: sp.website, share: (shares.items.find((x) => x.address.toLowerCase() === a)?.work ?? 0) / total });
+      list.push({ id: a, kind: 'stratum', name: sp.name, fee: sp.fee ?? '—', payout: sp.payout, account: sp.account, website: sp.website, share: (shares.items.find((x) => x.address.toLowerCase() === a)?.work ?? 0) / total });
     }
     list.sort((a, b) => b.share - a.share);
     const nodeHost = (() => { try { return new URL(rpcBase).hostname; } catch { return ''; } })();
@@ -3773,12 +3788,12 @@
     const siteOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
     const card = (c) => `<label class="pick"><input type="radio" name="mine-pool" value="${esc(c.id)}"${c === pick ? ' checked' : ''}><span class="pick-b">
       <span class="pick-h"><b>${esc(c.name)}</b><span class="pick-fee">${esc(c.kind === 'node' ? percent(0) : c.fee)}</span></span>
-      <small>${esc(c.kind === 'pool' ? fill('mine.kindPool', { n: num(c.miners) }) : c.kind === 'stratum' ? t('mine.kindStratum') : fill('mine.kindNode', { port: c.port }))}</small>
+      <small>${esc(c.kind === 'pool' ? fill('mine.kindPool', { n: num(c.miners) }) : c.kind === 'stratum' ? [t('mine.kindStratum'), c.payout].filter(Boolean).join(' · ') : fill('mine.kindNode', { port: c.port }))}</small>
       ${c.kind === 'node' ? `<small>${esc(t('mine.soloNote'))}</small>` : `<span class="pick-bar" aria-hidden="true"><i style="width:${Math.min(100, c.share * 100).toFixed(1)}%"></i></span><small>${esc(fill('mine.share24', { p: sharePct(c.share) }))}</small>`}</span></label>`;
     const run = () => {
       if (!pick) return '';
       if (pick.kind === 'stratum') {
-        return `<div class="callout">${IC.ext}<div><b>${esc(fill('mine.stratumOwn', { name: pick.name }))}</b><p>${esc(t('mine.stratumOwnNote'))}</p>
+        return `<div class="callout">${IC.ext}<div><b>${esc(fill('mine.stratumOwn', { name: pick.name }))}</b><p>${esc(t(pick.account ? 'mine.stratumAccount' : 'mine.stratumOwnNote'))}</p>
           ${pick.website ? `<a class="ghost-btn small" href="${esc(pick.website)}" target="_blank" rel="noopener noreferrer nofollow">${IC.ext}${esc(fill('mine.setupOn', { site: siteOf(pick.website) }))}</a>` : ''}</div></div>`;
       }
       const tools = toolsFor(pick);
@@ -4882,7 +4897,14 @@
     const rows = shownPools.map((p) => ({ ...p, slot: slotOf(p.order), ...part(p) }));
     const shownSet = new Set(shownPools.map((p) => p.address.toLowerCase()));
     const otherPools = shares.items.filter((x) => x.pool && !shownSet.has(x.address.toLowerCase()));
-    const solo = shares.items.filter((x) => !x.pool);
+    // Keep registered Stratum wallets visible even when more than five solo miners have a larger share.
+    const solo = [];
+    for (const x of shares.items) {
+      if (x.pool) continue;
+      const stratum = stratumPools.get(x.address.toLowerCase());
+      if (stratum) rows.push({ miner: x.address, stratum, slot: 0, ...part(x) });
+      else solo.push(x);
+    }
     const shownSolo = solo.slice(0, SOLO_ROWS).map((x) => ({ miner: x.address, slot: 0, ...part(x) }));
     const restSolo = solo.slice(SOLO_ROWS);
     const folded = [
@@ -4896,17 +4918,17 @@
     const recentTotal = recent.work || 1;
     // Green dot: the address (miner or pool) found a block in the last hour, the same window as the majority warning.
     const recentSet = new Set(recent.items.filter((x) => x.blocks > 0).map((x) => x.address.toLowerCase()));
-    const activeNow = (r) => (r.miner || r.address ? recentSet.has(String(r.miner ?? r.address).toLowerCase()) : r.others ? solo.slice(SOLO_ROWS).some((x) => recentSet.has(x.address.toLowerCase())) : otherPools.some((x) => recentSet.has(x.address.toLowerCase())));
+    const activeNow = (r) => (r.miner || r.address ? recentSet.has(String(r.miner ?? r.address).toLowerCase()) : r.others ? restSolo.some((x) => recentSet.has(x.address.toLowerCase())) : otherPools.some((x) => recentSet.has(x.address.toLowerCase())));
     const entities = recent.items.map((x) => ({ name: top.items.find((p) => p.address.toLowerCase() === x.address.toLowerCase())?.name ?? labelOf(x.address) ?? short(x.address, 8), share: x.work / recentTotal })).sort((a, b) => b.share - a.share);
     const leader = entities[0]?.share ? entities[0] : null;
     const pct = (v) => (v * 100).toLocaleString(locale(), { minimumFractionDigits: v > 0 && v < 0.1 ? 2 : 1, maximumFractionDigits: v > 0 && v < 0.1 ? 2 : 1 });
     const names = { '24h': t('f.r24h'), '7d': t('f.r7d'), '30d': t('f.r30d'), all: t('f.all') };
-    const label = (r) => (r.otherPools ? t('pools.otherPools') : r.others ? t('pools.solo') : r.miner ? esc(short(r.miner, 8)) : esc(r.name));
+    const label = (r) => (r.otherPools ? t('pools.otherPools') : r.others ? t('pools.solo') : r.miner ? esc(r.stratum?.name ?? short(r.miner, 8)) : esc(r.name));
     const nameCell = (r) => {
       if (r.otherPools) return `<a href="#all-pools">${t('pools.otherPools')}</a><small>${esc(fill('pools.otherCount', { n: num(r.otherPools) }))}</small>`;
       if (r.others) return `<a href="/miners" title="${esc(t('pools.soloHint'))}">${esc(fill('pools.soloMore', { n: num(r.others) }))}</a><small>${esc(t('pools.soloHint'))}</small>`;
-      const sp = r.miner && stratumPools.get(r.miner.toLowerCase());
-      if (sp) return `<a href="/address/${esc(r.miner)}">${esc(sp.name)}</a><small>${t('pools.stratumOne')}${sp.website ? ` · <a href="${esc(sp.website)}" target="_blank" rel="noopener noreferrer nofollow">${esc(sp.website.replace(/^https:\/\//, ''))}</a>` : ''}</small>`;
+      const sp = r.stratum;
+      if (sp) return `<a href="/address/${esc(r.miner)}">${esc(sp.name)}</a><small>${t('pools.stratumOne')}${sp.payout ? ` · ${esc(sp.payout)}` : ''}${sp.website ? ` · <a href="${esc(sp.website)}" target="_blank" rel="noopener noreferrer nofollow">${esc(sp.website.replace(/^https:\/\//, ''))}</a>` : ''}</small>`;
       if (r.miner) return `<a class="hash" href="/address/${esc(r.miner)}">${esc(labelOf(r.miner) ?? short(r.miner, 8))}</a><small>${t('pools.soloOne')}</small>`;
       return `<a href="/pool/${esc(r.address)}">${esc(r.name)}</a><small class="hash">${esc(short(r.address, 8))}</small>`;
     };
@@ -4916,7 +4938,7 @@
       <td><div class="share-name"><i class="series-dot series-${r.slot}${activeNow(r) ? ' live' : ''}" title="${activeNow(r) ? esc(t('pools.activeNow')) : esc(t('pools.idleNow'))}"></i><div>${nameCell(r)}</div></div></td>
       <td class="share-cell"><div class="share-track"><i style="width:${(r.share * 100).toFixed(2)}%"></i></div><b>${pct(r.share)} %</b></td>
       <td class="num">${num(r.blocks)}</td><td class="num">${rate(BigInt(Math.round(r.hashrate)))}</td>
-      <td class="num">${r.address ? percent(r.feeBps) : r.otherPools ? '—' : r.miner && stratumPools.get(r.miner.toLowerCase())?.fee ? `<span title="${esc(t('pools.stratumHint'))}">${esc(stratumPools.get(r.miner.toLowerCase()).fee)}</span>` : `<span class="muted" title="${esc(t('pools.noFeeHint'))}">${t('pools.noFee')}</span>`}</td></tr>`).join('');
+      <td class="num">${r.address ? percent(r.feeBps) : r.otherPools ? '—' : r.stratum ? `<span title="${esc(t('pools.stratumHint'))}">${esc(r.stratum.fee ?? '—')}</span>` : `<span class="muted" title="${esc(t('pools.noFeeHint'))}">${t('pools.noFee')}</span>`}</td></tr>`).join('');
     const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
     const listRows = listing.items.map((p, i) => `<tr class="rowlink" data-href="/pool/${esc(p.address)}">
       <td class="rank">${rankN((page - 1) * POOL_PAGE + i + 1)}</td>
@@ -4932,7 +4954,7 @@
     const stratumList = [...stratumPools.entries()].map(([a, sp]) => ({ address: a, ...sp, ...part(shares.items.find((x) => x.address.toLowerCase() === a)) }))
       .sort((a, b) => b.work - a.work);
     const stratumCard = stratumList.length ? `<div class="card stratum-card"><div class="card-header"><h2>${t('pools.stratumTitle')} <span class="hint">${num(stratumList.length)}</span></h2><span class="card-meta">${t('pools.stratumMeta')}</span></div>
-        ${stratumList.map((x) => `<div class="st-pool"><div class="share-name"><i class="series-dot series-0"></i><div><b><a href="/address/${esc(x.address)}">${esc(x.name)}</a></b><small>${[x.fee, esc(fill('pools.stratumShare', { p: `${pct(x.share)} %`, range: names[range] }))].filter(Boolean).map(esc).join(' · ')}</small></div></div>
+        ${stratumList.map((x) => `<div class="st-pool"><div class="share-name"><i class="series-dot series-0"></i><div><b><a href="/address/${esc(x.address)}">${esc(x.name)}</a></b><small>${[x.payout, x.fee ?? `${t('pools.fee')} —`, fill('pools.stratumShare', { p: `${pct(x.share)} %`, range: names[range] })].filter(Boolean).map(esc).join(' · ')}</small></div></div>
           ${x.website ? `<a class="ghost-btn small" href="${esc(x.website)}" target="_blank" rel="noopener noreferrer nofollow">${IC.ext}${esc(x.website.replace(/^https:\/\//, ''))}</a>` : ''}</div>`).join('')}</div>` : '';
     app.innerHTML = `${head(t('nav.pools'), t('pools.sub'), `<a class="primary-btn" href="/pools/new">${IC.plus}${t('pools.create')}</a>`)}
       <div class="metric-grid">
@@ -5670,10 +5692,14 @@
     for (const [address, label] of [[d?.swap?.router, 'Swap Router'], [d?.swap?.factory, 'Swap Factory'], [d?.registry, 'Token Registry'], [d?.gateway, 'Bridge Gateway']]) {
       if (address) extraLabels.set(address.toLowerCase(), label);
     }
+    // Address labels only. The verified factories supply contract pool membership, fees and statistics.
+    for (const [address, name] of Object.entries(d?.contractPoolLabels ?? {})) {
+      if (ethers.isAddress(address) && name) extraLabels.set(address.toLowerCase(), String(name));
+    }
     for (const p of Array.isArray(d?.stratumPools) ? d.stratumPools : []) {
       if (!p?.name || !ethers.isAddress(p.address ?? '')) continue;
       const website = /^https:\/\//.test(p.website ?? '') ? p.website : null;
-      stratumPools.set(p.address.toLowerCase(), { name: String(p.name), website, fee: p.fee ? String(p.fee) : null });
+      stratumPools.set(p.address.toLowerCase(), { name: String(p.name), website, account: p.login === 'account', fee: p.fee ? String(p.fee) : null, payout: p.payout ? String(p.payout) : null });
       extraLabels.set(p.address.toLowerCase(), String(p.name));
     }
     return d;
