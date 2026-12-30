@@ -302,3 +302,34 @@ test('an earlier blocks query cannot reset a newer filter on the same route', { 
   assert.equal(queries, 2);
   assert.deepEqual(errors, []);
 });
+
+test('late Stratum labels keep a wallet with an unknown fee out of the solo group', { timeout: 25000 }, async t => {
+  const { node, page, base, errors, gate } = await fixture(t);
+  const sharesRequested = gate();
+  const wallet = { name: 'Example Pool', address: '0x' + 'ab'.repeat(20), website: 'https://example.org/', fee: null, payout: 'PPLNS' };
+  await page.route('**/deployments.json', async route => {
+    await sharesRequested.promise;
+    await route.fulfill({ json: { 52403: { stratumPools: [wallet] } } });
+  });
+  const call = node.rpc.call.bind(node.rpc);
+  node.rpc.call = async (req, caller) => {
+    if (req.method !== 'aether_minerShares') return call(req, caller);
+    sharesRequested.resolve();
+    // Seven larger solo miners would otherwise push the wallet into the combined row.
+    const items = Array.from({ length: 7 }, (_, i) => ({
+      address: '0x' + String(i + 1).padStart(40, '0'), pool: false, work: 2, blocks: 2, hashrate: 2,
+    }));
+    items.push({ address: wallet.address, pool: false, work: 1, blocks: 1, hashrate: 1 });
+    return { jsonrpc: '2.0', id: req.id, result: { items, work: 15, blocks: 15 } };
+  };
+  await page.goto(base + '/?lang=en', { waitUntil: 'domcontentloaded' });
+  const row = `tr[data-href="/address/${wallet.address}"]`;
+  await page.locator('.home-split ' + row).waitFor();
+  assert.match(await page.locator('.home-split ' + row).textContent(), /Example Pool.*PPLNS/s);
+  await page.goto(base + '/pools?lang=en');
+  const split = page.locator('.split-card ' + row);
+  assert.equal(await split.locator('td').last().innerText(), '—');
+  assert.match(await split.innerText(), /Example Pool.*PPLNS/s);
+  assert.match(await page.locator('.stratum-card').innerText(), /PPLNS · Fee —/);
+  assert.deepEqual(errors, []);
+});
