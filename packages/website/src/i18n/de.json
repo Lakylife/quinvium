@@ -706,5 +706,5 @@
   "Local pilot": "Lokaler Pilotbetrieb",
   "Research": "Forschung",
   "<a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/blob/main/docs/MIGRATION-PLAN.md\">Post-quantum migration</a>": "<a class=\"lnk\" href=\"https://github.com/Lakylife/quinvium/blob/main/docs/MIGRATION-PLAN.md\">Umstieg auf Post-Quanten-Kryptografie</a>",
-  "<b>2.22.0</b> The checksums were recorded on Quinvium. Windows and macOS builds are unsigned. <a class=\"lnk\" href=\"https://explorer.quinvium.com/tx/0xb259a77b619da1625846cc1e288cf12ba1306b51ac12127430d20665f9095092\">Notary · 273014</a>": "<b>2.22.0</b> Die Prüfsummen sind auf Quinvium verzeichnet. Die Apps für Windows und macOS sind nicht signiert. <a class=\"lnk\" href=\"https://explorer.quinvium.com/tx/0xb259a77b619da1625846cc1e288cf12ba1306b51ac12127430d20665f9095092\">Notary · 273014</a>"
+  "<b>2.22.1</b> The checksums were recorded on Quinvium. Windows and macOS builds are unsigned. <a class=\"lnk\" href=\"https://explorer.quinvium.com/tx/0x41fb9cef5f597e6a431c0a53bfe6a057f4c64145e3adafef4b331f12463a061b\">Notary · 282332</a>": "<b>2.22.1</b> Die Prüfsummen sind auf Quinvium verzeichnet. Die Apps für Windows und macOS sind nicht signiert. <a class=\"lnk\" href=\"https://explorer.quinvium.com/tx/0x41fb9cef5f597e6a431c0a53bfe6a057f4c64145e3adafef4b331f12463a061b\">Notary · 282332</a>"
 }
