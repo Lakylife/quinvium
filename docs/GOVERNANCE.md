@@ -58,6 +58,17 @@ A bug that is being exploited right now may need a faster release. The rules:
 
 Vulnerabilities are reported privately, see [SECURITY.md](../SECURITY.md).
 
+## Checkpoints
+
+A checkpoint is a block height and hash written into a release (`checkpoints` in `params.js`). A node accepts only that block at that height, so history below it can no longer be rewritten. A wrong checkpoint would split the network. A new one must therefore meet both conditions:
+
+- The block is at least **30 days** old when the release is published.
+- At least **three independent nodes** report the same hash for it.
+
+The pull request that adds a checkpoint names the block, its date and the nodes that were compared. A new checkpoint follows the normal pull request process and needs no QIP, because it fixes a block that the network already has and changes no other rule.
+
+This rule applies to checkpoints added after block 210,000. That block was about six days old when version 2.21.1 was released on 26 December 2026. It was added early because the audit of 22 December 2026 (S-2) found that history up to 197,000 blocks deep could still be rewritten with twice the work.
+
 ## Protection of the code
 
 | Protection | What it does |
