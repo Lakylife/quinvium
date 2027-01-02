@@ -1494,6 +1494,11 @@ button.text-link { background: none; border: 0; padding: 0; font: inherit; curso
 .ob-row[aria-pressed="true"]::after { box-shadow: inset 3px 0 0 var(--accent); }
 [dir="rtl"] .ob-row[aria-pressed="true"]::after { box-shadow: inset -3px 0 0 var(--accent); }
 .ob-row .ob-p { font-weight: 600; }
+.ob-row.ask.slow, .ob-row.ask.slow .ob-p { color: var(--text-3); }
+.ob-row.ask.slow::before { background: var(--sunk); }
+.p2p-resp { display: block; color: var(--text-3); font-size: 12px; white-space: normal; }
+.p2p-resp[hidden] { display: none; }
+.p2p-resp.need { color: var(--danger); }
 .ob-row.ask .ob-p, .ob-best .ask, .take-top .ask { color: var(--danger); }
 .ob-row.bid .ob-p, .ob-best .bid, .take-top .bid { color: var(--success); }
 .ob-lbl { display: flex; align-items: center; gap: 7px; padding: 4px var(--pad); color: var(--text-3); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
