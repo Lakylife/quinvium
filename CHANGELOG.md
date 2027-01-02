@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Explorer and desktop app, P2P: the order book shows which sellers do not respond. A price is grey when every seller at it let at least half of their recent paid trades expire, at the same price such sellers come last, and choosing one shows a warning. An expired trade counts only when the buyer's payment lock really existed on the other chain with the trade's terms, so a false report cannot harm a seller. The contracts are unchanged. No consensus change.
+
 ## 2.22.1 (2 January 2027)
 
 ### Security

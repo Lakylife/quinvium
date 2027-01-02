@@ -297,6 +297,51 @@ try {
     if (shots) await K.page.screenshot({ path: join(shots, 'p2p-buyer.png'), fullPage: true });
   });
 
+  await step('a seller who let a paid trade expire is grey in the book, warned about and listed after one who answers', async () => {
+    await K.page.reload();
+    const row = K.page.locator('.ob-list.asks .ob-row').first();
+    await K.page.locator('.ob-list.asks .ob-row.slow').first().waitFor({ timeout: 30000 });
+    await K.page.locator('[data-slow-note]').getByText(/Šedé ceny/).waitFor();
+    await row.click();
+    const dialog = K.page.locator('.p2p-take');
+    await dialog.locator('[data-history].need').getByText(/nechal 1 z posledních 2 zaplacených obchodů vypršet/).waitFor({ timeout: 30000 });
+    await dialog.locator('[data-close]').click();
+    // Another seller at the same price, with a smaller offer: the level is no longer grey and that offer is chosen.
+    const until = BigInt(Number((await A.provider.getBlock('latest')).timestamp) + HOUR);
+    await (await ex.postSellOffer(50n * WEI, 0n, USD / 200n, B.id, usdt.target, admin.address, until, { value: 50n * WEI })).wait();
+    const other = (await ex.userOffers(admin.address, ethers.MaxUint256, 1n))[0][0];
+    await K.page.reload();
+    await row.getByText('650').waitFor({ timeout: 30000 });
+    await row.click();
+    await dialog.locator('[data-resp].need').getByText('QU zamčeno v 1 z 2').waitFor({ timeout: 30000 });
+    assert.equal(await dialog.locator('tbody tr').first().getAttribute('data-row'), '1', 'the smaller offer of the seller who answers comes first');
+    assert.equal(await dialog.locator('[name=amount]').inputValue(), '50', 'and it is the chosen one');
+    assert.equal(await row.evaluate((e) => e.classList.contains('slow')), false);
+    if (shots) await K.page.screenshot({ path: join(shots, 'p2p-slow-seller.png'), fullPage: true });
+    await dialog.locator('[data-close]').click();
+    A.state.clock += 2 * HOUR;
+    B.state.clock += 2 * HOUR;
+    await new Promise((r) => { setTimeout(r, 1500); });
+    await (await ex.closeExpired(other)).wait();
+  });
+
+  await step('a payment lock that does not exist does not count against the seller', async () => {
+    const asBuyer = ex.connect(buyer.connect(A.provider));
+    const offer = (await ex.userOffers(seller.address, ethers.MaxUint256, 1n))[0][0];
+    const fake = ethers.id('no such lock');
+    await (await asBuyer.take(offer, 100n * WEI, buyer.address, ethers.id('fake'))).wait();
+    const [[id]] = await ex.userTrades(buyer.address, ethers.MaxUint256, 1n);
+    await (await asBuyer.reportCounterLock(id, fake)).wait();
+    A.state.clock += 5 * HOUR;
+    B.state.clock += 5 * HOUR;
+    await new Promise((r) => { setTimeout(r, 1500); });
+    await K.page.reload();
+    await K.page.locator('.ob-list.asks .ob-row').first().click();
+    await K.page.locator('.p2p-take [data-history].need').getByText(/nechal 1 z posledních 2 /).waitFor({ timeout: 30000 });
+    await K.page.locator('.p2p-take [data-close]').click();
+    await (await ex.release(id)).wait();
+  });
+
   const P = await open('kupující bez QU', poor);
   // QU the buyer's own Quinvium steps need at today's fee, as the page counts it (take, report and claim, gas twice over).
   const stepsFee = async () => {
