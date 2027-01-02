@@ -46,7 +46,7 @@
   },
   "overrides": {
     "ws": "8.23.1",
-    "minimatch@>=7.0.0 <11.0.8": "11.0.10",
+    "minimatch@>=7.0.0 <11.0.25": "11.0.25",
     "react-native-svg": {
       "css-select": {
         ".": "7.0.0",
