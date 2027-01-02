@@ -21,6 +21,10 @@ import { T } from './Text.js';
 /** The words of each step of a trade (see tradeStep in core/p2p.js). */
 export function stepTexts(t) {
   return {
+    pay4: (v) => t('The seller locked {coin}. Lock {other} {symbol} by {time}.', v),
+    collect4: (v) => t('Claim {other} {symbol} by {time} to reveal the secret for the buyer.', v),
+    settle4: (v) => t('Release {coin} to the buyer by {time}.', v),
+    return4: (v) => t('The seller can recover {coin} from {time}.', v),
     otherBack: (v) => t('The {symbol} is back.', v),
     otherTakeBack: (v) => t('Take back your {other} {symbol}.', v),
     otherLocked: (v) => t('Your {other} {symbol} is locked until {until}; then you take it back.', v),
@@ -70,6 +74,9 @@ export function whyTexts(t) {
 /** The button of each step. */
 export function actionTexts(t) {
   return {
+    pay4: (v) => t('Lock {symbol}', v),
+    collect4: (v) => t('Claim {symbol}', v),
+    settle4: (v) => t('Release {coin} to buyer', v),
     commit: (v) => t('Confirm trade', v),
     lockOther: (v) => t('Lock {symbol}', v),
     report: (v) => t('Finish step 2', v),
@@ -94,7 +101,7 @@ export function timeLeft(t, seconds) {
 
 /** The values the step texts name, for one trade. */
 export function tradeValues(x, { coin, pair, lang }) {
-  return { coin, symbol: pair.symbol, network: pair.network, qu: formatAmount(x.qu, { lang }), other: formatAmount(x.other, { decimals: pair.decimals, lang }) };
+  return { coin, symbol: pair.symbol, network: pair.network, qu: formatAmount(x.qu - (x.iSell ? 0n : x.sale?.fee ?? 0n), { lang }), other: formatAmount(x.other, { decimals: pair.decimals, lang }) };
 }
 
 export function stepText(t, s, v, lang) {
@@ -116,9 +123,12 @@ export function TradeCard({ x, coin, pair, now, ctx, onAction, busy }) {
   const s = tradeStep(x, pair, now, ctx);
   const action = stepAction(s);
   const v = tradeValues(x, { coin, pair, lang });
-  const reached = x.state === STATE.filled ? 4 : x.state === STATE.locked ? 3 : x.counter?.state === LOCK.open ? 2 : 1;
-  const stages = [t('Reserved'), t('{symbol} locked', v), t('{coin} locked', v), t('Done')];
-  const until = x.state === STATE.locked && x.lock ? x.lock.timelock
+  const reached = x.sale
+    ? x.sale.state === LOCK.claimed && x.state === STATE.filled ? 4 : [LOCK.open, LOCK.claimed].includes(x.sale.state) ? 3 : x.state === STATE.locked ? 2 : 1
+    : x.state === STATE.filled ? 4 : x.state === STATE.locked ? 3 : x.counter?.state === LOCK.open ? 2 : 1;
+  const stages = x.sale ? [t('Reserved'), t('{coin} locked', v), t('{symbol} locked', v), t('Done')]
+    : [t('Reserved'), t('{symbol} locked', v), t('{coin} locked', v), t('Done')];
+  const until = x.sale ? s.parts[0]?.time : x.state === STATE.locked && x.lock ? x.lock.timelock
     : x.state === STATE.reserved ? x.reservedAt + (x.counterLockId !== ZeroHash ? 2 : 1) * 7200 : null;
   const tone = { act: c.accent, wait: c.dim, bad: c.bad, done: c.ok, off: c.dim }[s.tone];
   const badge = { act: t('Your turn'), wait: t('Waiting for the other side'), bad: t('Needs attention'), done: t('Completed'), off: t('Did not finish') }[s.tone];
@@ -164,7 +174,7 @@ export function TradeCard({ x, coin, pair, now, ctx, onAction, busy }) {
         </View>
         <T size={13.5} style={{ lineHeight: 19.5 }} color={s.tone === 'bad' ? c.bad : undefined}>{stepText(t, s, v, lang)}</T>
         {x.sending ? <T kind="mono" size={11.5} dim selectable>{x.sending}</T> : null}
-        {!x.iSell && x.counter?.state === LOCK.open ? (
+        {!x.iSell && (x.sale ? x.sale.state : x.counter?.state) === LOCK.open ? (
           <T size={12.5} dim style={{ lineHeight: 18 }}>
             {x.counter.sender.toLowerCase() === pair.swap.toLowerCase()
               ? t('If unclaimed, refund to the offer deposit from {time}. Withdraw after the deposit unlocks.', { time: formatDateTime(x.counter.timelock * 1000, lang) })
@@ -210,7 +220,7 @@ export function Bell() {
       <Sheet visible={open} onClose={() => setOpen(false)} title={t('Notifications')}>
         <View style={{ marginTop: 8, gap: 4 }}>
           {p2p.bell.length ? p2p.bell.slice(0, 8).map((b) => {
-            const v = { coin, symbol: pair.symbol, network: pair.network, qu: formatAmount(b.qu, { lang }), other: formatAmount(b.other, { decimals: pair.decimals, lang }), time: b.time ? formatDateTime(b.time * 1000, lang) : '—', until: '—', why: '', fee: b.fee !== undefined ? formatAmount(b.fee, { lang }) : '' };
+            const v = { coin, symbol: pair.symbol, network: pair.network, qu: formatAmount(b.qu, { lang }), other: formatAmount(b.other, { decimals: pair.decimals, lang }), time: b.time ? formatDateTime(b.time * 1000, lang) : '—', until: b.time ? formatDateTime(b.time * 1000, lang) : '—', why: '', fee: b.fee !== undefined ? formatAmount(b.fee, { lang }) : '' };
             return (
               <Pressable
                 key={String(b.id)}

@@ -79,3 +79,11 @@ jobs:
           node packages/explorer/test/p2p-lock-once.mjs
           node packages/explorer/test/p2p-trade.mjs
           node packages/explorer/test/p2p-trades-only.mjs
+      - name: Local P2PExchange4 integration
+        timeout-minutes: 10
+        run: |
+          npm ci --prefix packages/mobile --ignore-scripts --no-audit --no-fund
+          node scripts/p2p4-local.mjs --check
+          node --test packages/announcer/test/p2p.test.js packages/explorer/test/p2p-v4-state.test.mjs
+          node packages/mobile/test/p2p4-local.mjs
+          node packages/explorer/test/p2p-v4.mjs

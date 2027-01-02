@@ -21,6 +21,10 @@ export const PAIRS = [
 const GET_TRADE = '0x2db25e05';
 const GET_OFFER = '0x4579268a';
 const GET_LOCK = '0xd6f27b58';
+// P2PExchange4.counterTimelockOf(uint256), counterSwapOf(uint64), counterLockIdOf(uint256,uint64).
+const COUNTER_TIME = '0x4ed904c8';
+const COUNTER_SWAP = '0xe73634f9';
+const COUNTER_ID = '0xaf6a500d';
 const LOCK_OPEN = 1n;
 const LOCK_CLAIMED = 2n;
 const ZERO_WORD = `0x${'0'.repeat(64)}`;
@@ -144,5 +148,45 @@ export async function realTrade(rpc, remote, exchange, trade, pairs = PAIRS) {
     return fits && (word(l, 6) === LOCK_OPEN || word(l, 6) === LOCK_CLAIMED);
   } catch {
     return null;
+  }
+}
+
+/**
+ * Standalone check for a local P2PExchange4 sell offer. Its CounterLocked event
+ * reserves an id before the buyer pays. Only two claimed locks and a Filled
+ * trade count. There is no default RPC, deployment or path to a posting queue.
+ * The callbacks follow realTrade, with an explicit pair and trade amounts in base units.
+ */
+export async function realSale4(rpc, remote, exchange, trade, pair) {
+  const address = (v) => typeof v === 'string' && /^0x[0-9a-f]{40}$/i.test(v) && BigInt(v) !== 0n;
+  const arg = (v) => BigInt(v).toString(16).padStart(64, '0');
+  const words = (data, size) => {
+    if (typeof data !== 'string' || data.length !== 2 + size * 64 || !/^0x[0-9a-f]+$/i.test(data)) throw new Error('Invalid ABI result');
+    return Array.from({ length: size }, (_, i) => word(data, i));
+  };
+  const call = async (data, size = 1) => words(await rpc('eth_call', [{ to: exchange, data }, 'latest']), size);
+  try {
+    if (!address(exchange) || !address(pair?.swap) || !address(pair.token) || BigInt(pair.chainId) !== 52415n) return false;
+    if (BigInt(await rpc('eth_chainId', [])) !== 52414n || BigInt(await remote(pair, 'eth_chainId', [])) !== 52415n) return false;
+    const id = BigInt(trade.id);
+    if (id <= 0n || id >= 2n ** 256n) return false;
+    const [offerId, buyer, sender, taken, state, qu, other, hash, lockId, counterId] = await call(GET_TRADE + arg(id), 10);
+    if (state !== 3n || !buyer || !sender || !hash || !lockId || !counterId || !offerId || !qu || !other
+      || offerId !== BigInt(trade.offerId) || qu !== BigInt(trade.qu) || other !== BigInt(trade.other)) return false;
+    const [maker, sells, , , , , price, chain, token, recipient] = await call(GET_OFFER + arg(offerId), 10);
+    if (sells !== 1n || !maker || maker === buyer || !recipient || chain !== BigInt(pair.chainId)
+      || token !== BigInt(pair.token) || qu * price / (10n ** 18n) !== other) return false;
+    const [until] = await call(COUNTER_TIME + arg(id));
+    if (until < taken + 7200n || until > taken + 18000n) return false;
+    const [swap] = await call(COUNTER_SWAP + arg(chain));
+    const [expected] = await call(COUNTER_ID + arg(id) + arg(until));
+    if (swap !== BigInt(pair.swap) || expected !== counterId) return false;
+    const matches = (lock, terms) => terms.every((v, i) => v === lock[i]);
+    const local = await call(GET_LOCK + arg(lockId), 7);
+    if (!matches(local, [BigInt(exchange), buyer, 0n, qu, hash, taken + 28800n, LOCK_CLAIMED])) return false;
+    const payment = await remote(pair, 'eth_call', [{ to: pair.swap, data: GET_LOCK + arg(counterId) }, 'latest']);
+    return matches(words(payment, 7), [sender, recipient, token, other, hash, until, LOCK_CLAIMED]);
+  } catch {
+    return false;
   }
 }

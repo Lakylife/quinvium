@@ -24,7 +24,7 @@ import { pruneChain, pruneChainOnline, vacuumIfWorth } from './core/prune.js';
 import { defaultPowThreads } from './core/pow.js';
 import { ChainWatch } from './watch/peers.js';
 import { PublicNodes } from './watch/public-nodes.js';
-import { SignedCalls } from './watch/signed-calls.js';
+import { SignedCalls, exchange4Address } from './watch/signed-calls.js';
 import { SITES, SiteWatch, hashFolder } from './watch/site.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -71,6 +71,8 @@ export class AetherNode extends EventEmitter {
     const o = this.opts;
     const network = typeof o.network === 'string' ? NETWORKS[o.network] : o.network;
     if (!network) throw new Error(`Unknown network ${o.network}`);
+    const exchange4 = exchange4Address(o.p2pExchange4);
+    if (exchange4 && BigInt(network.chainId) !== 52414n) throw new Error('P2PExchange4 requires local chain 52414');
     if (o.p2pOutboundOnly && (o.publicAccess || o.upnp || o.lan)) {
       throw new Error('Outbound-only P2P conflicts with public mode, UPnP and LAN discovery');
     }
@@ -142,12 +144,13 @@ export class AetherNode extends EventEmitter {
     this.publicNodesTimer.unref?.();
     // Signed steps of P2P buyers without QU: checked on the newest state, kept until their deadline, passed on to peers.
     this.signedCalls = new SignedCalls({
+      exchange4,
       // The contract checks deadlines against block time, so the pool does too.
       now: () => Number(this.chain.head.timestamp) * 1000,
       simulate: async (to, data) => {
         const params = { to: toHex(to), data: toHex(data) };
-        if (this.vm) await this.vm.run('call', this.chain.head, params);
-        else await ethCall(this.chain, this.chain.head, params);
+        if (this.vm) return this.vm.run('call', this.chain.head, params);
+        return toHex(await ethCall(this.chain, this.chain.head, params));
       },
     });
     this.network.on('signed-calls', async (calls, peer) => {

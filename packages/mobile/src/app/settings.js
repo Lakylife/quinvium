@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { shortAddress } from '../core/format.js';
+import { local4 } from '../core/p2p4-local.js';
 import { MAINNET, TESTNET } from '../core/networks.js';
 import { biometricCheck } from '../platform/biometrics.js';
 import { LANGUAGES } from '../i18n/index.js';
@@ -74,13 +75,15 @@ export default function Settings() {
       </Group>
 
       <Group label={t('Network')}>
-        <Row title={t('Network')}>
-          <Segments value={w.network.chainId} onChange={(id) => update({ chainId: id })} options={[{ value: MAINNET, label: t('Mainnet') }, { value: TESTNET, label: t('Testnet') }]} />
-        </Row>
-        <Row title={t('Nodes')} chevron last onPress={() => router.push('/nodes')}>
-          <Dot color={node?.used ? c.ok : node?.checkedAt ? c.bad : c.warn} />
-          <T size={14.5} dim style={{ marginLeft: 4 }}>{custom ? t('My own node') : `${t('Automatic')} · ${node?.found ?? 0}`}</T>
-        </Row>
+        {local4 ? <Row title={t('Network')} value={local4.network.name} last /> : <>
+          <Row title={t('Network')}>
+            <Segments value={w.network.chainId} onChange={(id) => update({ chainId: id })} options={[{ value: MAINNET, label: t('Mainnet') }, { value: TESTNET, label: t('Testnet') }]} />
+          </Row>
+          <Row title={t('Nodes')} chevron last onPress={() => router.push('/nodes')}>
+            <Dot color={node?.used ? c.ok : node?.checkedAt ? c.bad : c.warn} />
+            <T size={14.5} dim style={{ marginLeft: 4 }}>{custom ? t('My own node') : `${t('Automatic')} · ${node?.found ?? 0}`}</T>
+          </Row>
+        </>}
       </Group>
 
       <Group label={t('Display')}>

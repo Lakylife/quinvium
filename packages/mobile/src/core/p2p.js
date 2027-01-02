@@ -4,6 +4,8 @@
 // trades, and the QU lock) on Quinvium and P2PVault, an AtomicSwap with deposits (the USDT lock), on BNB Chain; see
 // packages/contracts/src.
 import { Interface, MaxUint256, ZeroHash } from 'ethers';
+import { V4, saleSnapshot, saleStep, verifyLocal, view4 } from './p2p4.js';
+import { local4, OTHER_DEV } from './p2p4-local.js';
 import { MAINNET } from './networks.js';
 import { post } from './jsonrpc.js';
 import { receiptStatus } from './p2p-tx.js';
@@ -27,7 +29,7 @@ export const MARKETS = {
   },
 };
 
-export const marketOf = (chainId) => MARKETS[chainId] ?? null;
+export const marketOf = (chainId) => local4 && local4.network.chainId === chainId ? local4.market : MARKETS[chainId] ?? null;
 
 /** Trade states of P2PExchange and lock states of AtomicSwap. */
 export const STATE = { reserved: 1, locked: 2, filled: 3, failed: 4, released: 5 };
@@ -74,11 +76,13 @@ export const SIGNED = new Interface([
 ]);
 
 /** The signed steps waiting at the node for this exchange, decoded; none when the node is older and does not know them. */
-export async function readSigned(call, exchange) {
+export async function readSigned(call, exchange, v4 = false) {
   const list = await call('quinvium_signedCalls', [exchange]).catch(() => []);
   return (Array.isArray(list) ? list : []).map((c) => {
     try {
-      const d = SIGNED.parseTransaction({ data: c.data });
+      const d = v4 ? V4.parseTransaction({ data: c.data }) ?? SIGNED.parseTransaction({ data: c.data })
+        : SIGNED.parseTransaction({ data: c.data });
+      if (!d || d.args.fee == null || (v4 && d.name === 'takeFor' && !d.args.counterTimelock)) return null;
       return { name: d.name, args: d.args, fee: d.args.fee, deadline: Number(c.deadline), data: c.data };
     } catch { return null; }
   }).filter(Boolean);
@@ -115,6 +119,7 @@ export const costOf = (qu, price) => (qu * price) / WEI;
 
 /** The open offers of the pair that can still be taken, read in pages. */
 export async function readBook(call, market, now = Date.now() / 1000) {
+  if (market.v4) now = await verifyLocal(call, market);
   const count = Number((await view(call, market.exchange, 'openOfferCount'))[0]);
   const pages = [];
   for (let start = 0; start < count && pages.length < OFFER_PAGES; start += OFFER_PAGE) {
@@ -125,10 +130,11 @@ export async function readBook(call, market, now = Date.now() / 1000) {
   // An exchange that holds the coins of its offers names the deposit that pays for each purchase.
   if (market.held) {
     await Promise.all(open.map(async (o) => {
+      if (market.v4 && o.sells) o.next = await view4(call, market.exchange, 'nextHashlock', [o.id]);
       o.deposit = o.sells ? 0n : (await view(call, market.exchange, 'counterDepositOf', [o.id]).catch(() => [0n]))[0];
     }));
   }
-  return open;
+  return open.filter((o) => o.next !== ZeroHash);
 }
 
 /** What the seller keeps aside for the network fee of the QU lock (the Explorer's reserve of 0.01 QU). */
@@ -203,7 +209,8 @@ export async function readFunds(call, remote, pair, offers) {
     try {
       const v = await p;
       if (v !== undefined && v !== null && v !== '0x') funds.set(key, BigInt(v));
-    } catch { /* unknown: the offer stays as it is */ }
+    } catch { /* an unverified development deposit cannot pay for an offer */ }
+    if (pair.chainId === OTHER_DEV && key.startsWith('d:') && !funds.has(key)) funds.set(key, 0n);
   }));
   return funds;
 }
@@ -344,6 +351,10 @@ async function looseDeposits(call, remote, market, me, open) {
 /** The newest trades and open offers. Never confuse an unavailable lock with an unstarted purchase. */
 export async function readMine(call, market, me, { remote, counterOf, pendingOf, claimOf } = {}) {
   const { exchange, pair } = market;
+  // One pair of verified block times per refresh, even when the wallet has many trades.
+  const [now, rNow] = market.v4 ? await Promise.all([
+    verifyLocal(call, market), verifyLocal(remote, market, true).catch(() => null),
+  ]) : [];
   const [[tradeIds], [offerIds]] = await Promise.all([
     view(call, exchange, 'userTrades', [me, MaxUint256, MY_TRADES]),
     view(call, exchange, 'userOffers', [me, MaxUint256, MY_OFFERS]),
@@ -360,7 +371,8 @@ export async function readMine(call, market, me, { remote, counterOf, pendingOf,
     if (!ofPair(o, pair)) return null;
     const seller = o.sells ? o.maker : tr.taker;
     const unreported = tr.counterLockId === ZeroHash && tr.hashlock !== ZeroHash && !same(seller, me);
-    const claiming = Number(tr.state) === STATE.locked && !same(seller, me);
+    const early = market.v4 && o.sells;
+    const claiming = Number(tr.state) === STATE.locked && !same(seller, me) && !early;
     const pending = claiming ? await claimOf?.(tr.lockId) : unreported ? await pendingOf?.(tr.hashlock) : null;
     const { status, waiting } = await buyerProgress(call, remote, pair, me, tr.counterAmount, pending);
     const ids = unreported ? counterIds(await counterOf?.(tr.hashlock), status !== 'failed' && pending?.id)
@@ -372,28 +384,47 @@ export async function readMine(call, market, me, { remote, counterOf, pendingOf,
     const counter = found?.counter ?? null;
     const counterId = found?.id ?? null;
     const localCounter = unreported ? counterId : null;
+    const sale = early ? await saleSnapshot(call, remote, market, id, tr, { makerCounterAddress: o.makerCounter }, lock, counter, { now, rNow }) : null;
+    let sending = waiting ? pending.hash : null;
+    if (sale && Number(tr.state) === STATE.locked) {
+      const isMaker = same(seller, me);
+      if (sale.state === 0 && !isMaker) {
+        const sent = await pendingOf?.(tr.hashlock);
+        const progress = await buyerProgress(call, remote, pair, me, tr.counterAmount, sent);
+        if (progress.waiting || (sent?.kind === 'lock' && progress.status === 'confirmed')) sending = sent.hash;
+      } else if (sale.state === LOCK.claimed || (isMaker && sale.state === LOCK.open)) {
+        const claim = sale.state === LOCK.claimed;
+        const sent = claim ? await claimOf?.(tr.lockId) : await pendingOf?.(`collect.${tr.counterLockId}`);
+        if (sent && await pendingStatus(claim ? call : remote, sent) !== 'failed') sending = sent.hash;
+      }
+    }
     return {
+      ...(sale ? { sale } : {}),
       id: Number(id), offerId: Number(tr.offerId), iSell: same(seller, me), sells: o.sells, qu: tr.quAmount, other: tr.counterAmount,
       state: Number(tr.state), reservedAt: Number(tr.reservedAt), hashlock: tr.hashlock, lockId: tr.lockId,
       counterLockId: tr.counterLockId, localCounter, counterId, sellerCounter: o.sells ? o.makerCounter : tr.takerCounterAddress, lock, counter,
-      sending: waiting ? pending.hash : null,
+      sending,
     };
   }));
   const mine = await Promise.all(offerIds.map((id) => offer(id)));
   const open = mine.filter((o) => o.open && ofPair(o, pair));
   // Buyers' signed steps that wait for this account as the seller: a take of its offer, a report or claim of its trade.
-  const signed = await readSigned(call, exchange);
+  if (market.v4) await Promise.all(open.filter((o) => o.sells).map(async (o) => {
+    o.next = await view4(call, exchange, 'nextHashlock', [o.id]);
+  }));
+  const signed = await readSigned(call, exchange, market.v4);
   const list = trades.filter(Boolean);
   for (const x of list) {
-    if (!x.iSell) continue;
+    if (!x.iSell || x.sale) continue;
     x.signed = signed.find((c) => (c.name === 'reportCounterLockFor' && Number(c.args.id) === x.id && x.counterLockId === ZeroHash)
-      || (c.name === 'claimFor' && c.args.lockId === x.lockId && x.state === STATE.locked)) ?? null;
+      || (!market.v4 && c.name === 'claimFor' && c.args.lockId === x.lockId && x.state === STATE.locked)) ?? null;
   }
   const offerIds2 = new Set(open.filter((o) => o.sells).map((o) => o.id));
-  const takes = signed.filter((c) => c.name === 'takeFor' && offerIds2.has(Number(c.args.offerId)))
+  const takes = signed.filter((c) => c.name === 'takeFor' && offerIds2.has(Number(c.args.offerId))
+    && (!market.v4 || open.some((o) => o.id === Number(c.args.offerId) && o.next === c.args.hashlock)))
     .map((c) => ({ offerId: Number(c.args.offerId), qu: c.args.quAmount, fee: c.fee, deadline: c.deadline, data: c.data, hashlock: c.args.hashlock }));
   const deposits = market.held && remote ? await looseDeposits(call, remote, market, me, open).catch(() => null) : [];
-  return { trades: list, offers: open, takes, deposits };
+  return { trades: list, offers: open, takes, deposits, ...(market.v4 ? { now } : {}) };
 }
 
 /** What is wrong with the buyer's USDT lock, or null when it matches the trade (the Explorer's check before locking QU). */
@@ -416,6 +447,7 @@ export function counterProblem(x, pair, now) {
  * `ctx.reportSent` the deadline of a report of the USDT lock this wallet signed for the seller to send.
  */
 export function tradeStep(x, pair, now = Date.now() / 1000, ctx = {}) {
+  if (x.sale) return saleStep(x, { STATE, LOCK });
   const reserveEnd = x.reservedAt + (x.counterLockId !== ZeroHash ? 2 : 1) * RESERVE;
   const late = now >= reserveEnd;
   const c = x.counter;
@@ -490,6 +522,7 @@ const LOCK_CUTOFF = 15 * 60;
 
 /** The step a button runs for where a trade stands (see tradeStep), or null when nothing can be done from here now. */
 export function stepAction(s) {
+  if (s.action) return s.action;
   if (s.parts.some((p) => p.act)) return 'refundOther';
   return {
     confirm: 'commit', lockOther: 'lockOther', report: 'report', lockQu: 'lockQu', takeBackQu: 'refundQu', claimOther: 'claimOther',
@@ -502,9 +535,11 @@ export function stepAction(s) {
  * first, with the step and its deadline. The same idea as the Explorer's bell (packages/explorer/public/p2p-alerts.js).
  */
 export function waiting(mine, pair, now = Date.now() / 1000, ctxOf = () => ({})) {
+  now = mine?.now ?? now;
   const items = (mine?.trades ?? []).map((x) => ({ x, s: tradeStep(x, pair, now, ctxOf(x)) }))
     .filter(({ s }) => s.tone === 'act' || s.tone === 'wait')
-    .map(({ x, s }) => ({ id: x.id, act: s.tone === 'act', key: s.parts[0].key, time: s.parts[0].time ?? null, iSell: x.iSell, qu: x.qu, other: x.other }));
+    .map(({ x, s }) => ({ id: x.id, act: s.tone === 'act', key: s.parts[0].key, time: s.parts[0].time ?? s.parts[0].until ?? null,
+      iSell: x.iSell, qu: x.qu - (x.iSell ? 0n : x.sale?.fee ?? 0n), other: x.other }));
   const takes = (mine?.takes ?? []).filter((t) => t.deadline > now).map((t) => ({ id: `take${t.offerId}:${t.hashlock}`, act: true, key: 'relayTake', time: t.deadline, iSell: true, qu: t.qu, other: 0n, fee: t.fee }));
   return [...takes, ...items].sort((a, b) => Number(b.act) - Number(a.act));
 }

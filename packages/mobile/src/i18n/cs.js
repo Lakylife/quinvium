@@ -1,6 +1,16 @@
 // Czech. Keys are the English texts of the code; test/i18n.test.mjs checks that every text has a translation here.
 // Plural forms: one (1), few (2–4), other.
 export default {
+  // P2PExchange4 local test network
+  "Add trade slots": "Přidat místa pro obchody",
+  "The seller locked {coin}. Lock {other} {symbol} by {time}.": "Prodávající uzamkl {coin}. Uzamkněte {other} {symbol} do {time}.",
+  "Claim {other} {symbol} by {time} to reveal the secret for the buyer.": "Vyzvedněte {other} {symbol} do {time}. Tím kupujícímu zpřístupníte tajný klíč obchodu.",
+  "Release {coin} to the buyer by {time}.": "Uvolněte {coin} kupujícímu do {time}.",
+  "The seller can recover {coin} from {time}.": "Prodávající může získat {coin} zpět od {time}.",
+  "Release {coin} to buyer": "Uvolnit {coin} kupujícímu",
+  "Request relay for {fee} {coin}": "Požádat o předání za {fee} {coin}",
+  "Check My trades after the seller submits the request.": "Až prodávající požadavek odešle, zkontrolujte Moje obchody.",
+  "On a sell offer, {coin} locks first. The buyer locks {symbol}, then the seller claims it and anyone can release {coin} to the buyer.": "U prodejní nabídky se nejprve uzamkne {coin}. Kupující uzamkne {symbol}. Až si je prodávající vyzvedne, může kdokoli uvolnit {coin} kupujícímu.",
   // Welcome, a new wallet, checking the phrase, restoring
   'Mined by people.': 'Těží ho lidé.',
   'Run by people.': 'Provozují ho lidé.',

@@ -8,38 +8,67 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { toHex } from '../util/bytes.js';
 
 const sel = (sig) => toHex(keccak_256(new TextEncoder().encode(sig)).subarray(0, 4));
+const TAKE = sel('takeFor(address,uint256,uint256,address,bytes32,uint256,uint256,bytes)');
+const TAKE_V4 = sel('takeFor(address,uint256,uint256,address,bytes32,uint64,uint256,uint256,bytes)');
 /** Allowed functions and the index of their `deadline` argument (a head word, 32 bytes each after the selector). */
 export const SIGNED_FUNCTIONS = new Map([
-  [sel('takeFor(address,uint256,uint256,address,bytes32,uint256,uint256,bytes)'), 6],
+  [TAKE, 6],
   [sel('reportCounterLockFor(uint256,bytes32,uint256,uint256,bytes)'), 3],
   [sel('claimFor(bytes32,bytes32,uint256,uint256,bytes)'), 3],
 ]);
+// P2PExchange4 adds counterTimelock before the fee. Its signed take is opt-in
+// for one local deployment. The other signed calls have the same ABI.
+const V4_FUNCTIONS = new Map(SIGNED_FUNCTIONS);
+V4_FUNCTIONS.delete(TAKE);
+V4_FUNCTIONS.set(TAKE_V4, 7);
 
 const MAX_DATA = 1024;              // bytes of calldata; the three calls take about 400
 const MAX_ENTRIES = 2048;
 const MAX_AHEAD_S = 24 * 3600;      // a deadline further away is refused, so nothing sits in memory for long
 const RECHECK_MS = 60_000;          // calls that no longer pass (already sent, trade moved on) leave the pool
 
+/** Validate an explicitly configured address before the dev node opens any sockets. */
+export function exchange4Address(value) {
+  if (value == null) return null;
+  if (typeof value !== 'string' || !/^0x[0-9a-f]{40}$/i.test(value) || /^0x0{40}$/i.test(value)) {
+    throw new TypeError('Invalid P2PExchange4 address');
+  }
+  return value.toLowerCase();
+}
+
 /** The deadline of an allowed call in seconds, or null when the data is not one of the three calls. */
-export function parseSignedCall(to, data) {
+export function parseSignedCall(to, data, exchange4 = null) {
   if (!(to instanceof Uint8Array) || to.length !== 20 || !(data instanceof Uint8Array)) return null;
   if (data.length < 4 + 32 * 5 || data.length > MAX_DATA) return null;
-  const at = SIGNED_FUNCTIONS.get(toHex(data.subarray(0, 4)));
-  if (at === undefined) return null;
+  const allowed = exchange4 && toHex(to) === exchange4 ? V4_FUNCTIONS : SIGNED_FUNCTIONS;
+  const at = allowed.get(toHex(data.subarray(0, 4)));
+  // The head must include the deadline and the following signature offset.
+  if (at === undefined || data.length < 4 + 32 * (at + 2)) return null;
   const word = data.subarray(4 + 32 * at, 4 + 32 * (at + 1));
   if (word.subarray(0, 24).some((b) => b !== 0)) return null;
-  return Number(Buffer.from(word.subarray(24)).readBigUInt64BE());
+  const deadline = Number(Buffer.from(word.subarray(24)).readBigUInt64BE());
+  return Number.isSafeInteger(deadline) ? deadline : null;
 }
 
 export class SignedCalls extends EventEmitter {
   /**
    * @param {object} o
-   * @param {(to: Uint8Array, data: Uint8Array) => Promise<void>} o.simulate throws when the call reverts on the newest state
+   * @param {(to: Uint8Array, data: Uint8Array) => Promise<string|void>} o.simulate throws on revert, returns ABI hex for a v4 take
    * @param {() => number} [o.now] milliseconds
+   * @param {string} [o.exchange4] address of the explicitly selected P2PExchange4
    */
-  constructor({ simulate, now = Date.now }) {
+  constructor({ simulate, now = Date.now, exchange4 = null }) {
     super();
-    this.simulate = simulate;
+    this.exchange4 = exchange4Address(exchange4);
+    this.simulate = async (to, data) => {
+      const result = await simulate(to, data);
+      // Calling an address before deployment succeeds with empty data. A real
+      // v4 take returns exactly one positive uint256 trade id.
+      if (this.exchange4 && toHex(data.subarray(0, 4)) === TAKE_V4
+        && (typeof result !== 'string' || !/^0x[0-9a-f]{64}$/i.test(result) || BigInt(result) === 0n)) {
+        throw new Error('Missing P2PExchange4 trade id');
+      }
+    };
     this.now = now;
     this.entries = new Map();   // key -> { to, data, deadline, received }
     this.timer = setInterval(() => this.recheck().catch(() => {}), RECHECK_MS);
@@ -53,7 +82,7 @@ export class SignedCalls extends EventEmitter {
    * throws with a reason when it is refused.
    */
   async add(to, data) {
-    const deadline = parseSignedCall(to, data);
+    const deadline = parseSignedCall(to, data, this.exchange4);
     if (deadline === null) throw new Error('not a signed P2P call');
     const nowS = Math.floor(this.now() / 1000);
     if (deadline <= nowS) throw new Error('the signature has expired');
