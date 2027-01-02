@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 2.22.1 (2 January 2027)
+
+### Security
+
+- **Update nodes that offer a public RPC.** The node's WebSocket server uses `ws` 8.23.4 instead of 8.23.1. Advisories from 30 and 31 December 2026 describe how a connected client can fill the memory of a server (GHSA-rx28-c24h-x234) or block it for seconds (GHSA-25qv-j4h4-x525). Two more need message compression (GHSA-w7p6-25gg-jppr and GHSA-8862-65x6-997w), which the node does not turn on. We did not try these attacks against a node.
+- Build tools and the mobile wallet's source: `js-yaml` 4.3.3 and `minimatch` 11.0.25.
+- Ethash and the consensus rules are unchanged. Nodes with 2.22.0 and 2.22.1 follow the same chain.
+
+### Documentation
+
+- [GOVERNANCE.md](docs/GOVERNANCE.md) has a rule for new checkpoints: a block at least 30 days old, with the same hash on at least three independent nodes.
+
 ## 2.22.0 (29 December 2026)
 
 ### Desktop and node
