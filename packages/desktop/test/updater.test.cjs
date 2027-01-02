@@ -214,7 +214,98 @@ test('after confirmation only the two latest versions remain', () => {
 });
 
 // ---- home network --------------------------------------------------------------------------------------
-const { followHost } = require('../src/home-network.cjs');
+const { followHost, nodeOptions, nodeOptionsChange, nodeArgs, nextSyncSample } = require('../src/home-network.cjs');
+
+test('a private desktop does not request router mappings or service sharing by default', () => {
+  assert.deepEqual(nodeOptions(), { access: 'off', share: false, upnp: false, p2pOutboundOnly: false, powThreads: null });
+  for (const settings of [{}, { upnp: false }, { upnp: 'true' }, { upnp: 1 }, { access: 'off', share: true },
+    { share: 'false' }, { access: 'invalid' }, { publicHost: 'node.example.com' }, { sharePublic: true }]) {
+    assert.deepEqual(nodeArgs(settings), ['--lan']);
+  }
+  assert.deepEqual(nodeArgs({ upnp: true }), ['--lan', '--upnp']);
+  assert.deepEqual(nodeArgs({ upnp: true }, { p2pPort: '31000' }), ['--lan', '--p2p-port', '31000']);
+});
+
+test('outgoing-only P2P suppresses LAN discovery and UPnP exclusively in private mode', () => {
+  const ports = { lanPort: '31001' };
+  const enabled = { access: 'off', p2pOutboundOnly: true, upnp: true };
+  assert.deepEqual(nodeArgs(enabled, ports), ['--p2p-outbound-only']);
+  assert.deepEqual(nodeArgs({ ...enabled, sharePublic: true }), ['--p2p-outbound-only']);
+  assert.equal(nodeOptions(enabled).upnp, false);
+  assert.equal(nodeOptionsChange(enabled).p2pOutboundOnly, true);
+  assert.deepEqual(nodeOptionsChange({ p2pOutboundOnly: false }), { p2pOutboundOnly: false });
+  assert.equal(nodeOptionsChange({ share: false }).p2pOutboundOnly, undefined);
+  for (const p2pOutboundOnly of [undefined, 'true', 1, false]) {
+    assert.deepEqual(nodeArgs({ p2pOutboundOnly }, ports), ['--lan', '--lan-port', '31001']);
+  }
+  for (const access of ['lan', 'internet']) {
+    assert.equal(nodeOptions({ ...enabled, access }).p2pOutboundOnly, false);
+    assert.deepEqual(nodeArgs({ ...enabled, access }, ports), nodeArgs({ access, upnp: true }, ports));
+  }
+});
+
+test('LAN and pool settings preserve service sharing without opting into P2P forwarding', () => {
+  const shared = ['--lan', '--rpc-host', '0.0.0.0', '--stratum-host', '0.0.0.0', '--rate-limit', '6000'];
+  for (const settings of [{ share: true }, { access: 'lan' }, { access: 'lan', runPool: { network: 'mainnet' } }]) {
+    assert.deepEqual(nodeArgs(settings), shared);
+    assert.deepEqual(nodeArgs({ ...settings, upnp: true }), [...shared, '--upnp']);
+  }
+  for (const upnp of [undefined, false, true]) {
+    assert.deepEqual(nodeArgs({ access: 'internet', upnp }), [...shared, '--public']);
+    assert.deepEqual(nodeArgs({ access: 'internet', upnp, publicHost: 'node.example.com' }),
+      [...shared, '--public', '--public-host', 'node.example.com']);
+  }
+});
+
+test('desktop PoW verification uses automatic selection unless a supported count was saved', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
+  const select = html.match(/<select id="n-pow-threads">([\s\S]*?)<\/select>/)[1];
+  const choices = [1, 2, 4, 8, 12, 16];
+  assert.deepEqual([...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]), ['auto', ...choices.map(String)]);
+  for (const powThreads of choices) {
+    const changed = nodeOptionsChange({ powThreads });
+    assert.deepEqual(changed, { powThreads });
+    assert.equal(nodeOptions(changed).powThreads, powThreads);
+    assert.deepEqual(nodeArgs(changed), ['--lan', '--pow-threads', String(powThreads)]);
+  }
+  assert.deepEqual(nodeArgs(nodeOptionsChange({ powThreads: null })), ['--lan']);
+  for (const powThreads of [0, -1, 3, 5, 17, 1.5, '4', 'auto', true, [2], {}, Infinity, NaN]) {
+    assert.throws(() => nodeOptionsChange({ powThreads }), /Invalid PoW/);
+    assert.equal(nodeOptions({ powThreads }).powThreads, null);
+    assert.deepEqual(nodeArgs({ powThreads }), ['--lan']);
+  }
+});
+
+test('worker and connection edits do not overwrite each other', () => {
+  const existing = { seed: 'peer.test', publicHost: 'node.test', access: 'internet', upnp: true, powThreads: 8 };
+  assert.deepEqual({ ...existing, ...nodeOptionsChange({ powThreads: null }) }, { ...existing, powThreads: null });
+  const legacy = { ...existing, ...nodeOptionsChange({ share: true, seed: ' peer.test ' }) };
+  assert.equal(legacy.powThreads, 8);
+  assert.equal(legacy.access, 'lan');
+  assert.equal(legacy.seed, 'peer.test');
+  assert.equal(legacy.upnp, true);
+  assert.equal(nodeOptionsChange({ access: 'off', upnp: false }).upnp, false);
+  assert.throws(() => nodeOptionsChange({ seed: 'bad host', powThreads: 1 }), /computer address/);
+  assert.throws(() => nodeOptionsChange({ publicHost: 'bad host', powThreads: 1 }), /public address/);
+});
+
+test('local sync speed uses actual elapsed time and resets across gaps, rollback or a change of chain', () => {
+  const stats = { network: 'mainnet', chainId: 52401, syncing: true, height: 100 };
+  const first = nextSyncSample(null, stats, 1000);
+  assert.equal(first.rate, null);
+  const next = nextSyncSample(first, { ...stats, height: 112 }, 4200);
+  assert.equal(next.rate, 3.75);
+  assert.equal(nextSyncSample(next, { ...stats, height: 112 }, 7200).rate, 0);
+  assert.equal(nextSyncSample(next, stats, 7200).rate, null);
+  assert.equal(nextSyncSample(first, { ...stats, network: 'testnet' }, 4000).rate, null);
+  assert.equal(nextSyncSample(first, { ...stats, chainId: 52402 }, 4000).rate, null);
+  assert.equal(nextSyncSample(first, stats, 1000).rate, null);
+  assert.equal(nextSyncSample(first, stats, 30000).rate, null);
+  assert.equal(nextSyncSample(first, null), null);
+  assert.equal(nextSyncSample(first, { ...stats, syncing: false }), null);
+  assert.equal(nextSyncSample(null, { ...stats, syncing: false, behind: 10 }).rate, null);
+});
+
 const POOL = 'http://192.168.1.235:8546';
 const peers = [{ address: '192.168.1.139:30525' }, { address: '203.0.113.9:30525' }];
 

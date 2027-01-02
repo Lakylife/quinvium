@@ -34,6 +34,17 @@ The launcher creates fresh chains on loopback with IDs 52414 and 52415. Each sup
 
 A buyer can leave QU tied up for eight hours without depositing the token. Claims, chain availability, wallet recovery and relay participation need independent review before any public deployment. The local tests do not establish production readiness.
 
+## Automatic collection (Explorer only)
+
+The seller must collect each payment in time, or the trade expires. The Explorer can do this step without the seller's wallet. In **My trades**, choose **Turn on** under *Automatic collection*.
+
+- The page creates a helper key in this browser, and the seller's wallet sends it fee money for about 20 claims. Anyone may send a claim, and the vault pays only the seller's address, so the helper never holds a payment.
+- Before each claim the page runs the same checks of both networks as the **Collect payment** button. It also works while the seller's wallet is locked.
+- It works only while the page is open in the browser profile that posted the offer. A closed page, a sleeping computer or an offline node stops it, and the trade then expires as before. A public version would have to run in the desktop app or next to the seller's node.
+- Someone who can read the browser's storage can take the fee money. They could already read the seller's secrets there.
+- It collects the payment only. The buyer or anyone else still submits the QU claim.
+- **Turn off** returns the unused fee money and deletes the helper key.
+
 ## Run the integration tests
 
 ```sh

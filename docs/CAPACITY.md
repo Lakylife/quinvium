@@ -11,7 +11,7 @@ Measured on 1 November 2026 with the scripts in `scripts/zatez`. Machine: a desk
 | Transaction intake | 664 tx/s over RPC | Higher than network throughput; the queue is not flooded by intake |
 | RPC reads | 9 500/s block number, 5 400/s block, 2 900/s balance, 500/s `eth_call` | One node serves thousands of wallets |
 | `eth_call` overload | above a queue of 128 it returns "node overloaded" | Intentional: the node keeps processing blocks |
-| Stratum | **10 000 devices**, new work to all in 261 ms, RPC still within 3 ms, 100 MB extra | One node handles a large farm; the default limit is 1024 |
+| Stratum broadcast | **10 000 connections**, new work to all in 261 ms, RPC still within 3 ms, 100 MB extra | Measures work distribution only. The default limit is 1,024 sessions. |
 | Explorer filters | 5 million transactions, 1 GB index, worst query 237 ms | Run in worker threads and do not delay blocks |
 | Block propagation | 4 to 8 ms per node when connected on one computer | The internet adds its own latency |
 | Synchronisation | 10 blocks/s for empty blocks | A year of chain downloads in 2.5 days, a full chain in several weeks |
@@ -28,30 +28,23 @@ Measured on 1 November 2026 with the scripts in `scripts/zatez`. Machine: a desk
 
 **Reads.** A wallet makes tens of queries per minute in normal use. One node with 3 000 queries per second serves tens of thousands of simultaneously active people. A million people means roughly 30 to 50 servers, which is ordinary infrastructure.
 
-**Miners.** Solo mining and a classic pool over Stratum scale well: 10 000 devices per node, and more devices simply mean more nodes. A public node assumes a limit of 128 devices per address; a farm can raise it with `--stratum-sessions-per-ip`.
+**Miners.** The Stratum broadcast test measures connected sessions receiving work. Capacity under real submissions also depends on the share rate, validation costs, storage and settlement. The default limit is 128 sessions per address. See [local sync and pool measurements](NODE-PERFORMANCE.md) for separate tests of valid shares and chain replay.
 
-**Trustless pools.** This is the real limit. Each share costs about 220 000 gas and at most 45 fit in a block, i.e. 3 per second for the whole network. A pool with 24 shares per block is a reasonable ceiling. Small pools handle this as they should: share difficulty rises with pool size, so a miner with a small card gets paid less often but just as fairly. With hundreds of thousands of devices in one pool, a small miner would wait days for a share. That scale needs a further step: shares are summed into a Merkle tree and the contract verifies only a random sample, so the cost stops growing with the number of shares. That is a contract change, the design must be verified, and it is not done yet.
-
-Since 8 November 2026 the pool server submits fewer shares when blocks fill up: 24 per block up to half a block, 6 with full blocks. Pools therefore do not crowd out payments or raise fees for others; the only cost is higher payout variance (`PoolServer.sharesPerBlock`). The network-wide limit of 3 shares per second remains until the Merkle-sample design exists.
+**Trustless pools.** Earlier pool versions submit individual shares to the chain. Version 3 commits rounds and proves sampled shares. Local acceptance, durable round storage, inclusion of transactions and payouts are separate stages. Report the pool version alongside measurements. See [Mining pools](POOLS.md).
 
 **Propagation.** Since 8 November 2026 only the square root of the number of peers receives the full transaction or block, the others get the hash (see SPECIFICATION, section 11). With 32 peers a node sends the full message 6 times instead of 32.
 
-**Data.** The node currently stores the state of all blocks, so it behaves like an archive node. With a full network that is 8.5 TB per year, which a home computer cannot sustain long-term. Before heavy production use:
-
-1. Pruning of old state; a regular node keeps only the last few hundred blocks.
-2. Fast sync from a state snapshot. Today a new node recomputes the whole history.
-
-Until the network is full this is not a problem: blocks are currently in the order of kilobytes.
+**Data.** The desktop enables state pruning by default unless archive mode is selected. The standalone node supports `--prune`. Each pruning pass retains at least the latest 1,024 blocks of state. History and indexes remain available. Historical state queries may need an archive node. Initial sync still verifies and executes the chain.
 
 ## What has to be done before millions of users
 
 | Priority | Task | Why |
 | --- | --- | --- |
-| High | State pruning and snapshot sync | Otherwise ordinary people stop running nodes |
+| High | Verify a safe bootstrap design and measure pruning on slow disks | Reduce initial sync time and storage pressure |
 | High | Public bootstrap nodes in different networks | Without them a new node has nowhere to connect |
 | High | Measurement over the internet, not on one computer | Block propagation is the main risk of a higher gas limit |
 | Medium | Raising the gas limit after measurement | Three times the capacity |
-| Medium | Batched shares in pools | Pools with hundreds of thousands of devices |
+| Medium | Measure round commits, proofs and payouts during sync | Understand the cost of sustained pool traffic |
 | Medium | A second layer for payments | The only way to tens of millions of users |
 
 ## How to repeat the measurements

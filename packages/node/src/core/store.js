@@ -212,6 +212,7 @@ export class Store {
       feesGet: p('SELECT total FROM miner_fees WHERE number=?'),
       feesDelAbove: p('DELETE FROM miner_fees WHERE number>?'),
       blockIndexPut: p('INSERT OR REPLACE INTO block_index VALUES(?,?,?,?,?,?,?,?)'),
+      blockIndexTxCount: p('SELECT b.txs FROM block_index b JOIN canonical c ON c.number=b.number WHERE b.number=? AND c.hash=?'),
       blockIndexDel: p('DELETE FROM block_index WHERE number>?'),
       blockIndexTip: p('SELECT MAX(number) AS n FROM block_index'),
       txIndexPut: p('INSERT OR REPLACE INTO tx_index VALUES(?,?,?,?,?,?,?,?,?)'),
@@ -305,6 +306,8 @@ export class Store {
     const r = this.q.headerGet.get(buf(hash));
     return r ? { header: u8(r.header), td: BigInt(r.td) } : null;
   }
+  /** Missing during index backfill, or when the hash belongs to a side branch. */
+  indexedTxCount(number, hash) { return this.q.blockIndexTxCount.get(Number(number), buf(hash))?.txs; }
   receiptsPut(hash, receipts) { this.q.receiptsPut.run(pack(buf(receipts)), buf(hash)); }
 
   /**

@@ -188,23 +188,36 @@ export function createMethods(node) {
     for (const [id, f] of filters) if (Date.now() - f.at > FILTER_TTL) filters.delete(id);
   }, 60_000).unref();
 
-  // Computed once per block; the data does not change during a block.
+  // The estimator uses a longer window for block times than for transaction
+  // prices. Load bodies and receipts only for the rows whose prices it reads.
+  const feeRow = (h) => {
+    let prices;
+    return {
+      ratio: Number(h.gasUsed) / Number(h.gasLimit), time: Number(h.timestamp),
+      get txs() {
+        if (!prices) {
+          const receipts = h.gasUsed === 0n ? [] : receiptsCache.get(toHex(h.hash())) ?? fullReceipts(chain.getBlock(h.hash()));
+          prices = receipts.map((r) => ({ tip: effectivePrice(r.tx, h.baseFee) - h.baseFee, gas: r.gasUsed }));
+        }
+        return prices;
+      },
+    };
+  };
+  // Retain only this window. A replacement at the same height has a new hash.
   let feeCache = null;
   const feeBlocks = () => {
     const key = toHex(chain.head.hash());
     if (feeCache?.key === key) return feeCache.blocks;
     const head = chain.head;
-    const blocks = [];
+    const byHash = new Map();
     const first = head.number > BigInt(FEE_WINDOW) ? head.number - BigInt(FEE_WINDOW) + 1n : 1n;
     for (let n = first; n <= head.number; n++) {
-      const block = chain.getBlockByNumber(n);
-      const h = block.header;
-      blocks.push({
-        ratio: Number(h.gasUsed) / Number(h.gasLimit), time: Number(h.timestamp),
-        txs: fullReceipts(block).map((r) => ({ tip: effectivePrice(r.tx, h.baseFee) - h.baseFee, gas: r.gasUsed })),
-      });
+      const h = chain.getHeaderByNumber(n);
+      const hash = toHex(h.hash());
+      byHash.set(hash, feeCache?.byHash.get(hash) ?? feeRow(h));
     }
-    feeCache = { key, blocks };
+    const blocks = [...byHash.values()];
+    feeCache = { key, byHash, blocks };
     return blocks;
   };
   const feeEstimates = () => {
@@ -235,11 +248,15 @@ export function createMethods(node) {
     const gasUsedRatio = [];
     const reward = [];
     for (let i = first; i <= last.number; i++) {
-      const block = chain.getBlockByNumber(i);
-      const h = block.header;
+      const h = chain.getHeaderByNumber(i);
       baseFeePerGas.push(quantity(h.baseFee));
       gasUsedRatio.push(Number(h.gasUsed) / Number(h.gasLimit));
-      const tips = fullReceipts(block).map((r) => ({ tip: effectivePrice(r.tx, h.baseFee) - h.baseFee, gas: r.gasUsed })).sort((a, b) => (a.tip < b.tip ? -1 : 1));
+      if (!percentiles.length) {
+        reward.push([]);
+        continue;
+      }
+      const row = feeCache?.byHash.get(toHex(h.hash())) ?? feeRow(h);
+      const tips = [...row.txs].sort((a, b) => (a.tip < b.tip ? -1 : a.tip > b.tip ? 1 : 0));
       reward.push(percentiles.map((p) => {
         if (!tips.length) return quantity(0n);
         const limit = (h.gasUsed * BigInt(Math.round(p * 100))) / 10000n;
@@ -300,13 +317,25 @@ export function createMethods(node) {
   };
   const paging = (f) => ({ limit: Math.min(MAX_PAGE, count(f.limit) ?? 25) || 25, offset: Math.min(MAX_OFFSET, count(f.offset) ?? 0) });
 
-  const indexedTx = ({ number, idx }) => {
-    const b = chain.getBlock(chain.store.canonicalHash(number));
-    const rc = fullReceipts(b)[idx];
-    return {
-      ...txToRpc(b.txs[idx], { blockHash: toHex(b.hash()), number: b.header.number, index: idx, baseFee: b.header.baseFee }),
-      status: rc.status, gasUsed: quantity(rc.gasUsed), timestamp: Number(b.header.timestamp),
-    };
+  // All three transaction indexes order rows by block, then by transaction.
+  // Reuse the current block without retaining a page of decoded bodies.
+  const indexedTxs = (rows, includeReceipts = true) => {
+    let block;
+    let receipts;
+    return rows.map(({ number, idx }) => {
+      if (block?.header.number !== BigInt(number)) {
+        block = chain.getBlockByNumber(number);
+        if (includeReceipts) receipts = fullReceipts(block);
+      }
+      const h = block.header;
+      const item = txToRpc(block.txs[idx], { blockHash: toHex(h.hash()), number: h.number, index: idx, baseFee: h.baseFee });
+      if (receipts) {
+        item.status = receipts[idx].status;
+        item.gasUsed = quantity(receipts[idx].gasUsed);
+      }
+      item.timestamp = Number(h.timestamp);
+      return item;
+    });
   };
 
   /** Transactions by position in the index: hash, sender, amount and block time. */
@@ -325,7 +354,8 @@ export function createMethods(node) {
     return {
       number: Number(h.number), hash: toHex(h.hash()), parentHash: toHex(h.parentHash), miner: new Address(h.miner).toString(),
       timestamp: Number(h.timestamp), difficulty: h.difficulty.toString(), gasUsed: Number(h.gasUsed), gasLimit: Number(h.gasLimit),
-      baseFee: h.baseFee.toString(), txCount: chain.txCount(h.hash()), reward: reward.toString(), fees: fees.toString(), income: (reward + fees).toString(),
+      baseFee: h.baseFee.toString(), txCount: chain.store.indexedTxCount(h.number, h.hash()) ?? chain.txCount(h.hash()),
+      reward: reward.toString(), fees: fees.toString(), income: (reward + fees).toString(),
     };
   };
 
@@ -628,10 +658,7 @@ export function createMethods(node) {
     },
     aether_recentTxs: ([limit = 20] = []) => {
       // From the index: a chain without transactions must not be walked from the tip to genesis.
-      return chain.store.recentTxs(Math.min(100, Number(limit)) || 20).map(({ number, idx }) => {
-        const b = chain.getBlock(chain.store.canonicalHash(number));
-        return { ...txToRpc(b.txs[idx], { blockHash: toHex(b.hash()), number: BigInt(number), index: idx, baseFee: b.header.baseFee }), timestamp: Number(b.header.timestamp) };
-      });
+      return indexedTxs(chain.store.recentTxs(Math.min(100, Number(limit)) || 20), false);
     },
     aether_pendingTxs: () => mempool.all().slice(0, 200).map((t) => txToRpc(t, null)),
     /** Pending transactions by page with a queue summary. Each shows whether it can enter the next block. */
@@ -651,11 +678,7 @@ export function createMethods(node) {
     aether_addressTxs: ([a, limit = 25, offset = 0]) => {
       const address = hexAddress(a);
       const rows = chain.store.addressTxs(address.bytes, Math.min(100, Number(limit)), Number(offset));
-      const items = rows.map((r) => {
-        const b = chain.getBlockByNumber(r.number);
-        const rc = fullReceipts(b)[r.idx];
-        return { ...txToRpc(b.txs[r.idx], { blockHash: toHex(b.hash()), number: b.header.number, index: r.idx, baseFee: b.header.baseFee }), status: rc.status, gasUsed: quantity(rc.gasUsed), timestamp: Number(b.header.timestamp) };
-      });
+      const items = indexedTxs(rows);
       return { total: chain.store.addressTxCount(address.bytes), items };
     },
     /** Blocks with filters: miner, number of transactions, time, height range. */
@@ -675,7 +698,7 @@ export function createMethods(node) {
         fromTime: count(f.fromTime), toTime: count(f.toTime), fromBlock: count(f.fromBlock), toBlock: count(f.toBlock),
         minValue: f.minValue ? Number(BigInt(f.minValue)) : undefined, ascending: f.order === 'asc', limit, offset,
       });
-      return { total, capped, items: rows.map(indexedTx) };
+      return { total, capped, items: indexedTxs(rows) };
     },
     /** Everything the node knows about an address: balance, transaction summary, mined blocks and tokens. */
     aether_addressInfo: async ([a]) => {
@@ -1154,7 +1177,7 @@ export function createMethods(node) {
     /** The node's own identity. The key goes into the seed list as `key@host:port`, so a new node recognises the seed. */
     aether_nodeInfo: () => (network ? {
       id: Buffer.from(network.nodeId).toString('hex'), publicKey: Buffer.from(network.identity.publicKey).toString('hex'),
-      port: network.port, seed: `${Buffer.from(network.identity.publicKey).toString('hex')}@HOST:${network.port}`,
+      port: network.port, seed: network.outboundOnly ? null : `${Buffer.from(network.identity.publicKey).toString('hex')}@HOST:${network.port}`,
     } : null),
     /**
      * Suggestions while typing in the Explorer search: a block by number, a block or transaction by hash, and known addresses

@@ -84,3 +84,59 @@ export const takeFields = [
   { name: 'hashlock', type: 'bytes32' }, { name: 'counterTimelock', type: 'uint64' },
   { name: 'fee', type: 'uint256' }, { name: 'deadline', type: 'uint256' },
 ];
+
+/**
+ * Collects the seller's payments without the seller's wallet. Anyone may send a claim and the vault pays only the seller, so a
+ * helper key made in this browser can send it. The helper holds nothing but a little of the other chain's coin for fees; the
+ * secrets it uses are already stored next to it. It works only while the page is open.
+ */
+export function autoCollector({ ethers, other, vault, slot, claimGas }) {
+  const CLAIMS = 20n;   // how many claims one top-up pays for
+  const load = () => { try { return JSON.parse(slot.get() ?? 'null'); } catch { return null; } };
+  const signer = () => { const x = load(); return x ? new ethers.Wallet(x.key, other) : null; };
+  const fees = async () => {
+    const f = await other.getFeeData();
+    const price = f.maxFeePerGas ?? f.gasPrice;
+    if (!price) throw new Error('The other test network did not report a fee.');
+    return { price, tx: f.maxFeePerGas ? { maxFeePerGas: price, maxPriorityFeePerGas: f.maxPriorityFeePerGas ?? 0n } : { gasPrice: price, type: 0 } };
+  };
+  return {
+    seller: () => load()?.seller ?? null,
+    address: () => signer()?.address ?? null,
+    /** The key is saved and read back before any coin is sent to it. */
+    create(seller) {
+      const x = load();
+      if (x) { requireState(same(x.seller, seller)); return signer().address; }
+      const w = ethers.Wallet.createRandom();
+      slot.set(JSON.stringify({ seller, key: w.privateKey }));
+      requireState(load()?.key === w.privateKey);
+      return w.address;
+    },
+    async topUp() { return (await fees()).price * BigInt(claimGas) * CLAIMS; },
+    async claimsLeft() {
+      const w = signer();
+      if (!w) return 0;
+      const [have, { price }] = await Promise.all([other.getBalance(w.address), fees()]);
+      return Number(have / (price * BigInt(claimGas)));
+    },
+    /** The caller has just checked both locks. The estimate runs the claim once more before anything is sent. */
+    async collect(lockId, secret) {
+      const c = vault.connect(signer());
+      const gasLimit = await c.claim.estimateGas(lockId, secret);
+      const tx = await c.claim(lockId, secret, { gasLimit: gasLimit * 12n / 10n, ...(await fees()).tx });
+      const r = await tx.wait();
+      requireState(r?.status === 1);
+      return tx.hash;
+    },
+    /** Sends what is left back to the seller. The key is forgotten only after that, or when it holds less than the fee. */
+    async close() {
+      const x = load();
+      if (!x) return;
+      const w = signer();
+      const [have, f] = await Promise.all([other.getBalance(w.address), fees()]);
+      const value = have - 21000n * f.price;
+      if (value > 0n) requireState((await (await w.sendTransaction({ to: x.seller, value, gasLimit: 21000n, ...f.tx })).wait())?.status === 1);
+      slot.del();
+    },
+  };
+}

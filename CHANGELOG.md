@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 2.22.0 (29 December 2026)
+
+### Desktop and node
+
+- The wallet groups recent block requests during catch-up. Explorer search and recent block links become available before history charts. A delayed response no longer clears a filter on the next page.
+- Verification workers can be configured in Node settings. Incoming batches yield between slow rows, and optional history maintenance waits for sync to finish. State execution stays ordered. Total sync time still depends on CPU, storage and peers.
+- A failed status poll or a temporary switch to solo mining uses the current pool settings. Mining checks continue when the local node is slow to answer.
+- Outbound-only P2P is optional. Fresh private and LAN profiles stop requesting automatic router mappings by default. Review saved port forwarding and public access settings on upgraded installations.
+- Source tools include a local read-only sync observer, storage and pool benchmarks, and an experimental offline block archive. Archive replay verifies all new blocks and writes a new node directory. See [measurements](docs/NODE-PERFORMANCE.md) and [block archives](docs/BLOCK-ARCHIVES.md).
+- Ethash, consensus rules and the mobile app are unchanged. Windows and Intel Mac candidates have no publisher signature. Mainnet automatic installation stays disabled. Manual client downloads require matching GitHub and website checksums and a valid on-chain Notary record.
+
 ## 2.21.2 (29 December 2026)
 
 ### Desktop 2.21.2 and mobile 1.2.2 (source)

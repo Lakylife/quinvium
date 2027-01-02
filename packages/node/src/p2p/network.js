@@ -1,6 +1,8 @@
 // A network of nodes without a central registry: seed nodes serve only for the first contact,
 // after that nodes exchange addresses themselves and remember them in the database.
 import { EventEmitter } from 'node:events';
+import { performance } from 'node:perf_hooks';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import net from 'node:net';
 import crypto from 'node:crypto';
 import { isIP } from 'node:net';
@@ -11,7 +13,7 @@ import { CONSENSUS as C } from '../params.js';
 import { nextDifficulty } from '../core/difficulty.js';
 import { MempoolError } from '../core/mempool.js';
 import { Block, Header, decodeTx } from '../core/types.js';
-import { powJobs } from '../core/pow-jobs.js';
+import { prefetchBlocks } from './prefetch.js';
 import { forkCompatible, forkId } from '../core/forks.js';
 import { bytesToInt, equal, intToBytes } from '../util/bytes.js';
 import { LanDiscovery } from './discovery.js';
@@ -37,6 +39,7 @@ const SEED_KEY_MISMATCH = 'the seed presented a different key';
 const MAX_HEADERS = 256;
 const MAX_BLOCKS = 64;
 const MAX_BLOCKS_BYTES = 8 * 1024 * 1024;
+const SYNC_SLICE_MS = 8;           // soft budget between rows while preparing a batch for import
 const MAX_TXS = 256;
 const MAX_PEX = 64;
 const MAX_PER_IP = 3;
@@ -168,14 +171,20 @@ export class Network extends EventEmitter {
    * @param {string[]} [o.seeds] adresy host:port
    * @param {number} [o.maxOutbound]
    * @param {number} [o.maxInbound]
+   * @param {boolean} [o.outboundOnly] no P2P listener, LAN discovery or advertised port
+   * @param {boolean} [o.boundedPrefetch] experiment with smaller PoW refills during sync
    * @param {boolean} [o.allowPrivate] allow local addresses, only for tests and your own LAN
    * @param {boolean|object} [o.lan] look for nodes on the local network; an object adjusts the settings in tests
    * @param {NodeIdentity} [o.identity] persistent node key; without it a key is created for this run only
    * @param {boolean} [o.requireIdentity] reject nodes without a signed identity (older versions)
    */
-  constructor({ chain, mempool, port, host = '0.0.0.0', seeds = [], maxOutbound = 8, maxInbound = 32, allowPrivate = false, lan = false, agent = 'quintium-node/2.0.0', identity = null, requireIdentity = false, log = () => {} }) {
+  constructor({ chain, mempool, port, host = '0.0.0.0', seeds = [], maxOutbound = 8, maxInbound = 32, outboundOnly = false, boundedPrefetch = false, allowPrivate = false, lan = false, agent = 'quintium-node/2.0.0', identity = null, requireIdentity = false, log = () => {} }) {
     super();
-    Object.assign(this, { chain, mempool, port, host, maxOutbound, maxInbound, allowPrivate, lan, agent, requireIdentity, log });
+    Object.assign(this, { chain, mempool, port, host, maxOutbound, maxInbound, outboundOnly, boundedPrefetch, allowPrivate, lan, agent, requireIdentity, log });
+    if (outboundOnly) {
+      this.port = 0; // HELLO already treats zero as "no listening address".
+      this.lan = false;
+    }
     // A typo in --max-inbound must not lift the limit.
     if (!Number.isInteger(this.maxInbound) || this.maxInbound < 0) this.maxInbound = 32;
     // A seed can have a pinned key (`key@host:port`). A connection to it then succeeds only with its signature,
@@ -204,7 +213,7 @@ export class Network extends EventEmitter {
     this._onHead = (e) => this._relayHead(e);
   }
 
-  async start() {
+  async _listen() {
     this.server = net.createServer((s) => this._accept(s));
     this.server.on('error', (e) => this.log(`P2P server: ${e.message}`));
     await new Promise((resolve, reject) => {
@@ -215,6 +224,10 @@ export class Network extends EventEmitter {
       });
     });
     this.port = this.server.address().port;
+  }
+
+  async start() {
+    if (!this.outboundOnly) await this._listen();
     this.chain.on('head', this._onHead);
     this.timers.push(setInterval(() => this._dialLoop(), DIAL_INTERVAL));
     this.timers.push(setInterval(() => this._keepAlive(), PING_INTERVAL));
@@ -901,14 +914,26 @@ export class Network extends EventEmitter {
 
   /** Headers and blocks in batches, so the chain length is not limited by the message size. */
   async _download(peer) {
+    // A full response can tie up the main loop long before the first insert.
+    // Yield between rows only when needed. Decode the entire batch before
+    // prefetching or inserting any block, just as on the fast path.
+    // A disconnected peer can retain its completed handshake flag.
+    const active = () => !this.stopped && peer.ready && !peer.channel?.closed;
+    let deadline = performance.now() + SYNC_SLICE_MS;
+    const resume = async () => {
+      await nextTurn();
+      deadline = performance.now() + SYNC_SLICE_MS;
+      return active();
+    };
     // The last downloaded header goes into the locator first. A side branch is not canonical, so the locator alone would
     // did not contain, and the other side would keep sending the same already known headers from the fork point.
     let from = null;
     for (;;) {
-      if (this.stopped || !peer.ready) return undefined;
+      if (!active()) return undefined;
       const base = this._locator();
       const locator = from ? [from, ...base.slice(0, 62), base[base.length - 1]] : base;
       const raw = await peer.request(MSG.GET_HEADERS, [locator, intToBytes(BigInt(MAX_HEADERS))], HEADERS_TIMEOUT);
+      if (!active()) return undefined;
       if (!Array.isArray(raw)) return peer.misbehave(50, 'invalid headers');
       if (raw.length === 0) return undefined;
       if (raw.length > MAX_HEADERS) return peer.misbehave(50, 'too many headers');
@@ -920,14 +945,20 @@ export class Network extends EventEmitter {
       }
       for (const h of headers) {
         if (!this.chain.pow.quickCheck(h)) return peer.misbehave(100, 'header without valid proof of work');
+        if (performance.now() >= deadline && !(await resume())) return undefined;
       }
       for (let i = 1; i < headers.length; i++) {
         if (!equal(headers[i].parentHash, headers[i - 1].hash()) || headers[i].number !== headers[i - 1].number + 1n) {
           return peer.misbehave(100, 'headers do not connect');
         }
+        if (performance.now() >= deadline && !(await resume())) return undefined;
       }
       if (!(await this._deepForkAllowed(peer, headers))) return undefined;
-      const wanted = headers.filter((h) => !this.chain.store.blockHas(h.hash()));
+      const wanted = [];
+      for (const h of headers) {
+        if (!this.chain.store.blockHas(h.hash())) wanted.push(h);
+        if (performance.now() >= deadline && !(await resume())) return undefined;
+      }
       const last = headers[headers.length - 1].hash();
       if (from && equal(last, from)) return undefined;     // the other side keeps sending the same thing
       from = last;
@@ -938,6 +969,7 @@ export class Network extends EventEmitter {
       for (let i = 0; i < wanted.length;) {
         const batch = wanted.slice(i, i + MAX_BLOCKS);
         const rows = await peer.request(MSG.GET_BLOCKS, [batch.map((h) => h.hash())]);
+        if (!active()) return undefined;
         if (!Array.isArray(rows) || rows.length === 0) return peer.misbehave(20, 'the peer sent no blocks');
         const blocks = [];
         for (let j = 0; j < rows.length; j++) {
@@ -948,15 +980,15 @@ export class Network extends EventEmitter {
           } catch (e) {
             return peer.misbehave(50, `malformed block: ${e.message}`);
           }
+          if (performance.now() >= deadline && !(await resume())) return undefined;
         }
-        // The proofs of work of the whole batch (blocks and pool shares) are computed on other cores while the blocks execute one by one.
-        this.chain.pow.prefetch?.(blocks.flatMap(powJobs));
-        for (const block of blocks) {
+        // State execution and verification remain ordered in either scheduling mode.
+        for (const block of prefetchBlocks(this.chain.pow, blocks, this.boundedPrefetch)) {
           const r = await this._insert(peer, block);
-          if (!r || !peer.ready) return undefined;
+          if (!r || !active()) return undefined;
           this.imported += 1;
           // One block at a time leaves room for RPC, the wallet and other peers; otherwise a long sync froze the node's answers for tens of seconds.
-          await new Promise((resolve) => { setImmediate(resolve); });
+          if (!(await resume())) return undefined;
         }
         i += rows.length;
         this.emit('sync-progress', this.chain.head.number, peer.headNumber);

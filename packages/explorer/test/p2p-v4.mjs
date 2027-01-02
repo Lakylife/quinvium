@@ -15,6 +15,7 @@ const B = makeChain(52415n, 'bnb', [admin, seller, buyer]);
 const url = (side) => `http://127.0.0.1:${side.node.rpc.port}`;
 const broadcasts = [];
 const errors = [];
+const locked = new Set();   // accounts whose wallet gives no address
 let browser, beat, stop = false;
 let jump = 0;
 
@@ -24,7 +25,7 @@ async function open(account, deployments) {
   page.on('pageerror', (err) => errors.push(err.name));
   let side = A;
   await page.exposeFunction('walletBridge', async (method, params) => {
-    if (method === 'eth_accounts' || method === 'eth_requestAccounts') return [account.address];
+    if (method === 'eth_accounts' || method === 'eth_requestAccounts') return locked.has(account.address) ? [] : [account.address];
     if (method === 'eth_chainId') return ethers.toQuantity(side.id);
     if (method === 'wallet_switchEthereumChain') {
       const id = BigInt(params[0].chainId);
@@ -52,6 +53,7 @@ async function open(account, deployments) {
   });
   await page.addInitScript(() => {
     localStorage.setItem('aether.lang', 'en');
+    window.AETHER_TEST_BELL_MS = 1000;
     localStorage.setItem('aether.wallet', 'injected');
     window.ethereum = { request: ({ method, params }) => window.walletBridge(method, params), on() {}, removeListener() {} };
   });
@@ -141,8 +143,41 @@ try {
   assert.equal((await ex.getTrade(2)).state, 4n);
   assert.equal(await ex.heldOf(1), 400n * WEI);
   assert.equal(await token.balanceOf(buyer.address), 9n * WEI);
-  assert.deepEqual(errors, []);
   console.log('[OK] Direct take and both manual refunds after the seller remains offline');
+
+  // Automatic collection: the seller turns it on once, then does nothing and the wallet is even locked.
+  await s.locator('[data-auto-on]').click();
+  await s.locator('[data-auto="on"]').waitFor();
+  const helper = await s.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.includes('.auto.') && k.endsWith('.helper'))[1]));
+  const helperAddress = new ethers.Wallet(helper.key).address;
+  assert.equal(ethers.getAddress(helper.seller), seller.address);
+  assert.ok(await B.provider.getBalance(helperAddress) > 0n);
+  locked.add(seller.address);
+  await s.reload();
+  await s.locator('[data-lab]').waitFor();
+  const sent = broadcasts.filter((x) => x.from === seller.address).length;
+  const before = await token.balanceOf(seller.address);
+  await take(false);
+  await action(b, 3, 'v4Pay').waitFor();
+  // Before the payment exists the secret stays in the seller's browser.
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  assert.equal(await vault.revealed((await ex.getTrade(3)).hashlock), ethers.ZeroHash);
+  await action(b, 3, 'v4Pay').click();
+  await action(b, 3, 'v4Settle').click();
+  await b.locator('tr[data-trade="3"]').waitFor();
+  assert.equal(await token.balanceOf(seller.address) - before, WEI, 'the payment went to the seller, not to the helper');
+  assert.equal(await token.balanceOf(helperAddress), 0n);
+  assert.equal(broadcasts.filter((x) => x.from === seller.address).length, sent, 'the seller signed nothing');
+  console.log('[OK] A locked seller wallet: the payment is collected automatically and goes to the seller');
+
+  locked.delete(seller.address);
+  await s.reload();
+  await s.locator('[data-auto-off]').click();
+  await s.locator('[data-auto="off"]').waitFor();
+  assert.ok(await B.provider.getBalance(helperAddress) < 10n ** 15n, 'the fee money is back');
+  assert.equal(await s.evaluate(() => Object.keys(localStorage).filter((k) => k.endsWith('.helper')).length), 0);
+  assert.deepEqual(errors, []);
+  console.log('[OK] Turning it off returns the fee money and forgets the helper key');
 } finally {
   stop = true;
   await beat;
